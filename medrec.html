@@ -135,8 +135,10 @@ section {
 .problem-group summary { min-height: 44px; display: flex; align-items: center; padding: 8px 10px; font-weight: 700; cursor: pointer; }
 .problem-items { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 8px; }
 .problem-items label { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #f8fbfc; }
+.problem-items label[hidden], .problem-group[hidden] { display: none !important; }
 .problem-items label.is-on { background: var(--blue-s); border-color: var(--blue); }
 .problem-items input { width: 22px; height: 22px; }
+.problem-checklist .warn { color: var(--high); font-weight: 750; margin: 8px 0 0; }
 
 .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; }
 .fields > * { min-width: 0; }
@@ -420,6 +422,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   }
   .jump-results.is-hidden { display: none; }
   label.field, .checks label { min-height: 44px; }
+  .problem-items label { flex: 1 1 calc(50% - 6px); max-width: calc(50% - 6px); min-height: 44px; }
   input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; }
   #result-panels > section { display: none; }
   #result-panels[data-tab="suggestions"] #suggestions,
@@ -568,6 +571,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
             <input id="problem-find" type="search" autocomplete="off" placeholder="heart failure, CKD, falls">
           </label>
           <div id="problem-groups"></div>
+          <p class="warn" id="problem-conflict" hidden></p>
         </div>
         <label class="field span-2">Other problems
           <textarea id="problems" rows="2" autocomplete="off" spellcheck="true" placeholder="One problem per line. Checklist items are added with these."></textarea>
@@ -2296,6 +2300,282 @@ function rowsTouching(rows, drugId) {
 }
 
 /**
+ * Structured problem checklist. Each phrase is the same text a typed problem
+ * list would contain, so the existing disease checks see one merged string.
+ */
+
+const PROBLEM_GROUPS = [
+  {
+    id: "cardiac",
+    label: "Cardiac",
+    items: [
+      { id: "hf", label: "HF/CHF (HFrEF/HFpEF)", text: "heart failure" },
+      { id: "htn", label: "Hypertension", text: "hypertension" },
+      { id: "cad", label: "CAD / recent MI", text: "CAD" },
+      { id: "afib", label: "Atrial fibrillation / flutter", text: "atrial fibrillation" },
+      { id: "vte", label: "VTE / DVT / PE", text: "VTE" },
+      { id: "stroke", label: "Stroke / TIA", text: "stroke" },
+      { id: "pad", label: "Peripheral artery disease", text: "PAD" },
+      { id: "lipid", label: "Hyperlipidemia", text: "hyperlipidemia" },
+    ],
+  },
+  {
+    id: "renal",
+    label: "Renal",
+    items: [
+      { id: "ckd", label: "CKD", text: "CKD" },
+      { id: "aki", label: "AKI", text: "acute kidney injury" },
+      { id: "esrd", label: "ESRD / dialysis", text: "ESRD" },
+      { id: "hyperk", label: "Hyperkalemia", text: "hyperkalemia" },
+      { id: "hypona", label: "Hyponatremia", text: "hyponatremia" },
+      { id: "hypomg", label: "Hypomagnesemia", text: "hypomagnesemia" },
+    ],
+  },
+  {
+    id: "endo",
+    label: "Endocrine",
+    items: [
+      { id: "dm2", label: "Type 2 diabetes", text: "type 2 diabetes" },
+      { id: "dm1", label: "Type 1 diabetes", text: "type 1 diabetes" },
+      { id: "hypothyroid", label: "Hypothyroidism", text: "hypothyroidism" },
+      { id: "hyperthyroid", label: "Hyperthyroidism", text: "hyperthyroidism" },
+      { id: "osteoporosis", label: "Osteoporosis", text: "osteoporosis" },
+    ],
+  },
+  {
+    id: "pulm",
+    label: "Pulmonary",
+    items: [
+      { id: "copd", label: "COPD", text: "COPD" },
+      { id: "asthma", label: "Asthma", text: "asthma" },
+      { id: "pneumonia", label: "Pneumonia", text: "pneumonia" },
+    ],
+  },
+  {
+    id: "gi",
+    label: "GI and liver",
+    items: [
+      { id: "cirrhosis", label: "Cirrhosis", text: "cirrhosis" },
+      { id: "gerd", label: "GERD", text: "GERD" },
+      { id: "gib", label: "PUD / GI bleed history", text: "GI bleed" },
+      { id: "cdiff", label: "C. diff history", text: "C. diff" },
+    ],
+  },
+  {
+    id: "neuro",
+    label: "Neuro and psych",
+    items: [
+      { id: "dementia", label: "Dementia", text: "dementia" },
+      { id: "delirium", label: "Delirium", text: "delirium" },
+      { id: "parkinson", label: "Parkinson disease", text: "Parkinson disease" },
+      { id: "seizure", label: "Seizure disorder", text: "seizure disorder" },
+      { id: "depression", label: "Depression", text: "depression" },
+      { id: "anxiety", label: "Anxiety", text: "anxiety" },
+      { id: "bipolar", label: "Bipolar disorder", text: "bipolar disorder" },
+      { id: "schizophrenia", label: "Schizophrenia", text: "schizophrenia" },
+      { id: "insomnia", label: "Insomnia", text: "insomnia" },
+      { id: "aud", label: "Alcohol use disorder", text: "alcohol use disorder" },
+      { id: "oud", label: "Opioid use disorder", text: "opioid use disorder" },
+    ],
+  },
+  {
+    id: "other",
+    label: "Other",
+    items: [
+      { id: "falls", label: "Falls risk", text: "falls" },
+      { id: "bph", label: "BPH / urinary retention", text: "urinary retention" },
+      { id: "gout", label: "Gout", text: "gout" },
+      { id: "ra", label: "Rheumatoid arthritis", text: "rheumatoid arthritis" },
+      { id: "pain", label: "Chronic pain", text: "chronic pain" },
+      { id: "cancer", label: "Cancer / active chemotherapy", text: "cancer" },
+      { id: "hiv", label: "HIV", text: "HIV" },
+      { id: "anemia", label: "Anemia", text: "anemia" },
+      { id: "thrombocytopenia", label: "Thrombocytopenia", text: "thrombocytopenia" },
+      { id: "qt", label: "QT prolongation history", text: "QT prolongation" },
+      { id: "pregnancy", label: "Pregnancy", text: "pregnancy" },
+      { id: "transplant", label: "Transplant / immunosuppressed", text: "transplant" },
+      { id: "myasthenia", label: "Myasthenia gravis", text: "myasthenia gravis" },
+    ],
+  },
+];
+
+const BY_ID = new Map();
+for (const group of PROBLEM_GROUPS) {
+  for (const item of group.items) BY_ID.set(item.id, item);
+}
+
+function problemList() {
+  return PROBLEM_GROUPS.flatMap((group) => group.items);
+}
+
+function problemPhrase(id) {
+  const item = BY_ID.get(id);
+  return item ? item.text : "";
+}
+
+const SYNONYMS = {
+  hf: ["chf", "hf", "hfref", "hfpef", "heart failure", "congestive heart failure"],
+  htn: ["htn", "hypertension", "high blood pressure"],
+  cad: ["cad", "mi", "myocardial infarction", "coronary artery disease"],
+  afib: ["af", "afib", "a-fib", "a fib", "atrial fibrillation", "atrial flutter"],
+  vte: ["vte", "dvt", "pe", "pulmonary embolism", "deep vein thrombosis"],
+  stroke: ["stroke", "tia", "cva"],
+  pad: ["pad", "peripheral artery disease"],
+  lipid: ["hyperlipidemia", "dyslipidemia", "high cholesterol"],
+  ckd: ["ckd", "kidney", "chronic kidney", "chronic kidney disease"],
+  aki: ["aki", "acute kidney injury", "kidney"],
+  esrd: ["esrd", "dialysis", "hemodialysis", "hd"],
+  hyperk: ["hyperkalemia", "high potassium"],
+  hypona: ["hyponatremia"],
+  hypomg: ["hypomagnesemia", "low magnesium"],
+  dm2: ["dm", "dm2", "t2dm", "type 2 diabetes", "diabetes"],
+  dm1: ["dm1", "t1dm", "type 1 diabetes"],
+  hypothyroid: ["hypothyroid", "hypothyroidism"],
+  hyperthyroid: ["hyperthyroid", "hyperthyroidism"],
+  osteoporosis: ["osteoporosis"],
+  copd: ["copd"],
+  asthma: ["asthma"],
+  pneumonia: ["pneumonia", "cap"],
+  cirrhosis: ["cirrhosis"],
+  gerd: ["gerd", "reflux"],
+  gib: ["gi bleed", "pud", "peptic ulcer"],
+  cdiff: ["c diff", "c. diff", "cdiff"],
+  dementia: ["dementia"],
+  delirium: ["delirium"],
+  parkinson: ["parkinson", "parkinson's", "parkinson disease"],
+  seizure: ["seizure", "seizure disorder", "epilepsy"],
+  depression: ["depression"],
+  anxiety: ["anxiety"],
+  bipolar: ["bipolar", "bipolar disorder"],
+  schizophrenia: ["schizophrenia"],
+  insomnia: ["insomnia"],
+  aud: ["alcohol use disorder", "aud"],
+  oud: ["oud", "opioid use disorder"],
+  falls: ["fall", "falls", "fall risk", "falls risk"],
+  bph: ["bph", "urinary retention"],
+  gout: ["gout"],
+  ra: ["ra", "rheumatoid arthritis"],
+  pain: ["chronic pain"],
+  cancer: ["cancer", "chemotherapy", "chemo"],
+  hiv: ["hiv", "aids"],
+  anemia: ["anemia"],
+  thrombocytopenia: ["thrombocytopenia"],
+  qt: ["qt prolongation", "long qt"],
+  pregnancy: ["pregnancy", "pregnant"],
+  transplant: ["transplant", "immunosuppressed"],
+  myasthenia: ["myasthenia", "myasthenia gravis"],
+};
+
+function problemById(id) {
+  return BY_ID.get(id) || null;
+}
+
+function escapeReg(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeKey(line) {
+  return String(line || "").trim().toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function phrasesFor(id) {
+  const item = BY_ID.get(id);
+  if (!item) return [];
+  const all = [item.text, item.label, ...(SYNONYMS[id] || [])];
+  return [...new Set(all.map((phrase) => String(phrase).trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+}
+
+function negationSource() {
+  const phrases = [];
+  for (const item of problemList()) phrases.push(...phrasesFor(item.id).map((phrase) => ({ id: item.id, phrase })));
+  phrases.sort((a, b) => b.phrase.length - a.phrase.length);
+  return phrases;
+}
+
+function negatedProblemIds(text) {
+  const found = new Set();
+  const src = String(text || "");
+  for (const item of problemList()) {
+    for (const phrase of phrasesFor(item.id)) {
+      const body = escapeReg(phrase);
+      const re = new RegExp(`\\b(?:no|denies|without)\\s+${body}\\b|\\bh\\/o\\s+${body}\\s+resolved\\b|\\bhistory of\\s+${body}\\s+resolved\\b`, "i");
+      if (re.test(src)) {
+        found.add(item.id);
+        break;
+      }
+    }
+  }
+  return found;
+}
+
+function neutralizeNegations(text) {
+  let s = String(text || "");
+  for (const { phrase } of negationSource()) {
+    const body = escapeReg(phrase);
+    const re = new RegExp(`\\b(?:no|denies|without)\\s+${body}\\b|\\bh\\/o\\s+${body}\\s+resolved\\b|\\bhistory of\\s+${body}\\s+resolved\\b`, "gi");
+    s = s.replace(re, "[negated]");
+  }
+  return s;
+}
+
+function contradictionIds(ids, otherText) {
+  const negated = negatedProblemIds(otherText);
+  const out = [];
+  const seen = new Set();
+  for (const id of ids || []) {
+    if (seen.has(id) || !negated.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out;
+}
+
+function problemMatches(item, query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q || !item) return !q;
+  const blob = [item.label, item.text, ...(SYNONYMS[item.id] || [])].join(" ").toLowerCase();
+  const re = new RegExp(`(?:^|[^a-z0-9])${escapeReg(q)}`);
+  return re.test(` ${blob}`);
+}
+
+function mergeProblems(ids, otherText) {
+  const negated = negatedProblemIds(otherText);
+  const selected = [];
+  const seenIds = new Set();
+  for (const id of ids || []) {
+    if (seenIds.has(id) || !BY_ID.has(id)) continue;
+    seenIds.add(id);
+    selected.push(id);
+  }
+  const synonymKeys = new Set();
+  for (const id of selected) {
+    for (const phrase of phrasesFor(id)) synonymKeys.add(normalizeKey(phrase));
+  }
+  const otherLines = String(otherText || "").split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const out = [];
+  const seen = new Set();
+  function add(line) {
+    const key = normalizeKey(line);
+    if (!key || key === "negated" || seen.has(key)) return;
+    seen.add(key);
+    out.push(line.trim());
+  }
+  for (const line of otherLines) {
+    if (synonymKeys.has(normalizeKey(line))) continue;
+    const cleaned = neutralizeNegations(line).trim();
+    if (!cleaned || cleaned === "[negated]") continue;
+    add(cleaned);
+  }
+  for (const id of selected) {
+    if (negated.has(id)) continue;
+    const phrase = BY_ID.get(id).text;
+    const present = out.some((line) => new RegExp(`\\b${escapeReg(phrase)}\\b`, "i").test(line));
+    if (!present) add(phrase);
+  }
+  return out.join("\n");
+}
+
+/**
  * Additional deterministic discharge checks.
  * Doses are labeled maxima or contraindications. Anything indication-specific is CLARIFY, not a made-up milligram.
  */
@@ -2940,6 +3220,7 @@ function renalClarify(ruleId, med, title, basis) {
 
 
 
+
 const SEV = { high: 0, moderate: 1, info: 2 };
 const CAT = {
   Allergy: 0,
@@ -3003,7 +3284,7 @@ function normPatient(p = {}) {
     lfts: p.lfts === "elevated" || p.lfts === "ok" ? p.lfts : "",
     allergiesText: String(p.allergiesText || ""),
     allergyClasses,
-    problems: String(p.problems || ""),
+    problems: neutralizeNegations(String(p.problems || "")),
     problemIds: Array.isArray(p.problemIds) ? p.problemIds.map(String) : [],
     problemOther: String(p.problemOther || ""),
     disposition: p.disposition === "snf" ? "snf" : "home",
@@ -3085,6 +3366,20 @@ function analyze(input = {}) {
   const snf = patient.disposition === "snf";
   const flags = [];
   const seen = new Set();
+  for (const id of contradictionIds(patient.problemIds, patient.problemOther)) {
+    const name = problemPhrase(id) || id;
+    add({
+      ruleId: "problem-contradiction",
+      key: id,
+      category: "Reconciliation",
+      severity: "moderate",
+      drug: name,
+      title: `Checklist and typed text disagree about ${name}`,
+      why: `The ${name} box is checked, and the other-problems text says it is absent or resolved.`,
+      recommendation: "Uncheck the box or edit the typed line so they agree.",
+      basis: "The checklist and the typed problem list have to describe the same patient.",
+    });
+  }
 
   function add(flag) {
     const key = flag.key || "general";
@@ -6406,6 +6701,7 @@ const TITLES = {
   "trough-plan": "Drug level plan",
   "unparsed": "Line could not be read",
   "warfarin-plan": "Warfarin monitoring plan",
+  "problem-contradiction": "Checklist disagrees with typed text",
 };
 
 function shortTitle(id) {
@@ -6537,154 +6833,11 @@ const RULEBOOK = [
   R("mg-low", "Magnesium under 1.7 mg/dL.", "CLARIFY repletion. No dose is encoded.", "Usual reference range and QT or potassium replacement caution."),
   R("crcl-implausible", "Weight under 35 kg or 150 kg and above, or creatinine under 0.3 or over 12.", "Confirm the entry before trusting CrCl.", "Data check for Cockcroft-Gault, not a dose."),
   R("ddi-doac-parenteral", "Enoxaparin or another injectable anticoagulant with a DOAC such as dabigatran.", "Keep one anticoagulant. This is duplication, not an INR bridge.", "Overlapping anticoagulation."),
+  R("problem-contradiction", "A checked problem is also typed as absent or resolved.", "Uncheck the box or edit the typed line.", "The checklist and the other-problems box have to describe the same patient."),
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 function rulebookEntry(id) {
   return RULEBOOK.find((entry) => entry.id === id) || null;
-}
-
-/**
- * Structured problem checklist. Each phrase is the same text a typed problem
- * list would contain, so the existing disease checks see one merged string.
- */
-
-const PROBLEM_GROUPS = [
-  {
-    id: "cardiac",
-    label: "Cardiac",
-    items: [
-      { id: "hf", label: "HF/CHF (HFrEF/HFpEF)", text: "heart failure" },
-      { id: "htn", label: "Hypertension", text: "hypertension" },
-      { id: "cad", label: "CAD / recent MI", text: "CAD" },
-      { id: "afib", label: "Atrial fibrillation / flutter", text: "atrial fibrillation" },
-      { id: "vte", label: "VTE / DVT / PE", text: "VTE" },
-      { id: "stroke", label: "Stroke / TIA", text: "stroke" },
-      { id: "pad", label: "Peripheral artery disease", text: "PAD" },
-      { id: "lipid", label: "Hyperlipidemia", text: "hyperlipidemia" },
-    ],
-  },
-  {
-    id: "renal",
-    label: "Renal",
-    items: [
-      { id: "ckd", label: "CKD", text: "CKD" },
-      { id: "aki", label: "AKI", text: "acute kidney injury" },
-      { id: "esrd", label: "ESRD / dialysis", text: "ESRD" },
-      { id: "hyperk", label: "Hyperkalemia", text: "hyperkalemia" },
-      { id: "hypona", label: "Hyponatremia", text: "hyponatremia" },
-      { id: "hypomg", label: "Hypomagnesemia", text: "hypomagnesemia" },
-    ],
-  },
-  {
-    id: "endo",
-    label: "Endocrine",
-    items: [
-      { id: "dm2", label: "Type 2 diabetes", text: "type 2 diabetes" },
-      { id: "dm1", label: "Type 1 diabetes", text: "type 1 diabetes" },
-      { id: "hypothyroid", label: "Hypothyroidism", text: "hypothyroidism" },
-      { id: "hyperthyroid", label: "Hyperthyroidism", text: "hyperthyroidism" },
-      { id: "osteoporosis", label: "Osteoporosis", text: "osteoporosis" },
-    ],
-  },
-  {
-    id: "pulm",
-    label: "Pulmonary",
-    items: [
-      { id: "copd", label: "COPD", text: "COPD" },
-      { id: "asthma", label: "Asthma", text: "asthma" },
-      { id: "pneumonia", label: "Pneumonia", text: "pneumonia" },
-    ],
-  },
-  {
-    id: "gi",
-    label: "GI and liver",
-    items: [
-      { id: "cirrhosis", label: "Cirrhosis", text: "cirrhosis" },
-      { id: "gerd", label: "GERD", text: "GERD" },
-      { id: "gib", label: "PUD / GI bleed history", text: "GI bleed" },
-      { id: "cdiff", label: "C. diff history", text: "C. diff" },
-    ],
-  },
-  {
-    id: "neuro",
-    label: "Neuro and psych",
-    items: [
-      { id: "dementia", label: "Dementia", text: "dementia" },
-      { id: "delirium", label: "Delirium", text: "delirium" },
-      { id: "parkinson", label: "Parkinson disease", text: "Parkinson disease" },
-      { id: "seizure", label: "Seizure disorder", text: "seizure disorder" },
-      { id: "depression", label: "Depression", text: "depression" },
-      { id: "anxiety", label: "Anxiety", text: "anxiety" },
-      { id: "bipolar", label: "Bipolar disorder", text: "bipolar disorder" },
-      { id: "schizophrenia", label: "Schizophrenia", text: "schizophrenia" },
-      { id: "insomnia", label: "Insomnia", text: "insomnia" },
-      { id: "aud", label: "Alcohol use disorder", text: "alcohol use disorder" },
-      { id: "oud", label: "Opioid use disorder", text: "opioid use disorder" },
-    ],
-  },
-  {
-    id: "other",
-    label: "Other",
-    items: [
-      { id: "falls", label: "Falls risk", text: "falls" },
-      { id: "bph", label: "BPH / urinary retention", text: "urinary retention" },
-      { id: "gout", label: "Gout", text: "gout" },
-      { id: "ra", label: "Rheumatoid arthritis", text: "rheumatoid arthritis" },
-      { id: "pain", label: "Chronic pain", text: "chronic pain" },
-      { id: "cancer", label: "Cancer / active chemotherapy", text: "cancer" },
-      { id: "hiv", label: "HIV", text: "HIV" },
-      { id: "anemia", label: "Anemia", text: "anemia" },
-      { id: "thrombocytopenia", label: "Thrombocytopenia", text: "thrombocytopenia" },
-      { id: "qt", label: "QT prolongation history", text: "QT prolongation" },
-      { id: "pregnancy", label: "Pregnancy", text: "pregnancy" },
-      { id: "transplant", label: "Transplant / immunosuppressed", text: "transplant" },
-      { id: "myasthenia", label: "Myasthenia gravis", text: "myasthenia gravis" },
-    ],
-  },
-];
-
-const BY_ID = new Map();
-for (const group of PROBLEM_GROUPS) {
-  for (const item of group.items) BY_ID.set(item.id, item);
-}
-
-function problemList() {
-  return PROBLEM_GROUPS.flatMap((group) => group.items);
-}
-
-function problemPhrase(id) {
-  const item = BY_ID.get(id);
-  return item ? item.text : "";
-}
-
-function lineKey(line) {
-  return String(line || "").trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-function mergeProblems(ids, otherText) {
-  const otherLines = String(otherText || "").split(/\n+/).map((line) => line.trim()).filter(Boolean);
-  const phrases = [];
-  const seenIds = new Set();
-  for (const id of ids || []) {
-    if (seenIds.has(id) || !BY_ID.has(id)) continue;
-    seenIds.add(id);
-    phrases.push(BY_ID.get(id).text);
-  }
-  const out = [];
-  const seen = new Set();
-  function add(line) {
-    const key = lineKey(line);
-    if (!key || seen.has(key)) return;
-    seen.add(key);
-    out.push(line.trim());
-  }
-  for (const line of otherLines) add(line);
-  for (const phrase of phrases) {
-    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const present = otherLines.some((line) => new RegExp(`\\b${escaped}\\b`, "i").test(line));
-    if (!present) add(phrase);
-  }
-  return out.join("\n");
 }
 
 /**
@@ -6763,7 +6916,8 @@ function scrubIdentifiers(text, dischargeIso, opts = {}) {
     const suffix = "(?:\\s+(?:Jr|Sr|II|III|IV|jr|sr|ii|iii|iv)\\.?)?";
     const nameTail = `(?:\\s+[A-Z]\\.)?(?:\\s+[A-Z][a-z]+){0,2}${suffix}`;
     s = s.replace(new RegExp(`\\b(?:mr|mrs|ms|miss|dr|doctor)\\.?\\s+[A-Z][a-z]+(?:\\s+[A-Z]\\.?)?(?:\\s+[A-Z][a-z]+)?${suffix}\\b`, "gi"), "[name removed]");
-    s = s.replace(new RegExp(`\\b(?:Patient|Pt)\\.?\\s*:?\\s*[A-Z][a-z]+${nameTail}\\b`, "g"), "[name removed]");
+    s = s.replace(/\b((?:[Pp]atient|[Pp][Tt])\.?)\s*(:|is)\s+[A-Z][a-z]+(?:\s+[A-Z]\.)?(?:\s+[A-Z][a-z]+){0,2}/g, (all, cue, sep) => (/^is$/i.test(sep) ? `${cue} is [name removed]` : `${cue}: [name removed]`));
+    s = s.replace(new RegExp(`\\b(?:[Pp]atient|[Pp][Tt])\\.?\\s+[A-Z][a-z]+${nameTail}\\b`, "g"), "[name removed]");
     s = s.replace(new RegExp(`\\bpt\\.?\\s+[A-Z][a-z]+(?:\\s+[A-Z]\\.?)?(?:\\s+[A-Z][a-z]+)?${suffix}\\b`, "g"), "[name removed]");
     s = s.replace(new RegExp(`\\b[Pp][Tt]\\.\\s+(?:NAME\\s*:?\\s*)?[a-z][a-z.'-]*(?:\\s+[a-z][a-z.'-]*){0,3}${suffix}`, "g"), "[name removed]");
     s = s.replace(new RegExp(`\\b[Pp][Tt]\\.?\\s+NAME\\s*:?\\s+[A-Za-z][A-Za-z.'-]*(?:\\s+[A-Za-z][A-Za-z.'-]*){0,3}${suffix}`, "g"), "[name removed]");
@@ -6773,6 +6927,8 @@ function scrubIdentifiers(text, dischargeIso, opts = {}) {
       .join("|");
     s = s.replace(new RegExp(`\\b(?:${family})\\s+[A-Z][a-z]+(?:\\s+[A-Z]\\.)?(?:\\s+[A-Z][a-z]+){0,2}${suffix}\\b`, "g"), "[name removed]");
     s = s.replace(/\blives\s+(?:in|at|from)\s+[A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2}\b/g, "lives [place removed]");
+    s = s.replace(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s+resident\b/g, (all, place) => (/^(The|This|That|A|An)$/.test(place) ? all : "[place removed] resident"));
+    s = scrubCities(s);
     s = s.replace(/\b(?:contact|call)\s+(?:(?:daughter|son|wife|husband|mother|father|caregiver)\s+)?[A-Z][a-z]+\b/gi, "[name removed]");
     s = s.replace(/\b(?:patient\s*name|pt\s*name|name)\s*:\s*[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3}/gi, "[name removed]");
   }
@@ -6800,6 +6956,21 @@ function scrubIdentifiers(text, dischargeIso, opts = {}) {
   s = s.replace(/\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/g, "[place removed]");
   s = s.replace(/\b\d{5}(?:-\d{4})?\b/g, "[zip removed]");
   s = s.replace(/\b\d{6,}\b/g, "[id removed]");
+  return s;
+}
+
+const CITIES = [
+  "South San Francisco", "Redwood City", "Walnut Creek", "Mountain View", "San Francisco", "San Leandro", "Santa Barbara", "Santa Monica", "Foster City", "Daly City", "Union City", "Palo Alto", "San Rafael", "San Mateo", "Santa Clara", "Santa Rosa", "Santa Cruz", "Los Angeles", "San Diego", "San Jose", "Long Beach", "Sacramento", "Kansas City", "Las Vegas", "New Orleans", "New York", "St. Louis", "El Paso", "Fort Worth", "Oklahoma City", "Salt Lake City", "Colorado Springs",
+  "Oakland", "Berkeley", "Fremont", "Hayward", "Richmond", "Vallejo", "Concord", "Sunnyvale", "Cupertino", "Milpitas", "Antioch", "Fairfield", "Vacaville", "Stockton", "Modesto", "Fresno", "Bakersfield", "Anaheim", "Riverside", "Irvine", "Pasadena", "Glendale", "Hollywood", "Torrance", "Ventura", "Monterey", "Salinas", "Napa", "Petaluma", "Novato", "Pacifica", "Livermore", "Pleasanton", "Alameda", "Martinez", "Davis", "Chico", "Redding", "Eureka",
+  "Chicago", "Houston", "Phoenix", "Philadelphia", "Dallas", "Austin", "Jacksonville", "Columbus", "Charlotte", "Indianapolis", "Seattle", "Denver", "Boston", "Nashville", "Detroit", "Portland", "Memphis", "Louisville", "Baltimore", "Milwaukee", "Albuquerque", "Tucson", "Atlanta", "Miami", "Minneapolis", "Cleveland", "Tampa", "Orlando", "Pittsburgh", "Cincinnati", "Honolulu", "Anchorage", "Brooklyn", "Manhattan", "Washington",
+].sort((a, b) => b.length - a.length);
+
+function scrubCities(text) {
+  let s = text;
+  for (const city of CITIES) {
+    const body = city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    s = s.replace(new RegExp(`\\b${body}\\b`, "g"), "[place removed]");
+  }
   return s;
 }
 
@@ -7097,6 +7268,7 @@ const ui = {
   suggestionState: {},
   cards: [],
   aiCards: [],
+  restoring: false,
 };
 
 function $(id) { return document.getElementById(id); }
@@ -7165,10 +7337,11 @@ function renderProblemChecklist() {
       input.addEventListener("change", () => {
         const label = input.closest("label");
         if (label) label.classList.toggle("is-on", input.checked);
+        if (input.value === "hf" && $("chf") && $("chf").checked !== input.checked) $("chf").checked = input.checked;
         updateProblemCount();
         schedule();
       });
-      items.append(el("label", null, input, item.label));
+      items.append(el("label", { "data-id": item.id }, input, item.label));
     }
     host.append(el("details", { class: "problem-group", "data-group": group.id },
       el("summary", { text: group.label }),
@@ -7183,7 +7356,7 @@ function filterProblemChecklist() {
   document.querySelectorAll(".problem-group").forEach((group) => {
     let shown = 0;
     group.querySelectorAll(".problem-items label").forEach((label) => {
-      const match = !query || label.textContent.toLowerCase().includes(query);
+      const match = problemMatches(problemById(label.getAttribute("data-id")), query);
       label.hidden = !match;
       if (match) shown += 1;
     });
@@ -7667,7 +7840,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v11 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v12 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -7685,7 +7858,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v11 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v12 QC, December 2026."),
       ));
     }
   }
@@ -8020,10 +8193,92 @@ function paint() {
   renderSuggestions();
   renderCompare(result.rows);
   renderFlags(result);
+  const conflicts = (result.flags || []).filter((flag) => flag.ruleId === "problem-contradiction");
+  const conflict = $("problem-conflict");
+  if (conflict) {
+    conflict.hidden = conflicts.length === 0;
+    conflict.textContent = conflicts.map((flag) => `${flag.title}. ${flag.recommendation}`).join(" ");
+  }
   const cards = suggestionCards().concat(aiAsSuggestions());
   $("md-out").textContent = formatSuggestionMd(cards);
   $("note-out").textContent = formatSuggestionNote(result, cards);
   $("sum-out").textContent = formatSuggestionSummary(cards, result);
+  persistForm();
+}
+
+function captureForm() {
+  return {
+    age: $("age").value,
+    sex: checkedSex(),
+    weight: $("weight").value,
+    scr: $("scr").value,
+    crcl: $("crcl").value,
+    crclManual: ui.crclManual,
+    k: $("k").value,
+    mg: $("mg").value,
+    egfr: $("egfr").value,
+    inr: $("inr").value,
+    ef: $("ef").value,
+    sbp: $("sbp").value,
+    dbp: $("dbp").value,
+    childpugh: $("childpugh").value,
+    lfts: $("lfts").value,
+    discharge: $("discharge").value,
+    disposition: disposition(),
+    chf: $("chf").checked,
+    allergies: $("allergies").value,
+    allergyClasses: allergyClasses(),
+    problemIds: selectedProblemIds(),
+    problems: $("problems").value,
+    notes: $("notes").value,
+    pta: $("pta").value,
+    hosp: $("hosp").value,
+    dc: $("dc").value,
+  };
+}
+
+function persistForm() {
+  if (ui.restoring) return;
+  try { sessionStorage.setItem("tcp-medrec-form", JSON.stringify(captureForm())); } catch (error) { /* this tab cannot store the form */ }
+}
+
+function forgetForm() {
+  try { sessionStorage.removeItem("tcp-medrec-form"); } catch (error) { /* this tab cannot store the form */ }
+}
+
+function restoreForm() {
+  let data = null;
+  try { data = JSON.parse(sessionStorage.getItem("tcp-medrec-form") || "null"); } catch (error) { data = null; }
+  if (!data || typeof data !== "object" || !Array.isArray(data.problemIds)) return false;
+  ui.restoring = true;
+  $("age").value = data.age || "";
+  setRadio("sex", data.sex || "");
+  $("weight").value = data.weight || "";
+  $("scr").value = data.scr || "";
+  ui.crclManual = !!data.crclManual;
+  $("crcl").value = data.crcl || "";
+  $("k").value = data.k || "";
+  $("mg").value = data.mg || "";
+  $("egfr").value = data.egfr || "";
+  $("inr").value = data.inr || "";
+  $("ef").value = data.ef || "";
+  $("sbp").value = data.sbp || "";
+  $("dbp").value = data.dbp || "";
+  $("childpugh").value = data.childpugh || "";
+  $("lfts").value = data.lfts || "";
+  $("discharge").value = data.discharge || "";
+  setRadio("disposition", data.disposition || "home");
+  $("chf").checked = !!data.chf;
+  $("allergies").value = data.allergies || "";
+  setAllergies(data.allergyClasses || []);
+  setProblemChecks(data.problemIds || []);
+  $("problems").value = data.problems || "";
+  $("notes").value = data.notes || "";
+  $("pta").value = data.pta || "";
+  $("hosp").value = data.hosp || "";
+  $("dc").value = data.dc || "";
+  ui.restoring = false;
+  return true;
 }
 
 let paintTimer = 0;
@@ -8036,7 +8291,8 @@ function loadExample(id, silent) {
   const example = EXAMPLES[id];
   if (!example) return;
   const dirty = $("pta").value.trim() || $("hosp").value.trim() || $("dc").value.trim();
-  if (dirty && !silent && !window.confirm("Replace the lists now on the screen? This does not delete anything saved, because nothing is saved.")) return;
+  const problemsDirty = selectedProblemIds().length > 0 || $("problems").value.trim() || $("chf").checked;
+  if ((dirty || problemsDirty) && !silent && !window.confirm("Replace the lists and the problem checklist now on the screen?")) return;
   const p = example.patient;
   $("age").value = p.age ?? "";
   setRadio("sex", p.sex || "");
@@ -8056,7 +8312,7 @@ function loadExample(id, silent) {
   $("chf").checked = !!p.chf;
   $("allergies").value = p.allergiesText || "";
   setAllergies(p.allergyClasses);
-  setProblemChecks([]);
+  setProblemChecks(p.chf ? ["hf"] : []);
   $("problems").value = p.problems || "";
   if ($("problem-find")) $("problem-find").value = "";
   filterProblemChecklist();
@@ -8097,6 +8353,7 @@ function clearAll() {
   setProblemChecks([]);
   if ($("problem-find")) $("problem-find").value = "";
   filterProblemChecklist();
+  forgetForm();
   ui.crclManual = false;
   ui.dismissed.clear();
   ui.custom = [];
@@ -8449,6 +8706,15 @@ function init() {
   document.querySelectorAll('input[name="sex"], input[name="disposition"], input[name="allergy"], #chf, #include-info').forEach((node) => {
     node.addEventListener("change", () => {
       if (node.name === "sex") applyCalculatedCrcl();
+      if (node.id === "chf") {
+        const box = document.querySelector('input[name="problem"][value="hf"]');
+        if (box && box.checked !== node.checked) {
+          box.checked = node.checked;
+          const label = box.closest("label");
+          if (label) label.classList.toggle("is-on", box.checked);
+          updateProblemCount();
+        }
+      }
       schedule();
     });
   });
@@ -8582,10 +8848,11 @@ function init() {
     }
   });
 
+  const restored = restoreForm();
   const params = new URLSearchParams(location.search);
   const example = params.get("example");
-  if (example === "pneumonia" || example === "1" || example === "case1") loadExample("pneumonia", true);
-  else if (example === "hfref" || example === "2" || example === "case2") loadExample("hfref", true);
+  if (!restored && (example === "pneumonia" || example === "1" || example === "case1")) loadExample("pneumonia", true);
+  else if (!restored && (example === "hfref" || example === "2" || example === "case2")) loadExample("hfref", true);
   else paint();
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
