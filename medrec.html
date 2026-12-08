@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#0c5c86">
 <meta name="robots" content="noindex">
-<meta name="description" content="Offline discharge medication reconciliation aid. Nothing you type is saved.">
+<meta name="description" content="Offline discharge medication reconciliation aid. Medication lists are not saved. An API key stays for this session unless you choose to remember it.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -188,6 +188,9 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.35; }
 .btn.danger { background: white; color: var(--high); border-color: #e4b8bf; }
 .btn:active { transform: translateY(1px); }
 .lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.lists > div { min-width: 0; }
+.line-editor li { flex-wrap: wrap; }
+.line-editor .sig-line { flex: 1 1 100%; min-width: 0; }
 .parse-status { min-height: 1.2em; margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
 .parse-status.warn { color: var(--high); }
 
@@ -202,7 +205,14 @@ table.compare-table { width: 100%; border-collapse: collapse; }
   overflow-wrap: anywhere;
 }
 .compare-table th { font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-.sig { font-size: 0.92rem; overflow-wrap: anywhere; }
+.sig { font-size: 0.92rem; overflow-wrap: normal; word-break: normal; flex: 1 1 12rem; min-width: 8rem; }
+.compare-table td, .compare-table th { word-break: normal; overflow-wrap: break-word; }
+.pill, .action-pill, .chip { white-space: nowrap; }
+input, select, textarea { min-height: 44px; }
+::placeholder { color: #8ea0ad; opacity: 1; }
+.flag summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 44px; }
+.flag-line { flex: 1 1 12rem; }
+.jump-results { display: none; }
 .change-note { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
 .pill {
   display: inline-block;
@@ -380,6 +390,22 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   header.top h1 { font-size: 1.2rem; }
   pre.out { max-height: none; }
   .result-tabs { display: flex; }
+  .jump-results {
+    display: inline-flex;
+    position: fixed;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 40;
+    min-height: 44px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--blue);
+    color: white;
+    padding: 0 14px;
+    font-weight: 750;
+  }
+  label.field, .checks label { min-height: 44px; }
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; }
   #result-panels > section { display: none; }
   #result-panels[data-tab="suggestions"] #suggestions,
   #result-panels[data-tab="compare"] #compare,
@@ -416,7 +442,8 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   <header class="top">
     <h1>Discharge Med Rec</h1>
     <p class="sub">Personal aid for a transitional-care pharmacy review</p>
-    <p class="disclaimer">Decision-support only. It does not replace your judgment, the chart, or the product label. Every flag says why it fired. Nothing you type is saved on this device.</p>
+    <p class="disclaimer">Decision support only. It does not replace your judgment, the chart, or the product label. Every flag says why it fired.</p>
+    <p class="disclaimer privacy">Privacy: medication lists are not saved. An API key is kept for this session only, unless you choose Remember on this device. Do not paste identifiers into a consumer chat.</p>
   </header>
 
   <nav class="jumps no-print" aria-label="Sections">
@@ -429,13 +456,13 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
     <a href="#dates">Dates</a>
   </nav>
 
-  <div class="workspace">
+  <main class="workspace" id="main">
     <section class="panel context no-print" id="context">
       <h2>Patient context</h2>
       <p class="help">No name or medical record number. Use a de-identified list.</p>
       <div class="fields">
         <label class="field">Age (years)
-          <input id="age" inputmode="numeric" autocomplete="off" placeholder="79">
+          <input id="age" inputmode="numeric" autocomplete="off" placeholder="years">
         </label>
         <div class="field">Sex for Cockcroft-Gault
           <div class="seg" role="radiogroup" aria-label="Sex for Cockcroft-Gault">
@@ -447,7 +474,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
           <input id="weight" inputmode="decimal" autocomplete="off" placeholder="kg, not lb">
         </label>
         <label class="field">SCr (mg/dL)
-          <input id="scr" inputmode="decimal" autocomplete="off" placeholder="2.3">
+          <input id="scr" inputmode="decimal" autocomplete="off" placeholder="mg/dL">
         </label>
         <label class="field span-2">CrCl used for checks (mL/min)
           <input id="crcl" inputmode="decimal" autocomplete="off" placeholder="Calculated, or type a value">
@@ -458,13 +485,19 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         <p class="note span-2" id="crcl-note">Enter age, sex, weight in kilograms, and SCr. Cockcroft-Gault uses the weight you type. It is not an eGFR.</p>
         <p class="note span-2 mdcalc-link"><a href="https://www.mdcalc.com/calc/43/creatinine-clearance-cockcroft-gault-equation" target="_blank" rel="noopener">Open MDCalc CrCl (needs internet)</a></p>
         <label class="field">K (mEq/L)
-          <input id="k" inputmode="decimal" autocomplete="off">
+          <input id="k" inputmode="decimal" autocomplete="off" placeholder="mEq/L">
+        </label>
+        <label class="field">Magnesium (mg/dL)
+          <input id="mg" inputmode="decimal" autocomplete="off" placeholder="mg/dL">
+        </label>
+        <label class="field">eGFR
+          <input id="egfr" inputmode="decimal" autocomplete="off" placeholder="if known">
         </label>
         <label class="field">INR
           <input id="inr" inputmode="decimal" autocomplete="off">
         </label>
         <label class="field">EF (%)
-          <input id="ef" inputmode="decimal" autocomplete="off" placeholder="30">
+          <input id="ef" inputmode="decimal" autocomplete="off" placeholder="percent">
         </label>
         <label class="field">Child-Pugh
           <select id="childpugh">
@@ -606,15 +639,15 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
       </section>
 
       <div class="result-tabs no-print" role="tablist" aria-label="Results">
-        <button type="button" class="btn secondary" data-panel="suggestions" aria-selected="true">Suggestions</button>
-        <button type="button" class="btn secondary" data-panel="pta" aria-selected="false">PTA</button>
-        <button type="button" class="btn secondary" data-panel="hospital" aria-selected="false">Hospital</button>
-        <button type="button" class="btn secondary" data-panel="discharge" aria-selected="false">Discharge</button>
-        <button type="button" class="btn secondary" data-panel="compare" aria-selected="false">Compare</button>
-        <button type="button" class="btn secondary" data-panel="flags" aria-selected="false">Flags</button>
-        <button type="button" class="btn secondary" data-panel="rules" aria-selected="false">Rules</button>
-        <button type="button" class="btn secondary" data-panel="output" aria-selected="false">Note</button>
-        <button type="button" class="btn secondary" data-panel="settings" aria-selected="false">Settings</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="suggestions" aria-selected="true">Suggestions</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="pta" aria-selected="false">PTA</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="hospital" aria-selected="false">Hospital</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="discharge" aria-selected="false">Discharge</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="compare" aria-selected="false">Compare</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="flags" aria-selected="false">Flags</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="rules" aria-selected="false">Rules</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="output" aria-selected="false">Note</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="settings" aria-selected="false">Settings</button>
       </div>
       <div id="result-panels" data-tab="suggestions">
 
@@ -628,8 +661,9 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
           <button type="button" class="btn secondary" id="ask-grok">Ask Grok</button>
         </div>
         <div id="ai-preview-wrap" hidden>
-          <p class="note">Do not paste patient identifiers into consumer AI. Review before pasting. The text below is what will be copied or sent. Names, record numbers, birth dates, phone numbers, and calendar dates are removed.</p>
-          <textarea id="ai-preview" rows="10" readonly spellcheck="false"></textarea>
+          <p class="note">Do not paste patient identifiers into consumer AI. Review and edit before pasting. By default this text has structured medicine lines and labs only. Full dates in those lines become day counts. Partial dates are removed. Problems, allergy stories, and order comments stay out unless you tick the box.</p>
+          <label class="checkline"><input type="checkbox" id="ai-free-text"> Include problem list, allergy notes, and order comments (still scrubbed)</label>
+          <textarea id="ai-preview" rows="10" spellcheck="false"></textarea>
           <div class="actions">
             <button type="button" class="btn" id="ai-copy">Copy</button>
             <a class="btn secondary" href="https://grok.com" target="_blank" rel="noopener">Open Grok</a>
@@ -637,6 +671,11 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
             <button type="button" class="btn" id="ai-send" hidden>Send this de-identified text</button>
           </div>
           <p class="note" id="ai-status" role="status"></p>
+          <details id="ai-raw-wrap" hidden>
+            <summary>Raw model reply</summary>
+            <pre class="out" id="ai-raw"></pre>
+          </details>
+          <p class="note">AI suggestions stay on this page until you reload or leave. They are not saved.</p>
         </div>
         <div id="ai-list"></div>
         <div id="suggest-list"></div>
@@ -673,10 +712,15 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 
       <section class="panel" id="settings">
         <h2>Ask Grok settings</h2>
-        <p class="help">Optional, and only when you are online. Paste your own xAI key. It stays on this device and is not written into the app file. Clear key removes it. With no key, nothing is sent. The model defaults to grok-4.7. If that name is rejected, try grok-4.6 or grok-4.5.</p>
+        <p class="help">Optional, and only when you are online. Paste your own xAI key. Use a scoped key with a spend cap. The default is this session only. Remember on this device keeps it in this browser after you close the tab. Clear key removes both. With no key, Ask Grok opens this screen and sends nothing. The model defaults to grok-4.7. If a name is rejected, try one of the others.</p>
         <label class="field">xAI API key
           <input id="xai-key" type="password" autocomplete="off" placeholder="Paste a key. It is not shown again.">
         </label>
+        <div class="actions">
+          <button type="button" class="btn secondary" id="xai-show">Show key</button>
+        </div>
+        <label class="checkline"><input type="checkbox" id="xai-remember"> Remember on this device</label>
+        <p class="note">Unchecked means remember for this session only.</p>
         <label class="field">Model id
           <input id="xai-model" type="text" autocomplete="off" value="grok-4.7" spellcheck="false">
         </label>
@@ -789,8 +833,9 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         <p class="note" id="calc-out" role="status"></p>
       </section>
     </div>
-  </div>
+  </main>
 
+  <button type="button" class="jump-results no-print" id="jump-results">Results <span id="jump-count">0</span></button>
   <footer class="footer no-print">
     <p id="offline-state">Opened from a file: checks run on this device and are not saved. Add to Home Screen only works when the page is opened from a web address.</p>
     <p>On an iPhone, the Files app preview does not run this page. Serve the folder, open it in Safari, then Share → Add to Home Screen. See the README. Refresh or Clear all drops everything you pasted. The optional offline copy stores the app only, not the medication list.</p>
@@ -1054,8 +1099,10 @@ const DRUGS = [
   D("penicillin", "Penicillin", ["penicillin v", "pen vk", "penicillin vk"], ["antibiotic", "penicillin"]),
   D("piperacillin-tazobactam", "Piperacillin/tazobactam", ["zosyn", "piperacillin tazobactam"], ["antibiotic", "penicillin"]),
   D("smx-tmp", "Sulfamethoxazole/trimethoprim", [
-    "tmp smx", "smx tmp", "tmp smz", "bactrim", "septra", "co trimoxazole",
+    "tmp smx", "smx tmp", "tmp smz", "smz tmp", "bactrim", "bactrim ds", "septra", "septra ds",
+    "co trimoxazole", "cotrimoxazole",
     "sulfamethoxazole trimethoprim", "trimethoprim sulfamethoxazole",
+    "sulfamethoxazole tmp", "tmp sulfamethoxazole",
   ], ["antibiotic", "sulfonamide_abx"]),
   D("nitrofurantoin", "Nitrofurantoin", ["macrobid", "macrodantin", "furadantin"], ["antibiotic"]),
   D("levofloxacin", "Levofloxacin", ["levaquin"], ["antibiotic", "quinolone", "qt"]),
@@ -1316,7 +1363,7 @@ const RENAL_NOTES = {
   dalteparin: { rule: false, note: "Anti-Xa exposure rises when CrCl is low." },
   fondaparinux: { rule: false, note: "Avoid for prophylaxis when CrCl is under 30; treatment labeling is weight-based and avoided in severe renal impairment." },
   allopurinol: { rule: false, note: "The labeled dose is lower when CrCl is reduced, often starting at 100 mg or less." },
-  colchicine: { rule: false, note: "Do not repeat standard courses when CrCl is under 30. Per labeling." },
+  colchicine: { rule: true, note: "When CrCl is under 30, do not repeat a treatment course more often than every 2 weeks. Prophylaxis is reduced. Per labeling. Confirm the indication before changing the dose." },
   acyclovir: { rule: false, note: "Oral and IV doses are reduced when CrCl is low. Per labeling." },
   valacyclovir: { rule: false, note: "CrCl 10–29 often lengthens 1 g every 12 hours to every 24 hours. Per labeling." },
   vancomycin: { rule: false, note: "Cleared by the kidney. Dose by level (trough or AUC), not a fixed oral-style table." },
@@ -2253,9 +2300,10 @@ function mcgDose(med) {
   return null;
 }
 
-function applyExtraRules({ add, patient, dcMeds, crcl }) {
+function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
   const k = patient.k;
   const band = kBand(k);
+  addV8Clinical({ add, patient, dcMeds, crcl, rows });
 
   if (k != null && k > 5) {
     const tier = k >= 6
@@ -2359,7 +2407,7 @@ function applyExtraRules({ add, patient, dcMeds, crcl }) {
         drug: qt.map((med) => med.label).join(" + "),
         title: `QT-prolonging medicine with potassium ${k}`,
         why: `${names(qt)} can prolong QT, and potassium is ${k} mEq/L. Low potassium adds torsades risk.`,
-        recommendation: "CLARIFY. Replete potassium and magnesium, and ask for a QTc if one is not recent. Do not add a second QT medicine.",
+        recommendation: `CLARIFY. Replete potassium${patient.mg == null ? " and check magnesium" : patient.mg < 1.7 ? " and magnesium" : ""}, and ask for a QTc if one is not recent. Do not add a second QT medicine.`,
         basis: "TCP labs step: QT-prolonging drugs need potassium, magnesium, and an ECG. Hypokalemia below 3.5 mEq/L is the usual action threshold.",
       });
     }
@@ -2582,8 +2630,17 @@ function applyExtraRules({ add, patient, dcMeds, crcl }) {
         "Per labeling — allopurinol is reduced in renal impairment. The current table should be confirmed before a milligram change. This aid does not assign a new dose."));
     }
     if (med.drugId === "baclofen" && crcl < 30) {
-      add(renalClarify("renal-baclofen", med, `Baclofen at CrCl ${crcl}: kidney excretion, use caution`,
-        "Per labeling — baclofen is excreted unchanged by the kidney. Severe renal impairment needs a lower dose or a longer interval. No single labeled discharge dose is encoded, so this is CLARIFY."));
+      add({
+        ruleId: "renal-baclofen",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `Baclofen at CrCl ${crcl} is a high-risk renal order`,
+        why: `${lineLabel(med)} is excreted unchanged by the kidney and CrCl is under 30.`,
+        recommendation: "CLARIFY a lower dose or a longer interval, or stop it. No single labeled discharge dose is encoded.",
+        basis: "Per labeling — baclofen needs a lower dose or longer interval in severe renal impairment. CLARIFY the dose. No single labeled discharge dose is encoded.",
+      });
     }
     if (med.drugId === "duloxetine" && crcl < 30) {
       add({
@@ -2657,6 +2714,180 @@ function applyExtraRules({ add, patient, dcMeds, crcl }) {
       }
     }
   }
+}
+
+function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
+  for (const med of dcMeds.filter((item) => item.drugId === "methotrexate")) {
+    const daily = ["daily", "qam", "qpm", "bid", "tid", "qid"].includes(med.frequencyCode) && med.frequencyCode !== "weekly";
+    if (daily) {
+      const folate = dcMeds.some((item) => item.drugId === "folic-acid");
+      add({
+        ruleId: "mtx-daily",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "high",
+        drug: lineLabel(med),
+        title: "Oral methotrexate is written daily",
+        why: `${lineLabel(med)} is scheduled every day. Oral methotrexate for rheumatology or dermatology is weekly. ${folate ? "Folic acid is on the list." : "Folic acid is not on the list."}`,
+        recommendation: "CLARIFY that the dose is weekly, name the weekday, and add folic acid unless this is a protocol that omits it. Do not invent the weekly milligrams.",
+        basis: "Per labeling — oral methotrexate for non-oncology use is once weekly. Daily dosing causes serious toxicity. Folic acid is usual supplementation. Oncology protocols are the exception and must be explicit.",
+      });
+    }
+  }
+
+  const nsaids = dcMeds.filter((med) => hasClass(med, "nsaid"));
+  const ras = dcMeds.filter((med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni"));
+  const diuretics = dcMeds.filter((med) => hasClass(med, "loop") || hasClass(med, "thiazide") || hasClass(med, "diuretic"));
+  if (nsaids.length && ras.length && diuretics.length) {
+    add({
+      ruleId: "ddi-triple-whammy",
+      key: nsaids.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: "high",
+      drug: nsaids.map((med) => med.label).join(", "),
+      title: "Triple whammy: NSAID, RAS agent, and diuretic",
+      why: `${names(nsaids)} with ${names(ras)} and ${names(diuretics)}. The combination raises acute kidney injury risk whether or not heart failure is checked.`,
+      recommendation: "Stop the NSAID unless a prescriber documents a short, monitored course.",
+      basis: "Standard guidance — an NSAID plus an ACE inhibitor, ARB, or ARNI plus a diuretic is the triple whammy. It does not require a heart-failure checkbox.",
+    });
+  }
+
+  for (const med of dcMeds.filter((item) => item.drugId === "lithium")) {
+    add({
+      ruleId: "lithium-monitor",
+      key: med.drugId,
+      category: "Dose adjustment",
+      severity: "moderate",
+      drug: lineLabel(med),
+      title: "Lithium needs a level and organ monitoring",
+      why: `${lineLabel(med)} is on the discharge list. A level, sodium, kidney function, and thyroid status are part of routine monitoring, even when no interacting drug is listed.`,
+      recommendation: "CLARIFY the latest lithium level, sodium, creatinine, and thyroid test, and when each is due. Do not change the milligrams from this rule.",
+      basis: "Per labeling — lithium monitoring includes the serum level, renal function, electrolytes, and thyroid function.",
+    });
+  }
+
+  const linezolid = dcMeds.filter((med) => med.drugId === "linezolid");
+  const seroPartners = dcMeds.filter((med) => med.drugId === "tramadol" || hasClass(med, "ssri") || hasClass(med, "snri"));
+  if (linezolid.length && seroPartners.length) {
+    add({
+      ruleId: "ddi-linezolid-serotonin",
+      key: seroPartners.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: "high",
+      drug: `Linezolid + ${seroPartners.map((med) => med.label).join(", ")}`,
+      title: "Linezolid with an SSRI, SNRI, or tramadol",
+      why: `${names(linezolid)} with ${names(seroPartners)}. Linezolid is a weak MAOI. This pair is a high serotonin-syndrome risk.`,
+      recommendation: "CLARIFY which serotonergic drug can be held for the antibiotic course. Do not discharge both without a prescriber decision.",
+      basis: "Per labeling — linezolid is contraindicated or warned with SSRIs, SNRIs, and other serotonergic drugs including tramadol because of serotonin syndrome.",
+    });
+  }
+
+  for (const med of dcMeds.filter((item) => item.drugId === "meperidine")) {
+    if ((patient.age != null && patient.age >= 65) || (crcl != null && crcl < 30)) {
+      add({
+        ruleId: "meperidine-avoid",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "high",
+        drug: lineLabel(med),
+        title: "Meperidine is a poor choice at this age or clearance",
+        why: `${lineLabel(med)}. ${patient.age != null && patient.age >= 65 ? `Age is ${patient.age}. ` : ""}${crcl != null && crcl < 30 ? `CrCl is ${crcl}. ` : ""}Normeperidine can accumulate and cause neurotoxicity.`,
+        recommendation: "Stop meperidine and use another opioid if pain treatment is still needed. Do not pick the replacement dose here.",
+        basis: "AGS Beers Criteria — avoid meperidine in older adults. Per labeling — the metabolite accumulates when kidney function is low, including CrCl under 30.",
+      });
+    }
+  }
+
+  const su = dcMeds.filter((med) => hasClass(med, "sulfonylurea"));
+  if (patient.age != null && patient.age >= 65 && su.length) {
+    const ckd = (crcl != null && crcl < 30) || /\bckd\b|chronic kidney/i.test(patient.problems || "");
+    for (const med of su) {
+      const avoid = med.drugId === "glyburide" || med.drugId === "glimepiride";
+      add({
+        ruleId: "su-older",
+        key: med.drugId,
+        category: "Optimization",
+        severity: avoid || ckd ? "high" : "moderate",
+        drug: lineLabel(med),
+        title: avoid ? `${med.label} is a higher-risk sulfonylurea after 65` : `${med.label} and hypoglycemia risk after 65`,
+        why: `${lineLabel(med)} in an adult ${patient.age} years old.${ckd ? " Kidney function is low, which prolongs sulfonylurea effect." : ""}`,
+        recommendation: avoid
+          ? "CLARIFY stopping glyburide or glimepiride. Beers lists them as drugs to avoid in older adults."
+          : "CLARIFY hypoglycemia risk. Glipizide is the sulfonylurea Beers prefers, and it still needs caution when kidneys are impaired.",
+        basis: "AGS Beers Criteria — avoid glyburide and glimepiride in older adults. Glipizide is preferred but hypoglycemia risk rises with age and low kidney function. No dose is assigned here.",
+      });
+    }
+  }
+
+  const opioids = dcMeds.filter((med) => hasClass(med, "opioid"));
+  const benzos = dcMeds.filter((med) => hasClass(med, "benzo"));
+  const naloxone = dcMeds.some((med) => med.drugId === "naloxone");
+  if (opioids.length && !naloxone && (benzos.length || highMme(opioids))) {
+    add({
+      ruleId: "naloxone-coprescribe",
+      key: "naloxone",
+      category: "Omission",
+      severity: "high",
+      drug: "Naloxone",
+      title: benzos.length ? "Offer naloxone with an opioid plus a benzodiazepine" : "Offer naloxone with a high-dose opioid",
+      why: `${names(opioids)}${benzos.length ? ` with ${names(benzos)}` : ""}. ${highMme(opioids) ? "The estimated morphine-milligram equivalent is at least 50 per day." : "A milligram equivalent was not required because a benzodiazepine is also ordered."} Naloxone is not on the list.`,
+      recommendation: "CLARIFY co-prescribing naloxone and how the patient will get it. Do not invent the naloxone dose or device.",
+      basis: "CDC opioid guidance — offer naloxone when an opioid is combined with a benzodiazepine or when the daily dose is about 50 morphine milligram equivalents or higher. Methadone is treated as high-risk without a calculated equivalent.",
+    });
+  }
+
+  const homeIds = new Set((rows || []).flatMap((row) => (row.ptaList || []).map((med) => med.drugId).filter(Boolean)));
+  for (const med of dcMeds) {
+    const starter = (hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni") || hasClass(med, "mra")) && !homeIds.has(med.drugId);
+    if (!starter) continue;
+    add({
+      ruleId: "ras-recheck",
+      key: med.drugId,
+      category: "Dose adjustment",
+      severity: "moderate",
+      drug: lineLabel(med),
+      title: `Recheck potassium and creatinine after starting ${med.label}`,
+      why: `${lineLabel(med)} was not on the home list. A new ACE inhibitor, ARB, ARNI, or MRA needs a potassium and creatinine check even when today's potassium is normal.`,
+      recommendation: "CLARIFY a potassium and creatinine in 3 to 7 days, and write who will look at the result.",
+      basis: "Standard monitoring — recheck potassium and creatinine 3 to 7 days after a new ACE inhibitor, ARB, ARNI, or MRA. This does not depend on the potassium already being high.",
+    });
+  }
+
+  if (patient.mg != null && patient.mg < 1.7) {
+    add({
+      ruleId: "mg-low",
+      key: "mg",
+      category: "Dose adjustment",
+      severity: "moderate",
+      drug: "Magnesium",
+      title: `Magnesium is ${patient.mg} mg/dL`,
+      why: "A magnesium under 1.7 mg/dL matters for QT risk and for replacing potassium. No replacement dose is encoded.",
+      recommendation: "CLARIFY repletion and a follow-up level. Do not invent a magnesium dose.",
+      basis: "Usual adult reference ranges start near 1.7 mg/dL. Low magnesium worsens QT prolongation and makes potassium replacement less effective.",
+    });
+  }
+}
+
+const MME_FACTOR = { morphine: 1, oxycodone: 1.5, hydrocodone: 1, hydromorphone: 4, codeine: 0.15, tramadol: 0.1, "oxycodone-apap": 1.5, "hydrocodone-apap": 1 };
+
+function highMme(opioids) {
+  if (opioids.some((med) => med.drugId === "methadone")) return true;
+  let total = 0;
+  let any = false;
+  for (const med of opioids) {
+    if (med.drugId === "fentanyl" && /\bpatch\b/i.test(med.raw) && med.strengthValue != null) {
+      total += med.strengthValue * 2.4;
+      any = true;
+      continue;
+    }
+    const factor = MME_FACTOR[med.drugId];
+    const daily = med.strengthValue != null && med.dosesPerDay ? med.strengthValue * med.dosesPerDay : null;
+    if (factor && daily != null) {
+      total += daily * factor;
+      any = true;
+    }
+  }
+  return any && total >= 50;
 }
 
 function renalClarify(ruleId, med, title, basis) {
@@ -2736,6 +2967,8 @@ function normPatient(p = {}) {
     scr: num(p.scr),
     crclOverride: num(p.crclOverride),
     k: num(p.k),
+    mg: num(p.mg),
+    egfr: num(p.egfr),
     inr: num(p.inr),
     ef: num(p.ef),
     sbp: num(p.sbp),
@@ -3079,16 +3312,22 @@ function analyze(input = {}) {
     }
 
     if (med.drugId === "metformin") {
-      if (crcl != null && crcl < 30) {
+      if ((patient.egfr != null && patient.egfr < 30) || (crcl != null && crcl < 30)) {
         add({
           ruleId: "renal-metformin",
           key: med.drugId,
           category: "Dose adjustment",
           severity: "high",
           drug: lineLabel(med),
-          title: `Metformin at CrCl ${crcl} mL/min — confirm eGFR and stop if it is under 30`,
-          why: `${lineLabel(med)} is continued. The clearance used here is Cockcroft-Gault CrCl ${crcl} mL/min, which is not an eGFR. Metformin labeling contraindicates use when eGFR is under 30 mL/min/1.73 m².`,
-          recommendation: "Confirm a current eGFR. If it is under 30, stop metformin. Do not start it when eGFR is 30–45. If eGFR is higher than this CrCl suggests, document the eGFR you used.",
+          title: patient.egfr != null && patient.egfr < 30
+            ? `Stop metformin: eGFR ${patient.egfr} is under 30`
+            : `Metformin at CrCl ${crcl} mL/min — eGFR was not entered`,
+          why: patient.egfr != null && patient.egfr < 30
+            ? `${lineLabel(med)} and eGFR ${patient.egfr} mL/min/1.73 m². Labeling contraindicates metformin below 30.`
+            : `${lineLabel(med)} is continued. Cockcroft-Gault CrCl is ${crcl} mL/min, which is not an eGFR. Metformin labeling uses eGFR, and that value was not entered.`,
+          recommendation: patient.egfr != null && patient.egfr < 30
+            ? "Stop metformin. Labeling contraindicates it when eGFR is under 30."
+            : "CLARIFY. Enter the eGFR. Stop metformin only when eGFR is under 30. Do not start it when eGFR is 30–45.",
           basis: "Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m², should not be started at eGFR 30–45, and should be reassessed if eGFR falls below 45.",
           rank: 1,
         });
@@ -3290,18 +3529,25 @@ function analyze(input = {}) {
 
     if (med.drugId === "pregabalin" && crcl != null && crcl < 60) {
       const total = dailyAmount(med);
-      const high = total == null || total >= 150 || (crcl < 30 && total >= 75);
-      if (high) {
+      const overLow = crcl < 30 && total != null && total > 150;
+      const worthCheck = total == null || total >= 150 || (crcl < 30 && total >= 75);
+      if (overLow || worthCheck) {
         add({
           ruleId: "renal-pregabalin",
           key: med.drugId,
           category: "Dose adjustment",
-          severity: "moderate",
+          severity: overLow ? "high" : "moderate",
           drug: lineLabel(med),
-          title: `Pregabalin at CrCl ${crcl} mL/min needs a renal check`,
-          why: "Lyrica labeling reduces the total daily dose when CrCl is under 60: about half at CrCl 30–60, about a quarter at CrCl 15–30, and lower below that.",
-          recommendation: "Confirm the discharge dose matches that reduction and write one dose, not a range.",
-          basis: "Per labeling — pregabalin dose is reduced by CrCl band (about 50% at 30–60, about 25% at 15–30).",
+          title: overLow
+            ? `Pregabalin is above the CrCl ${crcl} maximum`
+            : `Pregabalin at CrCl ${crcl} mL/min needs a renal check`,
+          why: overLow
+            ? `${lineLabel(med)} is about ${Math.round(total)} mg/day. At CrCl 15–30 the labeled maximum is about 150 mg/day.`
+            : "Lyrica labeling reduces the total daily dose when CrCl is under 60. At CrCl 15–30 the maximum is about 150 mg/day.",
+          recommendation: overLow
+            ? "CLARIFY a regimen that does not exceed about 150 mg/day. This aid does not pick the divided doses."
+            : "Confirm the discharge dose matches the labeled reduction and write one dose, not a range.",
+          basis: "Per labeling — pregabalin total daily dose is reduced by CrCl band. At CrCl 15–30 the usual maximum is about 150 mg/day.",
         });
       }
     }
@@ -3393,18 +3639,48 @@ function analyze(input = {}) {
     if (med.drugId === "famotidine" && crcl != null && crcl < 50) {
       const total = dailyAmount(med);
       if (total == null || total > 20) {
+        const heavy = crcl < 30 && total != null && total >= 80;
         add({
           ruleId: "renal-famotidine",
           key: med.drugId,
           category: "Dose adjustment",
-          severity: "moderate",
+          severity: heavy ? "high" : "moderate",
           drug: lineLabel(med),
           title: `Famotidine dose at CrCl ${crcl} mL/min`,
-          why: `CrCl is under 50 mL/min${total != null ? ` and the order is about ${Math.round(total)} mg/day` : ""}. Pepcid labeling says to cut the dose in half or stretch the interval to 36–48 hours.`,
-          recommendation: "A common adjustment of 20 mg twice daily is 20 mg once daily. Write one dose and one interval.",
+          why: `CrCl is under 50 mL/min${total != null ? ` and the order is about ${Math.round(total)} mg/day` : ""}. Labeling says to give half the usual dose or extend the interval to every 36–48 hours.`,
+          recommendation: heavy
+            ? "CLARIFY half of this order, or an every-36-to-48-hour interval. Do not leave 40 mg twice daily unchanged at this clearance."
+            : "CLARIFY half the usual dose or an every-36-to-48-hour interval. Write one dose and one interval.",
           basis: "Per labeling — when creatinine clearance is under 50 mL/min, reduce famotidine to half the dose or give it every 36–48 hours.",
         });
       }
+    }
+    if (med.drugId === "rosuvastatin" && crcl != null && crcl < 30 && med.strengthValue != null && med.strengthValue > 10) {
+      add({
+        ruleId: "renal-rosuvastatin",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `Rosuvastatin ${med.strengthValue} mg at CrCl ${crcl}`,
+        why: `${lineLabel(med)} is above 10 mg and CrCl is under 30.`,
+        recommendation: "Do not exceed 10 mg once daily. That is the labeled maximum when creatinine clearance is under 30.",
+        suggestedSig: "10 mg once daily",
+        basis: "Per labeling — rosuvastatin is started at 5 mg and must not exceed 10 mg once daily when CrCl is under 30 mL/min.",
+      });
+    }
+    if (med.drugId === "colchicine" && crcl != null && crcl < 30) {
+      add({
+        ruleId: "renal-colchicine",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `Colchicine at CrCl ${crcl} needs the indication`,
+        why: `${lineLabel(med)} and CrCl under 30. A treatment course must not be repeated more often than every 2 weeks. Prophylaxis is a lower dose. This aid does not assign the milligrams.`,
+        recommendation: "CLARIFY the indication. Do not repeat a flare course inside 2 weeks. Confirm the prophylaxis dose on the current label.",
+        basis: "Per labeling — colchicine treatment courses are not repeated more often than every 2 weeks when CrCl is under 30. Prophylaxis is reduced. The exact milligrams depend on the indication.",
+      });
     }
 
     if (med.drugId === "ciprofloxacin" && crcl != null && med.strengthValue != null) {
@@ -3693,19 +3969,37 @@ function analyze(input = {}) {
     });
   }
   if (orals.length && parentals.length) {
-    const until = parentals.find((m) => m.untilText);
-    const dated = parentals.every((m) => m.calendarEnd || (m.durationDays && !m.untilText));
-    add({
-      ruleId: "bridge-anticoagulant",
-      key: "bridge",
-      category: "Duration",
-      severity: "high",
-      drug: parentals.map((m) => m.label).join(", ") + " + " + orals.map((m) => m.label).join(", "),
-      title: "Injectable anticoagulant overlapping an oral anticoagulant",
-      why: `${parentals.map((m) => lineLabel(m)).join("; ")} is listed with ${orals.map((m) => lineLabel(m)).join("; ")}. ${until ? `The stop is written as "until ${until.untilText}", which a facility cannot schedule.` : dated ? "A duration is present; confirm it is the intended bridge length and who checks the INR." : "No stop date is written."}`,
-      recommendation: "State the indication for the overlap, the exact stop (a calendar date or an INR threshold plus who checks it and when), and what to do if the level is not in range. 'Until INR is therapeutic' is not an order.",
-      basis: "TCP guide: anticoagulant loading or bridging needs an exact end. SNF reference: do not leave the stop condition vague.",
-    });
+    const warfarin = orals.filter((m) => m.drugId === "warfarin");
+    const doacs = orals.filter((m) => m.drugId !== "warfarin");
+    const homeDoac = (rows || []).some((row) => (row.ptaList || []).some((m) => hasClass(m, "doac")) && (row.dcList || []).some((m) => m.drugId === "warfarin"));
+    if (warfarin.length) {
+      add({
+        ruleId: "bridge-anticoagulant",
+        key: "bridge",
+        category: "DDI",
+        severity: "high",
+        drug: parentals.map((m) => m.label).join(", ") + " + warfarin",
+        title: homeDoac
+          ? "Possible bridge from a DOAC to warfarin until the INR is therapeutic"
+          : "Warfarin is listed with an injectable anticoagulant",
+        why: `${parentals.map((m) => lineLabel(m)).join("; ")} is on the list with warfarin.${homeDoac ? " A home DOAC was replaced by warfarin, so the injection may be an intentional bridge." : ""} Prophylaxis doses are not an INR bridge.`,
+        recommendation: "If this is a bridge, write the INR goal, who checks the next INR, and the day the injection stops. If the injection is only VTE prophylaxis, stop it rather than overlapping warfarin.",
+        basis: "Standard anticoagulation practice: a DOAC-to-warfarin switch may use a short injectable overlap until the INR is therapeutic. The stop has to name the INR plan. A prophylactic dose is not that bridge.",
+      });
+    }
+    if (doacs.length) {
+      add({
+        ruleId: "ddi-doac-parenteral",
+        key: doacs.map((m) => m.drugId).sort().join("+"),
+        category: "Duplication",
+        severity: "high",
+        drug: parentals.map((m) => m.label).join(", ") + " + " + doacs.map((m) => m.label).join(", "),
+        title: "Injectable anticoagulant overlapping a DOAC",
+        why: `${parentals.map((m) => lineLabel(m)).join("; ")} with ${doacs.map((m) => lineLabel(m)).join("; ")} is two anticoagulants. This is not a warfarin INR bridge.`,
+        recommendation: "Keep one anticoagulant. Stop the injectable unless a prescriber documents a short, dated overlap.",
+        basis: "Duplication and interaction: enoxaparin plus dabigatran, apixaban, rivaroxaban, or edoxaban is overlapping anticoagulation, not a duration placeholder.",
+      });
+    }
   }
 
   const qt = dcMeds.filter((m) => hasClass(m, "qt"));
@@ -3717,7 +4011,7 @@ function analyze(input = {}) {
       severity: "moderate",
       drug: qt.map((m) => m.label).join(" + "),
       title: "More than one QT-prolonging medicine",
-      why: `${qt.map((m) => lineLabel(m)).join("; ")} each can prolong the QT interval. Together they raise the chance of torsades, especially if potassium or magnesium is low.`,
+      why: `${qt.map((m) => lineLabel(m)).join("; ")} each can prolong the QT interval. Together they raise the chance of torsades.${patient.k != null && patient.k < 3.5 ? ` Potassium is ${patient.k}.` : ""}${patient.mg != null && patient.mg < 1.7 ? ` Magnesium is ${patient.mg} mg/dL.` : patient.mg == null ? " Magnesium was not entered." : ""}`,
       recommendation: "Drop one agent if you can. Check a recent ECG/QTc, potassium, and magnesium, and write that in the note.",
       basis: "TCP labs step: QT-prolonging drugs need K, Mg, and an ECG. Additive QT risk is a drug interaction.",
     });
@@ -4046,7 +4340,9 @@ function analyze(input = {}) {
         title: "Anti-infective has no indication on the order",
         why: `${lineLabel(med)} does not name the infection. A problem on the hospital list does not travel as the sig.${med.drugId === "cephalexin" && /pneumonia|\bcap\b/i.test(patient.problems) ? " Pneumonia is on the problem list, and cephalexin is not reliable treatment for typical community-acquired pneumonia." : ""}`,
         recommendation: "Write the indication on the order (for example UTI, cellulitis, prophylaxis) or stop the drug if the course is finished or the drug does not fit the infection.",
-        basis: "SNF reference: an antibiotic without an indication needs the infection type on the order. Example: Septra for 5 days for UTI.",
+        basis: hasClass(med, "antiviral")
+          ? "An antiviral still needs the indication on the order (for example shingles or genital herpes). It is not an antibiotic."
+          : "The order needs the infection or indication written on it. Example: sulfamethoxazole/trimethoprim for 5 days for a UTI.",
       });
     }
 
@@ -4059,8 +4355,8 @@ function analyze(input = {}) {
         severity: snf ? "high" : "moderate",
         drug: lineLabel(med),
         title: med.durationDays
-          ? "Antibiotic duration has no calendar start and stop"
-          : "Antibiotic has no duration",
+          ? `${hasClass(med, "antiviral") ? "Antiviral" : hasClass(med, "antifungal") ? "Antifungal" : "Antibiotic"} duration has no calendar start and stop`
+          : `${hasClass(med, "antiviral") ? "Antiviral" : hasClass(med, "antifungal") ? "Antifungal" : "Antibiotic"} has no duration`,
         why: med.durationDays
           ? `${lineLabel(med)} says ${med.durationText}, but not the calendar start and stop. If discharge slipped, the facility will give a full new course or stop too early.`
           : `${lineLabel(med)} has no stop date.`,
@@ -4214,7 +4510,8 @@ function analyze(input = {}) {
 
     // Adherence supplies
     const adherenceClass = hasClass(med, "statin") || hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni") || hasClass(med, "diabetes_noninsulin");
-    if (adherenceClass && !hasClass(med, "insulin") && !(med.durationDays && med.durationDays < 30) && !/\b(90|100)\s*-?\s*day\b/i.test(med.raw)) {
+    if (!snf && adherenceClass && !hasClass(med, "insulin") && !(med.durationDays && med.durationDays < 30) && !/\b(90|100)\s*-?\s*day\b/i.test(med.raw)) {
+      const kind = hasClass(med, "statin") ? "statin" : hasClass(med, "acei") ? "ACE inhibitor" : hasClass(med, "arb") ? "ARB" : hasClass(med, "arni") ? "ARNI" : "non-insulin diabetes medicine";
       add({
         ruleId: "adherence-100",
         key: med.drugId || med.label,
@@ -4222,9 +4519,9 @@ function analyze(input = {}) {
         severity: "info",
         drug: med.label,
         title: "Consider a 100-day supply",
-        why: `${med.label} is a statin, a RAS agent, or a non-insulin diabetes medicine. The order does not already say 90 or 100 days.`,
-        recommendation: "If the medicine is chronic and coverage allows it, send a 100-day supply with refills. Do not use a 100-day supply for a short course.",
-        basis: "TCP guide: suggest a 100-day supply for statins, ACEi/ARB/ARNI, and non-insulin diabetes medicines when it is appropriate.",
+        why: `${med.label} is a ${kind}. The order does not already say 90 or 100 days. This note is for home discharge, not a SNF stay.`,
+        recommendation: "If the medicine is chronic and the patient's coverage allows it, a 90- or 100-day supply can be sent. Do not use that supply for a short course.",
+        basis: "Home-discharge adherence note for a statin, ACE inhibitor, ARB, ARNI, or non-insulin diabetes medicine. Skipped when the disposition is a SNF.",
       });
     }
   }
@@ -4363,7 +4660,33 @@ function analyze(input = {}) {
     });
   }
 
-  applyExtraRules({ add, patient, dcMeds, crcl });
+  if (patient.weightKg != null && (patient.weightKg > 150 || patient.weightKg < 35)) {
+    add({
+      ruleId: "crcl-implausible",
+      key: "weight",
+      category: "Dose adjustment",
+      severity: "moderate",
+      drug: "Weight",
+      title: `Weight ${patient.weightKg} kg looks implausible for this calculator`,
+      why: "Cockcroft-Gault uses the weight as entered. Values under 35 kg or over 150 kg are often a unit error (pounds) or a bad entry.",
+      recommendation: "Confirm the weight in kilograms before you trust the CrCl.",
+      basis: "A discharge CrCl warning for an entry outside 35–150 kg. It does not change the formula.",
+    });
+  }
+  if (patient.scr != null && (patient.scr < 0.3 || patient.scr > 12)) {
+    add({
+      ruleId: "crcl-implausible",
+      key: "scr",
+      category: "Dose adjustment",
+      severity: "moderate",
+      drug: "SCr",
+      title: `SCr ${patient.scr} mg/dL looks implausible`,
+      why: "A serum creatinine under 0.3 or over 12 mg/dL will distort Cockcroft-Gault. Check the units and the latest lab.",
+      recommendation: "Confirm the creatinine before you use the CrCl.",
+      basis: "A data check, not a dosing rule. Creatinine outside 0.3–12 mg/dL is treated as an entry to verify.",
+    });
+  }
+  applyExtraRules({ add, patient, dcMeds, crcl, rows });
   if (threeWay) addThreeWay(add, { rows, patient, crcl, chf });
 
   sortFlags(flags);
@@ -4441,6 +4764,9 @@ function addThreeWay(add, ctx) {
       for (const med of row.dcList.filter((m) => !m.unparsed)) {
         const bits = commissionBits(med, row);
         if (!bits.length) continue;
+        const warfarinBridge = med.drugId === "enoxaparin" || med.drugId === "heparin" || med.drugId === "dalteparin";
+        const withWarfarin = rows.some((item) => (item.dcList || []).some((medOnDc) => medOnDc.drugId === "warfarin"));
+        if (warfarinBridge && withWarfarin) continue;
         add({
           ruleId: "three-commission",
           key: med.drugId || med.label,
@@ -4939,7 +5265,6 @@ const STOP_RULES = new Set([
   "allergy-opioid",
   "ddi-nsaid-chf",
   "ddi-nsaid-ckd",
-  "renal-metformin",
   "renal-nitrofurantoin",
   "commission-listed",
   "commission-heparin",
@@ -4961,7 +5286,9 @@ function withCourse(text, related) {
   const course = related.find((flag) => flag.ruleId === "three-course");
   if (!course) return text;
   if (text.includes("already given")) return text;
-  return `${text} ${course.why}`;
+  const trimmed = text.trim();
+  const glue = /[.!?]$/.test(trimmed) ? " " : ". ";
+  return `${trimmed}${glue}${course.why}`;
 }
 
 function touches(flag, row) {
@@ -5135,6 +5462,18 @@ function decideRow(row, result) {
     });
   }
 
+  const metformin = related.find((flag) => flag.ruleId === "renal-metformin");
+  if (metformin && result.patient && result.patient.egfr != null && result.patient.egfr < 30) {
+    return card({
+      ...base,
+      action: "STOP",
+      actionLabel: "STOP",
+      reason: metformin.title,
+      severity: "high",
+      basis: metformin.basis,
+    });
+  }
+
   const stopFlag = related.find((flag) => STOP_RULES.has(flag.ruleId) && flag.severity === "high");
   if (stopFlag && row.status !== "omitted") {
     return card({
@@ -5144,6 +5483,30 @@ function decideRow(row, result) {
       reason: stopFlag.title,
       severity: "high",
       basis: stopFlag.basis,
+    });
+  }
+
+  const interchangeEarly = related.find((flag) => flag.ruleId === "three-interchange");
+  if (interchangeEarly && row.status === "switched") {
+    return card({
+      ...base,
+      action: "CLARIFY",
+      actionLabel: "CLARIFY WITH MD",
+      reason: interchangeEarly.recommendation,
+      severity: interchangeEarly.severity,
+      basis: interchangeEarly.basis,
+    });
+  }
+
+  const bridge = related.find((flag) => flag.ruleId === "bridge-anticoagulant" || flag.ruleId === "ddi-doac-parenteral");
+  if (bridge && dc.some((med) => hasClass(med, "parenteral_anticoagulant"))) {
+    return card({
+      ...base,
+      action: "CLARIFY",
+      actionLabel: "CLARIFY WITH MD",
+      reason: bridge.title,
+      severity: "high",
+      basis: bridge.basis,
     });
   }
 
@@ -5286,6 +5649,19 @@ function buildSuggestions(result) {
     const item = decideRow(row, result);
     if (item) cards.push(item);
   }
+  const naloxone = (result.flags || []).find((flag) => flag.ruleId === "naloxone-coprescribe");
+  if (naloxone) {
+    cards.push(card({
+      id: "suggest|naloxone",
+      drug: "Naloxone",
+      action: "START",
+      actionLabel: "START",
+      reason: naloxone.title,
+      severity: "high",
+      basis: naloxone.basis,
+      inTable: true,
+    }));
+  }
   const lowK = (result.flags || []).find((flag) => flag.ruleId === "k-low-diuretic");
   if (lowK) {
     cards.push(card({
@@ -5338,6 +5714,12 @@ function visible(cards) {
   return (cards || []).filter((card) => card.decision !== "dismissed");
 }
 
+function plainProvider(text) {
+  return String(text || "")
+    .replace(/TCP case finding:?\s*/gi, "")
+    .replace(/SNF reference/gi, "discharge-to-facility practice");
+}
+
 function formatSuggestionMd(cards) {
   const list = visible(cards).filter((card) => card.includeInMd);
   const lines = [];
@@ -5351,10 +5733,11 @@ function formatSuggestionMd(cards) {
     return lines.join("\n");
   }
   list.forEach((card, index) => {
-    lines.push(`${index + 1}. ${card.actionLabel} — ${card.drug}`);
-    lines.push(`Reason: ${card.reason}`);
+    const verified = card.ai && card.decision === "accepted" ? " AI-suggested, pharmacist verified." : "";
+    lines.push(`${index + 1}. ${card.actionLabel} — ${card.drug}${verified}`);
+    lines.push(`Reason: ${plainProvider(card.reason)}`);
     if (card.suggestedSig) lines.push(`Suggested: ${card.suggestedSig}`);
-    if (card.basis) lines.push(`Basis: ${card.basis}`);
+    if (card.basis) lines.push(`Basis: ${plainProvider(card.basis)}`);
     lines.push("");
   });
   lines.push("Decision-support draft. Not a charted note and not a substitute for judgment.");
@@ -5381,7 +5764,8 @@ function formatSuggestionSummary(cards, result) {
       for (const card of group) {
         const extra = card.suggestedSig ? ` Suggested: ${card.suggestedSig}.` : "";
         const state = card.decision === "accepted" ? "" : " (suggested)";
-        lines.push(`- ${card.drug}${state}.${extra} ${card.reason}`);
+        const verified = card.ai && card.decision === "accepted" ? " AI-suggested, pharmacist verified." : "";
+        lines.push(`- ${card.drug}${state}.${verified}${extra} ${plainProvider(card.reason)}`);
       }
     }
     lines.push("");
@@ -5407,8 +5791,9 @@ function formatSuggestionNote(result, cards) {
   if (!list.length) lines.push("No open suggestions.");
   list.forEach((card, index) => {
     const dose = card.suggestedSig ? ` Suggested sig: ${card.suggestedSig}.` : "";
-    lines.push(`${index + 1}. [${card.actionLabel}] ${card.drug}. ${card.reason}${dose}`);
-    if (card.basis) lines.push(`   Basis: ${card.basis}`);
+    const verified = card.ai && card.decision === "accepted" ? " AI-suggested, pharmacist verified." : "";
+    lines.push(`${index + 1}. [${card.actionLabel}] ${card.drug}.${verified} ${plainProvider(card.reason)}${dose}`);
+    if (card.basis) lines.push(`   Basis: ${plainProvider(card.basis)}`);
   });
   lines.push("");
   lines.push("Decision-support draft only. Confirm the label, the indication, and eGFR versus CrCl before you recommend a change.");
@@ -5927,7 +6312,20 @@ const RULEBOOK = [
   R("topical-site", "Topical order without a body site.", "Name the site, frequency, and duration.", "SNF reference."),
   R("trough-plan", "Vancomycin or an aminoglycoside without a target and a weekday draw.", "Write the target and the next draw. Avoid weekends.", "SNF reference."),
   R("unparsed", "A line could not be read as a medication.", "Rewrite drug, strength, route, and frequency.", "TCP unclear-sig check."),
-  R("warfarin-plan", "Warfarin without an INR goal, the next weekday PT/INR, and who manages the dose.", "Add those three items.", "SNF reference and TCP anticoagulation step."),
+  R("warfarin-plan", "Warfarin without an INR goal, the next weekday PT/INR, and who manages the dose.", "Add those three items.", "Warfarin orders need an indication, a goal INR, the next weekday draw, and who changes the dose."),
+  R("mtx-daily", "Oral methotrexate scheduled every day.", "HIGH. CLARIFY a weekly dose and folic acid.", "Per labeling — non-oncology oral methotrexate is once weekly. Daily dosing is a toxicity error."),
+  R("ddi-triple-whammy", "NSAID plus ACE inhibitor, ARB, or ARNI plus a diuretic, with or without heart failure.", "Stop the NSAID unless a short course is documented.", "Standard guidance — the triple whammy raises acute kidney injury risk."),
+  R("lithium-monitor", "Lithium is on the list, with or without an interacting drug.", "CLARIFY level, sodium, kidney function, and thyroid.", "Per labeling — routine lithium monitoring."),
+  R("ddi-linezolid-serotonin", "Linezolid with an SSRI, SNRI, or tramadol.", "HIGH. CLARIFY holding the serotonergic drug.", "Per labeling — linezolid and serotonergic drugs risk serotonin syndrome."),
+  R("meperidine-avoid", "Meperidine at age 65 or older, or CrCl under 30.", "Stop it. Do not invent the replacement dose.", "Beers Criteria and labeling — normeperidine accumulates."),
+  R("renal-rosuvastatin", "Rosuvastatin above 10 mg and CrCl under 30.", "Do not exceed 10 mg once daily.", "Per labeling — rosuvastatin maximum is 10 mg daily when CrCl is under 30."),
+  R("renal-colchicine", "Colchicine and CrCl under 30.", "CLARIFY the indication. Do not assign milligrams.", "Per labeling — treatment courses are limited to once every 2 weeks when CrCl is under 30."),
+  R("su-older", "Sulfonylurea at age 65 or older, especially with low kidney function.", "CLARIFY hypoglycemia risk. Glyburide and glimepiride are higher risk.", "AGS Beers Criteria."),
+  R("naloxone-coprescribe", "Opioid plus benzodiazepine, or an opioid at about 50 MME/day or more, and no naloxone.", "CLARIFY offering naloxone. No device or dose is chosen.", "CDC opioid guidance."),
+  R("ras-recheck", "New ACE inhibitor, ARB, ARNI, or MRA, even when potassium is normal.", "CLARIFY potassium and creatinine in 3 to 7 days.", "Standard monitoring after a new RAS agent or MRA."),
+  R("mg-low", "Magnesium under 1.7 mg/dL.", "CLARIFY repletion. No dose is encoded.", "Usual reference range and QT or potassium replacement caution."),
+  R("crcl-implausible", "Weight under 35 kg or over 150 kg, or creatinine under 0.3 or over 12.", "Confirm the entry before trusting CrCl.", "Data check for Cockcroft-Gault, not a dose."),
+  R("ddi-doac-parenteral", "Enoxaparin or another injectable anticoagulant with a DOAC such as dabigatran.", "Keep one anticoagulant. This is duplication, not an INR bridge.", "Overlapping anticoagulation."),
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 function rulebookEntry(id) {
@@ -5946,8 +6344,12 @@ function ageText(age) {
   if (age == null || age === "") return "not entered";
   const n = Number(age);
   if (!Number.isFinite(n)) return "not entered";
-  if (n >= 90) return "90+";
-  return String(n);
+  if (n < 18) return "under 18";
+  if (n < 40) return "18–39";
+  if (n < 65) return "40–64";
+  if (n < 75) return "65–74";
+  if (n < 90) return "75–89";
+  return "90+";
 }
 
 function sexText(sex) {
@@ -5969,9 +6371,20 @@ function relativeDate(token, dischargeIso) {
 
 function scrubIdentifiers(text, dischargeIso) {
   let s = String(text || "");
-  s = s.replace(/\b(?:patient\s*name|pt\s*name|name|patient)\s*[:\-]\s*[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3}/gi, "[name removed]");
+  s = s.replace(/\b(?:born|dob|date of birth)\b\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?)/gi, (all, date) => {
+    const iso = toIsoDate(String(date).replace(/\./g, "/").replace(/-/g, "/"));
+    if (!iso || !dischargeIso) return "[birth date removed]";
+    const years = diffDays(iso, dischargeIso);
+    if (years == null) return "[birth date removed]";
+    return `age band ${ageText(Math.floor(years / 365.25))}`;
+  });
+  s = s.replace(/\b(?:dr|doctor|pt|patient|wife|husband)\.?\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*)?/gi, "[name removed]");
+  s = s.replace(/\b(?:patient\s*name|pt\s*name|name)\s*[:\-]\s*[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3}/gi, "[name removed]");
+  s = s.replace(/\b\d{1,5}\s+[A-Za-z0-9.' ]{2,40}\s(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Way|Lane|Ln|Court|Ct)\b\.?/gi, "[address removed]");
+  s = s.replace(/\b(?:room|bed)\s*[#:]?\s*[A-Za-z0-9-]+\b/gi, "[location removed]");
+  s = s.replace(/\b(?:kaiser|safeway|walgreens|cvs|rite aid)\b[^.\n]{0,40}/gi, "[facility removed]");
   s = s.replace(/\b(?:mrn|medical record(?:\s+number)?|med\s*rec)\s*[:#\-]?\s*\d{4,}\b/gi, "[mrn removed]");
-  s = s.replace(/\b(?:dob|date of birth|born)\s*[:\-]?\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/gi, "[dob removed]");
+  s = s.replace(/\b(?:dob|date of birth|born)\s*[:\-]?\s*\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b/gi, "[dob removed]");
   s = s.replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[id removed]");
   s = s.replace(/(?:\+?1[\s.-])?(?:\(\d{3}\)|\b\d{3})[\s.-]\d{3}[\s.-]\d{4}\b/g, "[phone removed]");
   s = s.replace(/\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, "[email removed]");
@@ -5981,7 +6394,10 @@ function scrubIdentifiers(text, dischargeIso) {
   });
   s = s.replace(new RegExp(`\\b${MONTH}\\s+\\d{1,2},\\s+\\d{4}\\b`, "g"), (token) => relativeDate(monthNameToIso(token), dischargeIso));
   s = s.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (token) => relativeDate(token, dischargeIso));
-  s = s.replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, (token) => relativeDate(token, dischargeIso));
+  s = s.replace(/\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b/g, (token) => relativeDate(token.replace(/\./g, "/").replace(/-/g, "/"), dischargeIso));
+  s = s.replace(/\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/gi, "[date removed]");
+  s = s.replace(new RegExp(`\\b${MONTH}\\s+\\d{1,2}\\b(?!,\\s*\\d{4})`, "g"), "[date removed]");
+  s = s.replace(/\b\d{1,2}[./-]\d{1,2}\b/g, "[date removed]");
   s = s.replace(/\b\d{6,}\b/g, "[id removed]");
   return s;
 }
@@ -6000,38 +6416,64 @@ function contextLine(label, value) {
   return `${label}: ${value}`;
 }
 
-function deidentifiedBody(input, result) {
+function structuredMed(med, discharge) {
+  if (!med) return "";
+  if (med.unparsed) return scrubIdentifiers(med.raw, discharge);
+  const bits = [med.label || med.name || "Medicine"];
+  if (med.strengthText) bits.push(med.strengthText);
+  if (med.route) bits.push(med.route);
+  if (med.frequencyText) bits.push(med.frequencyText);
+  if (med.prn) bits.push(med.indication ? `PRN ${med.indication}` : "PRN");
+  let line = bits.join(" ");
+  if (med.calendarStart) line += `, started ${relativeDate(med.calendarStart, discharge)}`;
+  return scrubIdentifiers(line, discharge);
+}
+
+function listBlock(meds, raw, discharge) {
+  if (meds && meds.length) return meds.map((med) => structuredMed(med, discharge)).join("\n");
+  if (raw) return scrubIdentifiers(raw, discharge);
+  return "(blank)";
+}
+
+function deidentifiedBody(input, result, opts = {}) {
   const patient = (result && result.patient) || (input && input.patient) || {};
   const discharge = patient.dischargeDate || "";
   const scrub = (text) => scrubIdentifiers(text, discharge);
+  const includeFreeText = !!opts.includeFreeText;
   const flags = ((result && result.flags) || []).map((flag, index) => {
     return `${index + 1}. [${flag.severity}] ${scrub(flag.drug ? `${flag.drug}: ` : "")}${scrub(flag.title)}. ${scrub(flag.why || "")} Basis: ${scrub(flag.basis || "")}`;
   });
   const lines = [];
-  lines.push("De-identified transitions-of-care context. Calendar dates are day counts from discharge. Do not assume a name, MRN, or birth date.");
-  lines.push(contextLine("Age", ageText(patient.age)));
+  lines.push("De-identified transitions-of-care context. Full calendar dates in structured sigs are day counts from discharge. Partial dates are removed. Free-text problems, allergy stories, and order comments are omitted unless the reviewer includes them.");
+  lines.push(contextLine("Age band", ageText(patient.age)));
   lines.push(contextLine("Sex", sexText(patient.sex)));
   lines.push(contextLine("Weight kg", patient.weightKg));
   lines.push(contextLine("SCr mg/dL", patient.scr));
   lines.push(contextLine("CrCl mL/min used for checks", result && result.crcl != null ? result.crcl : patient.crclOverride));
   lines.push(contextLine("Potassium mEq/L", patient.k));
+  lines.push(contextLine("Magnesium mg/dL", patient.mg));
+  lines.push(contextLine("eGFR", patient.egfr));
   lines.push(contextLine("INR", patient.inr));
   lines.push(contextLine("Child-Pugh", patient.childPugh));
   lines.push(contextLine("LFTs", patient.lfts === "elevated" ? "elevated" : patient.lfts === "ok" ? "not elevated" : ""));
   lines.push(contextLine("EF percent", patient.ef));
   lines.push(contextLine("Disposition", patient.disposition === "snf" ? "SNF" : patient.disposition === "home" ? "home" : ""));
   lines.push(contextLine("Heart failure review", patient.chf ? "yes" : "no"));
-  lines.push(contextLine("Allergies", scrub(patient.allergiesText)));
-  lines.push(contextLine("Problems", scrub(patient.problems)));
+  if (includeFreeText) {
+    lines.push(contextLine("Allergies", scrub(patient.allergiesText)));
+    lines.push(contextLine("Problems", scrub(patient.problems)));
+  } else {
+    lines.push("Allergies and problems: omitted (free text). Tick include free text to add a scrubbed copy.");
+  }
   lines.push("");
   lines.push("Prior to admission:");
-  lines.push(scrub(input && input.ptaText) || "(blank)");
+  lines.push(listBlock(result && result.pta, input && input.ptaText, discharge));
   lines.push("");
   lines.push("Hospital:");
-  lines.push(scrub(input && input.hospText) || "(blank)");
+  lines.push(listBlock(result && result.hosp, input && input.hospText, discharge));
   lines.push("");
   lines.push("Discharge:");
-  lines.push(scrub(input && input.dcText) || "(blank)");
+  lines.push(listBlock(result && result.dc, input && input.dcText, discharge));
   lines.push("");
   lines.push("Flags already raised by the local rules:");
   lines.push(flags.length ? flags.join("\n") : "(none)");
@@ -6052,12 +6494,12 @@ const JSON_TASK = [
   "severity is high, moderate, or info. suggestedSig is an empty string when you are not proposing a sig.",
 ].join(" ");
 
-function buildCopyPrompt(input, result) {
-  return `${TASK}\n\n${deidentifiedBody(input, result)}`;
+function buildCopyPrompt(input, result, opts) {
+  return `${TASK}\n\n${deidentifiedBody(input, result, opts)}`;
 }
 
-function buildAskPrompt(input, result) {
-  return `${JSON_TASK}\n\n${deidentifiedBody(input, result)}`;
+function buildAskPrompt(input, result, opts) {
+  return `${JSON_TASK}\n\n${deidentifiedBody(input, result, opts)}`;
 }
 
 /**
@@ -6118,13 +6560,14 @@ function buildAiBody(model, prompt) {
 
 function normalizeAction(value) {
   const key = String(value || "").trim().toUpperCase();
-  return ACTIONS[key] || "CLARIFY";
+  if (ACTIONS[key]) return { action: ACTIONS[key], known: true };
+  return { action: key || "UNSPECIFIED", known: false };
 }
 
 function normalizeSeverity(value) {
   const key = String(value || "").trim().toLowerCase();
-  if (key === "high" || key === "moderate" || key === "info") return key;
-  return "moderate";
+  if (key === "high" || key === "moderate" || key === "info") return { severity: key, known: true };
+  return { severity: key || "unspecified", known: false };
 }
 
 function cardsFromAiArray(items) {
@@ -6132,15 +6575,18 @@ function cardsFromAiArray(items) {
     return { ok: false, error: "The model did not return a JSON array of suggestions.", cards: [] };
   }
   const cards = items.map((item, index) => {
-    const action = normalizeAction(item && item.action);
+    const actionInfo = normalizeAction(item && item.action);
+    const severityInfo = normalizeSeverity(item && item.severity);
     const labels = { STOP: "STOP", HOLD: "HOLD", CHANGE: "CHANGE DOSE", CLARIFY: "CLARIFY WITH MD", CONTINUE: "CONTINUE", START: "START" };
     return {
       id: `ai|${index}|${String((item && item.drug) || "suggestion").slice(0, 40)}`,
       drug: String((item && item.drug) || "Suggestion").slice(0, 180),
-      action,
-      actionLabel: labels[action],
+      action: actionInfo.action,
+      actionLabel: labels[actionInfo.action] || actionInfo.action,
+      actionKnown: actionInfo.known,
       suggestedSig: String((item && item.suggestedSig) || "").slice(0, 180),
-      severity: normalizeSeverity(item && item.severity),
+      severity: severityInfo.severity,
+      severityKnown: severityInfo.known,
       rationale: String((item && (item.rationale || item.reason)) || "No rationale returned.").slice(0, 1200),
       basis: String((item && item.basis) || "AI suggestion — verify against the label.").slice(0, 800),
       ai: true,
@@ -6158,7 +6604,7 @@ function parseAiContent(content) {
   try {
     parsed = JSON.parse(text);
   } catch (error) {
-    return { ok: false, error: "The model reply was not valid JSON. Nothing was added to the list.", cards: [] };
+    return { ok: false, error: "The model reply was not valid JSON. The raw reply is kept below.", cards: [], raw: String(content || "") };
   }
   const items = Array.isArray(parsed) ? parsed : (parsed && (parsed.suggestions || parsed.results || parsed.cards));
   return cardsFromAiArray(items);
@@ -6190,7 +6636,9 @@ async function askGrok({ apiKey, model, prompt, fetchImpl }) {
   }
   if (!response.ok) {
     if (response.status === 400 && /model/i.test(raw)) {
-      return { ok: false, error: `The model "${model || DEFAULT_GROK_MODEL}" was rejected. In Settings try grok-4.7, grok-4.6, or grok-4.5. ${raw.slice(0, 240)}`, cards: [] };
+      const rejected = model || DEFAULT_GROK_MODEL;
+      const others = ["grok-4.7", "grok-4.6", "grok-4.5"].filter((item) => item !== rejected);
+      return { ok: false, error: `The model "${rejected}" was rejected. Try ${others.join(" or ")}. ${raw.slice(0, 240)}`, cards: [] };
     }
     if (response.status === 401) return { ok: false, error: "The API key was rejected (401). Clear it and paste a current xAI key.", cards: [] };
     return { ok: false, error: `The request failed (${response.status}). ${raw.slice(0, 240)}`, cards: [] };
@@ -6266,6 +6714,8 @@ function readPatient() {
     scr: field("scr"),
     crclOverride: field("crcl"),
     k: field("k"),
+    mg: field("mg"),
+    egfr: field("egfr"),
     inr: field("inr"),
     ef: field("ef"),
     sbp: field("sbp"),
@@ -6387,6 +6837,16 @@ function sigBlock(meds) {
   return wrap;
 }
 
+function deltaText(row) {
+  if (!row || row.status === "continued") return "Unchanged";
+  if (row.status === "inpatient") return "Hospital only";
+  if (row.status === "omitted") return "Not on discharge";
+  if (row.status === "new") return (row.hospList || []).length ? "Started in the hospital" : "Not on the home list";
+  if (row.status === "switched") return "Different drug, same class";
+  if (row.status === "unparsed") return "Could not read";
+  return (row.diffs || []).join(", ") || "Changed";
+}
+
 function statusName(status) {
   if (status === "continued") return "Continued";
   if (status === "changed") return "Changed";
@@ -6429,7 +6889,7 @@ function renderCompare(rows) {
       el("td", null, sigBlock(row.ptaList)),
       el("td", null, sigBlock(row.hospList)),
       el("td", null, sigBlock(row.dcList)),
-      el("td", { class: "change-note" }, row.summary || ""),
+      el("td", { class: "change-note" }, deltaText(row)),
     ));
   }
   table.append(tbody);
@@ -6456,7 +6916,7 @@ function renderCompare(rows) {
       card.append(el("div", { class: "who" }, "Discharge"));
       card.append(row.dcList.length ? sigBlock(row.dcList) : el("p", { class: "change-note" }, "—"));
     }
-    if (row.summary && row.status !== "continued" && ui.tab === "paired") card.append(el("p", { class: "change-note" }, row.summary));
+    if (row.status !== "continued" && ui.tab === "paired") card.append(el("p", { class: "change-note" }, deltaText(row)));
     cards.append(card);
   }
   body.append(table, cards);
@@ -6503,10 +6963,12 @@ function renderFlags(result) {
     list.append(el("p", { class: "help" }, all.length ? "Nothing in this filter." : "No flags yet. Paste a discharge list or load an example."));
   }
   for (const flag of shown) {
-    const card = el("article", { class: `flag ${flag.severity}` });
-    card.append(el("span", { class: `pill sev-${flag.severity}` }, flag.severity === "info" ? "Note" : flag.severity === "high" ? "High" : "Moderate"));
-    card.append(el("span", { class: "pill", style: "margin-left:6px" }, flag.category));
-    card.append(el("h3", { text: flag.drug ? `${flag.drug}` : flag.title }));
+    const card = el("details", { class: `flag ${flag.severity}` });
+    const summary = el("summary");
+    summary.append(el("span", { class: `pill sev-${flag.severity}` }, flag.severity === "info" ? "Note" : flag.severity === "high" ? "High" : "Moderate"));
+    summary.append(el("span", { class: "pill" }, flag.category));
+    summary.append(el("span", { class: "flag-line" }, flag.drug ? `${flag.drug} — ${flag.title}` : flag.title));
+    card.append(summary);
     if (flag.drug) card.append(el("p", { class: "why" }, flag.title));
     card.append(el("p", null, el("span", { class: "k" }, "Why "), flag.why));
     card.append(el("p", null, el("span", { class: "k" }, "Recommend "), flag.recommendation));
@@ -6560,11 +7022,11 @@ function outputOptions() {
 }
 
 function deviceKey() {
-  try { return localStorage.getItem("tcp-medrec-xai-key") || ""; } catch (error) { return ""; }
+  try { return sessionStorage.getItem("tcp-medrec-xai-key") || localStorage.getItem("tcp-medrec-xai-key") || ""; } catch (error) { return ""; }
 }
 
 function deviceModel() {
-  try { return localStorage.getItem("tcp-medrec-xai-model") || DEFAULT_GROK_MODEL; } catch (error) { return DEFAULT_GROK_MODEL; }
+  try { return sessionStorage.getItem("tcp-medrec-xai-model") || localStorage.getItem("tcp-medrec-xai-model") || DEFAULT_GROK_MODEL; } catch (error) { return DEFAULT_GROK_MODEL; }
 }
 
 function aiAsSuggestions() {
@@ -6643,6 +7105,8 @@ function renderSuggestions() {
   count.hidden = open.length === 0;
   count.textContent = String(open.length);
   count.setAttribute("aria-label", `${open.length} suggestions, ${high} high`);
+  const jump = $("jump-count");
+  if (jump) jump.textContent = String(open.length);
   const dismissed = cards.filter((card) => card.decision === "dismissed");
   const wrap = $("suggest-dismissed");
   wrap.hidden = dismissed.length === 0;
@@ -6663,10 +7127,20 @@ function renderAiCards() {
   const host = $("ai-list");
   if (!host) return;
   host.replaceChildren();
+  const ruleNames = suggestionCards().map((card) => card.drug.toLowerCase());
   const cards = aiAsSuggestions().filter((card) => card.decision !== "dismissed");
-  if (!cards.length) return;
-  host.append(el("h3", { text: "AI suggestion — verify" }));
+  const fresh = [];
+  let hiddenDupes = 0;
   for (const card of cards) {
+    const name = card.drug.toLowerCase();
+    if (ruleNames.some((ruleName) => ruleName.includes(name) || name.includes(ruleName))) hiddenDupes += 1;
+    else fresh.push(card);
+  }
+  if (!fresh.length && !hiddenDupes) return;
+  host.append(el("h3", { text: "AI suggestion — verify" }));
+  if (hiddenDupes) host.append(el("p", { class: "note" }, `${hiddenDupes} AI suggestion${hiddenDupes === 1 ? "" : "s"} matched a rule card and ${hiddenDupes === 1 ? "was" : "were"} not repeated.`));
+  host.append(el("p", { class: "note" }, "These cards are lost if you reload or leave the page."));
+  for (const card of fresh) {
     const article = el("article", { class: `suggest ai ${card.severity}` });
     const top = el("div", { class: "actions" });
     top.append(el("span", { class: "pill ai-mark" }, card.verifyLabel || "AI suggestion — verify"));
@@ -6704,21 +7178,46 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Each card is the trigger, the action, and the basis.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v8 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
+  const groups = new Map();
   for (const entry of rows) {
-    host.append(el("article", { class: "rule-card" },
-      el("h3", { text: entry.id }),
-      el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
-      el("p", null, el("span", { class: "k" }, "Action "), entry.action),
-      el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-    ));
+    const group = ruleGroup(entry.id);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(entry);
   }
+  for (const [group, entries] of groups) {
+    host.append(el("h3", { text: group }));
+    for (const entry of entries) {
+      const since = V8_RULES.has(entry.id) ? "v8" : V7_RULES.has(entry.id) ? "v7" : "";
+      host.append(el("article", { class: "rule-card" },
+        el("h3", { text: entry.id }, since ? el("span", { class: "pill" }, `new in ${since}`) : ""),
+        el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
+        el("p", null, el("span", { class: "k" }, "Action "), entry.action),
+        el("p", { class: "basis" }, `Basis: ${entry.basis}`),
+        el("p", { class: "basis" }, "Last reviewed: v8 QC, December 2026."),
+      ));
+    }
+  }
+}
+
+const V8_RULES = new Set(["mtx-daily", "ddi-triple-whammy", "lithium-monitor", "ddi-linezolid-serotonin", "meperidine-avoid", "renal-rosuvastatin", "renal-colchicine", "su-older", "naloxone-coprescribe", "ras-recheck", "mg-low", "crcl-implausible", "ddi-doac-parenteral"]);
+const V7_RULES = new Set(["k-high-supplement", "k-high-ras", "k-high-ksparing", "k-high-tmp", "k-low-diuretic", "k-low-digoxin", "ddi-warfarin-interact", "ddi-qt-lowk", "ddi-serotonin", "ddi-ace-arb", "ddi-clopidogrel-ppi", "ddi-statin-cyp", "ddi-opioid-benzo", "ddi-lithium", "ddi-mtx-tmp", "ddi-nsaid-ac", "duplicate-class", "renal-cefazolin", "renal-valacyclovir", "renal-acyclovir", "renal-allopurinol", "renal-baclofen", "renal-duloxetine", "renal-fluconazole", "renal-sotalol", "renal-dofetilide"]);
+
+function ruleGroup(id) {
+  if (id.startsWith("allergy")) return "Allergy";
+  if (id.startsWith("renal") || id.startsWith("dose") || id === "mtx-daily" || id === "crcl-implausible" || id === "apixaban-dose" || id === "doac-load") return "Dose and renal";
+  if (id.startsWith("ddi") || id.startsWith("k-") || id === "mg-low" || id === "lithium-monitor" || id === "ras-recheck") return "Interactions and labs";
+  if (id.startsWith("duplicate")) return "Duplication";
+  if (id.startsWith("three-") || id.startsWith("bridge") || id.startsWith("commission") || id.startsWith("omission")) return "Reconciliation";
+  if (id.startsWith("duration") || id.startsWith("snf") || id.startsWith("warfarin") || id.startsWith("trough")) return "Orders and monitoring";
+  return "Other checks";
 }
 
 function fillAiPreview(kind) {
   const result = ui.last || analyze(readInput());
-  const prompt = kind === "ask" ? buildAskPrompt(readInput(), result) : buildCopyPrompt(readInput(), result);
+  const opts = { includeFreeText: $("ai-free-text") && $("ai-free-text").checked };
+  const prompt = kind === "ask" ? buildAskPrompt(readInput(), result, opts) : buildCopyPrompt(readInput(), result, opts);
   $("ai-preview").value = prompt;
   $("ai-preview-wrap").hidden = false;
   $("ai-send").hidden = kind !== "ask";
@@ -6748,8 +7247,15 @@ async function sendAiPreview() {
   });
   if (!result.ok) {
     status.textContent = result.error;
+    const raw = $("ai-raw-wrap");
+    if (raw) {
+      raw.hidden = !result.raw;
+      if (result.raw) $("ai-raw").textContent = result.raw;
+    }
     return;
   }
+  const raw = $("ai-raw-wrap");
+  if (raw) raw.hidden = true;
   ui.aiCards = result.cards;
   status.textContent = `${result.cards.length} AI suggestion${result.cards.length === 1 ? "" : "s"}. Each card is labeled AI suggestion — verify. You still decide.`;
   paint();
@@ -7078,11 +7584,13 @@ function loadExample(id, silent) {
   renderBuilder("dc");
   releaseOcr();
   paint();
+  const suggestions = $("suggestions");
+  if (suggestions) suggestions.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function clearAll() {
   if (!window.confirm("Clear the lists, the context, and every flag? Nothing is stored, and this cannot be undone.")) return;
-  for (const id of ["age", "weight", "scr", "crcl", "k", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "hosp", "dc", "find-pta", "find-hosp", "find-dc", "custom-drug", "custom-why", "custom-rec"]) {
+  for (const id of ["age", "weight", "scr", "crcl", "k", "mg", "egfr", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "hosp", "dc", "find-pta", "find-hosp", "find-dc", "custom-drug", "custom-why", "custom-rec"]) {
     $(id).value = "";
   }
   $("childpugh").value = "";
@@ -7431,7 +7939,7 @@ function wireCopy(buttonId, preId, pick) {
 }
 
 function init() {
-  for (const id of ["age", "weight", "scr", "k", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "hosp", "dc", "childpugh", "discharge"]) {
+  for (const id of ["age", "weight", "scr", "k", "mg", "egfr", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "hosp", "dc", "childpugh", "discharge"]) {
     $(id).addEventListener("input", () => {
       if (id === "age" || id === "weight" || id === "scr") applyCalculatedCrcl();
       schedule();
@@ -7487,27 +7995,61 @@ function init() {
   renderRulebook();
   $("rule-find").addEventListener("input", renderRulebook);
   $("copy-for-ai").addEventListener("click", () => fillAiPreview("copy"));
-  $("ask-grok").addEventListener("click", () => fillAiPreview("ask"));
+  $("ask-grok").addEventListener("click", () => {
+    if (!deviceKey()) {
+      showResult("settings");
+      $("xai-status").textContent = "Ask Grok needs a key. Nothing was previewed or sent.";
+      return;
+    }
+    fillAiPreview("ask");
+  });
+  if ($("ai-free-text")) $("ai-free-text").addEventListener("change", () => { if (!$("ai-preview-wrap").hidden) fillAiPreview($("ai-send").hidden ? "copy" : "ask"); });
   $("ai-copy").addEventListener("click", () => copyText($("ai-preview").value, "ai-preview", $("ai-copy")));
   $("ai-send").addEventListener("click", () => { sendAiPreview(); });
   $("save-xai").addEventListener("click", () => {
     const typed = $("xai-key").value.trim();
     const model = $("xai-model").value.trim() || "grok-4.7";
     const existing = deviceKey();
-    localStorage.setItem("tcp-medrec-xai-key", typed || existing);
-    localStorage.setItem("tcp-medrec-xai-model", model);
+    const key = typed || existing;
+    if (!key) {
+      $("xai-status").textContent = "Nothing was saved. Paste a key first. Prefer a scoped key with a spend cap.";
+      return;
+    }
+    sessionStorage.setItem("tcp-medrec-xai-key", key);
+    sessionStorage.setItem("tcp-medrec-xai-model", model);
+    if ($("xai-remember").checked) {
+      localStorage.setItem("tcp-medrec-xai-key", key);
+      localStorage.setItem("tcp-medrec-xai-model", model);
+      $("xai-status").textContent = "Saved on this device. Use a scoped, spend-capped key. The key is not shown again.";
+    } else {
+      localStorage.removeItem("tcp-medrec-xai-key");
+      localStorage.removeItem("tcp-medrec-xai-model");
+      $("xai-status").textContent = "Saved for this session only. It is dropped when you close the tab.";
+    }
     $("xai-key").value = "";
-    $("xai-status").textContent = deviceKey() ? "Saved on this device. The key is not shown again." : "Nothing was saved. Paste a key first.";
   });
   $("clear-xai").addEventListener("click", () => {
+    sessionStorage.removeItem("tcp-medrec-xai-key");
+    sessionStorage.removeItem("tcp-medrec-xai-model");
     localStorage.removeItem("tcp-medrec-xai-key");
     localStorage.removeItem("tcp-medrec-xai-model");
     $("xai-key").value = "";
     $("xai-model").value = "grok-4.7";
-    $("xai-status").textContent = "Key cleared from this device.";
+    $("xai-remember").checked = false;
+    $("xai-status").textContent = "Key cleared for this session and this device.";
+  });
+  $("xai-show").addEventListener("click", () => {
+    const input = $("xai-key");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    $("xai-show").textContent = show ? "Hide key" : "Show key";
   });
   $("xai-model").value = deviceModel();
   $("xai-status").textContent = deviceKey() ? "A key is already saved on this device." : "No key saved. Ask Grok stays off until you save one.";
+  $("jump-results").addEventListener("click", () => {
+    showResult("suggestions");
+    $("suggestions").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   wireCopy("copy-md", "md-out", "select-md");
   wireCopy("copy-note", "note-out", "select-note");
   wireCopy("copy-sum", "sum-out", "select-sum");
