@@ -7962,11 +7962,13 @@ function scrubCueNames(line) {
 }
 
 const FACILITY_TAIL = /^(?:center|living|manor|care|rehab|rehabilitation|health|healthcare|village|gardens|house|home|lodge|place|court|terrace|estates|residence|residences|pavilion|suites|inn|facility|commons|park)$/i;
+const SERVICE_WORD = new Set("home health rehab rehabilitation snf alf hospice palliative care wound ed icu pacu pt ot slp rt cardiology oncology nephrology neurology pulmonology gastroenterology endocrinology hematology orthopedics orthopaedics urology dermatology psychiatry radiology surgery pharmacy podiatry ophthalmology otolaryngology rheumatology".split(" "));
 
 function looksLikeFacility(name) {
-  const words = String(name || "").split(/\s+/).filter((word) => !/^of$/i.test(word));
+  const words = String(name || "").split(/\s+/).filter((word) => word && !/^of$/i.test(word));
   if (words.some((word) => /^(?:sunrise|brookdale)$/i.test(word))) return true;
   if (/^golden$/i.test(words[0] || "") && /^living$/i.test(words[1] || "")) return true;
+  if (words.length && words.every((word) => SERVICE_WORD.has(word.toLowerCase()))) return false;
   return words.some((word) => FACILITY_TAIL.test(word));
 }
 
@@ -8938,7 +8940,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v16 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v17 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -8956,7 +8958,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v16 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v17 QC, December 2026."),
       ));
     }
   }
