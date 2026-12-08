@@ -2584,12 +2584,21 @@ const EXTRA_NEGATION = [
 function absentPattern(phrase, flags) {
   const body = escapeReg(phrase);
   const cue = "no(?:\\s+(?:known|evidence of|history of|acute))?|not|denies|without|w\\/o|r\\/o|ruled out|negative for";
-  return new RegExp(`\\b(?:${cue})(?:\\s+(?:have|has|had))?\\s+${body}\\b`, flags);
+  return new RegExp(`\\b(?:${cue})(?:\\s+(?:have|has|had))?\\s+(${body})\\b`, flags);
 }
 
-function historyPattern(phrase, flags) {
+function resolvedHistoryPattern(phrase, flags) {
   const body = escapeReg(phrase);
-  return new RegExp(`\\b(?:h\\/o\\s+|history of\\s+)?(${body})\\s+(?:resolved|ruled out)\\b`, flags);
+  return new RegExp(`\\b(?:h\\/o\\s+|history of\\s+)?(${body})\\s+resolved\\b`, flags);
+}
+
+function ruledOutAfterPattern(phrase, flags) {
+  const body = escapeReg(phrase);
+  return new RegExp(`\\b(${body})\\s+ruled out\\b`, flags);
+}
+
+function isHeartFailurePhrase(phrase) {
+  return /^(?:chf|hf|hfref|hfpef|hfmref|heart failure|congestive heart failure)$/i.test(String(phrase || "").trim());
 }
 
 function idsMatching(text, patternFor) {
@@ -2615,7 +2624,22 @@ function absentProblemIds(text) {
 
 function negatedProblemIds(text) {
   const found = absentProblemIds(text);
-  for (const id of idsMatching(text, (phrase) => historyPattern(phrase, "i"))) found.add(id);
+  const src = String(text || "");
+  for (const item of problemList()) {
+    if (item.id === "hf") continue;
+    for (const phrase of phrasesFor(item.id)) {
+      if (resolvedHistoryPattern(phrase, "i").test(src) || ruledOutAfterPattern(phrase, "i").test(src)) {
+        found.add(item.id);
+        break;
+      }
+    }
+  }
+  for (const phrase of phrasesFor("hf")) {
+    if (ruledOutAfterPattern(phrase, "i").test(src)) {
+      found.add("hf");
+      break;
+    }
+  }
   return found;
 }
 
@@ -2624,7 +2648,8 @@ function neutralizeNegations(text) {
   for (const extra of EXTRA_NEGATION) s = s.replace(new RegExp(extra.source, "gi"), "");
   for (const { phrase } of negationSource()) {
     const body = escapeReg(phrase);
-    s = s.replace(historyPattern(phrase, "gi"), "");
+    if (!isHeartFailurePhrase(phrase)) s = s.replace(resolvedHistoryPattern(phrase, "gi"), "");
+    s = s.replace(ruledOutAfterPattern(phrase, "gi"), "");
     s = s.replace(new RegExp(`\\bh\\/o\\s+${body}\\s+\\((?:resolved|ruled out)\\)`, "gi"), "");
     s = s.replace(absentPattern(phrase, "gi"), "");
   }
@@ -2635,8 +2660,7 @@ function presentProblems(text) {
   let s = String(text || "");
   for (const extra of EXTRA_NEGATION) s = s.replace(new RegExp(extra.source, "gi"), extra.display);
   for (const { phrase } of negationSource()) {
-    s = s.replace(historyPattern(phrase, "gi"), (match, found) => (/ruled out/i.test(match) ? `h/o ${found} (ruled out)` : `h/o ${found} (resolved)`));
-    s = s.replace(absentPattern(phrase, "gi"), `no ${phrase}`);
+    s = s.replace(absentPattern(phrase, "gi"), (match, found) => `${match.slice(0, match.length - found.length)}${found}`);
   }
   return displayProblems(s);
 }
@@ -2662,10 +2686,14 @@ function contradictionIds(ids, otherText) {
   return out;
 }
 
+function foldSearch(text) {
+  return String(text || "").toLowerCase().replace(/[’‘ʼ]/g, "'").replace(/'/g, "");
+}
+
 function problemMatches(item, query) {
-  const q = String(query || "").trim().toLowerCase();
+  const q = foldSearch(query).trim();
   if (!q || !item) return !q;
-  const blob = [item.label, item.text, ...(SYNONYMS[item.id] || [])].join(" ").toLowerCase();
+  const blob = foldSearch([item.label, item.text, ...(SYNONYMS[item.id] || [])].join(" "));
   const re = new RegExp(`(?:^|[^a-z0-9])${escapeReg(q)}`);
   return re.test(` ${blob}`);
 }
@@ -4166,6 +4194,15 @@ function weekendWords(text) {
   return /\b(saturday|sunday|weekend)\b/i.test(text || "");
 }
 
+function specificOmissionCovers(patient, med) {
+  const id = med && med.drugId;
+  if (!id) return false;
+  if (problemOn(patient, "seizure") && /^(?:levetiracetam|lamotrigine|carbamazepine|phenytoin|valproate|topiramate|phenobarbital|lacosamide|oxcarbazepine|clobazam|gabapentin)$/.test(id)) return true;
+  if (problemOn(patient, "parkinson") && (id === "carbidopa-levodopa" || /^(?:pramipexole|ropinirole|rasagiline|selegiline|entacapone|amantadine|benztropine)$/.test(id))) return true;
+  if (problemOn(patient, "transplant") && /^(?:tacrolimus|cyclosporine|mycophenolate|azathioprine|sirolimus|everolimus|prednisone)$/.test(id)) return true;
+  return false;
+}
+
 function fallContext(patient) {
   return /delirium|fall|dementia|cognitive impairment/i.test(patient.problems || "");
 }
@@ -5339,7 +5376,7 @@ function analyze(input = {}) {
   for (const row of rows) {
     if (row.status === "omitted") {
       const med = row.ptaList[0];
-      if (!med || med.unparsed) continue;
+      if (!med || med.unparsed || specificOmissionCovers(patient, med)) continue;
       const critical = ["loop", "diuretic", "anticoagulant", "insulin", "anticonvulsant", "immunosuppressant"].some((c) => hasClass(med, c))
         || (hfref && hasClass(med, "evidence_bb"));
       add({
@@ -7852,15 +7889,15 @@ function birthBand(dateText, dischargeIso) {
   return `age band ${ageText(Math.floor(days / 365.25))}`;
 }
 
-const NAME_CUES = new Set(["mr", "mrs", "ms", "miss", "dr", "doctor", "patient", "pt", "np", "rn", "sw", "sister", "brother", "mother", "father", "daughter", "son", "wife", "husband", "spouse", "partner", "niece", "nephew", "aunt", "uncle", "cousin", "friend", "neighbor", "caregiver", "roommate", "contact", "call", "interpreter", "manager", "chaplain", "therapist", "coordinator"]);
+const NAME_CUES = new Set(["mr", "mrs", "ms", "miss", "dr", "doctor", "patient", "pt", "np", "rn", "sw", "rt", "sister", "brother", "mother", "father", "daughter", "son", "wife", "husband", "spouse", "partner", "niece", "nephew", "aunt", "uncle", "cousin", "friend", "neighbor", "caregiver", "roommate", "contact", "call", "interpreter", "manager", "chaplain", "therapist", "coordinator", "son-in-law", "daughter-in-law", "brother-in-law", "sister-in-law", "father-in-law", "mother-in-law", "granddaughter", "grandson", "grandmother", "grandfather", "grandparents", "grandchild", "grand-daughter", "grand-son", "poa", "dpoa", "family", "attending", "resident", "pharmacist"]);
 const CLINICAL_ABBREV = new Set(["inr", "ot", "ptt", "slp", "rt", "pt", "abg", "cbc", "bmp", "cmp"]);
 const DROP_CUES = new Set(["mr", "mrs", "ms", "miss", "dr", "doctor", "sister", "brother", "mother", "father", "daughter", "son", "wife", "husband", "spouse", "partner", "niece", "nephew", "aunt", "uncle", "cousin", "friend", "neighbor", "caregiver", "call", "contact"]);
 const NAME_ROLES = new Set(["np", "rn", "sw", "md", "do"]);
 const NAME_SUFFIX = new Set(["jr", "sr", "ii", "iii", "iv"]);
-const NAME_STOP = new Set(["heart", "failure", "chf", "daily", "mg", "mcg", "pain", "chest", "disease", "disorder", "protocol", "scale", "hypertension", "diabetes", "pneumonia", "dose", "renal", "hepatic", "improvement", "history", "evidence", "known", "negative", "resolved", "denies", "allergic", "allergy", "the", "and", "with", "for", "from", "of", "in", "on", "at", "to", "a", "an", "but", "has", "had", "is", "was", "were", "not", "no", "or", "home", "discharge", "hospital", "bid", "tid", "qid", "po", "iv", "prn", "copd", "asthma", "ckd", "status", "post", "notes", "note", "reports", "rash", "caregiver", "inr", "ot", "ptt", "slp", "rt", "manual", "sunrise"]);
+const NAME_STOP = new Set(["heart", "failure", "chf", "daily", "mg", "mcg", "pain", "chest", "disease", "disorder", "protocol", "scale", "hypertension", "diabetes", "pneumonia", "dose", "renal", "hepatic", "improvement", "history", "evidence", "known", "negative", "resolved", "denies", "allergic", "allergy", "the", "and", "with", "for", "from", "of", "in", "on", "at", "to", "a", "an", "but", "has", "had", "is", "was", "were", "not", "no", "or", "home", "discharge", "hospital", "bid", "tid", "qid", "po", "iv", "prn", "copd", "asthma", "ckd", "status", "post", "notes", "note", "reports", "rash", "caregiver", "inr", "ot", "ptt", "slp", "manual", "sunrise", "precautions", "prescribed", "next", "line", "only", "repeat", "intentional", "air", "avoid", "weekend", "draws", "please", "also", "still", "just", "lasix"]);
 
 function scrubCueNames(line) {
-  const re = /[A-Za-z][A-Za-z'.]*/g;
+  const re = /[A-Za-z][A-Za-z'.-]*/g;
   const tokens = [];
   let match;
   while ((match = re.exec(line))) tokens.push({ word: match[0], start: match.index, end: match.index + match[0].length });
@@ -7900,6 +7937,7 @@ function scrubCueNames(line) {
         if (!honorificPeriod) break;
       }
       const low = tokens[j].word.toLowerCase().replace(/\.$/, "");
+      if (/^(?:dr|mr|mrs|ms|miss)$/.test(bare) && !/^[A-Z]/.test(tokens[j].word) && !NAME_SUFFIX.has(low)) break;
       if (low === "of" && count === 0) {
         j += 1;
         continue;
@@ -7923,6 +7961,23 @@ function scrubCueNames(line) {
   return out;
 }
 
+const FACILITY_TAIL = /^(?:center|living|manor|care|rehab|rehabilitation|health|healthcare|village|gardens|house|home|lodge|place|court|terrace|estates|residence|residences|pavilion|suites|inn|facility|commons|park)$/i;
+
+function looksLikeFacility(name) {
+  const words = String(name || "").split(/\s+/).filter((word) => !/^of$/i.test(word));
+  if (words.some((word) => /^(?:sunrise|brookdale)$/i.test(word))) return true;
+  if (/^golden$/i.test(words[0] || "") && /^living$/i.test(words[1] || "")) return true;
+  return words.some((word) => FACILITY_TAIL.test(word));
+}
+
+function scrubFacilities(line) {
+  let s = String(line || "");
+  s = s.replace(/\b(snf|alf|rehab(?:ilitation)?|nursing home)\b(\s*[:\-–—]?\s+)((?:of\s+)?[A-Z][\w'’.&-]*(?:\s+(?:of\s+)?[A-Z][\w'’.&-]*){0,6})/g, (match, cue, sep) => `${cue}${sep}[facility removed]`);
+  s = s.replace(/\b(discharged\s+to|to)\s+((?:[A-Z][\w'’.&-]*\s+){0,5}[A-Z][\w'’.&-]*)/g, (match, cue, name) => (looksLikeFacility(name) ? `${cue} [facility removed]` : match));
+  s = s.replace(/\b(?:Sunrise(?:\s+Senior\s+Living)?|Brookdale|Golden\s+Living)(?:\s+(?:of\s+)?[A-Z][\w'’.&-]*){0,4}/g, "[facility removed]");
+  return s;
+}
+
 function scrubIdentifiers(text, dischargeIso, opts = {}) {
   return String(text || "").split("\n").map((line) => scrubOneLine(line, dischargeIso, opts)).join("\n");
 }
@@ -7932,12 +7987,12 @@ function scrubOneLine(text, dischargeIso, opts = {}) {
   const scrubNames = opts.names !== false;
   s = s.replace(/\b(?:born|dob|date of birth)\b\s*[:\-]?\s*([A-Za-z0-9,./\-\s]*?\d{4})/gi, (all, date) => birthBand(date, dischargeIso));
   if (scrubNames) s = scrubCueNames(s);
-  s = s.replace(/\b(snf|alf|rehab(?:ilitation)?|facility|nursing home)\s*:\s*[^.;\n]+/gi, "$1: [facility removed]");
+  s = scrubFacilities(s);
   s = s.replace(/\blives\s+(?:in|at|from)\s+[A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2}\b/g, "lives [place removed]");
   s = s.replace(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s+resident\b/g, (all, place) => (/^(The|This|That|A|An)$/.test(place) ? all : "[place removed] resident"));
   s = scrubCities(s);
   s = s.replace(/\b\d{1,5}\s+[A-Za-z0-9.' ]{2,40}\s(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Way|Lane|Ln|Court|Ct)\b\.?/gi, "[address removed]");
-  s = s.replace(/\b(?:room(?!mate\b)|bed)\b\s*[#:]?\s*[A-Za-z0-9-]+\b/gi, "[location removed]");
+  s = s.replace(/\b(?:room(?!mate\b)|bed)\b\s*[#:]?\s*([A-Za-z0-9-]+)\b/gi, (match, id) => (/^(?:air|temp|temperature)$/i.test(id) ? match : "[location removed]"));
   s = s.replace(/\b(?:kaiser|safeway|walgreens|cvs|rite aid)\b[^.\n]{0,40}/gi, "[facility removed]");
   s = s.replace(/\b(?:mrn|medical record(?:\s+number)?|med\s*rec)\s*[:#\-]?\s*\d{4,}\b/gi, "[mrn removed]");
   s = s.replace(/\b(?:dob|date of birth|born)\s*[:\-]?\s*\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b/gi, "[dob removed]");
@@ -8075,7 +8130,7 @@ function deidentifiedBody(input, result, opts = {}) {
   const flags = visibleFlags.map((flag, index) => {
     const asStructured = (text) => replaceRawWithStructured(text, meds, discharge, includeFreeText);
     const assembled = `${asStructured(flag.drug || "")}: ${asStructured(flag.title || "")}. ${asStructured(flag.why || "")} ${asStructured(flag.recommendation || "")} Basis: ${flag.basis || ""}`;
-    return `${index + 1}. [${flag.severity}] ${scrubIdentifiers(assembled, discharge)}`;
+    return `${index + 1}. [${flag.severity}] ${assembled}`;
   });
   const lines = [];
   lines.push("De-identified transitions-of-care context. Full calendar dates in structured sigs are day counts from discharge. Partial dates are removed. Checklist problems are included. Free-text problems, allergy stories, and order comments are omitted unless the reviewer includes them.");
@@ -8883,7 +8938,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v15 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v16 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -8901,7 +8956,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v15 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v16 QC, December 2026."),
       ));
     }
   }
