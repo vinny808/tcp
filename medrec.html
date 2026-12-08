@@ -187,7 +187,7 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.35; }
 .btn.ghost { background: white; color: var(--muted); border-color: var(--line); }
 .btn.danger { background: white; color: var(--high); border-color: #e4b8bf; }
 .btn:active { transform: translateY(1px); }
-.lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .parse-status { min-height: 1.2em; margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
 .parse-status.warn { color: var(--high); }
 
@@ -218,7 +218,7 @@ table.compare-table { width: 100%; border-collapse: collapse; }
 .st-changed { background: var(--mod-bg); color: var(--mod); }
 .st-new { background: var(--blue-s); color: var(--info); }
 .st-omitted { background: var(--high-bg); color: var(--high); }
-.st-switched { background: var(--sw-bg); color: var(--sw); }
+.st-switched, .st-inpatient { background: var(--sw-bg); color: var(--sw); }
 .st-unparsed { background: var(--high-bg); color: var(--high); }
 .sev-high { background: var(--high-bg); color: var(--high); }
 .sev-moderate { background: var(--mod-bg); color: var(--mod); }
@@ -270,8 +270,8 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   font-size: 0.82rem;
   line-height: 1.45;
 }
-.result-tabs { display: none; gap: 6px; margin: 12px 0; position: sticky; top: 52px; z-index: 15; background: var(--bg); padding: 4px 0; }
-.result-tabs .btn { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; }
+.result-tabs { display: none; gap: 6px; margin: 12px 0; position: sticky; top: 52px; z-index: 15; background: var(--bg); padding: 4px 0; overflow-x: auto; }
+.result-tabs .btn { flex: 0 0 auto; min-width: 0; padding-left: 12px; padding-right: 12px; }
 .result-tabs .btn[aria-selected="true"] { background: var(--blue); color: white; }
 .suggest {
   border: 1px solid var(--line);
@@ -363,6 +363,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 @media (max-width: 980px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .context { position: static; max-height: none; }
+  .lists { grid-template-columns: 1fr; }
 }
 @media (max-width: 800px) {
   .lists { grid-template-columns: 1fr; }
@@ -376,6 +377,9 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   #result-panels > section { display: none; }
   #result-panels[data-tab="suggestions"] #suggestions,
   #result-panels[data-tab="compare"] #compare,
+  #result-panels[data-tab="pta"] #compare,
+  #result-panels[data-tab="hospital"] #compare,
+  #result-panels[data-tab="discharge"] #compare,
   #result-panels[data-tab="flags"] #flags,
   #result-panels[data-tab="output"] #output { display: block; }
 }
@@ -511,7 +515,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
     <div>
       <section class="panel no-print" id="lists">
         <h2>Medication lists</h2>
-        <p class="help">One medicine per line. Brand or generic. Example: <span id="sig-example">Apixaban 5 mg PO BID</span></p>
+        <p class="help">Three lists, one medicine per line. Leave Hospital blank to compare home and discharge only. Example: <span id="sig-example">Apixaban 5 mg PO BID</span></p>
         <div class="lists">
           <div>
             <label class="field">Prior to admission
@@ -529,6 +533,24 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
             <div class="actions">
               <button type="button" class="btn secondary" id="scan-pta">Scan photo</button>
               <input id="scan-pta-file" type="file" accept="image/*" capture="environment" hidden>
+            </div>
+          </div>
+          <div>
+            <label class="field">Hospital
+              <textarea id="hosp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ceftriaxone 1 g IV daily, start 12/3/2026"></textarea>
+            </label>
+            <div class="typeahead">
+              <label class="field">Add from the drug table
+                <input id="find-hosp" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-hosp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type 2 letters, such as met or eliq">
+              </label>
+              <ul class="type-menu" id="menu-hosp" role="listbox" hidden></ul>
+              <div class="builder" id="build-hosp" hidden></div>
+            </div>
+            <ul class="line-editor" id="lines-hosp"></ul>
+            <p class="parse-status" id="parse-hosp"></p>
+            <div class="actions">
+              <button type="button" class="btn secondary" id="scan-hosp">Scan photo</button>
+              <input id="scan-hosp-file" type="file" accept="image/*" capture="environment" hidden>
             </div>
           </div>
           <div>
@@ -558,7 +580,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         </div>
         <details class="more">
           <summary>What this page checks</summary>
-          <p class="help">Compare the two lists, then walk the nine TCP discrepancy rows: allergy, dose adjustment, duplication, duration, interactions, omission, commission, unclear sig, and adherence. SNF adds dates, no ranges, pain scores, a written insulin scale, trough plans, and the CMS psychotropic requirements. Heart failure with EF under 40% checks the four GDMT classes, one daily diuretic dose, and no NSAIDs. You still recommend. The prescriber changes the orders.</p>
+          <p class="help">Compare prior-to-admission, the hospital course, and discharge, then walk the nine TCP discrepancy rows: allergy, dose adjustment, duplication, duration, interactions, omission, commission, unclear sig, and adherence. A blank hospital list stays a two-list check. SNF adds dates, no ranges, pain scores, a written insulin scale, trough plans, and the CMS psychotropic requirements. Heart failure with EF under 40% checks the four GDMT classes, one daily diuretic dose, and no NSAIDs. You still recommend. The prescriber changes the orders.</p>
         </details>
         <section class="panel ocr-panel" id="ocr-panel" hidden>
           <h2>Review scanned text</h2>
@@ -577,6 +599,9 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 
       <div class="result-tabs no-print" role="tablist" aria-label="Results">
         <button type="button" class="btn secondary" data-panel="suggestions" aria-selected="true">Suggestions</button>
+        <button type="button" class="btn secondary" data-panel="pta" aria-selected="false">PTA</button>
+        <button type="button" class="btn secondary" data-panel="hospital" aria-selected="false">Hospital</button>
+        <button type="button" class="btn secondary" data-panel="discharge" aria-selected="false">Discharge</button>
         <button type="button" class="btn secondary" data-panel="compare" aria-selected="false">Compare</button>
         <button type="button" class="btn secondary" data-panel="flags" aria-selected="false">Flags</button>
         <button type="button" class="btn secondary" data-panel="output" aria-selected="false">Note</button>
@@ -597,12 +622,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 
       <section class="panel" id="compare">
         <h2>Comparison</h2>
-        <p class="help" id="compare-help">Continued, changed, new, omitted, or switched (same class, such as apixaban to warfarin).</p>
-        <div class="tabbar" role="tablist" aria-label="Comparison view">
-          <button type="button" class="btn secondary" id="tab-paired" role="tab" aria-selected="true">Paired</button>
-          <button type="button" class="btn secondary" id="tab-pta" role="tab" aria-selected="false">PTA</button>
-          <button type="button" class="btn secondary" id="tab-dc" role="tab" aria-selected="false">Discharge</button>
-        </div>
+        <p class="help" id="compare-help">One row per medicine: PTA, hospital, and discharge. Same drug, dose or route changes, and same-class interchanges stay on one row. Leave Hospital blank for a two-list comparison.</p>
         <div id="compare-body"></div>
       </section>
 
@@ -1335,6 +1355,18 @@ function num(v) {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Accept YYYY-MM-DD or M/D/YYYY (or M/D/YY) and return YYYY-MM-DD, or "". */
+function toIsoDate(text) {
+  const s = String(text || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return utcDate(s) ? s : "";
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if (!m) return "";
+  let year = Number(m[3]);
+  if (year < 100) year += 2000;
+  const iso = `${year}-${String(m[1]).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}`;
+  return utcDate(iso) ? iso : "";
+}
+
 function utcDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
   if (!m) return null;
@@ -1728,6 +1760,7 @@ function parseLine(rawLine) {
   const prn = findPrn(stripped);
   const calendar = findCalendar(stripped);
   const asDirected = /\b(as directed|use as directed|per (?:md|physician|provider)|u\.?d\.?)\b/i.test(stripped);
+  const held = /\b(on hold|held|hold)\b/i.test(stripped);
   const taper = /\b(taper|dose pack|medrol pack|burst)\b/i.test(stripped);
   const affectedArea = /affected area/i.test(stripped);
   const slidingScale = /\b(sliding scale|ssi|correctional insulin|per scale)\b/i.test(stripped);
@@ -1760,6 +1793,7 @@ function parseLine(rawLine) {
     ...duration,
     ...calendar,
     asDirected,
+    held,
     taper,
     affectedArea,
     slidingScale,
@@ -1834,13 +1868,20 @@ function totalDailyAmount(med) {
 }
 
 /**
- * Pair a prior-to-admission list with a discharge list.
+ * Pair prior-to-admission, optional hospital, and discharge lists.
  * Same ingredient matches first. A same-class replacement
- * (apixaban to warfarin, melatonin to a new sleep medicine) is "switched".
+ * (apixaban to warfarin, melatonin to a new sleep medicine,
+ * losartan to valsartan) is "switched".
+ * An empty hospital list keeps the two-list comparison.
  */
 
 
-function sameDrugRow(a, b) {
+function listLabel(meds) {
+  return meds.map(lineLabel).join("; ");
+}
+
+function diffMeds(a, b) {
+  if (!a || !b) return [];
   const diffs = [];
   const sa = strengthKey(a);
   const sb = strengthKey(b);
@@ -1853,21 +1894,21 @@ function sameDrugRow(a, b) {
   if (!!a.prn !== !!b.prn) diffs.push("PRN");
   if (!!a.asDirected !== !!b.asDirected) diffs.push("directions");
   if (a.durationDays && b.durationDays && a.durationDays !== b.durationDays) diffs.push("duration");
-  const status = diffs.length ? "changed" : "continued";
-  const summary = status === "continued"
-    ? lineLabel(b)
-    : `${lineLabel(a)} → ${lineLabel(b)}`;
-  return { status, ptaList: [a], dcList: [b], summary, diffs };
+  return diffs;
 }
 
-function listLabel(meds) {
-  return meds.map(lineLabel).join("; ");
+function drugKey(med) {
+  if (!med || med.unparsed) return null;
+  if (med.drugId) return `id:${med.drugId}`;
+  if (med.name) return `name:${med.name.toLowerCase()}`;
+  return null;
 }
 
-/**
- * @returns {{status: string, ptaList: object[], dcList: object[], summary: string, diffs: string[]}[]}
- */
-function compareLists(pta, dc) {
+function withHosp(row) {
+  return { hospList: [], ...row };
+}
+
+function compareTwo(pta, dc) {
   const ptaLeft = (pta || []).map((m, i) => ({ m, i, used: false }));
   const dcLeft = (dc || []).map((m, i) => ({ m, i, used: false }));
   const rows = [];
@@ -1878,7 +1919,15 @@ function compareLists(pta, dc) {
     if (!d) continue;
     p.used = true;
     d.used = true;
-    rows.push(sameDrugRow(p.m, d.m));
+    const diffs = diffMeds(p.m, d.m);
+    const status = diffs.length ? "changed" : "continued";
+    rows.push(withHosp({
+      status,
+      ptaList: [p.m],
+      dcList: [d.m],
+      summary: status === "continued" ? lineLabel(d.m) : `${lineLabel(p.m)} → ${lineLabel(d.m)}`,
+      diffs,
+    }));
   }
 
   for (const p of ptaLeft) {
@@ -1887,7 +1936,15 @@ function compareLists(pta, dc) {
     if (!d) continue;
     p.used = true;
     d.used = true;
-    rows.push(sameDrugRow(p.m, d.m));
+    const diffs = diffMeds(p.m, d.m);
+    const status = diffs.length ? "changed" : "continued";
+    rows.push(withHosp({
+      status,
+      ptaList: [p.m],
+      dcList: [d.m],
+      summary: status === "continued" ? lineLabel(d.m) : `${lineLabel(p.m)} → ${lineLabel(d.m)}`,
+      diffs,
+    }));
   }
 
   const groups = new Map();
@@ -1906,34 +1963,34 @@ function compareLists(pta, dc) {
     for (const d of group.dc) d.used = true;
     const ptaList = group.pta.map((p) => p.m);
     const dcList = group.dc.map((d) => d.m);
-    rows.push({
+    rows.push(withHosp({
       status: "switched",
       ptaList,
       dcList,
       summary: `${listLabel(ptaList)} → ${listLabel(dcList)}`,
       diffs: ["class"],
-    });
+    }));
   }
 
   for (const p of ptaLeft) {
     if (p.used) continue;
-    rows.push({
+    rows.push(withHosp({
       status: p.m.unparsed ? "unparsed" : "omitted",
       ptaList: [p.m],
       dcList: [],
       summary: p.m.raw,
       diffs: [],
-    });
+    }));
   }
   for (const d of dcLeft) {
     if (d.used) continue;
-    rows.push({
+    rows.push(withHosp({
       status: d.m.unparsed ? "unparsed" : "new",
       ptaList: [],
       dcList: [d.m],
       summary: d.m.raw,
       diffs: [],
-    });
+    }));
   }
 
   const rank = { switched: 0, changed: 1, omitted: 2, new: 3, unparsed: 4, continued: 5 };
@@ -1947,8 +2004,164 @@ function compareLists(pta, dc) {
   return rows;
 }
 
+function blankRow() {
+  return { ptaList: [], hospList: [], dcList: [], diffs: [], status: "", summary: "" };
+}
+
+function sidesOf(row) {
+  let n = 0;
+  if (row.ptaList.length) n += 1;
+  if (row.hospList.length) n += 1;
+  if (row.dcList.length) n += 1;
+  return n;
+}
+
+function stableRow(row) {
+  const p = row.ptaList.find((m) => drugKey(m));
+  const d = row.dcList.find((m) => drugKey(m));
+  return !!(p && d && drugKey(p) === drugKey(d));
+}
+
+function summarize(row) {
+  if (row.status === "continued") {
+    const meds = row.dcList.length ? row.dcList : row.hospList;
+    return listLabel(meds);
+  }
+  if (row.status === "inpatient") return listLabel(row.hospList);
+  if (row.status === "omitted") return row.ptaList[0] ? row.ptaList[0].raw : listLabel(row.ptaList);
+  if (row.status === "new" && !row.hospList.length) return row.dcList[0] ? row.dcList[0].raw : listLabel(row.dcList);
+  if (row.status === "unparsed") {
+    const med = row.ptaList[0] || row.hospList[0] || row.dcList[0];
+    return med ? med.raw : "";
+  }
+  const parts = [];
+  if (row.ptaList.length) parts.push(listLabel(row.ptaList));
+  if (row.hospList.length) parts.push(listLabel(row.hospList));
+  if (row.dcList.length) parts.push(listLabel(row.dcList));
+  return parts.join(" → ");
+}
+
+function finalize(row) {
+  const all = row.ptaList.concat(row.hospList, row.dcList);
+  if (all.length && all.every((m) => m.unparsed)) {
+    row.status = "unparsed";
+    row.diffs = [];
+    row.summary = summarize(row);
+    return row;
+  }
+  const ids = new Set(all.map(drugKey).filter(Boolean));
+  const p = row.ptaList.find((m) => !m.unparsed);
+  const d = row.dcList.find((m) => !m.unparsed);
+  const h = row.hospList.find((m) => !m.unparsed && !m.held) || row.hospList.find((m) => !m.unparsed);
+  let diffs = [];
+  if (ids.size === 1 && p && d) diffs = diffMeds(p, d);
+  else if (ids.size === 1 && !p && h && d) diffs = diffMeds(h, d);
+  else if (ids.size === 1 && p && h && !d) diffs = diffMeds(p, h);
+  else if (ids.size > 1) diffs = ["class"];
+  row.diffs = diffs;
+  if (ids.size > 1) row.status = "switched";
+  else if (row.dcList.length && row.ptaList.length) row.status = diffs.length ? "changed" : "continued";
+  else if (row.dcList.length && row.hospList.length && diffs.length) row.status = "changed";
+  else if (row.dcList.length) row.status = "new";
+  else if (row.ptaList.length) row.status = "omitted";
+  else row.status = "inpatient";
+  row.summary = summarize(row);
+  return row;
+}
+
+function compareThree(pta, dc, hosp) {
+  const buckets = new Map();
+  const loose = [];
+  function place(med, side) {
+    if (med.unparsed) {
+      const row = blankRow();
+      row[side].push(med);
+      loose.push(finalize(row));
+      return;
+    }
+    const key = drugKey(med);
+    if (!key) {
+      const row = blankRow();
+      row[side].push(med);
+      loose.push(finalize(row));
+      return;
+    }
+    if (!buckets.has(key)) buckets.set(key, blankRow());
+    buckets.get(key)[side].push(med);
+  }
+  for (const med of pta || []) place(med, "ptaList");
+  for (const med of hosp || []) place(med, "hospList");
+  for (const med of dc || []) place(med, "dcList");
+
+  let rows = [...buckets.values()].map((row) => finalize({ ...row }));
+
+  const groups = new Map();
+  const kept = [];
+  for (const row of rows) {
+    const med = row.ptaList.concat(row.hospList, row.dcList).find((item) => switchKey(item));
+    const key = med ? switchKey(med) : null;
+    if (!key || stableRow(row)) {
+      kept.push(row);
+      continue;
+    }
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  for (const group of groups.values()) {
+    const span = group.reduce((n, row) => Math.max(n, sidesOf(row)), 0);
+    const multiSide = new Set();
+    for (const row of group) {
+      if (row.ptaList.length) multiSide.add("p");
+      if (row.hospList.length) multiSide.add("h");
+      if (row.dcList.length) multiSide.add("d");
+    }
+    if (group.length > 1 && multiSide.size >= 2) {
+      const merged = blankRow();
+      for (const row of group) {
+        merged.ptaList.push(...row.ptaList);
+        merged.hospList.push(...row.hospList);
+        merged.dcList.push(...row.dcList);
+      }
+      kept.push(finalize(merged));
+    } else if (group.length > 1 && span < 2) {
+      kept.push(...group);
+    } else {
+      kept.push(...group);
+    }
+  }
+  rows = kept.concat(loose);
+
+  const rank = { switched: 0, changed: 1, omitted: 2, new: 3, inpatient: 4, unparsed: 5, continued: 6 };
+  function indexOf(row) {
+    const med = row.ptaList[0] || row.hospList[0] || row.dcList[0];
+    if (!med) return 9999;
+    const pi = (pta || []).indexOf(med);
+    if (pi >= 0) return pi;
+    const hi = (hosp || []).indexOf(med);
+    if (hi >= 0) return 1000 + hi;
+    const di = (dc || []).indexOf(med);
+    return 2000 + (di < 0 ? 999 : di);
+  }
+  rows.sort((a, b) => {
+    const d = (rank[a.status] ?? 9) - (rank[b.status] ?? 9);
+    if (d) return d;
+    return indexOf(a) - indexOf(b);
+  });
+  return rows;
+}
+
+/**
+ * @param {object[]} pta
+ * @param {object[]} dc
+ * @param {object[]} [hosp] inpatient orders. Omit or pass [] for two-list mode.
+ */
+function compareLists(pta, dc, hosp) {
+  if (!hosp || !hosp.length) return compareTwo(pta, dc);
+  return compareThree(pta, dc, hosp);
+}
+
 function rowsTouching(rows, drugId) {
-  return (rows || []).filter((r) => r.ptaList.concat(r.dcList).some((m) => m.drugId === drugId));
+  return (rows || []).filter((r) => r.ptaList.concat(r.hospList || [], r.dcList).some((m) => m.drugId === drugId));
 }
 
 /**
@@ -2089,10 +2302,12 @@ function fallContext(patient) {
 function analyze(input = {}) {
   const patient = normPatient(input.patient || {});
   const pta = parseMedList(input.ptaText || "");
+  const hosp = parseMedList(input.hospText || "");
   const dc = parseMedList(input.dcText || "");
   const crclCalc = cockcroftGault(patient);
   const crcl = patient.crclOverride != null ? patient.crclOverride : (crclCalc ? crclCalc.rounded : null);
-  const rows = compareLists(pta, dc);
+  const threeWay = hosp.some((m) => !m.unparsed);
+  const rows = compareLists(pta, dc, threeWay ? hosp : []);
   const chf = hasChf(patient);
   const hfref = isHfref(patient);
   const snf = patient.disposition === "snf";
@@ -2843,6 +3058,8 @@ function analyze(input = {}) {
     const highRisk = ["acei", "arb", "arni", "beta_blocker", "loop", "diuretic", "anticoagulant", "insulin", "opioid", "immunosuppressant", "anticonvulsant"].some((c) => hasClass(med, c));
     if (!highRisk) continue;
     if (!row.diffs.includes("dose") && !row.diffs.includes("frequency")) continue;
+    const hospMed = (row.hospList || []).find((m) => !m.held && !m.unparsed);
+    const hospDiffers = hospMed && diffMeds(before, hospMed).length > 0;
     add({
       ruleId: "dose-change",
       key: med.drugId || med.label,
@@ -2850,9 +3067,11 @@ function analyze(input = {}) {
       severity: "moderate",
       drug: med.label,
       title: `${med.label} dose or frequency changed`,
-      why: `Prior to admission: ${lineLabel(before)}. Discharge: ${lineLabel(med)}. A change in a high-risk medicine needs a reason, not a silent continue.${med.classes.includes("acei") || med.classes.includes("arb") || med.classes.includes("arni") ? " Check potassium, blood pressure, and renal function before a higher RAS dose." : ""}${patient.k == null && (hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni")) ? " Potassium was not entered in this review." : ""}`,
+      why: `Prior to admission: ${lineLabel(before)}.${hospMed ? ` Hospital: ${lineLabel(hospMed)}.` : ""} Discharge: ${lineLabel(med)}.${hospDiffers ? ` The dose changed in the hospital. Confirm which dose is intended at discharge${crcl != null ? `, and check it against CrCl ${crcl} mL/min` : ""}.` : " A change in a high-risk medicine needs a reason, not a silent continue."}${med.classes.includes("acei") || med.classes.includes("arb") || med.classes.includes("arni") ? " Check potassium, blood pressure, and renal function before a higher RAS dose." : ""}${patient.k == null && (hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni")) ? " Potassium was not entered in this review." : ""}`,
       recommendation: `Confirm the prescriber intended ${lineLabel(before)} to become ${lineLabel(med)}. If yes, say why in the note. If no, restore the home dose.`,
-      basis: "Med-rec comparison: a dose change between the prior list and the discharge list has to be intentional. Training example: lisinopril 10 mg daily increased to 20 mg daily.",
+      basis: hospDiffers
+        ? "Three-way reconciliation: a dose that changed in the hospital has to be confirmed against the home dose and the current CrCl before it is copied to discharge. Training example: lisinopril 10 mg daily increased to 20 mg daily."
+        : "Med-rec comparison: a dose change between the prior list and the discharge list has to be intentional. Training example: lisinopril 10 mg daily increased to 20 mg daily.",
       rank: 4,
     });
   }
@@ -3125,7 +3344,7 @@ function analyze(input = {}) {
         title: critical
           ? `${med.label} is not on the discharge list`
           : `${med.label} from the home list is missing`,
-        why: `Prior-to-admission ${lineLabel(med)} has no matching discharge order and it was not recorded as a class switch.${hasClass(med, "diuretic") ? " Diuretics are often held in the hospital and then left off by mistake." : ""} The aid cannot tell a true stop from an omission.`,
+        why: `Prior-to-admission ${lineLabel(med)} has no matching discharge order and it was not recorded as a class switch.${hasClass(med, "diuretic") ? " Diuretics are often held in the hospital and then left off by mistake." : ""}${threeWay ? ((row.hospList || []).some((m) => m.held) ? " The hospital list marks it held." : " It is also absent from the hospital list.") : ""} The aid cannot tell a true stop from an omission.`,
         recommendation: hasClass(med, "diuretic")
           ? "Decide resume, hold, or stop from the volume exam and vitals. Write that decision and the reason on the orders. If the stop is intentional, document it so the medicine is not restarted later."
           : "Decide resume, hold, or stop, and write it down. If the omission is clearly intentional, document that so it is not restarted later. You do not have to call only to repeat an intentional stop.",
@@ -3633,8 +3852,159 @@ function analyze(input = {}) {
     });
   }
 
+  if (threeWay) addThreeWay(add, { rows, patient, crcl, chf });
+
   sortFlags(flags);
-  return { patient, pta, dc, rows, flags, crcl, crclCalc, hfref, chf, snf };
+  return { patient, pta, hosp, dc, threeWay, rows, flags, crcl, crclCalc, hfref, chf, snf };
+}
+
+function activeHospital(row) {
+  return (row.hospList || []).filter((m) => !m.held && !m.unparsed);
+}
+
+function formularySwitch(row) {
+  const meds = (row.ptaList || []).concat(row.hospList || [], row.dcList || []).filter((m) => !m.unparsed);
+  const keys = new Set(meds.map((m) => m.switch).filter(Boolean));
+  if (keys.size !== 1) return false;
+  const key = [...keys][0];
+  if (["statin", "ppi", "p2y12", "sglt2", "basal_insulin", "bolus_insulin"].includes(key)) return true;
+  if (key === "ras") return !meds.some((m) => hasClass(m, "arni"));
+  return false;
+}
+
+function commissionBits(med, row) {
+  const hospMed = (row.hospList || []).find((m) => m.drugId && m.drugId === med.drugId && !m.held) || null;
+  const bits = [];
+  if (med.drugId === "heparin" && (med.route === "subcut" || (med.strengthValue != null && med.strengthValue <= 7500))) {
+    bits.push("subcutaneous heparin VTE prophylaxis");
+  }
+  if (["enoxaparin", "dalteparin", "fondaparinux"].includes(med.drugId) && (med.strengthValue === 30 || med.strengthValue === 40)) {
+    bits.push("injectable anticoagulant prophylaxis");
+  }
+  if (med.slidingScale) bits.push("insulin sliding scale");
+  if (med.route === "iv") bits.push("still IV, not converted to PO");
+  const comfort = ["melatonin", "ondansetron"].includes(med.drugId)
+    || (hasClass(med, "opioid") && med.prn && (med.route === "iv" || (hospMed && hospMed.route === "iv")));
+  if (comfort) bits.push("inpatient PRN comfort medicine");
+  return bits;
+}
+
+function addThreeWay(add, ctx) {
+  const { rows, patient, crcl, chf } = ctx;
+  for (const row of rows) {
+    if (row.status === "switched" && formularySwitch(row) && row.ptaList.length && row.dcList.length) {
+      const home = row.ptaList.map(lineLabel).join("; ");
+      const mid = row.hospList.map(lineLabel).join("; ");
+      const now = row.dcList.map(lineLabel).join("; ");
+      add({
+        ruleId: "three-interchange",
+        key: row.dcList.map((m) => m.drugId || m.label).join("+"),
+        category: "Commission",
+        severity: "moderate",
+        drug: now,
+        title: "Formulary interchange carried to discharge",
+        why: `Home ${home} was replaced${mid ? ` in the hospital by ${mid}` : ""} and ${now} is on the discharge list.`,
+        recommendation: `Suggest reverting to the home drug (${row.ptaList.map((m) => m.label).join(", ")}) unless the switch was intended.`,
+        basis: "Med-rec navigator: a same-class formulary interchange (losartan to valsartan, pantoprazole to omeprazole, or a home statin to the formulary statin) should return to the home drug at discharge unless a prescriber meant to change it.",
+      });
+    }
+
+    if ((row.status === "continued" || row.status === "changed") && row.ptaList.length && row.dcList.length && !activeHospital(row).length) {
+      const med = row.ptaList[0];
+      const held = (row.hospList || []).some((m) => m.held);
+      add({
+        ruleId: "three-resume-confirm",
+        key: med.drugId || med.label,
+        category: "Omission",
+        severity: "moderate",
+        drug: lineLabel(row.dcList[0]),
+        title: "Confirm it's intended to resume",
+        why: `${lineLabel(med)} is on the discharge list but was ${held ? "held" : "not given"} in the hospital, and the order does not say why it should restart.`,
+        recommendation: "Confirm the prescriber wants the home medicine resumed. If the hold should continue, take it off the discharge list and write the reason.",
+        basis: "Three-way reconciliation: a home medicine that was absent from the hospital course, with no hold reason, needs an explicit resume.",
+      });
+    }
+
+    if (!row.ptaList.length && activeHospital(row).length) {
+      for (const med of row.dcList.filter((m) => !m.unparsed)) {
+        const bits = commissionBits(med, row);
+        if (!bits.length) continue;
+        add({
+          ruleId: "three-commission",
+          key: med.drugId || med.label,
+          category: "Commission",
+          severity: "moderate",
+          drug: lineLabel(med),
+          title: `Likely commission: ${bits.join("; ")}`,
+          why: `${lineLabel(med)} was not a home medicine. It was on the hospital list and it is still on the discharge list (${bits.join("; ")}).`,
+          recommendation: "Stop it at discharge unless a prescriber has an outpatient indication and, when the course is finite, a stop date.",
+          basis: "Med-rec navigator: inpatient-only therapy carried forward — VTE prophylaxis, insulin sliding scale, IV medicines that were not converted, and PRN comfort medicines — is usually a commission.",
+        });
+      }
+    }
+
+    if (chf && row.status === "new" && !row.ptaList.length && activeHospital(row).length && row.dcList[0]) {
+      const med = row.dcList[0];
+      const pillar = ["evidence_bb", "sglt2", "mra", "arni", "acei", "arb"].some((name) => hasClass(med, name));
+      if (pillar) {
+        add({
+          ruleId: "three-gdmt",
+          key: med.drugId || med.label,
+          category: "Optimization",
+          severity: "info",
+          drug: lineLabel(med),
+          title: `${med.label} was started in the hospital`,
+          why: `${lineLabel(med)} is new compared with home, it was ordered during the stay, and it is a heart-failure GDMT class.`,
+          recommendation: `START ${med.label} and write the heart-failure indication, unless blood pressure, potassium, or renal function says to hold it.`,
+          basis: "TCP heart-failure check: hospital-started GDMT (evidence-based beta blocker, ACE inhibitor/ARB/ARNI, MRA, or SGLT2) that is new on discharge should continue with the reason documented.",
+        });
+      }
+    }
+
+    for (const med of row.dcList.filter((m) => !m.unparsed)) {
+      if (!hasClass(med, "antibiotic") && !hasClass(med, "steroid")) continue;
+      const hospMed = (row.hospList || []).find((m) => m.drugId === med.drugId && !m.held);
+      if (!hospMed) continue;
+      const start = toIsoDate(hospMed.calendarStart || med.calendarStart);
+      if (!start || !patient.dischargeDate) continue;
+      const planned = hospMed.durationDays || med.durationDays;
+      if (planned) {
+        const course = computeCourse({ start, durationDays: planned, discharge: patient.dischargeDate });
+        if (!course.ok) continue;
+        const given = course.days - (course.remaining == null ? 0 : course.remaining);
+        const restarts = med.durationDays && course.remaining != null && med.durationDays !== course.remaining && !med.calendarEnd;
+        if (!med.calendarEnd || restarts) {
+          add({
+            ruleId: "three-course",
+            key: med.drugId || med.label,
+            category: "Duration",
+            severity: "moderate",
+            drug: lineLabel(med),
+            title: `${med.label} needs a stop date that counts inpatient days`,
+            why: `Inpatient start ${course.startDisplay}. ${given} day${given === 1 ? "" : "s"} already given by discharge. A ${course.days}-day course ends ${course.endDisplay}. ${course.remaining} day${course.remaining === 1 ? "" : "s"} remain. ${restarts ? `The discharge line says ${med.durationDays} days, which restarts the clock.` : "No calendar stop date is on the discharge line."}`,
+            recommendation: `Write the stop date as ${course.endDisplay}. Do not start a new ${med.durationDays || course.days}-day clock at discharge.`,
+            basis: "TCP duration check: antibiotic and steroid courses count the inpatient days already given. Day 1 is the inpatient start date.",
+            calc: { days: course.days, remaining: course.remaining, end: course.end, start },
+          });
+        }
+      } else if (!med.calendarEnd) {
+        const given = diffDays(start, patient.dischargeDate);
+        if (given == null || given < 0) continue;
+        add({
+          ruleId: "three-course",
+          key: med.drugId || med.label,
+          category: "Duration",
+          severity: "moderate",
+          drug: lineLabel(med),
+          title: `${med.label} needs a stop date that counts inpatient days`,
+          why: `Started in the hospital on ${start}. ${given} inpatient day${given === 1 ? "" : "s"} already given by ${patient.dischargeDate}. The discharge line has no calendar stop date.`,
+          recommendation: "Write the remaining duration and the last dose date. Do not restart the clock at discharge.",
+          basis: "TCP duration check: antibiotic and steroid courses count the inpatient days already given. Day 1 is the inpatient start date.",
+          calc: { given, start },
+        });
+      }
+    }
+  }
 }
 
 /**
@@ -3731,6 +4101,7 @@ function formatNote(result, opts = {}) {
   const p = result.patient;
   const dcCount = (result.dc || []).filter((m) => !m.unparsed).length;
   const ptaCount = (result.pta || []).filter((m) => !m.unparsed).length;
+  const hospCount = (result.hosp || []).filter((m) => !m.unparsed).length;
   const lines = [];
   lines.push("TCP DISCHARGE NOTE — medication review draft");
   lines.push("Edit this into the discharge note. This aid does not file the note or mark the patient reviewed.");
@@ -3741,8 +4112,12 @@ function formatNote(result, opts = {}) {
   if (p.allergiesText) lines.push(`Allergies reviewed: ${p.allergiesText}`);
   if (p.problems) lines.push(`Problems reviewed: ${p.problems.replace(/\s+/g, " ").trim()}`);
   lines.push("");
-  lines.push(`# meds reviewed: ${dcCount} discharge medication${dcCount === 1 ? "" : "s"} (${ptaCount} prior-to-admission medication${ptaCount === 1 ? "" : "s"} compared)`);
-  lines.push("Review type: Discharge reconciliation (prior-to-admission list vs discharge / AVS)");
+  lines.push(hospCount
+    ? `# meds reviewed: ${dcCount} discharge medication${dcCount === 1 ? "" : "s"} (${ptaCount} prior-to-admission, ${hospCount} hospital)`
+    : `# meds reviewed: ${dcCount} discharge medication${dcCount === 1 ? "" : "s"} (${ptaCount} prior-to-admission medication${ptaCount === 1 ? "" : "s"} compared)`);
+  lines.push(hospCount
+    ? "Review type: Three-way reconciliation (prior-to-admission, hospital course, discharge / AVS)"
+    : "Review type: Discharge reconciliation (prior-to-admission list vs discharge / AVS)");
   lines.push("");
   lines.push("Medication Review");
   for (const category of CHECKLIST) {
@@ -3788,9 +4163,12 @@ function rowLines(rows) {
 
 function formatSummary(result) {
   const rows = result.rows || [];
+  const hospCount = (result.hosp || []).filter((m) => !m.unparsed).length;
   const lines = [];
   lines.push("START / CHANGE / CONTINUE / STOP");
-  lines.push("Built from the prior-to-admission list and the discharge list. Confirm before it is used as the patient-facing list.");
+  lines.push(hospCount
+    ? "Built from the prior-to-admission list, the hospital course, and the discharge list. Confirm before it is used as the patient-facing list."
+    : "Built from the prior-to-admission list and the discharge list. Confirm before it is used as the patient-facing list.");
   lines.push("");
   lines.push("START");
   lines.push(rowLines(rows.filter((r) => r.status === "new")));
@@ -3806,6 +4184,13 @@ function formatSummary(result) {
   lines.push("These home medicines are not on the discharge list. This is not an assumed stop.");
   const omitted = rows.filter((r) => r.status === "omitted");
   lines.push(omitted.length ? omitted.map((r) => `- ${r.summary} — confirm resume, hold, or stop`).join("\n") : "- None");
+  const inpatient = rows.filter((r) => r.status === "inpatient");
+  if (inpatient.length) {
+    lines.push("");
+    lines.push("HOSPITAL COURSE ONLY");
+    lines.push("On the hospital list and not carried to discharge.");
+    lines.push(rowLines(inpatient));
+  }
   const unread = rows.filter((r) => r.status === "unparsed");
   if (unread.length) {
     lines.push("");
@@ -3849,7 +4234,24 @@ const EXAMPLES = {
       "Furosemide 40 mg PO daily",
       "Acetaminophen 650 mg PO q6h PRN pain",
       "Omeprazole 20 mg PO daily",
+      "Atorvastatin 40 mg PO nightly",
       "Melatonin 5 mg PO nightly PRN sleep",
+    ].join("\n"),
+    hospText: [
+      "Ceftriaxone 1 g IV daily, start 12/3/2026",
+      "Azithromycin 500 mg IV daily, start 12/3/2026",
+      "Enoxaparin 40 mg subQ daily",
+      "Insulin lispro sliding scale subQ",
+      "Metformin 1000 mg PO BID held",
+      "Furosemide 40 mg PO daily, held",
+      "Apixaban 5 mg PO BID",
+      "Lisinopril 20 mg PO daily",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+      "Omeprazole 20 mg PO daily",
+      "Rosuvastatin 20 mg PO nightly",
+      "Cephalexin 500 mg PO q12h for 7 days, start 12/4/2026",
+      "Prednisone 40 mg PO daily, start 12/6/2026",
+      "Ondansetron 4 mg IV q6h PRN nausea",
     ].join("\n"),
     dcText: [
       "Warfarin 5 mg PO daily",
@@ -3858,6 +4260,10 @@ const EXAMPLES = {
       "Metformin 1000 mg PO BID",
       "Lisinopril 20 mg PO daily",
       "Omeprazole 20 mg PO daily",
+      "Rosuvastatin 20 mg PO nightly",
+      "Enoxaparin 40 mg subQ daily",
+      "Insulin lispro sliding scale subQ",
+      "Ondansetron 4 mg IV q6h PRN nausea",
       "Trazodone 50 mg PO nightly PRN sleep",
       "Temazepam 15 mg PO nightly PRN sleep",
       "Acetaminophen 650 mg PO q6h PRN pain",
@@ -3894,6 +4300,15 @@ const EXAMPLES = {
       "Metformin 1000 mg PO BID",
       "Ibuprofen 400 mg PO TID PRN pain",
     ].join("\n"),
+    hospText: [
+      "Lisinopril 20 mg PO daily",
+      "Metoprolol succinate 50 mg PO daily",
+      "Furosemide 40 mg IV daily",
+      "Metformin 1000 mg PO BID",
+      "Spironolactone 25 mg PO daily",
+      "Ibuprofen 400 mg PO TID PRN pain",
+      "Heparin 5000 units subQ q8h",
+    ].join("\n"),
     dcText: [
       "Sacubitril/valsartan (Entresto) 49/51 mg PO BID, start today",
       "Lisinopril 20 mg PO daily, continue",
@@ -3903,6 +4318,7 @@ const EXAMPLES = {
       "Metformin 1000 mg PO BID",
       "Potassium chloride 20 mEq PO daily",
       "Ibuprofen 400 mg PO TID PRN pain",
+      "Heparin 5000 units subQ q8h",
     ].join("\n"),
   },
 };
@@ -3913,6 +4329,7 @@ function exampleInput(id) {
   return {
     patient: { ...example.patient, allergyClasses: example.patient.allergyClasses.slice() },
     ptaText: example.ptaText,
+    hospText: example.hospText || "",
     dcText: example.dcText,
   };
 }
@@ -4023,7 +4440,14 @@ function sevRank(value) {
 }
 
 function medsOf(row) {
-  return (row.ptaList || []).concat(row.dcList || []);
+  return (row.ptaList || []).concat(row.hospList || [], row.dcList || []);
+}
+
+function withCourse(text, related) {
+  const course = related.find((flag) => flag.ruleId === "three-course");
+  if (!course) return text;
+  if (text.includes("already given")) return text;
+  return `${text} ${course.why}`;
 }
 
 function touches(flag, row) {
@@ -4062,9 +4486,10 @@ function card(partial) {
   };
 }
 
-function decideRow(row, flags) {
+function decideRow(row, result) {
+  const flags = result.flags || [];
   const meds = medsOf(row);
-  const primary = (row.dcList && row.dcList[0]) || (row.ptaList && row.ptaList[0]);
+  const primary = (row.dcList && row.dcList[0]) || (row.ptaList && row.ptaList[0]) || (row.hospList && row.hospList[0]);
   if (!primary) return null;
   const related = flags.filter((flag) => touches(flag, row))
     .slice()
@@ -4095,6 +4520,20 @@ function decideRow(row, flags) {
 
   if (row.status === "omitted") {
     const high = related.some((flag) => flag.severity === "high");
+    const held = (row.hospList || []).some((med) => med.held);
+    const activeHosp = (row.hospList || []).some((med) => !med.held && !med.unparsed);
+    if (result.threeWay && !activeHosp) {
+      return card({
+        ...base,
+        action: "CLARIFY",
+        actionLabel: "CLARIFY WITH MD",
+        reason: held
+          ? "Clarify — resume home med? Held in the hospital and omitted at discharge."
+          : "Clarify — resume home med? Not on the hospital list and omitted at discharge.",
+        severity: high ? "high" : "moderate",
+        basis: "SNF reference example: a home medicine held in the hospital, such as furosemide, has to be resumed, held, or stopped on purpose.",
+      });
+    }
     return card({
       ...base,
       action: "CLARIFY",
@@ -4147,6 +4586,19 @@ function decideRow(row, flags) {
     });
   }
 
+  const commission = related.find((flag) => flag.ruleId === "three-commission");
+  if (commission && !(row.ptaList || []).length) {
+    const dose = related.find((flag) => flag.suggestedSig);
+    return card({
+      ...base,
+      action: "CLARIFY",
+      actionLabel: "CLARIFY WITH MD",
+      reason: dose ? `${commission.title} If it must continue, ${dose.title}.` : commission.title,
+      severity: commission.severity,
+      basis: commission.basis,
+    });
+  }
+
   const stopFlag = related.find((flag) => STOP_RULES.has(flag.ruleId) && flag.severity === "high");
   if (stopFlag && row.status !== "omitted") {
     return card({
@@ -4166,31 +4618,35 @@ function decideRow(row, flags) {
       action: "CHANGE",
       actionLabel: "CHANGE DOSE",
       suggestedSig: doseFlag.suggestedSig,
-      reason: doseFlag.title,
+      reason: withCourse(doseFlag.title, related),
       severity: doseFlag.severity,
       basis: doseFlag.basis,
     });
   }
 
+  const interchange = related.find((flag) => flag.ruleId === "three-interchange");
   if (row.status === "switched") {
     return card({
       ...base,
       action: "CLARIFY",
       actionLabel: "CLARIFY WITH MD",
-      reason: top ? top.title : "The class was switched. Confirm the plan, including monitoring.",
-      severity: top ? top.severity : "moderate",
-      basis: top ? top.basis : "Same-class swaps, such as a DOAC to warfarin, need an explicit plan.",
+      reason: interchange ? interchange.recommendation : (top ? top.title : "The class was switched. Confirm the plan, including monitoring."),
+      severity: interchange ? interchange.severity : (top ? top.severity : "moderate"),
+      basis: interchange ? interchange.basis : (top ? top.basis : "Same-class swaps, such as a DOAC to warfarin, need an explicit plan."),
     });
   }
 
   if (row.status === "changed") {
+    const route = (row.diffs || []).includes("route");
+    let reason = top && top.severity !== "info" ? top.title : "Dose or frequency changed. Confirm which dose is intended at discharge.";
+    if (route) reason = `Route changed during the stay. Confirm the discharge route, including an IV-to-PO conversion. ${top && top.severity !== "info" ? top.title : ""}`.trim();
     return card({
       ...base,
       action: "CLARIFY",
       actionLabel: "CLARIFY WITH MD",
-      reason: top && top.severity !== "info" ? top.title : "Dose or frequency changed. Confirm it was intended.",
+      reason: withCourse(reason, related),
       severity: top && top.severity !== "info" ? top.severity : "moderate",
-      basis: top ? top.basis : "A change between the home list and the discharge list has to be intentional.",
+      basis: top ? top.basis : "A change between the home list, the hospital course, and the discharge list has to be intentional.",
     });
   }
 
@@ -4207,12 +4663,24 @@ function decideRow(row, flags) {
         manualReview: true,
       });
     }
+    const gdmtStart = related.find((flag) => flag.ruleId === "three-gdmt");
+    const blocking = related.some((flag) => flag.severity === "high" || (flag.severity === "moderate" && flag.ruleId !== "three-gdmt" && flag.ruleId !== "adherence-100"));
+    if (gdmtStart && !blocking) {
+      return card({
+        ...base,
+        action: "START",
+        actionLabel: "START",
+        reason: gdmtStart.recommendation,
+        severity: "moderate",
+        basis: gdmtStart.basis,
+      });
+    }
     if (top && top.severity !== "info" && top.ruleId !== "adherence-100") {
       return card({
         ...base,
         action: "CLARIFY",
         actionLabel: "CLARIFY WITH MD",
-        reason: /indication/i.test(top.title) ? "Clarify indication." : top.title,
+        reason: withCourse(/indication/i.test(top.title) ? "Clarify indication." : top.title, related),
         severity: top.severity,
         basis: top.basis,
       });
@@ -4263,14 +4731,14 @@ function decideRow(row, flags) {
 }
 
 function buildSuggestions(result) {
-  const flags = result.flags || [];
   const cards = [];
   for (const row of result.rows || []) {
-    if (row.status === "unparsed" && !(row.ptaList || []).length && !(row.dcList || []).length) continue;
-    const item = decideRow(row, flags);
+    if (row.status === "inpatient") continue;
+    if (row.status === "unparsed" && !(row.ptaList || []).length && !(row.hospList || []).length && !(row.dcList || []).length) continue;
+    const item = decideRow(row, result);
     if (item) cards.push(item);
   }
-  const gdmt = flags.find((flag) => flag.ruleId === "gdmt-gap");
+  const gdmt = (result.flags || []).find((flag) => flag.ruleId === "gdmt-gap");
   if (gdmt) {
     const missing = (gdmt.why.match(/Missing:\s*([^.]+)/) || [])[1] || "a GDMT class";
     cards.push(card({
@@ -4332,10 +4800,17 @@ function formatSuggestionMd(cards) {
   return lines.join("\n");
 }
 
-function formatSuggestionSummary(cards) {
+function formatSuggestionSummary(cards, result) {
   const list = visible(cards);
   const order = ["START", "CHANGE", "CONTINUE", "HOLD", "STOP", "CLARIFY"];
-  const lines = ["START / CHANGE / CONTINUE / STOP", "Built from the suggested reconciliation. Dismissed cards are left out.", ""];
+  const hospCount = ((result && result.hosp) || []).filter((med) => !med.unparsed).length;
+  const lines = [
+    "START / CHANGE / CONTINUE / STOP",
+    hospCount
+      ? `Built from the home list, ${hospCount} hospital order${hospCount === 1 ? "" : "s"}, and the discharge list. Dismissed cards are left out.`
+      : "Built from the suggested reconciliation. Dismissed cards are left out.",
+    "",
+  ];
   for (const action of order) {
     const group = list.filter((card) => card.action === action);
     const heading = action === "CLARIFY" ? "CLARIFY WITH MD" : action === "CHANGE" ? "CHANGE" : action;
@@ -4362,6 +4837,10 @@ function formatSuggestionNote(result, cards) {
   lines.push("");
   lines.push(`Disposition: ${p.disposition === "snf" ? "SNF" : "Home"}`);
   lines.push(`Heart failure: ${result.chf ? "yes" : "no"}${result.hfref ? " (HFrEF, EF < 40%)" : ""}`);
+  if ((result.hosp || []).some((med) => !med.unparsed)) {
+    const n = result.hosp.filter((med) => !med.unparsed).length;
+    lines.push(`Hospital course: ${n} inpatient order${n === 1 ? "" : "s"} compared with the home list and the discharge list.`);
+  }
   lines.push("");
   lines.push("Suggested reconciliation");
   if (!list.length) lines.push("No open suggestions.");
@@ -4848,7 +5327,7 @@ function readPatient() {
 }
 
 function readInput() {
-  return { patient: readPatient(), ptaText: $("pta").value, dcText: $("dc").value };
+  return { patient: readPatient(), ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value };
 }
 
 function setRadio(name, value) {
@@ -4958,6 +5437,7 @@ function statusName(status) {
   if (status === "new") return "New";
   if (status === "omitted") return "Omitted";
   if (status === "switched") return "Switched";
+  if (status === "inpatient") return "Hospital only";
   return "Check line";
 }
 
@@ -4974,14 +5454,15 @@ function renderCompare(rows) {
   const body = $("compare-body");
   body.replaceChildren();
   if (!rows.length) {
-    body.append(el("p", { class: "help" }, "Paste both lists, or load an example. The comparison appears here."));
+    body.append(el("p", { class: "help" }, "Paste the lists, or load an example. The comparison appears here."));
     return;
   }
-  const shown = ui.topicFilter ? rows.filter((row) => row.ptaList.concat(row.dcList).some((med) => med.drug && med.drug.tags && med.drug.tags.includes(ui.topicFilter))) : rows;
+  const shown = ui.topicFilter ? rows.filter((row) => row.ptaList.concat(row.hospList || [], row.dcList).some((med) => med.drug && med.drug.tags && med.drug.tags.includes(ui.topicFilter))) : rows;
   const table = el("table", { class: "compare-table" });
   table.append(el("thead", null, el("tr", null,
     el("th", { text: "Status" }),
-    el("th", { text: "Prior to admission" }),
+    el("th", { text: "PTA" }),
+    el("th", { text: "Hospital" }),
     el("th", { text: "Discharge" }),
     el("th", { text: "What changed" }),
   )));
@@ -4990,6 +5471,7 @@ function renderCompare(rows) {
     tbody.append(el("tr", null,
       el("td", null, el("span", { class: `pill st-${row.status}` }, statusName(row.status))),
       el("td", null, sigBlock(row.ptaList)),
+      el("td", null, sigBlock(row.hospList)),
       el("td", null, sigBlock(row.dcList)),
       el("td", { class: "change-note" }, row.summary || ""),
     ));
@@ -4998,26 +5480,30 @@ function renderCompare(rows) {
 
   const cards = el("div", { class: "cards", "data-tab": ui.tab });
   for (const row of shown) {
+    const hosp = row.hospList || [];
     if (ui.tab === "pta" && !row.ptaList.length) continue;
+    if (ui.tab === "hosp" && !hosp.length) continue;
     if (ui.tab === "dc" && !row.dcList.length) continue;
-    const card = el("article", {
-      class: `med-card ${row.ptaList.length ? "has-pta" : ""} ${row.dcList.length ? "has-dc" : ""}`,
-    }, el("span", { class: `pill st-${row.status}` }, statusName(row.status)));
-    if (ui.tab !== "dc" && row.ptaList.length) {
-      card.append(el("div", { class: "who" }, "Prior to admission"));
-      card.append(sigBlock(row.ptaList));
+    const card = el("article", { class: "med-card" }, el("span", { class: `pill st-${row.status}` }, statusName(row.status)));
+    const showP = ui.tab === "paired" || ui.tab === "pta";
+    const showH = ui.tab === "paired" || ui.tab === "hosp";
+    const showD = ui.tab === "paired" || ui.tab === "dc";
+    if (showP) {
+      card.append(el("div", { class: "who" }, "PTA"));
+      card.append(row.ptaList.length ? sigBlock(row.ptaList) : el("p", { class: "change-note" }, "—"));
     }
-    if (ui.tab !== "pta" && row.dcList.length) {
+    if (showH) {
+      card.append(el("div", { class: "who" }, "Hospital"));
+      card.append(hosp.length ? sigBlock(hosp) : el("p", { class: "change-note" }, "—"));
+    }
+    if (showD) {
       card.append(el("div", { class: "who" }, "Discharge"));
-      card.append(sigBlock(row.dcList));
+      card.append(row.dcList.length ? sigBlock(row.dcList) : el("p", { class: "change-note" }, "—"));
     }
-    if (row.summary && row.status !== "continued") card.append(el("p", { class: "change-note" }, row.summary));
+    if (row.summary && row.status !== "continued" && ui.tab === "paired") card.append(el("p", { class: "change-note" }, row.summary));
     cards.append(card);
   }
   body.append(table, cards);
-  $("tab-paired").setAttribute("aria-selected", ui.tab === "paired" ? "true" : "false");
-  $("tab-pta").setAttribute("aria-selected", ui.tab === "pta" ? "true" : "false");
-  $("tab-dc").setAttribute("aria-selected", ui.tab === "dc" ? "true" : "false");
 }
 
 function flagMessage(flag) {
@@ -5137,7 +5623,7 @@ function renderSuggestions() {
   const open = cards.filter((card) => card.decision !== "dismissed" && (!ui.topicFilter || (card.meds || []).some((med) => med.drug && med.drug.tags && med.drug.tags.includes(ui.topicFilter))));
   list.replaceChildren();
   if (!open.length) {
-    list.append(el("p", { class: "help" }, "No open suggestions. Paste both lists or load an example."));
+    list.append(el("p", { class: "help" }, "No open suggestions. Paste the lists or load an example."));
   }
   for (const card of open) {
     const article = el("article", { class: `suggest ${card.severity} ${card.decision === "accepted" ? "accepted" : ""}` });
@@ -5252,7 +5738,7 @@ function renderLineList(listId) {
   });
 }
 
-const builders = { pta: null, dc: null };
+const builders = { pta: null, hosp: null, dc: null };
 
 function openBuilder(listId, spec) {
   builders[listId] = {
@@ -5430,11 +5916,14 @@ function wireTypeahead(listId) {
 }
 
 function showResult(name) {
+  const view = { pta: "pta", hospital: "hosp", discharge: "dc", compare: "paired" };
+  if (view[name]) ui.tab = view[name];
   const panels = $("result-panels");
   if (panels) panels.dataset.tab = name;
   document.querySelectorAll(".result-tabs button").forEach((button) => {
     button.setAttribute("aria-selected", button.dataset.panel === name ? "true" : "false");
   });
+  if (view[name] && ui.last) renderCompare(ui.last.rows);
 }
 
 function paint() {
@@ -5451,8 +5940,10 @@ function paint() {
   ui.last = result;
   ui.cards = buildSuggestions(result);
   parseBlurb(result.pta, $("parse-pta"));
+  parseBlurb(result.hosp || [], $("parse-hosp"));
   parseBlurb(result.dc, $("parse-dc"));
   renderLineList("pta");
+  renderLineList("hosp");
   renderLineList("dc");
   renderRenal(result);
   renderSuggestions();
@@ -5461,7 +5952,7 @@ function paint() {
   const cards = suggestionCards();
   $("md-out").textContent = formatSuggestionMd(cards);
   $("note-out").textContent = formatSuggestionNote(result, cards);
-  $("sum-out").textContent = formatSuggestionSummary(cards);
+  $("sum-out").textContent = formatSuggestionSummary(cards, result);
 }
 
 let paintTimer = 0;
@@ -5473,7 +5964,7 @@ function schedule() {
 function loadExample(id, silent) {
   const example = EXAMPLES[id];
   if (!example) return;
-  const dirty = $("pta").value.trim() || $("dc").value.trim();
+  const dirty = $("pta").value.trim() || $("hosp").value.trim() || $("dc").value.trim();
   if (dirty && !silent && !window.confirm("Replace the lists now on the screen? This does not delete anything saved, because nothing is saved.")) return;
   const p = example.patient;
   $("age").value = p.age ?? "";
@@ -5497,6 +5988,7 @@ function loadExample(id, silent) {
   $("problems").value = p.problems || "";
   $("notes").value = p.monitoringNotes || "";
   $("pta").value = example.ptaText;
+  $("hosp").value = example.hospText || "";
   $("dc").value = example.dcText;
   ui.dismissed.clear();
   ui.custom = [];
@@ -5504,8 +5996,10 @@ function loadExample(id, silent) {
   ui.suggestionState = {};
   ui.topicFilter = "";
   builders.pta = null;
+  builders.hosp = null;
   builders.dc = null;
   renderBuilder("pta");
+  renderBuilder("hosp");
   renderBuilder("dc");
   releaseOcr();
   paint();
@@ -5513,7 +6007,7 @@ function loadExample(id, silent) {
 
 function clearAll() {
   if (!window.confirm("Clear the lists, the context, and every flag? Nothing is stored, and this cannot be undone.")) return;
-  for (const id of ["age", "weight", "scr", "crcl", "k", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "dc", "find-pta", "find-dc", "custom-drug", "custom-why", "custom-rec"]) {
+  for (const id of ["age", "weight", "scr", "crcl", "k", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "hosp", "dc", "find-pta", "find-hosp", "find-dc", "custom-drug", "custom-why", "custom-rec"]) {
     $(id).value = "";
   }
   $("childpugh").value = "";
@@ -5530,8 +6024,10 @@ function clearAll() {
   ui.suggestionState = {};
   ui.topicFilter = "";
   builders.pta = null;
+  builders.hosp = null;
   builders.dc = null;
   renderBuilder("pta");
+  renderBuilder("hosp");
   renderBuilder("dc");
   releaseOcr();
   paint();
@@ -5859,7 +6355,7 @@ function wireCopy(buttonId, preId, pick) {
 }
 
 function init() {
-  for (const id of ["age", "weight", "scr", "k", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "dc", "childpugh", "discharge"]) {
+  for (const id of ["age", "weight", "scr", "k", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "hosp", "dc", "childpugh", "discharge"]) {
     $(id).addEventListener("input", () => {
       if (id === "age" || id === "weight" || id === "scr") applyCalculatedCrcl();
       schedule();
@@ -5878,9 +6374,6 @@ function init() {
   $("load-hfref").addEventListener("click", () => loadExample("hfref", false));
   $("clear-all").addEventListener("click", clearAll);
   $("add-custom").addEventListener("click", addCustom);
-  $("tab-paired").addEventListener("click", () => { ui.tab = "paired"; if (ui.last) renderCompare(ui.last.rows); });
-  $("tab-pta").addEventListener("click", () => { ui.tab = "pta"; if (ui.last) renderCompare(ui.last.rows); });
-  $("tab-dc").addEventListener("click", () => { ui.tab = "dc"; if (ui.last) renderCompare(ui.last.rows); });
   document.querySelectorAll(".result-tabs button, .jumps a[data-panel]").forEach((node) => {
     node.addEventListener("click", () => showResult(node.dataset.panel));
   });
@@ -5907,8 +6400,10 @@ function init() {
     });
   }
   wireScan("scan-pta", "scan-pta-file", "pta");
+  wireScan("scan-hosp", "scan-hosp-file", "hosp");
   wireScan("scan-dc", "scan-dc-file", "dc");
   wireTypeahead("pta");
+  wireTypeahead("hosp");
   wireTypeahead("dc");
   $("lfts").addEventListener("change", schedule);
   $("calc-run").addEventListener("click", runCalc);
