@@ -284,6 +284,12 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 .suggest.high { border-left-color: var(--high); }
 .suggest.moderate { border-left-color: #c4841d; }
 .suggest.none, .suggest.info { border-left-color: var(--ok); }
+.suggest.ai { border-left-color: #5b2d8e; background: #f7f3fb; }
+.ai-mark { background: #efe6f8; color: #5b2d8e; }
+.rule-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: white; }
+.rule-card h3 { margin: 4px 0; font-size: 1rem; }
+.rule-card p { margin: 4px 0; line-height: 1.4; }
+#ai-preview { width: 100%; min-height: 180px; }
 .suggest.accepted { background: #f4fbf7; }
 .suggest h3 { margin: 8px 0 4px; font-size: 1.02rem; overflow-wrap: anywhere; }
 .suggest p { margin: 4px 0; line-height: 1.4; }
@@ -381,6 +387,8 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   #result-panels[data-tab="hospital"] #compare,
   #result-panels[data-tab="discharge"] #compare,
   #result-panels[data-tab="flags"] #flags,
+  #result-panels[data-tab="rules"] #rules,
+  #result-panels[data-tab="settings"] #settings,
   #result-panels[data-tab="output"] #output { display: block; }
 }
 @media (min-width: 801px) {
@@ -604,7 +612,9 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         <button type="button" class="btn secondary" data-panel="discharge" aria-selected="false">Discharge</button>
         <button type="button" class="btn secondary" data-panel="compare" aria-selected="false">Compare</button>
         <button type="button" class="btn secondary" data-panel="flags" aria-selected="false">Flags</button>
+        <button type="button" class="btn secondary" data-panel="rules" aria-selected="false">Rules</button>
         <button type="button" class="btn secondary" data-panel="output" aria-selected="false">Note</button>
+        <button type="button" class="btn secondary" data-panel="settings" aria-selected="false">Settings</button>
       </div>
       <div id="result-panels" data-tab="suggestions">
 
@@ -613,6 +623,22 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         <div class="topic-chips" id="topic-chips" role="toolbar" aria-label="Filter by consideration"></div>
         <div id="topic-summary" hidden></div>
         <p class="help">One action per medicine. Accept keeps it in the note and summary. Dismiss takes it out. Add to MD message controls the provider text. You still decide.</p>
+        <div class="actions">
+          <button type="button" class="btn secondary" id="copy-for-ai">Copy for AI</button>
+          <button type="button" class="btn secondary" id="ask-grok">Ask Grok</button>
+        </div>
+        <div id="ai-preview-wrap" hidden>
+          <p class="note">Do not paste patient identifiers into consumer AI. Review before pasting. The text below is what will be copied or sent. Names, record numbers, birth dates, phone numbers, and calendar dates are removed.</p>
+          <textarea id="ai-preview" rows="10" readonly spellcheck="false"></textarea>
+          <div class="actions">
+            <button type="button" class="btn" id="ai-copy">Copy</button>
+            <a class="btn secondary" href="https://grok.com" target="_blank" rel="noopener">Open Grok</a>
+            <a class="btn secondary" href="https://chatgpt.com" target="_blank" rel="noopener">Open ChatGPT</a>
+            <button type="button" class="btn" id="ai-send" hidden>Send this de-identified text</button>
+          </div>
+          <p class="note" id="ai-status" role="status"></p>
+        </div>
+        <div id="ai-list"></div>
         <div id="suggest-list"></div>
         <details class="more" id="suggest-dismissed" hidden>
           <summary>Dismissed suggestions</summary>
@@ -634,6 +660,31 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
           <summary>Dismissed this session</summary>
           <div id="dismissed-list"></div>
         </details>
+      </section>
+
+      <section class="panel" id="rules">
+        <h2>Rules &amp; sources</h2>
+        <p class="help" id="rule-count"></p>
+        <label class="field">Filter
+          <input id="rule-find" type="search" autocomplete="off" placeholder="potassium, warfarin, renal">
+        </label>
+        <div id="rule-list"></div>
+      </section>
+
+      <section class="panel" id="settings">
+        <h2>Ask Grok settings</h2>
+        <p class="help">Optional, and only when you are online. Paste your own xAI key. It stays on this device and is not written into the app file. Clear key removes it. With no key, nothing is sent. The model defaults to grok-4.7. If that name is rejected, try grok-4.6 or grok-4.5.</p>
+        <label class="field">xAI API key
+          <input id="xai-key" type="password" autocomplete="off" placeholder="Paste a key. It is not shown again.">
+        </label>
+        <label class="field">Model id
+          <input id="xai-model" type="text" autocomplete="off" value="grok-4.7" spellcheck="false">
+        </label>
+        <div class="actions">
+          <button type="button" class="btn" id="save-xai">Save on this device</button>
+          <button type="button" class="btn danger" id="clear-xai">Clear key</button>
+        </div>
+        <p class="note" id="xai-status" role="status"></p>
       </section>
 
       <section class="panel" id="output">
@@ -845,6 +896,9 @@ const DRUGS = [
   D("chlorthalidone", "Chlorthalidone", ["thalitone"], ["thiazide", "diuretic"], { switch: "thiazide" }),
   D("metolazone", "Metolazone", ["zaroxolyn"], ["thiazide", "diuretic"], { switch: "thiazide" }),
   D("potassium-chloride", "Potassium chloride", ["kcl", "klor con", "k dur", "klor-con", "micro k", "potassium"], ["potassium"]),
+  D("amiloride", "Amiloride", ["midamor"], ["potassium_sparing", "diuretic"]),
+  D("triamterene", "Triamterene", ["dyrenium"], ["potassium_sparing", "diuretic"]),
+  D("triamterene-hctz", "Triamterene/HCTZ", ["dyazide", "maxzide", "triamterene hydrochlorothiazide"], ["potassium_sparing", "thiazide", "diuretic"]),
 
   D("metformin", "Metformin", ["glucophage"], ["diabetes_noninsulin"]),
   D("sitagliptin", "Sitagliptin", ["januvia"], ["diabetes_noninsulin", "dpp4"]),
@@ -867,11 +921,11 @@ const DRUGS = [
   D("insulin-regular", "Insulin regular", ["humulin r", "novolin r"], ["insulin", "bolus_insulin"], { switch: "bolus_insulin" }),
   D("insulin", "Insulin", [], ["insulin"]),
 
-  D("atorvastatin", "Atorvastatin", ["lipitor"], ["statin"], { switch: "statin" }),
+  D("atorvastatin", "Atorvastatin", ["lipitor"], ["statin", "cyp3a_statin"], { switch: "statin" }),
   D("rosuvastatin", "Rosuvastatin", ["crestor"], ["statin"], { switch: "statin" }),
-  D("simvastatin", "Simvastatin", ["zocor"], ["statin"], { switch: "statin" }),
+  D("simvastatin", "Simvastatin", ["zocor"], ["statin", "cyp3a_statin"], { switch: "statin" }),
   D("pravastatin", "Pravastatin", ["pravachol"], ["statin"], { switch: "statin" }),
-  D("lovastatin", "Lovastatin", ["mevacor"], ["statin"], { switch: "statin" }),
+  D("lovastatin", "Lovastatin", ["mevacor"], ["statin", "cyp3a_statin"], { switch: "statin" }),
   D("pitavastatin", "Pitavastatin", ["livalo"], ["statin"], { switch: "statin" }),
   D("ezetimibe", "Ezetimibe", ["zetia"], ["lipid"]),
 
@@ -920,7 +974,7 @@ const DRUGS = [
   D("lubiprostone", "Lubiprostone", ["amitiza"], ["bowel"]),
 
   D("melatonin", "Melatonin", [], ["sleep", "herbal"], { switch: "sleep", cms: "cns" }),
-  D("trazodone", "Trazodone", ["desyrel"], ["antidepressant", "sleep_capable"], { cms: "antidepressant" }),
+  D("trazodone", "Trazodone", ["desyrel"], ["antidepressant", "serotonin", "sleep_capable"], { cms: "antidepressant" }),
   D("temazepam", "Temazepam", ["restoril"], ["hypnotic", "benzo", "beers"], { switch: "sleep", cms: "hypnotic" }),
   D("zolpidem", "Zolpidem", ["ambien"], ["hypnotic", "zdrug", "beers"], { switch: "sleep", cms: "hypnotic" }),
   D("zaleplon", "Zaleplon", ["sonata"], ["hypnotic", "zdrug", "beers"], { switch: "sleep", cms: "hypnotic" }),
@@ -954,22 +1008,22 @@ const DRUGS = [
   D("cariprazine", "Cariprazine", ["vraylar"], ["antipsychotic"], { cms: "antipsychotic" }),
   D("pimozide", "Pimozide", ["orap"], ["antipsychotic", "qt"], { cms: "antipsychotic" }),
   D("lumateperone", "Lumateperone", ["caplyta"], ["antipsychotic"], { cms: "antipsychotic" }),
-  D("citalopram", "Citalopram", ["celexa"], ["antidepressant", "qt"], { cms: "antidepressant" }),
-  D("escitalopram", "Escitalopram", ["lexapro"], ["antidepressant", "qt"], { cms: "antidepressant" }),
-  D("sertraline", "Sertraline", ["zoloft"], ["antidepressant"], { cms: "antidepressant" }),
-  D("fluoxetine", "Fluoxetine", ["prozac"], ["antidepressant"], { cms: "antidepressant" }),
-  D("paroxetine", "Paroxetine", ["paxil"], ["antidepressant", "beers"], { cms: "antidepressant" }),
-  D("venlafaxine", "Venlafaxine", ["effexor"], ["antidepressant"], { cms: "antidepressant" }),
-  D("duloxetine", "Duloxetine", ["cymbalta"], ["antidepressant"], { cms: "antidepressant" }),
+  D("citalopram", "Citalopram", ["celexa"], ["antidepressant", "ssri", "serotonin", "qt"], { cms: "antidepressant" }),
+  D("escitalopram", "Escitalopram", ["lexapro"], ["antidepressant", "ssri", "serotonin", "qt"], { cms: "antidepressant" }),
+  D("sertraline", "Sertraline", ["zoloft"], ["antidepressant", "ssri", "serotonin"], { cms: "antidepressant" }),
+  D("fluoxetine", "Fluoxetine", ["prozac"], ["antidepressant", "ssri", "serotonin"], { cms: "antidepressant" }),
+  D("paroxetine", "Paroxetine", ["paxil"], ["antidepressant", "ssri", "serotonin", "beers"], { cms: "antidepressant" }),
+  D("venlafaxine", "Venlafaxine", ["effexor"], ["antidepressant", "snri", "serotonin"], { cms: "antidepressant" }),
+  D("duloxetine", "Duloxetine", ["cymbalta"], ["antidepressant", "snri", "serotonin"], { cms: "antidepressant" }),
   D("mirtazapine", "Mirtazapine", ["remeron"], ["antidepressant", "sleep_capable"], { cms: "antidepressant" }),
   D("bupropion", "Bupropion", ["wellbutrin"], ["antidepressant"], { cms: "antidepressant" }),
   D("nortriptyline", "Nortriptyline", ["pamelor"], ["antidepressant", "tca"], { cms: "antidepressant" }),
   D("amitriptyline", "Amitriptyline", ["elavil"], ["antidepressant", "tca", "beers"], { cms: "antidepressant" }),
   D("imipramine", "Imipramine", ["tofranil"], ["antidepressant", "tca", "beers"], { cms: "antidepressant" }),
   D("doxepin", "Doxepin", ["silenor"], ["antidepressant", "tca", "sleep_capable"], { cms: "antidepressant" }),
-  D("desvenlafaxine", "Desvenlafaxine", ["pristiq"], ["antidepressant"], { cms: "antidepressant" }),
-  D("vortioxetine", "Vortioxetine", ["trintellix"], ["antidepressant"], { cms: "antidepressant" }),
-  D("fluvoxamine", "Fluvoxamine", ["luvox"], ["antidepressant"], { cms: "antidepressant" }),
+  D("desvenlafaxine", "Desvenlafaxine", ["pristiq"], ["antidepressant", "snri", "serotonin"], { cms: "antidepressant" }),
+  D("vortioxetine", "Vortioxetine", ["trintellix"], ["antidepressant", "serotonin"], { cms: "antidepressant" }),
+  D("fluvoxamine", "Fluvoxamine", ["luvox"], ["antidepressant", "ssri", "serotonin"], { cms: "antidepressant" }),
   D("valproate", "Valproate", ["depakote", "divalproex", "valproic acid"], ["anticonvulsant"], { cms: "cns" }),
   D("lamotrigine", "Lamotrigine", ["lamictal"], ["anticonvulsant"], { cms: "cns" }),
   D("carbamazepine", "Carbamazepine", ["tegretol"], ["anticonvulsant"], { cms: "cns" }),
@@ -1017,7 +1071,7 @@ const DRUGS = [
   D("tobramycin", "Tobramycin", [], ["antibiotic", "aminoglycoside"]),
   D("amikacin", "Amikacin", [], ["antibiotic", "aminoglycoside"]),
   D("clindamycin", "Clindamycin", ["cleocin"], ["antibiotic"]),
-  D("linezolid", "Linezolid", ["zyvox"], ["antibiotic"]),
+  D("linezolid", "Linezolid", ["zyvox"], ["antibiotic", "serotonin"]),
   D("fluconazole", "Fluconazole", ["diflucan"], ["antifungal", "qt"]),
   D("acyclovir", "Acyclovir", ["zovirax"], ["antiviral"]),
   D("valacyclovir", "Valacyclovir", ["valtrex"], ["antiviral"]),
@@ -1030,7 +1084,7 @@ const DRUGS = [
   D("hydrocodone-apap", "Hydrocodone/acetaminophen", ["norco", "vicodin", "lortab", "hydrocodone acetaminophen"], ["opioid", "analgesic"], { apapSecond: true }),
   D("morphine", "Morphine", ["ms contin", "roxanol"], ["opioid", "analgesic"]),
   D("hydromorphone", "Hydromorphone", ["dilaudid"], ["opioid", "analgesic"]),
-  D("tramadol", "Tramadol", ["ultram"], ["opioid", "analgesic"]),
+  D("tramadol", "Tramadol", ["ultram"], ["opioid", "analgesic", "serotonin"]),
   D("codeine", "Codeine", [], ["opioid", "analgesic"]),
   D("fentanyl", "Fentanyl", ["duragesic"], ["opioid", "analgesic"]),
   D("meperidine", "Meperidine", ["demerol"], ["opioid", "analgesic", "beers"]),
@@ -1041,6 +1095,7 @@ const DRUGS = [
   D("methylprednisolone", "Methylprednisolone", ["medrol", "solu medrol"], ["steroid"]),
   D("dexamethasone", "Dexamethasone", ["decadron"], ["steroid"]),
 
+  D("methotrexate", "Methotrexate", ["trexall", "rheumatrex"], ["immunosuppressant"]),
   D("tacrolimus", "Tacrolimus", ["prograf"], ["immunosuppressant"]),
   D("mycophenolate", "Mycophenolate", ["cellcept", "myfortic"], ["immunosuppressant"]),
   D("cyclosporine", "Cyclosporine", ["neoral", "gengraf"], ["immunosuppressant"]),
@@ -1809,6 +1864,9 @@ function parseLine(rawLine) {
   if (/\bnifedipine\b/i.test(stripped) && !/\b(xl|er|extended|cc)\b/i.test(stripped)) {
     med.classes = med.classes.concat(["beers"]);
   }
+  if (med.classes.includes("opioid") && (med.drugId === "methadone" || /\b(er|xr|xl|extended|sustained|ms contin|oxycontin|patch|duragesic)\b/i.test(stripped))) {
+    med.classes = med.classes.concat(["opioid_long"]);
+  }
   return med;
 }
 
@@ -2165,9 +2223,462 @@ function rowsTouching(rows, drugId) {
 }
 
 /**
+ * Additional deterministic discharge checks.
+ * Doses are labeled maxima or contraindications. Anything indication-specific is CLARIFY, not a made-up milligram.
+ */
+
+
+const WARFARIN_STRONG = ["smx-tmp", "metronidazole", "fluconazole", "amiodarone", "clarithromycin"];
+const WARFARIN_MODERATE = ["ciprofloxacin", "levofloxacin", "moxifloxacin", "erythromycin", "doxycycline", "azithromycin"];
+const PPI_CLOPIDOGREL = new Set(["omeprazole", "esomeprazole"]);
+
+function names(meds) {
+  return meds.map((med) => lineLabel(med)).join("; ");
+}
+
+function kBand(k) {
+  if (k == null) return "";
+  if (k >= 6) return "severe";
+  if (k >= 5.5) return "marked";
+  if (k > 5) return "above 5";
+  if (k < 3.5) return "low";
+  return "";
+}
+
+function mcgDose(med) {
+  if (med.strengthValue == null) return null;
+  const unit = String(med.strengthUnit || "").toLowerCase();
+  if (unit.startsWith("mcg") || unit === "ug") return med.strengthValue;
+  if (unit === "mg" && med.strengthValue > 0 && med.strengthValue <= 2) return Math.round(med.strengthValue * 1000);
+  return null;
+}
+
+function applyExtraRules({ add, patient, dcMeds, crcl }) {
+  const k = patient.k;
+  const band = kBand(k);
+
+  if (k != null && k > 5) {
+    const tier = k >= 6
+      ? "Potassium is 6.0 mEq/L or higher. Treat this as severe hyperkalemia, not a routine dose change."
+      : k >= 5.5
+        ? "Potassium is 5.5 mEq/L or higher. This is a same-day hold, not a watch-and-wait."
+        : "Potassium is above 5.0 mEq/L.";
+    for (const med of dcMeds.filter((item) => hasClass(item, "potassium"))) {
+      add({
+        ruleId: "k-high-supplement",
+        key: med.drugId || med.label,
+        category: "DDI",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `Stop or hold ${med.label} at potassium ${k}`,
+        why: `${lineLabel(med)} is on the discharge list. ${tier}`,
+        recommendation: "STOP the potassium supplement or write an explicit hold. Do not send a standing KCl dose while potassium is above 5.0.",
+        basis: "Per labeling and TCP labs step — potassium chloride is held when serum potassium is above 5.0 mEq/L. A value of 5.5 or 6.0 is a stronger hold, not a different rule.",
+        rank: k >= 5.5 ? 0 : 1,
+      });
+    }
+    for (const med of dcMeds.filter((item) => hasClass(item, "acei") || hasClass(item, "arb") || hasClass(item, "arni"))) {
+      add({
+        ruleId: "k-high-ras",
+        key: med.drugId || med.label,
+        category: "Dose adjustment",
+        severity: k >= 5.5 ? "high" : "moderate",
+        drug: lineLabel(med),
+        title: `Clarify hold or dose reduction of ${med.label} at potassium ${k}`,
+        why: `${lineLabel(med)} can raise potassium. ${tier} This aid does not choose a new milligram dose.`,
+        recommendation: "CLARIFY with the prescriber: hold, reduce, or continue with a same-day potassium plan. Do not invent a lower dose.",
+        basis: "Per labeling — ACE inhibitors, ARBs, and ARNIs can cause hyperkalemia. TCP labs step: potassium is checked before a RAS agent is continued. Above 5.0 mEq/L the decision is a hold or a reduction, confirmed by the prescriber.",
+      });
+    }
+    for (const med of dcMeds.filter((item) => hasClass(item, "potassium_sparing") && !hasClass(item, "mra"))) {
+      add({
+        ruleId: "k-high-ksparing",
+        key: med.drugId || med.label,
+        category: "DDI",
+        severity: k >= 5.5 ? "high" : "moderate",
+        drug: lineLabel(med),
+        title: k >= 5.5 ? `Hold ${med.label}: potassium ${k}` : `Clarify ${med.label} at potassium ${k}`,
+        why: `${lineLabel(med)} spares potassium. ${tier}`,
+        recommendation: k >= 5.5
+          ? "HOLD amiloride or triamterene. Amiloride labeling contraindicates use when potassium is greater than 5.5 mEq/L."
+          : "CLARIFY a hold. Do not start or continue a potassium-sparing diuretic while potassium is above 5.0 without a prescriber decision.",
+        basis: "Per labeling — amiloride is contraindicated in hyperkalemia (potassium greater than 5.5 mEq/L). Triamterene labeling says not to use it in hyperkalemia. TCP labs step covers potassium-sparing diuretics.",
+      });
+    }
+    for (const med of dcMeds.filter((item) => item.drugId === "smx-tmp")) {
+      add({
+        ruleId: "k-high-tmp",
+        key: med.drugId,
+        category: "DDI",
+        severity: k >= 5.5 ? "high" : "moderate",
+        drug: lineLabel(med),
+        title: `Trimethoprim can raise potassium further (${k})`,
+        why: `${lineLabel(med)} reduces potassium excretion. ${tier} Whether to stop it depends on the infection, so this is not an automatic stop.`,
+        recommendation: "CLARIFY. If the antibiotic must stay, check potassium again and name the date. If another antibiotic covers the infection, prefer that.",
+        basis: "Per labeling — trimethoprim can cause hyperkalemia, including in sulfamethoxazole/trimethoprim. Standard guidance is to recheck potassium rather than to invent a renal dose from this interaction alone.",
+      });
+    }
+  }
+
+  if (k != null && k < 3.5) {
+    const diuretics = dcMeds.filter((med) => hasClass(med, "loop") || hasClass(med, "thiazide"));
+    const supplements = dcMeds.filter((med) => hasClass(med, "potassium"));
+    if (diuretics.length && !supplements.length) {
+      add({
+        ruleId: "k-low-diuretic",
+        key: "k-low",
+        category: "Omission",
+        severity: "moderate",
+        drug: "Potassium chloride",
+        title: `Potassium is ${k} and a loop or thiazide has no KCl`,
+        why: `${names(diuretics)} is ordered and potassium is ${k} mEq/L, below 3.5. No potassium supplement is on the discharge list. A replacement dose is not chosen here.`,
+        recommendation: "CLARIFY starting potassium chloride, or START it once the prescriber picks the milliequivalents and the follow-up lab. Do not copy a dose from this aid.",
+        basis: "Standard guidance and TCP labs step — loop and thiazide diuretics lower potassium. Serum potassium under 3.5 mEq/L with no replacement needs a prescriber decision. No labeled default milliequivalent dose applies to every patient.",
+      });
+    }
+    for (const med of dcMeds.filter((item) => item.drugId === "digoxin")) {
+      add({
+        ruleId: "k-low-digoxin",
+        key: med.drugId,
+        category: "DDI",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `Digoxin with potassium ${k}`,
+        why: `${lineLabel(med)} and potassium ${k} mEq/L. Low potassium increases digoxin effect and toxicity. This rule does not change the digoxin dose.`,
+        recommendation: "CLARIFY. Replete potassium and ask whether the digoxin dose should be held. Check a level if toxicity is a concern.",
+        basis: "Per labeling — digoxin toxicity is more likely with hypokalemia. TCP labs step: potassium matters for digoxin. The dose change, if any, is the prescriber's.",
+      });
+    }
+    const qt = dcMeds.filter((med) => hasClass(med, "qt"));
+    if (qt.length) {
+      add({
+        ruleId: "ddi-qt-lowk",
+        key: qt.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: qt.map((med) => med.label).join(" + "),
+        title: `QT-prolonging medicine with potassium ${k}`,
+        why: `${names(qt)} can prolong QT, and potassium is ${k} mEq/L. Low potassium adds torsades risk.`,
+        recommendation: "CLARIFY. Replete potassium and magnesium, and ask for a QTc if one is not recent. Do not add a second QT medicine.",
+        basis: "TCP labs step: QT-prolonging drugs need potassium, magnesium, and an ECG. Hypokalemia below 3.5 mEq/L is the usual action threshold.",
+      });
+    }
+  }
+
+  const warfarin = dcMeds.filter((med) => med.drugId === "warfarin");
+  if (warfarin.length) {
+    const strong = dcMeds.filter((med) => WARFARIN_STRONG.includes(med.drugId));
+    const moderate = dcMeds.filter((med) => WARFARIN_MODERATE.includes(med.drugId));
+    const hits = strong.concat(moderate);
+    if (hits.length) {
+      add({
+        ruleId: "ddi-warfarin-interact",
+        key: hits.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: strong.length ? "high" : "moderate",
+        drug: `${warfarin.map((med) => med.label).join(", ")} + ${hits.map((med) => med.label).join(", ")}`,
+        title: "Warfarin with an interacting antibiotic or amiodarone or fluconazole",
+        why: `${names(warfarin)} is combined with ${names(hits)}. These raise the INR. A new weekly dose is not calculated here.`,
+        recommendation: "CLARIFY an INR check within a few days and who will change the warfarin dose. Do not pick a new milligram dose from this aid.",
+        basis: "Per labeling — warfarin INR rises with sulfamethoxazole/trimethoprim, metronidazole, fluconazole, amiodarone, clarithromycin, and several other antibiotics. TCP anticoagulation step: name the next INR and who manages the dose.",
+      });
+    }
+  }
+
+  const serotonergic = dcMeds.filter((med) => hasClass(med, "serotonin"));
+  const uniqueSero = new Set(serotonergic.map((med) => med.drugId));
+  if (uniqueSero.size >= 2) {
+    add({
+      ruleId: "ddi-serotonin",
+      key: [...uniqueSero].sort().join("+"),
+      category: "DDI",
+      severity: "moderate",
+      drug: serotonergic.map((med) => med.label).join(" + "),
+      title: "More than one serotonergic medicine",
+      why: `${names(serotonergic)} can add serotonin effect (syndrome: agitation, fever, clonus, diarrhea). Two SSRIs are also duplicate therapy.`,
+      recommendation: "CLARIFY which agent should remain. Do not discharge two standing serotonergic drugs without a reason.",
+      basis: "Per labeling — SSRIs, SNRIs, tramadol, trazodone, and linezolid carry serotonin-syndrome warnings when combined. This is a clarify, not an automatic stop, because one of the drugs may be the intended one.",
+    });
+  }
+
+  const ace = dcMeds.filter((med) => hasClass(med, "acei"));
+  const arb = dcMeds.filter((med) => hasClass(med, "arb"));
+  if (ace.length && arb.length) {
+    add({
+      ruleId: "ddi-ace-arb",
+      key: "ace-arb",
+      category: "DDI",
+      severity: "high",
+      drug: `${ace.map((med) => med.label).join(", ")} + ${arb.map((med) => med.label).join(", ")}`,
+      title: "ACE inhibitor and ARB are both ordered",
+      why: `${names(ace)} plus ${names(arb)} is dual RAS blockade. The combination raises potassium, kidney injury, and hypotension without a routine outcome benefit.`,
+      recommendation: "CLARIFY which single RAS agent should remain, then stop the other. Do not discharge both.",
+      basis: "Standard guidance — do not combine an ACE inhibitor with an ARB for hypertension or heart failure. ARNI plus ACE inhibitor or ARB is a separate labeled contraindication.",
+    });
+  }
+
+  const clopi = dcMeds.filter((med) => med.drugId === "clopidogrel");
+  const badPpi = dcMeds.filter((med) => PPI_CLOPIDOGREL.has(med.drugId));
+  if (clopi.length && badPpi.length) {
+    add({
+      ruleId: "ddi-clopidogrel-ppi",
+      key: badPpi.map((med) => med.drugId).join("+"),
+      category: "DDI",
+      severity: "high",
+      drug: `${clopi[0].label} + ${badPpi.map((med) => med.label).join(", ")}`,
+      title: "Clopidogrel with omeprazole or esomeprazole",
+      why: `${names(clopi)} and ${names(badPpi)}. Those PPIs reduce clopidogrel activation.`,
+      recommendation: "CLARIFY. If a PPI is still needed, labeling points away from omeprazole and esomeprazole. Pantoprazole is the usual alternative. This aid does not switch it automatically.",
+      basis: "Per labeling — clopidogrel says to avoid omeprazole and esomeprazole (CYP2C19). The choice of another acid medicine is the prescriber's.",
+    });
+  }
+
+  const clarith = dcMeds.filter((med) => med.drugId === "clarithromycin");
+  if (clarith.length) {
+    for (const med of dcMeds.filter((item) => item.drugId === "simvastatin" || item.drugId === "lovastatin")) {
+      add({
+        ruleId: "ddi-statin-cyp",
+        key: med.drugId,
+        category: "DDI",
+        severity: "high",
+        drug: `${med.label} + Clarithromycin`,
+        title: `${med.label} is contraindicated with clarithromycin`,
+        why: `${lineLabel(med)} with ${lineLabel(clarith[0])}. Strong CYP3A4 inhibition raises statin exposure and rhabdomyolysis risk.`,
+        recommendation: "CLARIFY which drug stops. Do not discharge simvastatin or lovastatin together with clarithromycin.",
+        basis: "Per labeling — simvastatin and lovastatin are contraindicated with clarithromycin, a strong CYP3A4 inhibitor.",
+      });
+    }
+    for (const med of dcMeds.filter((item) => item.drugId === "atorvastatin")) {
+      const over = med.strengthValue != null && med.strengthValue > 20;
+      add({
+        ruleId: "ddi-statin-cyp",
+        key: med.drugId,
+        category: "DDI",
+        severity: over ? "high" : "moderate",
+        drug: `${med.label} + Clarithromycin`,
+        title: over ? "Atorvastatin is above 20 mg with clarithromycin" : "Atorvastatin with clarithromycin",
+        why: `${lineLabel(med)} with ${lineLabel(clarith[0])}. Atorvastatin labeling caps the dose at 20 mg daily with clarithromycin.`,
+        recommendation: over
+          ? "CHANGE to 20 mg once daily while clarithromycin is on the list, or stop one of the two."
+          : "CLARIFY that the atorvastatin dose is not above 20 mg daily during clarithromycin.",
+        suggestedSig: over ? "20 mg once daily" : "",
+        basis: "Per labeling — do not exceed atorvastatin 20 mg daily with clarithromycin.",
+      });
+    }
+  }
+
+  const opioids = dcMeds.filter((med) => hasClass(med, "opioid"));
+  const benzos = dcMeds.filter((med) => hasClass(med, "benzo"));
+  if (opioids.length && benzos.length) {
+    add({
+      ruleId: "ddi-opioid-benzo",
+      key: benzos.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: "high",
+      drug: `${opioids.map((med) => med.label).join(", ")} + ${benzos.map((med) => med.label).join(", ")}`,
+      title: "Opioid plus benzodiazepine",
+      why: `${names(opioids)} with ${names(benzos)}. The combination raises sedation, respiratory depression, and death.`,
+      recommendation: "CLARIFY which one can stop or be limited to the shortest course. Do not add a new benzodiazepine for sleep.",
+      basis: "Per labeling — opioid and benzodiazepine labels carry a boxed warning against using them together. Beers Criteria also flag benzodiazepines in older adults.",
+    });
+  }
+
+  const lithium = dcMeds.filter((med) => med.drugId === "lithium");
+  if (lithium.length) {
+    const partners = dcMeds.filter((med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "nsaid") || hasClass(med, "thiazide"));
+    if (partners.length) {
+      add({
+        ruleId: "ddi-lithium",
+        key: partners.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: `${lithium[0].label} + ${partners.map((med) => med.label).join(", ")}`,
+        title: "Lithium with a drug that can raise the level",
+        why: `${names(lithium)} with ${names(partners)}. ACE inhibitors, ARBs, NSAIDs, and thiazides reduce lithium clearance.`,
+        recommendation: "CLARIFY a lithium level and who checks the next one. Do not change the lithium milligrams from this rule.",
+        basis: "Per labeling — lithium levels rise with ACE inhibitors, ARBs, NSAIDs, and thiazide diuretics. The new dose, if any, depends on the level.",
+      });
+    }
+  }
+
+  const mtx = dcMeds.filter((med) => med.drugId === "methotrexate");
+  const tmp = dcMeds.filter((med) => med.drugId === "smx-tmp");
+  if (mtx.length && tmp.length) {
+    add({
+      ruleId: "ddi-mtx-tmp",
+      key: "mtx-tmp",
+      category: "DDI",
+      severity: "high",
+      drug: `${mtx[0].label} + ${tmp[0].label}`,
+      title: "Methotrexate with trimethoprim/sulfamethoxazole",
+      why: `${names(mtx)} plus ${names(tmp)} can cause bone-marrow suppression.`,
+      recommendation: "CLARIFY. Avoid the combination unless counts are being followed and no alternative antibiotic exists.",
+      basis: "Per labeling — methotrexate and trimethoprim (including sulfamethoxazole/trimethoprim) are a marrow-toxicity interaction. This aid does not calculate a methotrexate dose.",
+    });
+  }
+
+  const nsaids = dcMeds.filter((med) => hasClass(med, "nsaid"));
+  const orals = dcMeds.filter((med) => hasClass(med, "anticoagulant") && !hasClass(med, "parenteral_anticoagulant"));
+  if (nsaids.length && orals.length) {
+    add({
+      ruleId: "ddi-nsaid-ac",
+      key: nsaids.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: "high",
+      drug: nsaids.map((med) => med.label).join(", "),
+      title: "NSAID plus anticoagulant",
+      why: `${names(nsaids)} with ${names(orals)} raises bleeding risk.`,
+      recommendation: "Stop the NSAID unless a prescriber documents a short, necessary course. Prefer acetaminophen for pain.",
+      basis: "Per labeling — NSAIDs increase bleeding with anticoagulants. TCP optimize step: drop a no-longer-needed bleeding risk.",
+    });
+  }
+
+  const classPairs = [
+    ["ppi", "Two PPIs"],
+    ["statin", "Two statins"],
+    ["ssri", "Two SSRIs"],
+    ["benzo", "Two benzodiazepines"],
+    ["opioid_long", "Two long-acting opioids"],
+  ];
+  for (const [className, title] of classPairs) {
+    const meds = dcMeds.filter((med) => hasClass(med, className));
+    const ids = [...new Set(meds.map((med) => med.drugId).filter(Boolean))];
+    if (ids.length < 2) continue;
+    add({
+      ruleId: "duplicate-class",
+      key: `${className}:${ids.sort().join("+")}`,
+      category: "Duplication",
+      severity: "high",
+      drug: meds.map((med) => med.label).join(" + "),
+      title,
+      why: `${names(meds)} are the same therapeutic class.`,
+      recommendation: "Keep one agent unless the prescriber has written why both are required.",
+      basis: "TCP checklist: same class twice (two PPIs, two statins, two SSRIs, two benzodiazepines, or two long-acting opioids).",
+    });
+  }
+
+  if (crcl == null) return;
+
+  for (const med of dcMeds) {
+    if (med.drugId === "cefazolin" && med.dosesPerDay != null) {
+      if (crcl <= 10 && med.dosesPerDay > 1) {
+        add(renalClarify("renal-cefazolin", med, `Cefazolin at CrCl ${crcl}: half the usual dose every 18–24 hours`,
+          "Per labeling — cefazolin when creatinine clearance is 10 mL/min or less: half the usual dose every 18 to 24 hours. The aid does not halve a dose it cannot confirm is the usual dose."));
+      } else if (crcl >= 11 && crcl <= 34 && med.dosesPerDay > 2) {
+        add(renalClarify("renal-cefazolin", med, `Cefazolin at CrCl ${crcl}: half the usual dose every 12 hours`,
+          "Per labeling — cefazolin when creatinine clearance is 11–34 mL/min: half the usual dose every 12 hours. CrCl 35–54 uses the usual dose no more often than every 8 hours."));
+      }
+    }
+    if (med.drugId === "valacyclovir" && crcl < 50 && !med.prn) {
+      add(renalClarify("renal-valacyclovir", med, `Valacyclovir at CrCl ${crcl} needs the indication-specific table`,
+        "Per labeling — valacyclovir renal dosing depends on the indication (zoster, recurrent genital herpes, or labialis) and the CrCl band. No single discharge dose is encoded. Confirm the labeled row before changing the sig."));
+    }
+    if (med.drugId === "acyclovir" && crcl <= 25 && !med.prn) {
+      add(renalClarify("renal-acyclovir", med, `Acyclovir at CrCl ${crcl} needs a longer interval`,
+        "Per labeling — oral acyclovir for zoster (800 mg five times daily) becomes 800 mg every 8 hours at CrCl 10–25 and 800 mg every 12 hours below 10. Other indications use their own table. CLARIFY rather than assuming the zoster dose."));
+    }
+    if (med.drugId === "allopurinol" && crcl < 30) {
+      add(renalClarify("renal-allopurinol", med, `Allopurinol at CrCl ${crcl}: confirm a reduced dose`,
+        "Per labeling — allopurinol is reduced in renal impairment. The current table should be confirmed before a milligram change. This aid does not assign a new dose."));
+    }
+    if (med.drugId === "baclofen" && crcl < 30) {
+      add(renalClarify("renal-baclofen", med, `Baclofen at CrCl ${crcl}: kidney excretion, use caution`,
+        "Per labeling — baclofen is excreted unchanged by the kidney. Severe renal impairment needs a lower dose or a longer interval. No single labeled discharge dose is encoded, so this is CLARIFY."));
+    }
+    if (med.drugId === "duloxetine" && crcl < 30) {
+      add({
+        ruleId: "renal-duloxetine",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `Duloxetine is avoided at CrCl ${crcl}`,
+        why: `${lineLabel(med)} and CrCl ${crcl} mL/min, under 30.`,
+        recommendation: "Stop duloxetine. Labeling says to avoid it when creatinine clearance is under 30 mL/min.",
+        basis: "Per labeling — duloxetine is avoided in severe renal impairment (CrCl < 30 mL/min).",
+        rank: 1,
+      });
+    }
+    if (med.drugId === "fluconazole" && crcl <= 50 && med.frequencyCode === "daily" && med.durationDays !== 1 && med.strengthValue !== 150 && !med.prn) {
+      add(renalClarify("renal-fluconazole", med, `Fluconazole at CrCl ${crcl}: half the usual dose after the loading dose`,
+        "Per labeling — for multiple-dose fluconazole when creatinine clearance is 50 mL/min or less, give the usual loading dose, then 50% of the usual dose. A one-time 150 mg dose is not halved. This aid does not compute the milligrams."));
+    }
+    if (med.drugId === "sotalol") {
+      if (crcl < 40) {
+        add({
+          ruleId: "renal-sotalol",
+          key: med.drugId,
+          category: "Dose adjustment",
+          severity: "high",
+          drug: lineLabel(med),
+          title: `Sotalol at CrCl ${crcl}`,
+          why: `${lineLabel(med)} and CrCl ${crcl} mL/min. Betapace AF labeling contraindicates sotalol for atrial fibrillation when creatinine clearance is below 40 mL/min. The ventricular product uses a different interval table.`,
+          recommendation: "CLARIFY with the indication. Do not continue an atrial-fibrillation dose below CrCl 40. Do not invent a new milligram dose.",
+          basis: "Per labeling — Betapace AF is contraindicated when CrCl is < 40 mL/min. Betapace (ventricular) lengthens the interval as CrCl falls. The indication decides which label applies.",
+        });
+      } else if (crcl < 60) {
+        add(renalClarify("renal-sotalol", med, `Sotalol at CrCl ${crcl}: confirm the interval`,
+          "Per labeling — ventricular sotalol moves to every 24 hours when CrCl is 30–59 mL/min. Atrial-fibrillation dosing has its own table and is contraindicated below 40. CLARIFY the indication before changing the sig."));
+      }
+    }
+    if (med.drugId === "dofetilide") {
+      const mcg = mcgDose(med);
+      let cap = null;
+      if (crcl < 20) {
+        add({
+          ruleId: "renal-dofetilide",
+          key: med.drugId,
+          category: "Dose adjustment",
+          severity: "high",
+          drug: lineLabel(med),
+          title: `Dofetilide is contraindicated at CrCl ${crcl}`,
+          why: `${lineLabel(med)} and CrCl ${crcl} mL/min, under 20.`,
+          recommendation: "Stop dofetilide. Labeling contraindicates it when creatinine clearance is under 20 mL/min.",
+          basis: "Per labeling — dofetilide (Tikosyn) is contraindicated when CrCl is < 20 mL/min. The CrCl bands are 20–39: 125 mcg twice daily; 40–60: 250 mcg twice daily; above 60: 500 mcg twice daily.",
+        });
+      } else if (crcl <= 39) cap = 125;
+      else if (crcl <= 60) cap = 250;
+      if (cap && mcg != null && mcg > cap) {
+        add({
+          ruleId: "renal-dofetilide",
+          key: med.drugId,
+          category: "Dose adjustment",
+          severity: "high",
+          drug: lineLabel(med),
+          title: `Dofetilide ${mcg} mcg exceeds the CrCl ${crcl} cap`,
+          why: `${lineLabel(med)} is above the labeled maximum of ${cap} mcg twice daily for this creatinine clearance.`,
+          recommendation: `Change to ${cap} mcg twice daily, which is the labeled maximum for CrCl ${crcl <= 39 ? "20–39" : "40–60"} mL/min. Initiation still requires the labeled monitoring.`,
+          suggestedSig: `${cap} mcg PO BID`,
+          basis: "Per labeling — dofetilide dose is 500 mcg BID only when CrCl is above 60; 250 mcg BID for CrCl 40–60; 125 mcg BID for CrCl 20–39; contraindicated below 20.",
+        });
+      } else if (cap && mcg == null) {
+        add(renalClarify("renal-dofetilide", med, `Dofetilide at CrCl ${crcl}: confirm the microgram dose`,
+          "Per labeling — dofetilide maximum is 250 mcg twice daily at CrCl 40–60 and 125 mcg twice daily at CrCl 20–39. The ordered strength was not read as micrograms, so this is CLARIFY."));
+      }
+    }
+  }
+}
+
+function renalClarify(ruleId, med, title, basis) {
+  return {
+    ruleId,
+    key: med.drugId || med.label,
+    category: "Dose adjustment",
+    severity: "moderate",
+    drug: lineLabel(med),
+    title,
+    why: `${lineLabel(med)}. ${title}`,
+    recommendation: "CLARIFY the labeled dose for this indication and this creatinine clearance. Do not apply a dose this aid did not encode.",
+    basis,
+    rank: 2,
+  };
+}
+
+/**
  * Discrepancy checks from the TCP quick guide, the SNF discharge reference,
  * and usual adult product labeling. Every flag says what was found and why.
  */
+
 
 
 
@@ -3128,7 +3639,7 @@ function analyze(input = {}) {
       title: highK
         ? `MRA with potassium ${patient.k}`
         : "MRA needs a potassium and creatinine plan",
-      why: `${mras.map((m) => lineLabel(m)).join("; ")} is ordered${kcl.length ? ` with ${kcl.map((m) => lineLabel(m)).join("; ")}` : ""}. ${patient.k != null ? `Potassium on the panel is ${patient.k} mEq/L.` : "Potassium was not entered."} ${crcl != null ? `CrCl used is ${crcl} mL/min.` : "CrCl was not available."} Spironolactone labeling contraindicates use when potassium is above 5.0 mEq/L, and heart-failure use is avoided when renal function is very low.`,
+      why: `${mras.map((m) => lineLabel(m)).join("; ")} is ordered${kcl.length ? ` with ${kcl.map((m) => lineLabel(m)).join("; ")}` : ""}. ${patient.k != null ? `Potassium on the panel is ${patient.k} mEq/L.` : "Potassium was not entered."} ${crcl != null ? `CrCl used is ${crcl} mL/min.` : "CrCl was not available."} Spironolactone labeling contraindicates use when potassium is above 5.0 mEq/L, and heart-failure use is avoided when renal function is very low.${patient.k != null && patient.k >= 6 ? " Potassium is 6.0 or higher: treat this as severe hyperkalemia." : patient.k != null && patient.k >= 5.5 ? " Potassium is 5.5 or higher: hold the MRA and any potassium supplement the same day." : ""}`,
       recommendation: highK
         ? "Stop the potassium supplement. Do not start or continue the MRA at this potassium without a same-day prescriber decision. Order follow-up potassium and creatinine, and write hold instructions (for example hold if K is above 5.0 or if creatinine jumps)."
         : "Check a current potassium and creatinine. If the MRA stays, stop routine potassium chloride unless K is low, and name the follow-up lab date.",
@@ -3852,6 +4363,7 @@ function analyze(input = {}) {
     });
   }
 
+  applyExtraRules({ add, patient, dcMeds, crcl });
   if (threeWay) addThreeWay(add, { rows, patient, crcl, chf });
 
   sortFlags(flags);
@@ -4433,6 +4945,8 @@ const STOP_RULES = new Set([
   "commission-heparin",
   "commission-acid",
   "duplicate-anticoagulant",
+  "k-high-supplement",
+  "renal-duloxetine",
 ]);
 
 function sevRank(value) {
@@ -4575,6 +5089,28 @@ function decideRow(row, result) {
       basis: related.find((flag) => flag.ruleId === "ddi-mra-k").basis,
     });
   }
+  if (related.some((flag) => flag.ruleId === "k-high-ksparing" && flag.severity === "high") && dc.some((med) => hasClass(med, "potassium_sparing"))) {
+    const flag = related.find((item) => item.ruleId === "k-high-ksparing");
+    return card({
+      ...base,
+      action: "HOLD",
+      actionLabel: "HOLD",
+      reason: flag.title,
+      severity: "high",
+      basis: flag.basis,
+    });
+  }
+  const nsaidAc = related.find((flag) => flag.ruleId === "ddi-nsaid-ac");
+  if (nsaidAc && dc.some((med) => hasClass(med, "nsaid"))) {
+    return card({
+      ...base,
+      action: "STOP",
+      actionLabel: "STOP",
+      reason: nsaidAc.title,
+      severity: "high",
+      basis: nsaidAc.basis,
+    });
+  }
   if (related.some((flag) => flag.ruleId === "ddi-mra-k" && flag.severity === "high") && dc.some((med) => hasClass(med, "mra"))) {
     return card({
       ...base,
@@ -4608,6 +5144,18 @@ function decideRow(row, result) {
       reason: stopFlag.title,
       severity: "high",
       basis: stopFlag.basis,
+    });
+  }
+
+  const dofetilideStop = related.find((flag) => flag.ruleId === "renal-dofetilide" && flag.severity === "high" && !flag.suggestedSig);
+  if (dofetilideStop) {
+    return card({
+      ...base,
+      action: "STOP",
+      actionLabel: "STOP",
+      reason: dofetilideStop.title,
+      severity: "high",
+      basis: dofetilideStop.basis,
     });
   }
 
@@ -4737,6 +5285,19 @@ function buildSuggestions(result) {
     if (row.status === "unparsed" && !(row.ptaList || []).length && !(row.hospList || []).length && !(row.dcList || []).length) continue;
     const item = decideRow(row, result);
     if (item) cards.push(item);
+  }
+  const lowK = (result.flags || []).find((flag) => flag.ruleId === "k-low-diuretic");
+  if (lowK) {
+    cards.push(card({
+      id: "suggest|kcl",
+      drug: "Potassium chloride",
+      action: "START",
+      actionLabel: "START",
+      reason: lowK.title,
+      severity: lowK.severity || "moderate",
+      basis: lowK.basis,
+      inTable: true,
+    }));
   }
   const gdmt = (result.flags || []).find((flag) => flag.ruleId === "gdmt-gap");
   if (gdmt) {
@@ -5251,8 +5812,402 @@ function considerationSummary(dcMeds, patient, flags) {
 }
 
 /**
+ * Pharmacist-facing catalog. One entry per rule id the engine can emit.
+ * The screen is for audit. The engine still decides from the patient in front of you.
+ */
+
+function R(id, trigger, action, basis) {
+  return { id, trigger, action, basis };
+}
+
+const RULEBOOK = [
+  R("abx-indication", "Antibiotic with no infection named in the sig or problems.", "CLARIFY the indication.", "TCP checklist: an antibiotic needs the infection, not only a duration."),
+  R("adherence-100", "Chronic maintenance medicine with no 90- or 100-day supply noted.", "Note a 100-day supply when coverage allows.", "TCP adherence step for maintenance medicines."),
+  R("allergy-acei", "ACE inhibitor ordered against an ACE-inhibitor allergy.", "Stop unless prior tolerance is documented.", "TCP checklist: drug or class allergy."),
+  R("allergy-asa", "Aspirin ordered against an aspirin allergy.", "Stop if the reaction was respiratory or anaphylactoid.", "TCP checklist: drug allergy."),
+  R("allergy-ceph", "Cephalosporin ordered against a cephalosporin allergy.", "Stop unless tolerance is documented.", "TCP checklist: drug or class allergy."),
+  R("allergy-nsaid", "NSAID ordered against an NSAID allergy.", "Stop unless tolerance is documented.", "TCP checklist: drug or class allergy."),
+  R("allergy-opioid", "Opioid ordered against an opioid allergy.", "Confirm the reaction before it continues.", "TCP checklist: drug or class allergy."),
+  R("allergy-pcn-ceph", "Cephalosporin ordered and a penicillin allergy is listed.", "CLARIFY. A severe reaction needs an explicit decision.", "Training step: review cephalosporins when penicillin allergy is documented."),
+  R("allergy-penicillin", "Penicillin ordered against a penicillin allergy.", "Stop unless tolerance is documented.", "TCP checklist: drug or class allergy."),
+  R("allergy-quinolone", "Quinolone ordered against a quinolone allergy.", "Stop unless tolerance is documented.", "TCP checklist: drug or class allergy."),
+  R("allergy-sulfa-abx", "Sulfonamide antibiotic ordered against a sulfonamide-antibiotic allergy.", "Do not rely on the class label alone. Confirm the reaction.", "SNF reference and TCP checklist."),
+  R("allergy-sulfa-nonabx", "Loop, thiazide, or other non-antibiotic sulfonamide with a sulfa allergy on the list.", "Note it. Do not auto-stop a loop diuretic for a sulfa-antibiotic allergy.", "Cross-reactivity is not assumed. TCP checklist asks for the reaction."),
+  R("allergy-sulfa-vague", "Sulfonamide antibiotic ordered and the sulfa allergy is not specific.", "CLARIFY the reaction before the antibiotic continues.", "TCP checklist: unspecified sulfa allergy."),
+  R("apap-max", "Scheduled acetaminophen above 3 g or 4 g a day, depending on the risk factors encoded.", "Lower the daily total.", "Per labeling — acetaminophen maximum daily dose."),
+  R("apixaban-dose", "Apixaban 5 mg with two of age ≥ 80, weight ≤ 60 kg, SCr ≥ 1.5 for atrial fibrillation.", "CHANGE to 2.5 mg BID when two criteria are met.", "Per labeling — apixaban dose reduction uses two of three criteria, not CrCl alone."),
+  R("as-directed", "Order says as directed or use as directed.", "Rewrite a complete sig.", "TCP unclear-sig check. SNF orders cannot say as directed."),
+  R("beers", "Beers high-risk medicine and age 65 or older.", "CLARIFY deprescribing.", "AGS Beers Criteria. TCP optimize step."),
+  R("beers-need-age", "Beers medicine and age was not entered.", "Enter the age.", "Beers Criteria apply at 65 and older."),
+  R("bridge-anticoagulant", "Injectable anticoagulant listed with an oral anticoagulant.", "Write an exact stop, not 'until therapeutic'.", "TCP guide and SNF reference: bridging needs a calendar end or a named INR plan."),
+  R("chf-diuretic", "Heart-failure diuretic written as a range.", "CHANGE to one daily dose.", "TCP heart-failure box: one diuretic dose, not 1–2 tablets."),
+  R("chf-no-loop", "Heart-failure review and no loop diuretic on the discharge list.", "CLARIFY whether a loop was stopped on purpose.", "TCP heart-failure review."),
+  R("chf-sbp", "Heart failure with a low systolic pressure and a new or uptitrated GDMT medicine.", "CLARIFY blood pressure before adding another pillar.", "TCP heart-failure review: do not stack vasodilators into hypotension."),
+  R("commission-acid", "New acid suppression with no GI indication.", "Remove hospital stress-ulcer prophylaxis.", "TCP commission check."),
+  R("commission-heparin", "Subcutaneous heparin on a home discharge.", "Stop unless there is an outpatient plan.", "TCP commission check: hospital VTE prophylaxis."),
+  R("commission-listed", "Line says discontinued, completed, or do not continue.", "Remove it from the discharge list.", "TCP commission check."),
+  R("crcl-missing", "A renally adjusted medicine is ordered and CrCl was not entered.", "Enter age, sex, weight, and SCr, or type a CrCl.", "TCP dose-adjustment step. Cockcroft-Gault is not an eGFR."),
+  R("ddi-ace-arb", "An ACE inhibitor and an ARB are both on the discharge list.", "CLARIFY which single RAS agent remains.", "Standard guidance: do not combine an ACE inhibitor with an ARB."),
+  R("ddi-antiplatelet", "Antiplatelet plus oral anticoagulant.", "CLARIFY the antiplatelet indication.", "TCP optimize step: extra antithrombotic therapy needs a current reason."),
+  R("ddi-arni-ras", "ARNI together with an ACE inhibitor or an ARB.", "Stop the ACE inhibitor (36-hour gap) or the ARB.", "Per labeling — sacubitril/valsartan is contraindicated with an ACE inhibitor or another ARB."),
+  R("ddi-clopidogrel-ppi", "Clopidogrel with omeprazole or esomeprazole.", "CLARIFY. Do not auto-switch the PPI.", "Per labeling — avoid omeprazole and esomeprazole with clopidogrel."),
+  R("ddi-lithium", "Lithium with an ACE inhibitor, ARB, NSAID, or thiazide.", "CLARIFY a lithium level. Do not change the milligrams.", "Per labeling — those drugs reduce lithium clearance."),
+  R("ddi-mra-k", "MRA with KCl, potassium above 5.0, or very low CrCl. 5.5 and 6.0 are stronger holds.", "Hold the MRA and stop routine KCl when potassium is above 5.0.", "Per labeling — spironolactone is contraindicated when potassium is > 5.0 mEq/L. TCP labs step."),
+  R("ddi-mtx-tmp", "Methotrexate with trimethoprim/sulfamethoxazole.", "CLARIFY. Avoid the pair unless counts are followed.", "Per labeling — marrow toxicity when methotrexate is combined with trimethoprim."),
+  R("ddi-nsaid-ac", "NSAID plus an oral anticoagulant.", "Stop the NSAID unless a short course is documented.", "Per labeling — NSAIDs increase anticoagulant bleeding."),
+  R("ddi-nsaid-chf", "NSAID and heart failure.", "Stop the NSAID.", "TCP guide: no NSAIDs in heart failure."),
+  R("ddi-nsaid-ckd", "NSAID and low kidney function or CKD.", "Stop the NSAID unless a short monitored course is documented.", "Per labeling and standard drug-disease caution."),
+  R("ddi-opioid-benzo", "Opioid plus a benzodiazepine.", "CLARIFY which agent can stop.", "Per labeling — boxed warning against using opioids and benzodiazepines together."),
+  R("ddi-qt", "Two or more medicines in the QT class.", "Drop one if possible and check K, Mg, and QTc.", "TCP labs step: additive QT risk."),
+  R("ddi-qt-lowk", "A QT-prolonging medicine and potassium under 3.5.", "CLARIFY repletion and a QTc. Do not add another QT medicine.", "TCP labs step. Hypokalemia increases torsades risk."),
+  R("ddi-serotonin", "Two different serotonergic medicines (SSRI, SNRI, tramadol, trazodone, linezolid).", "CLARIFY which one remains.", "Per labeling — serotonin-syndrome warnings when these are combined."),
+  R("ddi-statin-cyp", "Simvastatin or lovastatin with clarithromycin, or atorvastatin above 20 mg with clarithromycin.", "CLARIFY the contraindicated pair. Atorvastatin must not exceed 20 mg.", "Per labeling — strong CYP3A4 inhibition. Atorvastatin cap with clarithromycin is 20 mg daily."),
+  R("ddi-warfarin-interact", "Warfarin with TMP-SMX, metronidazole, fluconazole, amiodarone, clarithromycin, or a listed antibiotic.", "CLARIFY the next INR. Do not invent a warfarin dose.", "Per labeling — these drugs raise the INR. TCP anticoagulation step."),
+  R("doac-load", "Rivaroxaban or apixaban lead-in dose with no duration.", "Write the lead-in stop date.", "Per labeling — the lead-in is a finite course."),
+  R("dose-change", "High-risk medicine dose differs from the home list. If the hospital dose already changed, confirm which dose is intended.", "CLARIFY the intended dose against the current CrCl.", "Med-rec comparison. Training example: lisinopril 10 mg to 20 mg."),
+  R("dose-citalopram", "Citalopram above 20 mg after age 60, or above 40 mg.", "Change to the labeled maximum.", "Per labeling — citalopram maximum is 20 mg daily after age 60."),
+  R("dose-digoxin", "Digoxin dose high for the CrCl or for heart failure.", "CLARIFY a lower dose or a level.", "Per labeling — digoxin is renally cleared and the heart-failure dose is modest."),
+  R("duplicate-acid", "Two acid-suppression medicines and no 1st or 2nd line.", "Keep one unless a reason is written.", "SNF reference: PPI plus H2 blocker is duplicate therapy."),
+  R("duplicate-anticoagulant", "Two oral anticoagulants.", "Keep one.", "TCP duplication check."),
+  R("duplicate-bb", "Two beta blockers.", "Keep one.", "TCP checklist: same class twice."),
+  R("duplicate-bowel", "Two or more bowel medicines and no order of use.", "Label 1st and 2nd line or drop the extra.", "SNF reference."),
+  R("duplicate-class", "Two PPIs, two statins, two SSRIs, two benzodiazepines, or two long-acting opioids.", "Keep one unless both are intended.", "TCP checklist: same therapeutic class twice."),
+  R("duplicate-pain", "Two PRN pain medicines and no 1st or 2nd line.", "Write the order of use.", "TCP checklist."),
+  R("duplicate-same", "The same drug appears twice.", "Keep one sig.", "TCP checklist: same drug twice."),
+  R("duplicate-sleep", "Two PRN sleep medicines and no 1st or 2nd line.", "Keep one, especially if a benzodiazepine is included.", "TCP checklist and SNF reference."),
+  R("duration-abx", "Antibiotic without a calendar start and stop.", "Add the dates. Do not restart the clock at discharge.", "TCP duration check. Day 1 is the start date."),
+  R("duration-injectable-ac", "Enoxaparin, dalteparin, or fondaparinux with no stop date.", "Write the stop date.", "SNF reference: finite anticoagulants need an end date."),
+  R("duration-steroid-dates", "Steroid course with a day count but no calendar end.", "Write the last dose date.", "TCP duration check."),
+  R("gdmt-gap", "HFrEF and a GDMT class is missing.", "START the missing class only if blood pressure, potassium, and kidneys allow.", "TCP heart-failure review: ACE/ARB/ARNI, evidence beta blocker, MRA, SGLT2."),
+  R("gdmt-need-ef", "Heart-failure review and EF was not entered.", "Enter the EF.", "GDMT checks use EF under 40%."),
+  R("hepatic-metronidazole", "Metronidazole every 8 hours and Child-Pugh C.", "Change 500 mg every 8 hours to every 12 hours.", "SNF reference example. Per labeling for severe hepatic impairment."),
+  R("insulin-scale", "Sliding-scale insulin without a written scale.", "Write the scale or stop the order.", "SNF reference: a scale must be on the order."),
+  R("k-high-ksparing", "Amiloride or triamterene and potassium above 5.0. At or above 5.5 the label contraindicates amiloride.", "Hold at ≥ 5.5. CLARIFY between 5.0 and 5.5.", "Per labeling — amiloride is contraindicated when potassium is > 5.5 mEq/L."),
+  R("k-high-ras", "ACE inhibitor, ARB, or ARNI and potassium above 5.0. Stronger at ≥ 5.5 and ≥ 6.0.", "CLARIFY hold or a dose reduction. Do not invent the new dose.", "Per labeling — RAS agents cause hyperkalemia. TCP labs step."),
+  R("k-high-supplement", "Potassium chloride and potassium above 5.0. Stronger at ≥ 5.5 and ≥ 6.0.", "STOP or hold the supplement.", "Per labeling and TCP labs step — do not give KCl when potassium is above 5.0 mEq/L."),
+  R("k-high-tmp", "Trimethoprim/sulfamethoxazole and potassium above 5.0.", "CLARIFY. The infection decides whether it can stop.", "Per labeling — trimethoprim can cause hyperkalemia."),
+  R("k-low-digoxin", "Digoxin and potassium under 3.5.", "CLARIFY repletion. Do not change the digoxin dose from this rule.", "Per labeling — hypokalemia increases digoxin effect."),
+  R("k-low-diuretic", "Potassium under 3.5, a loop or thiazide, and no potassium supplement.", "CLARIFY starting KCl. No default milliequivalent dose.", "TCP labs step. Loop and thiazide diuretics lower potassium."),
+  R("k-missing", "RAS agent or MRA and potassium was not entered.", "Enter the latest potassium.", "TCP labs step."),
+  R("omission", "Home medicine missing from discharge and not a class switch.", "CLARIFY resume, hold, or stop.", "TCP checklist. SNF example: furosemide held in the hospital."),
+  R("pain-scale", "PRN pain medicine with no pain score.", "Add a pain score.", "SNF reference."),
+  R("prn-indication", "PRN order with no indication.", "Name the indication.", "TCP unclear-sig check."),
+  R("range-order", "A dose or frequency range.", "Write one dose and one frequency.", "SNF reference: no ranges."),
+  R("renal-acyclovir", "Oral acyclovir and CrCl at or under 25.", "CLARIFY the indication-specific interval. The zoster table is cited, not assumed.", "Per labeling — acyclovir interval lengthens as CrCl falls."),
+  R("renal-allopurinol", "Allopurinol and CrCl under 30.", "CLARIFY a reduced dose. No milligram is assigned.", "Per labeling — reduce allopurinol in renal impairment. Confirm the current table."),
+  R("renal-atenolol", "Atenolol dose high for the CrCl.", "Lengthen the interval or lower the dose per the label.", "Per labeling — atenolol is renally cleared."),
+  R("renal-baclofen", "Baclofen and CrCl under 30.", "CLARIFY a lower dose or longer interval. No single dose is encoded.", "Per labeling — baclofen is excreted by the kidney."),
+  R("renal-cephalexin", "Cephalexin dose or interval above the labeled renal adjustment.", "CHANGE to the labeled lower dose.", "Per labeling — cephalexin is reduced when renal function is markedly impaired."),
+  R("renal-cefazolin", "Cefazolin given more often than the labeled interval for the CrCl band.", "CLARIFY half the usual dose at the labeled interval. The aid does not halve an unconfirmed dose.", "Per labeling — CrCl 11–34: half dose every 12 hours; CrCl ≤ 10: half dose every 18–24 hours."),
+  R("renal-cipro", "Ciprofloxacin interval too short for the CrCl.", "Lengthen the interval per the label.", "Per labeling — ciprofloxacin is renally adjusted."),
+  R("renal-doac", "Rivaroxaban, dabigatran, or edoxaban outside the labeled renal range.", "CLARIFY or change to the labeled dose. Avoid when the label says avoid.", "Per labeling — each DOAC has its own CrCl cutoff."),
+  R("renal-dofetilide", "Dofetilide above the labeled CrCl cap, or CrCl under 20.", "STOP if CrCl < 20. Otherwise do not exceed 250 mcg BID (CrCl 40–60) or 125 mcg BID (CrCl 20–39).", "Per labeling — Tikosyn renal dosing table."),
+  R("renal-duloxetine", "Duloxetine and CrCl under 30.", "Stop duloxetine.", "Per labeling — avoid duloxetine when CrCl is < 30 mL/min."),
+  R("renal-enoxaparin", "Enoxaparin treatment or prophylaxis not adjusted for CrCl under 30, or a low-weight prophylactic dose.", "Use the labeled once-daily treatment dose or 30 mg prophylactic dose.", "Per labeling — CrCl < 30: treatment 1 mg/kg daily; prophylaxis 30 mg daily."),
+  R("renal-famotidine", "Famotidine dose high for the CrCl.", "Reduce to the labeled renal dose.", "Per labeling — famotidine is renally cleared."),
+  R("renal-fluconazole", "Multiple-dose fluconazole and CrCl at or under 50. A one-time 150 mg dose is not halved.", "CLARIFY 50% of the usual dose after the loading dose.", "Per labeling — fluconazole multiple-dose renal adjustment."),
+  R("renal-gabapentin", "Gabapentin above the labeled daily maximum for the CrCl.", "Change to the labeled regimen.", "Per labeling — gabapentin renal table."),
+  R("renal-levofloxacin", "Levofloxacin interval too short for the CrCl.", "Extend the interval per the label.", "Per labeling — levofloxacin renal table."),
+  R("renal-metformin", "Metformin and eGFR/CrCl in the labeled avoid or do-not-start range.", "Stop if eGFR is under 30.", "Per labeling — metformin is contraindicated at eGFR < 30."),
+  R("renal-nitrofurantoin", "Nitrofurantoin and CrCl under 30, or the labeled avoidance cutoff.", "Stop nitrofurantoin.", "Per labeling — nitrofurantoin is avoided when renal function is too low."),
+  R("renal-opioid", "Morphine or tramadol and CrCl under 30.", "Prefer another opioid, or use the labeled tramadol interval.", "Per labeling and Beers — morphine metabolites accumulate. Tramadol interval is every 12 hours under CrCl 30."),
+  R("renal-oseltamivir", "Oseltamivir dose or interval not adjusted for the CrCl.", "Use the labeled renal dose.", "Per labeling — oseltamivir renal table."),
+  R("renal-pregabalin", "Pregabalin above the labeled daily maximum for the CrCl.", "Change to the labeled regimen.", "Per labeling — pregabalin renal table."),
+  R("renal-sitagliptin", "Sitagliptin dose high for the CrCl.", "Use 50 mg or 25 mg per the labeled band.", "Per labeling — sitagliptin 100 mg, 50 mg, or 25 mg by renal function."),
+  R("renal-smx", "Trimethoprim/sulfamethoxazole dose or interval not adjusted, or CrCl under 15.", "Use the labeled renal interval, or avoid when CrCl is under 15.", "Per labeling — TMP-SMX renal dosing."),
+  R("renal-sotalol", "Sotalol and CrCl under 60. Under 40, atrial-fibrillation labeling contraindicates it.", "CLARIFY the indication. Do not invent a new milligram dose.", "Per labeling — Betapace AF is contraindicated at CrCl < 40. Ventricular labeling lengthens the interval."),
+  R("renal-valacyclovir", "Valacyclovir and CrCl under 50.", "CLARIFY the indication-specific table. No single dose is encoded.", "Per labeling — valacyclovir renal rows differ for zoster, recurrent genital herpes, and labialis."),
+  R("snf-psych", "SNF psychotropic order missing consent, diagnosis, behavior, or a 14-day PRN stop.", "Complete the CMS elements.", "CMS psychotropic requirements cited by the SNF reference."),
+  R("steroid-taper", "Steroid taper, burst, or as-directed course without a written schedule.", "Write each day's dose.", "SNF reference: steroid tapers need a schedule."),
+  R("three-commission", "Inpatient-only therapy carried to discharge: VTE prophylaxis, sliding-scale insulin, an unconverted IV medicine, or a PRN comfort medicine.", "CLARIFY or stop it.", "Med-rec navigator: hospital-only orders should not ride onto the discharge list."),
+  R("three-course", "Antibiotic or steroid started in the hospital and continued, without a stop date that counts days already given.", "Write the remaining days. Day 1 is the inpatient start.", "TCP duration check."),
+  R("three-gdmt", "Heart-failure medicine started in the hospital and new at discharge, and nothing higher-risk blocks it.", "START and write the indication.", "TCP heart-failure review."),
+  R("three-interchange", "Formulary interchange (statin, PPI, RAS agent that is not an ARNI, or similar) carried from hospital to discharge.", "Suggest reverting to the home drug unless the switch was intended.", "Med-rec navigator."),
+  R("three-resume-confirm", "Home medicine is on the discharge list but was held or not given in the hospital.", "Confirm it is intended to resume.", "Three-way reconciliation."),
+  R("topical-site", "Topical order without a body site.", "Name the site, frequency, and duration.", "SNF reference."),
+  R("trough-plan", "Vancomycin or an aminoglycoside without a target and a weekday draw.", "Write the target and the next draw. Avoid weekends.", "SNF reference."),
+  R("unparsed", "A line could not be read as a medication.", "Rewrite drug, strength, route, and frequency.", "TCP unclear-sig check."),
+  R("warfarin-plan", "Warfarin without an INR goal, the next weekday PT/INR, and who manages the dose.", "Add those three items.", "SNF reference and TCP anticoagulation step."),
+].sort((a, b) => a.id.localeCompare(b.id));
+
+function rulebookEntry(id) {
+  return RULEBOOK.find((entry) => entry.id === id) || null;
+}
+
+/**
+ * De-identified prompt for an outside pharmacist review.
+ * Calendar dates become day counts. Names, MRNs, DOBs, phones, and long ID numbers are removed.
+ */
+
+const WEEKDAY = "(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday),?\\s+";
+const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
+
+function ageText(age) {
+  if (age == null || age === "") return "not entered";
+  const n = Number(age);
+  if (!Number.isFinite(n)) return "not entered";
+  if (n >= 90) return "90+";
+  return String(n);
+}
+
+function sexText(sex) {
+  if (sex === "m") return "male";
+  if (sex === "f") return "female";
+  return "not entered";
+}
+
+function relativeDate(token, dischargeIso) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(token) ? token : toIsoDate(token);
+  if (!iso || !dischargeIso) return "[date removed]";
+  const delta = diffDays(iso, dischargeIso);
+  if (delta == null) return "[date removed]";
+  if (delta === 0) return "discharge day";
+  if (delta > 0) return `${delta} day${delta === 1 ? "" : "s"} before discharge`;
+  const after = -delta;
+  return `${after} day${after === 1 ? "" : "s"} after discharge`;
+}
+
+function scrubIdentifiers(text, dischargeIso) {
+  let s = String(text || "");
+  s = s.replace(/\b(?:patient\s*name|pt\s*name|name|patient)\s*[:\-]\s*[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3}/gi, "[name removed]");
+  s = s.replace(/\b(?:mrn|medical record(?:\s+number)?|med\s*rec)\s*[:#\-]?\s*\d{4,}\b/gi, "[mrn removed]");
+  s = s.replace(/\b(?:dob|date of birth|born)\s*[:\-]?\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/gi, "[dob removed]");
+  s = s.replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[id removed]");
+  s = s.replace(/(?:\+?1[\s.-])?(?:\(\d{3}\)|\b\d{3})[\s.-]\d{3}[\s.-]\d{4}\b/g, "[phone removed]");
+  s = s.replace(/\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, "[email removed]");
+  s = s.replace(new RegExp(`\\b${WEEKDAY}${MONTH}\\s+\\d{1,2},\\s+\\d{4}\\b`, "g"), (token) => {
+    const monthDay = token.match(new RegExp(`${MONTH}\\s+\\d{1,2},\\s+\\d{4}`));
+    return monthDay ? relativeDate(monthNameToIso(monthDay[0]), dischargeIso) : "[date removed]";
+  });
+  s = s.replace(new RegExp(`\\b${MONTH}\\s+\\d{1,2},\\s+\\d{4}\\b`, "g"), (token) => relativeDate(monthNameToIso(token), dischargeIso));
+  s = s.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (token) => relativeDate(token, dischargeIso));
+  s = s.replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, (token) => relativeDate(token, dischargeIso));
+  s = s.replace(/\b\d{6,}\b/g, "[id removed]");
+  return s;
+}
+
+function monthNameToIso(token) {
+  const months = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const m = token.match(new RegExp(`(${MONTH})\\s+(\\d{1,2}),\\s+(\\d{4})`, "i"));
+  if (!m) return "";
+  const month = months[m[1].slice(0, 3).toLowerCase()];
+  if (!month) return "";
+  return `${m[3]}-${String(month).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}`;
+}
+
+function contextLine(label, value) {
+  if (value == null || value === "") return `${label}: not entered`;
+  return `${label}: ${value}`;
+}
+
+function deidentifiedBody(input, result) {
+  const patient = (result && result.patient) || (input && input.patient) || {};
+  const discharge = patient.dischargeDate || "";
+  const scrub = (text) => scrubIdentifiers(text, discharge);
+  const flags = ((result && result.flags) || []).map((flag, index) => {
+    return `${index + 1}. [${flag.severity}] ${scrub(flag.drug ? `${flag.drug}: ` : "")}${scrub(flag.title)}. ${scrub(flag.why || "")} Basis: ${scrub(flag.basis || "")}`;
+  });
+  const lines = [];
+  lines.push("De-identified transitions-of-care context. Calendar dates are day counts from discharge. Do not assume a name, MRN, or birth date.");
+  lines.push(contextLine("Age", ageText(patient.age)));
+  lines.push(contextLine("Sex", sexText(patient.sex)));
+  lines.push(contextLine("Weight kg", patient.weightKg));
+  lines.push(contextLine("SCr mg/dL", patient.scr));
+  lines.push(contextLine("CrCl mL/min used for checks", result && result.crcl != null ? result.crcl : patient.crclOverride));
+  lines.push(contextLine("Potassium mEq/L", patient.k));
+  lines.push(contextLine("INR", patient.inr));
+  lines.push(contextLine("Child-Pugh", patient.childPugh));
+  lines.push(contextLine("LFTs", patient.lfts === "elevated" ? "elevated" : patient.lfts === "ok" ? "not elevated" : ""));
+  lines.push(contextLine("EF percent", patient.ef));
+  lines.push(contextLine("Disposition", patient.disposition === "snf" ? "SNF" : patient.disposition === "home" ? "home" : ""));
+  lines.push(contextLine("Heart failure review", patient.chf ? "yes" : "no"));
+  lines.push(contextLine("Allergies", scrub(patient.allergiesText)));
+  lines.push(contextLine("Problems", scrub(patient.problems)));
+  lines.push("");
+  lines.push("Prior to admission:");
+  lines.push(scrub(input && input.ptaText) || "(blank)");
+  lines.push("");
+  lines.push("Hospital:");
+  lines.push(scrub(input && input.hospText) || "(blank)");
+  lines.push("");
+  lines.push("Discharge:");
+  lines.push(scrub(input && input.dcText) || "(blank)");
+  lines.push("");
+  lines.push("Flags already raised by the local rules:");
+  lines.push(flags.length ? flags.join("\n") : "(none)");
+  return lines.join("\n");
+}
+
+const TASK = [
+  "You are a clinical pharmacist doing a transitions-of-care discharge reconciliation.",
+  "Use only the de-identified context below. If a fact is missing, say you are unsure. Do not invent a dose.",
+  "Return numbered suggestions. For each one give an action (STOP, CHANGE DOSE, CLARIFY, CONTINUE, START, or HOLD), the rationale, and the source (labeling, guideline, or why you are unsure).",
+].join(" ");
+
+const JSON_TASK = [
+  "You are a clinical pharmacist doing a transitions-of-care discharge reconciliation.",
+  "Use only the de-identified context below. If you are unsure, set action to CLARIFY and say so in the rationale.",
+  "Reply with JSON only, an array of objects with keys drug, action, suggestedSig, severity, rationale, basis.",
+  "action is one of STOP, CHANGE DOSE, CLARIFY, CONTINUE, START, HOLD.",
+  "severity is high, moderate, or info. suggestedSig is an empty string when you are not proposing a sig.",
+].join(" ");
+
+function buildCopyPrompt(input, result) {
+  return `${TASK}\n\n${deidentifiedBody(input, result)}`;
+}
+
+function buildAskPrompt(input, result) {
+  return `${JSON_TASK}\n\n${deidentifiedBody(input, result)}`;
+}
+
+/**
+ * Optional online Ask Grok call. The API key never lives in this file.
+ * The page saves it on the device under the names below.
+ */
+
+const XAI_URL = "https://api.x.ai/v1/chat/completions";
+const DEFAULT_GROK_MODEL = "grok-4.7";
+const XAI_KEY_STORAGE = "tcp-medrec-xai-key";
+const XAI_MODEL_STORAGE = "tcp-medrec-xai-model";
+
+const ACTIONS = {
+  STOP: "STOP",
+  HOLD: "HOLD",
+  "CHANGE DOSE": "CHANGE",
+  CHANGE: "CHANGE",
+  CLARIFY: "CLARIFY",
+  "CLARIFY WITH MD": "CLARIFY",
+  CONTINUE: "CONTINUE",
+  START: "START",
+};
+
+function readStoredKey(storage) {
+  if (!storage) return "";
+  try {
+    return storage.getItem(XAI_KEY_STORAGE) || "";
+  } catch (error) {
+    return "";
+  }
+}
+
+function readStoredModel(storage) {
+  if (!storage) return DEFAULT_GROK_MODEL;
+  try {
+    return storage.getItem(XAI_MODEL_STORAGE) || DEFAULT_GROK_MODEL;
+  } catch (error) {
+    return DEFAULT_GROK_MODEL;
+  }
+}
+
+function saveStoredSettings(storage, key, model) {
+  storage.setItem(XAI_KEY_STORAGE, key || "");
+  storage.setItem(XAI_MODEL_STORAGE, (model || DEFAULT_GROK_MODEL).trim() || DEFAULT_GROK_MODEL);
+}
+
+function clearStoredSettings(storage) {
+  storage.removeItem(XAI_KEY_STORAGE);
+  storage.removeItem(XAI_MODEL_STORAGE);
+}
+
+function buildAiBody(model, prompt) {
+  return {
+    model: model || DEFAULT_GROK_MODEL,
+    messages: [{ role: "user", content: prompt }],
+  };
+}
+
+function normalizeAction(value) {
+  const key = String(value || "").trim().toUpperCase();
+  return ACTIONS[key] || "CLARIFY";
+}
+
+function normalizeSeverity(value) {
+  const key = String(value || "").trim().toLowerCase();
+  if (key === "high" || key === "moderate" || key === "info") return key;
+  return "moderate";
+}
+
+function cardsFromAiArray(items) {
+  if (!Array.isArray(items)) {
+    return { ok: false, error: "The model did not return a JSON array of suggestions.", cards: [] };
+  }
+  const cards = items.map((item, index) => {
+    const action = normalizeAction(item && item.action);
+    const labels = { STOP: "STOP", HOLD: "HOLD", CHANGE: "CHANGE DOSE", CLARIFY: "CLARIFY WITH MD", CONTINUE: "CONTINUE", START: "START" };
+    return {
+      id: `ai|${index}|${String((item && item.drug) || "suggestion").slice(0, 40)}`,
+      drug: String((item && item.drug) || "Suggestion").slice(0, 180),
+      action,
+      actionLabel: labels[action],
+      suggestedSig: String((item && item.suggestedSig) || "").slice(0, 180),
+      severity: normalizeSeverity(item && item.severity),
+      rationale: String((item && (item.rationale || item.reason)) || "No rationale returned.").slice(0, 1200),
+      basis: String((item && item.basis) || "AI suggestion — verify against the label.").slice(0, 800),
+      ai: true,
+      verifyLabel: "AI suggestion — verify",
+    };
+  });
+  return { ok: true, error: "", cards };
+}
+
+function parseAiContent(content) {
+  let text = String(content || "").trim();
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) text = fenced[1].trim();
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    return { ok: false, error: "The model reply was not valid JSON. Nothing was added to the list.", cards: [] };
+  }
+  const items = Array.isArray(parsed) ? parsed : (parsed && (parsed.suggestions || parsed.results || parsed.cards));
+  return cardsFromAiArray(items);
+}
+
+async function askGrok({ apiKey, model, prompt, fetchImpl }) {
+  if (!apiKey) return { ok: false, error: "No API key is saved on this device. Open Settings, paste your own xAI key, and save it.", cards: [] };
+  const fetchFn = fetchImpl;
+  if (typeof fetchFn !== "function") return { ok: false, error: "This browser cannot make the request.", cards: [] };
+  let response;
+  try {
+    response = await fetchFn(XAI_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(buildAiBody(model, prompt)),
+    });
+  } catch (error) {
+    const message = error && error.message ? error.message : "network error";
+    return { ok: false, error: `Could not reach api.x.ai (${message}). If you are offline, use Copy for AI instead. This call is not cached.`, cards: [] };
+  }
+  let raw = "";
+  try {
+    raw = await response.text();
+  } catch (error) {
+    raw = "";
+  }
+  if (!response.ok) {
+    if (response.status === 400 && /model/i.test(raw)) {
+      return { ok: false, error: `The model "${model || DEFAULT_GROK_MODEL}" was rejected. In Settings try grok-4.7, grok-4.6, or grok-4.5. ${raw.slice(0, 240)}`, cards: [] };
+    }
+    if (response.status === 401) return { ok: false, error: "The API key was rejected (401). Clear it and paste a current xAI key.", cards: [] };
+    return { ok: false, error: `The request failed (${response.status}). ${raw.slice(0, 240)}`, cards: [] };
+  }
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (error) {
+    return { ok: false, error: "The API response was not JSON.", cards: [] };
+  }
+  const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  return parseAiContent(content);
+}
+
+/**
  * Page controller. The build concatenates the engine above this file.
- * Session memory only: no localStorage, cookies, or IndexedDB.
+ * Session memory only for patient data. The optional xAI key is the one value kept on the device.
  */
 
 const ui = {
@@ -5265,6 +6220,7 @@ const ui = {
   last: null,
   suggestionState: {},
   cards: [],
+  aiCards: [],
 };
 
 function $(id) { return document.getElementById(id); }
@@ -5603,6 +6559,27 @@ function outputOptions() {
   };
 }
 
+function deviceKey() {
+  try { return localStorage.getItem("tcp-medrec-xai-key") || ""; } catch (error) { return ""; }
+}
+
+function deviceModel() {
+  try { return localStorage.getItem("tcp-medrec-xai-model") || DEFAULT_GROK_MODEL; } catch (error) { return DEFAULT_GROK_MODEL; }
+}
+
+function aiAsSuggestions() {
+  return (ui.aiCards || []).map((card) => {
+    const saved = ui.suggestionState[card.id] || {};
+    return {
+      ...card,
+      reason: card.rationale,
+      meds: [],
+      decision: saved.decision || "pending",
+      includeInMd: saved.includeInMd != null ? saved.includeInMd : false,
+    };
+  });
+}
+
 function suggestionCards() {
   const includeLow = $("include-info") && $("include-info").checked;
   return sortSuggestionCards(ui.cards.map((card) => {
@@ -5679,6 +6656,103 @@ function renderSuggestions() {
     });
     box.append(el("div", { class: "actions" }, restore));
   }
+  renderAiCards();
+}
+
+function renderAiCards() {
+  const host = $("ai-list");
+  if (!host) return;
+  host.replaceChildren();
+  const cards = aiAsSuggestions().filter((card) => card.decision !== "dismissed");
+  if (!cards.length) return;
+  host.append(el("h3", { text: "AI suggestion — verify" }));
+  for (const card of cards) {
+    const article = el("article", { class: `suggest ai ${card.severity}` });
+    const top = el("div", { class: "actions" });
+    top.append(el("span", { class: "pill ai-mark" }, card.verifyLabel || "AI suggestion — verify"));
+    top.append(el("span", { class: `action-pill action-${card.action}` }, card.actionLabel));
+    article.append(top);
+    article.append(el("h3", { text: card.drug }));
+    if (card.suggestedSig) article.append(el("p", { class: "suggest-dose" }, `Suggested: ${card.suggestedSig}`));
+    article.append(el("p", { text: card.rationale }));
+    if (card.basis) article.append(el("p", { class: "basis" }, `Basis: ${card.basis}`));
+    const row = el("div", { class: "actions" });
+    const md = el("button", { type: "button", class: card.includeInMd ? "btn" : "btn secondary" }, card.includeInMd ? "In MD message" : "Add to MD message");
+    md.addEventListener("click", () => {
+      ui.suggestionState[card.id] = { decision: card.decision, includeInMd: !card.includeInMd };
+      paint();
+    });
+    const accept = el("button", { type: "button", class: "btn secondary" }, card.decision === "accepted" ? "Accepted" : "Accept");
+    accept.addEventListener("click", () => {
+      ui.suggestionState[card.id] = { decision: "accepted", includeInMd: true };
+      paint();
+    });
+    const dismiss = el("button", { type: "button", class: "btn ghost" }, "Dismiss");
+    dismiss.addEventListener("click", () => {
+      ui.suggestionState[card.id] = { decision: "dismissed", includeInMd: false };
+      paint();
+    });
+    row.append(md, accept, dismiss);
+    article.append(row);
+    host.append(article);
+  }
+}
+
+function renderRulebook() {
+  const host = $("rule-list");
+  const count = $("rule-count");
+  if (!host) return;
+  const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
+  const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Each card is the trigger, the action, and the basis.`;
+  host.replaceChildren();
+  for (const entry of rows) {
+    host.append(el("article", { class: "rule-card" },
+      el("h3", { text: entry.id }),
+      el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
+      el("p", null, el("span", { class: "k" }, "Action "), entry.action),
+      el("p", { class: "basis" }, `Basis: ${entry.basis}`),
+    ));
+  }
+}
+
+function fillAiPreview(kind) {
+  const result = ui.last || analyze(readInput());
+  const prompt = kind === "ask" ? buildAskPrompt(readInput(), result) : buildCopyPrompt(readInput(), result);
+  $("ai-preview").value = prompt;
+  $("ai-preview-wrap").hidden = false;
+  $("ai-send").hidden = kind !== "ask";
+  $("ai-status").textContent = kind === "ask"
+    ? "Review the text. Nothing is sent until you confirm."
+    : "Review the text, then copy it or open a chat. Nothing is sent by this button.";
+}
+
+async function sendAiPreview() {
+  const status = $("ai-status");
+  if (navigator.onLine === false) {
+    status.textContent = "You appear to be offline. Ask Grok needs a network. Copy for AI still works on this device.";
+    return;
+  }
+  const key = deviceKey();
+  if (!key) {
+    status.textContent = "No API key is saved on this device. Open Settings and paste your own xAI key. The app does not call the network without one.";
+    showResult("settings");
+    return;
+  }
+  status.textContent = "Sending the de-identified text…";
+  const result = await askGrok({
+    apiKey: key,
+    model: deviceModel(),
+    prompt: $("ai-preview").value,
+    fetchImpl: (url, options) => fetch(url, options),
+  });
+  if (!result.ok) {
+    status.textContent = result.error;
+    return;
+  }
+  ui.aiCards = result.cards;
+  status.textContent = `${result.cards.length} AI suggestion${result.cards.length === 1 ? "" : "s"}. Each card is labeled AI suggestion — verify. You still decide.`;
+  paint();
 }
 
 function renderRenal(result) {
@@ -5949,7 +7023,7 @@ function paint() {
   renderSuggestions();
   renderCompare(result.rows);
   renderFlags(result);
-  const cards = suggestionCards();
+  const cards = suggestionCards().concat(aiAsSuggestions());
   $("md-out").textContent = formatSuggestionMd(cards);
   $("note-out").textContent = formatSuggestionNote(result, cards);
   $("sum-out").textContent = formatSuggestionSummary(cards, result);
@@ -5994,6 +7068,7 @@ function loadExample(id, silent) {
   ui.custom = [];
   ui.filter = "all";
   ui.suggestionState = {};
+  ui.aiCards = [];
   ui.topicFilter = "";
   builders.pta = null;
   builders.hosp = null;
@@ -6022,6 +7097,7 @@ function clearAll() {
   ui.custom = [];
   ui.filter = "all";
   ui.suggestionState = {};
+  ui.aiCards = [];
   ui.topicFilter = "";
   builders.pta = null;
   builders.hosp = null;
@@ -6408,6 +7484,30 @@ function init() {
   $("lfts").addEventListener("change", schedule);
   $("calc-run").addEventListener("click", runCalc);
   $("do-print").addEventListener("click", () => window.print());
+  renderRulebook();
+  $("rule-find").addEventListener("input", renderRulebook);
+  $("copy-for-ai").addEventListener("click", () => fillAiPreview("copy"));
+  $("ask-grok").addEventListener("click", () => fillAiPreview("ask"));
+  $("ai-copy").addEventListener("click", () => copyText($("ai-preview").value, "ai-preview", $("ai-copy")));
+  $("ai-send").addEventListener("click", () => { sendAiPreview(); });
+  $("save-xai").addEventListener("click", () => {
+    const typed = $("xai-key").value.trim();
+    const model = $("xai-model").value.trim() || "grok-4.7";
+    const existing = deviceKey();
+    localStorage.setItem("tcp-medrec-xai-key", typed || existing);
+    localStorage.setItem("tcp-medrec-xai-model", model);
+    $("xai-key").value = "";
+    $("xai-status").textContent = deviceKey() ? "Saved on this device. The key is not shown again." : "Nothing was saved. Paste a key first.";
+  });
+  $("clear-xai").addEventListener("click", () => {
+    localStorage.removeItem("tcp-medrec-xai-key");
+    localStorage.removeItem("tcp-medrec-xai-model");
+    $("xai-key").value = "";
+    $("xai-model").value = "grok-4.7";
+    $("xai-status").textContent = "Key cleared from this device.";
+  });
+  $("xai-model").value = deviceModel();
+  $("xai-status").textContent = deviceKey() ? "A key is already saved on this device." : "No key saved. Ask Grok stays off until you save one.";
   wireCopy("copy-md", "md-out", "select-md");
   wireCopy("copy-note", "note-out", "select-note");
   wireCopy("copy-sum", "sum-out", "select-sum");

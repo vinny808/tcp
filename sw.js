@@ -1,7 +1,7 @@
 /* Offline shell for Discharge Med Rec.
    Caches the app files only. Do not add the medication list, form posts, or any patient text.
    Cross-origin pages, including the MDCalc CrCl link, are not intercepted or cached. */
-const CACHE = "tcp-medrec-v6";
+const CACHE = "tcp-medrec-v7";
 const ASSETS = [
   "./",
   "./medrec.html",
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.hostname.endsWith("mdcalc.com")) return;
+  if (url.origin !== self.location.origin || url.hostname.endsWith("mdcalc.com") || url.hostname === "api.x.ai" || url.hostname.endsWith("grok.com") || url.hostname.endsWith("chatgpt.com") || url.hostname.endsWith("openai.com")) return;
   event.respondWith((async () => {
     const cached = await caches.match(request, { ignoreSearch: true });
     if (cached) return cached;
