@@ -1214,6 +1214,8 @@ const DRUGS = [
   D("colchicine", "Colchicine", ["colcrys"], ["gout"]),
   D("ondansetron", "Ondansetron", ["zofran"], ["antiemetic", "qt"]),
   D("donepezil", "Donepezil", ["aricept"], ["cognitive", "qt"]),
+  D("hydroxychloroquine", "Hydroxychloroquine", ["plaquenil"], ["dmard", "qt"]),
+  D("propafenone", "Propafenone", ["rythmol"], ["antiarrhythmic", "qt"]),
   D("ferrous-sulfate", "Ferrous sulfate", ["iron sulfate", "ferrous", "iron"], ["supplement"]),
   D("calcium-vitamin-d", "Calcium/vitamin D", ["calcium vitamin d", "oscal", "calcium with vitamin d"], ["supplement"]),
   D("vitamin-d", "Vitamin D", ["cholecalciferol", "ergocalciferol", "vitamin d3", "vitamin d2"], ["supplement"]),
@@ -2522,7 +2524,7 @@ const SYNONYMS = {
   gerd: ["gerd", "reflux"],
   gib: ["gi bleed", "pud", "peptic ulcer"],
   cdiff: ["c diff", "c. diff", "cdiff"],
-  dementia: ["dementia"],
+  dementia: ["dementia", "alzheimer", "alzheimer disease", "alzheimers"],
   delirium: ["delirium"],
   parkinson: ["parkinson", "parkinson's", "parkinson disease"],
   seizure: ["seizure", "seizure disorder", "epilepsy"],
@@ -2579,13 +2581,18 @@ const EXTRA_NEGATION = [
   { id: "tobacco", source: "\\b(?:never\\s+smoker|quit\\s+smoking|former\\s+smoker)\\b", display: "no tobacco use" },
 ];
 
-function negationPattern(phrase, flags) {
+function absentPattern(phrase, flags) {
   const body = escapeReg(phrase);
-  const cue = "no(?:\\s+(?:known|evidence of|history of))?|not|denies|without|w\\/o|r\\/o|ruled out|negative for";
-  return new RegExp(`\\b(?:${cue})(?:\\s+(?:have|has|had))?\\s+${body}\\b|\\b(?:h\\/o|history of)\\s+${body}\\s+resolved\\b|\\b${body}\\s+resolved\\b`, flags);
+  const cue = "no(?:\\s+(?:known|evidence of|history of|acute))?|not|denies|without|w\\/o|r\\/o|ruled out|negative for";
+  return new RegExp(`\\b(?:${cue})(?:\\s+(?:have|has|had))?\\s+${body}\\b`, flags);
 }
 
-function negatedProblemIds(text) {
+function historyPattern(phrase, flags) {
+  const body = escapeReg(phrase);
+  return new RegExp(`\\b(?:h\\/o\\s+|history of\\s+)?(${body})\\s+(?:resolved|ruled out)\\b`, flags);
+}
+
+function idsMatching(text, patternFor) {
   const found = new Set();
   const src = String(text || "");
   for (const extra of EXTRA_NEGATION) {
@@ -2593,7 +2600,7 @@ function negatedProblemIds(text) {
   }
   for (const item of problemList()) {
     for (const phrase of phrasesFor(item.id)) {
-      if (negationPattern(phrase, "i").test(src)) {
+      if (patternFor(phrase).test(src)) {
         found.add(item.id);
         break;
       }
@@ -2602,17 +2609,35 @@ function negatedProblemIds(text) {
   return found;
 }
 
+function absentProblemIds(text) {
+  return idsMatching(text, (phrase) => absentPattern(phrase, "i"));
+}
+
+function negatedProblemIds(text) {
+  const found = absentProblemIds(text);
+  for (const id of idsMatching(text, (phrase) => historyPattern(phrase, "i"))) found.add(id);
+  return found;
+}
+
 function neutralizeNegations(text) {
   let s = String(text || "");
   for (const extra of EXTRA_NEGATION) s = s.replace(new RegExp(extra.source, "gi"), "");
-  for (const { phrase } of negationSource()) s = s.replace(negationPattern(phrase, "gi"), "");
+  for (const { phrase } of negationSource()) {
+    const body = escapeReg(phrase);
+    s = s.replace(historyPattern(phrase, "gi"), "");
+    s = s.replace(new RegExp(`\\bh\\/o\\s+${body}\\s+\\((?:resolved|ruled out)\\)`, "gi"), "");
+    s = s.replace(absentPattern(phrase, "gi"), "");
+  }
   return s;
 }
 
 function presentProblems(text) {
   let s = String(text || "");
   for (const extra of EXTRA_NEGATION) s = s.replace(new RegExp(extra.source, "gi"), extra.display);
-  for (const { phrase } of negationSource()) s = s.replace(negationPattern(phrase, "gi"), `no ${phrase}`);
+  for (const { phrase } of negationSource()) {
+    s = s.replace(historyPattern(phrase, "gi"), (match, found) => (/ruled out/i.test(match) ? `h/o ${found} (ruled out)` : `h/o ${found} (resolved)`));
+    s = s.replace(absentPattern(phrase, "gi"), `no ${phrase}`);
+  }
   return displayProblems(s);
 }
 
@@ -2626,7 +2651,7 @@ function displayProblems(text) {
 }
 
 function contradictionIds(ids, otherText) {
-  const negated = negatedProblemIds(otherText);
+  const negated = absentProblemIds(otherText);
   const out = [];
   const seen = new Set();
   for (const id of ids || []) {
@@ -3379,7 +3404,7 @@ const HIGH_DOPAMINE_BLOCK = new Set(["metoclopramide", "promethazine", "haloperi
 const AED_IDS = new Set(["levetiracetam", "lamotrigine", "carbamazepine", "phenytoin", "valproate", "topiramate", "phenobarbital", "lacosamide", "oxcarbazepine", "clobazam", "gabapentin"]);
 const PARKINSON_OTHER = new Set(["pramipexole", "ropinirole", "rasagiline", "selegiline", "entacapone", "amantadine", "benztropine"]);
 const QT_MODERATE = new Set(["olanzapine", "risperidone"]);
-const QT_HIGH = new Set(["ondansetron", "haloperidol", "quetiapine", "methadone", "amiodarone", "sotalol", "dofetilide", "escitalopram", "hydroxyzine", "trazodone"]);
+const QT_HIGH = new Set(["ondansetron", "haloperidol", "quetiapine", "methadone", "amiodarone", "sotalol", "dofetilide", "escitalopram", "hydroxyzine", "trazodone", "donepezil", "mirtazapine", "venlafaxine", "hydroxychloroquine", "propafenone"]);
 
 function lineMentions(med, pattern) {
   return pattern.test(`${med.indication || ""} ${med.raw || ""}`);
@@ -3427,6 +3452,20 @@ function applyProblemRules({ add, patient, pta, dc }) {
         why: `${names(hits)} with pregnancy on the problem list. These drugs are avoided in pregnancy.`,
         recommendation: "Stop or replace only with an obstetric and prescriber decision. Do not invent the alternative dose.",
         basis: "Per labeling — ACE inhibitors, ARBs, ARNIs, warfarin, statins, methotrexate, valproate, isotretinoin, tetracyclines, fluoroquinolones, mycophenolate, misoprostol, topiramate, phenytoin, carbamazepine, and lithium are contraindicated or avoided in pregnancy.",
+      });
+    }
+    const spiro = on(list, (med) => med.drugId === "spironolactone");
+    if (spiro.length) {
+      add({
+        ruleId: "problem-pregnancy-risk",
+        key: "spironolactone",
+        category: "DDI",
+        severity: "moderate",
+        drug: names(spiro),
+        title: "Spironolactone in pregnancy",
+        why: `${names(spiro)} with pregnancy on the problem list. The label warns of antiandrogenic effects and feminization of a male fetus.`,
+        recommendation: "CLARIFY with obstetrics before it continues. Do not invent a replacement dose.",
+        basis: "Per labeling — spironolactone can cause antiandrogenic effects and feminization of a male fetus.",
       });
     }
   }
@@ -4205,17 +4244,23 @@ function analyze(input = {}) {
       recommendation: "Enter a measured eGFR or CrCl before you rely on a renal dose. Do not treat this range as a lab result.",
       basis: "KDIGO CKD staging. The midpoint of the stage range is used so existing CrCl checks can run. It is not a measured eGFR.",
     });
-  } else if (stage && crcl != null && stage.max != null && crcl > stage.max) {
+  } else if (stage && stage.max != null && ((patient.egfr != null && patient.egfr > stage.max) || (crcl != null && crcl > stage.max))) {
+    const egfrWorse = patient.egfr != null && patient.egfr > stage.max;
+    const crclWorse = crcl != null && crcl > stage.max;
+    const compared = [
+      egfrWorse ? `measured eGFR is ${patient.egfr}` : "",
+      crclWorse ? `calculated CrCl is ${crcl} mL/min` : "",
+    ].filter(Boolean).join(", and ");
     add({
       ruleId: "ckd-stage-discrepancy",
       key: stage.id,
       category: "Dose adjustment",
       severity: "moderate",
       drug: stage.label,
-      title: `${stage.label} is worse than the calculated CrCl`,
-      why: `${stage.label} implies eGFR ${stage.range}, about ~${stage.egfr} (estimated from ${stage.label}). Cockcroft-Gault CrCl is ${crcl} mL/min. Renal checks used the calculated CrCl. Confirm which number is right before a renal dose is changed.`,
-      recommendation: "Enter a measured eGFR. Do not replace the calculated CrCl with the stage, and do not invent a dose from the worse number.",
-      basis: "KDIGO CKD staging. A stage that is worse than Cockcroft-Gault needs a measured eGFR before the dose changes.",
+      title: egfrWorse && !crclWorse ? `${stage.label} is worse than the measured eGFR` : `${stage.label} is worse than the calculated CrCl`,
+      why: `${stage.label} implies eGFR ${stage.range}, about ~${stage.egfr} (estimated from ${stage.label}). ${compared}. Renal checks used the measured value, not the stage. Confirm which number is right before a renal dose is changed.`,
+      recommendation: "Enter or confirm a measured eGFR. Do not replace it with the stage, and do not invent a dose from the worse number.",
+      basis: "KDIGO CKD staging. A stage that is worse than a measured eGFR or Cockcroft-Gault needs that disagreement written down before the dose changes.",
     });
   }
 
@@ -7807,11 +7852,12 @@ function birthBand(dateText, dischargeIso) {
   return `age band ${ageText(Math.floor(days / 365.25))}`;
 }
 
-const NAME_CUES = new Set(["mr", "mrs", "ms", "miss", "dr", "doctor", "patient", "pt", "np", "rn", "sw", "sister", "brother", "mother", "father", "daughter", "son", "wife", "husband", "spouse", "partner", "niece", "nephew", "aunt", "uncle", "cousin", "friend", "neighbor", "caregiver", "roommate", "contact", "call"]);
+const NAME_CUES = new Set(["mr", "mrs", "ms", "miss", "dr", "doctor", "patient", "pt", "np", "rn", "sw", "sister", "brother", "mother", "father", "daughter", "son", "wife", "husband", "spouse", "partner", "niece", "nephew", "aunt", "uncle", "cousin", "friend", "neighbor", "caregiver", "roommate", "contact", "call", "interpreter", "manager", "chaplain", "therapist", "coordinator"]);
+const CLINICAL_ABBREV = new Set(["inr", "ot", "ptt", "slp", "rt", "pt", "abg", "cbc", "bmp", "cmp"]);
 const DROP_CUES = new Set(["mr", "mrs", "ms", "miss", "dr", "doctor", "sister", "brother", "mother", "father", "daughter", "son", "wife", "husband", "spouse", "partner", "niece", "nephew", "aunt", "uncle", "cousin", "friend", "neighbor", "caregiver", "call", "contact"]);
 const NAME_ROLES = new Set(["np", "rn", "sw", "md", "do"]);
 const NAME_SUFFIX = new Set(["jr", "sr", "ii", "iii", "iv"]);
-const NAME_STOP = new Set(["heart", "failure", "chf", "daily", "mg", "mcg", "pain", "chest", "disease", "disorder", "protocol", "scale", "hypertension", "diabetes", "pneumonia", "dose", "renal", "hepatic", "improvement", "history", "evidence", "known", "negative", "resolved", "denies", "allergic", "allergy", "the", "and", "with", "for", "from", "of", "in", "on", "at", "to", "a", "an", "but", "has", "had", "is", "was", "were", "not", "no", "or", "home", "discharge", "hospital", "bid", "tid", "qid", "po", "iv", "prn", "copd", "asthma", "ckd", "status", "post", "notes", "note", "reports", "rash", "caregiver"]);
+const NAME_STOP = new Set(["heart", "failure", "chf", "daily", "mg", "mcg", "pain", "chest", "disease", "disorder", "protocol", "scale", "hypertension", "diabetes", "pneumonia", "dose", "renal", "hepatic", "improvement", "history", "evidence", "known", "negative", "resolved", "denies", "allergic", "allergy", "the", "and", "with", "for", "from", "of", "in", "on", "at", "to", "a", "an", "but", "has", "had", "is", "was", "were", "not", "no", "or", "home", "discharge", "hospital", "bid", "tid", "qid", "po", "iv", "prn", "copd", "asthma", "ckd", "status", "post", "notes", "note", "reports", "rash", "caregiver", "inr", "ot", "ptt", "slp", "rt", "manual", "sunrise"]);
 
 function scrubCueNames(line) {
   const re = /[A-Za-z][A-Za-z'.]*/g;
@@ -7824,7 +7870,9 @@ function scrubCueNames(line) {
     const next = tokens[i + 1];
     const gap = next ? line.slice(tokens[i].end, next.start) : "";
     const nextLow = next ? next.word.toLowerCase().replace(/\.$/, "") : "";
+    if (/\.$/.test(tokens[i].word) && !/^(?:dr|mr|mrs|ms|miss|pt)\.$/i.test(tokens[i].word)) continue;
     const nameLabel = bare === "name" && next && (nextLow === "is" || /^\s*:\s*$/.test(gap) || isNameWord(next.word));
+    if (/[/]/.test(gap) && (bare === "pt" || CLINICAL_ABBREV.has(nextLow))) continue;
     if (!NAME_CUES.has(bare) && !nameLabel) continue;
     let j = i + 1;
     if (bare === "name" && next && next.word.toLowerCase() === "is") j++;
@@ -7847,8 +7895,15 @@ function scrubCueNames(line) {
         const prevWord = tokens[j - 1].word.replace(/\.$/, "");
         if (!(prevWord.length === 1 && /^\s*\.\s*$/.test(between))) break;
       }
-      if (count === 0 && /[,.!?]/.test(between) && !/:\s*$/.test(between) && !/^\s*\.\s*$/.test(between)) break;
+      if (count === 0 && /[,.!?]/.test(between) && !/:\s*$/.test(between)) {
+        const honorificPeriod = /^(?:dr|mr|mrs|ms|miss|pt)$/.test(bare) && /^\s*\.\s*$/.test(between);
+        if (!honorificPeriod) break;
+      }
       const low = tokens[j].word.toLowerCase().replace(/\.$/, "");
+      if (low === "of" && count === 0) {
+        j += 1;
+        continue;
+      }
       if (NAME_SUFFIX.has(low)) {
         picked.push(j);
         break;
@@ -7877,6 +7932,7 @@ function scrubOneLine(text, dischargeIso, opts = {}) {
   const scrubNames = opts.names !== false;
   s = s.replace(/\b(?:born|dob|date of birth)\b\s*[:\-]?\s*([A-Za-z0-9,./\-\s]*?\d{4})/gi, (all, date) => birthBand(date, dischargeIso));
   if (scrubNames) s = scrubCueNames(s);
+  s = s.replace(/\b(snf|alf|rehab(?:ilitation)?|facility|nursing home)\s*:\s*[^.;\n]+/gi, "$1: [facility removed]");
   s = s.replace(/\blives\s+(?:in|at|from)\s+[A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2}\b/g, "lives [place removed]");
   s = s.replace(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s+resident\b/g, (all, place) => (/^(The|This|That|A|An)$/.test(place) ? all : "[place removed] resident"));
   s = scrubCities(s);
@@ -7909,7 +7965,7 @@ function scrubOneLine(text, dischargeIso, opts = {}) {
 
 const CITIES = [
   "South San Francisco", "Redwood City", "Walnut Creek", "Mountain View", "San Francisco", "San Leandro", "Santa Barbara", "Santa Monica", "Foster City", "Daly City", "Union City", "Palo Alto", "San Rafael", "San Mateo", "Santa Clara", "Santa Rosa", "Santa Cruz", "Los Angeles", "San Diego", "San Jose", "Long Beach", "Sacramento", "Kansas City", "Las Vegas", "New Orleans", "New York", "St. Louis", "El Paso", "Fort Worth", "Oklahoma City", "Salt Lake City", "Colorado Springs",
-  "Oakland", "Berkeley", "Fremont", "Hayward", "Richmond", "Vallejo", "Concord", "Sunnyvale", "Cupertino", "Milpitas", "Antioch", "Fairfield", "Vacaville", "Stockton", "Modesto", "Fresno", "Bakersfield", "Anaheim", "Riverside", "Irvine", "Pasadena", "Glendale", "Hollywood", "Torrance", "Ventura", "Monterey", "Salinas", "Napa", "Petaluma", "Novato", "Pacifica", "Livermore", "Pleasanton", "Alameda", "Martinez", "Davis", "Spokane", "Chico", "Redding", "Eureka",
+  "Oakland", "Berkeley", "Fremont", "Hayward", "Richmond", "Vallejo", "Concord", "Sunnyvale", "Cupertino", "Milpitas", "Antioch", "Fairfield", "Vacaville", "Stockton", "Modesto", "Fresno", "Bakersfield", "Anaheim", "Riverside", "Irvine", "Pasadena", "Glendale", "Hollywood", "Torrance", "Ventura", "Monterey", "Salinas", "Napa", "Petaluma", "Novato", "Pacifica", "Livermore", "Pleasanton", "Alameda", "Martinez", "Davis", "Spokane", "Boise", "Chico", "Redding", "Eureka",
   "Chicago", "Houston", "Phoenix", "Philadelphia", "Dallas", "Austin", "Jacksonville", "Columbus", "Charlotte", "Indianapolis", "Seattle", "Denver", "Boston", "Nashville", "Detroit", "Portland", "Memphis", "Louisville", "Baltimore", "Milwaukee", "Albuquerque", "Tucson", "Atlanta", "Miami", "Minneapolis", "Cleveland", "Tampa", "Orlando", "Pittsburgh", "Cincinnati", "Honolulu", "Anchorage", "Brooklyn", "Manhattan", "Washington",
 ].sort((a, b) => b.length - a.length);
 
@@ -7936,6 +7992,8 @@ function scrubCities(text) {
     "Child Pugh",
     "Cockcroft-Gault",
     "Cockcroft Gault",
+    "Washington manual",
+    "Washington Manual",
   ];
   for (const phrase of phrases) {
     const re = new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\-/g, "[-\\s]"), "gi");
@@ -7949,7 +8007,7 @@ function scrubCities(text) {
     const body = city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
     s = s.replace(new RegExp(`\\b${body}\\b`, "gi"), (match, offset, whole) => {
       const after = whole.slice(offset + match.length);
-      if (/^\s+(?:protocol|scale|score|criteria|index|agitation)\b/i.test(after)) return match;
+      if (/^\s+(?:protocol|scale|score|criteria|index|agitation|manual)\b/i.test(after)) return match;
       return "[place removed]";
     });
   }
@@ -8825,7 +8883,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v14 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v15 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -8843,7 +8901,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v14 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v15 QC, December 2026."),
       ));
     }
   }
@@ -9345,6 +9403,12 @@ function clearAll() {
   ui.filter = "all";
   ui.suggestionState = {};
   ui.aiCards = [];
+  if ($("ai-preview")) $("ai-preview").value = "";
+  if ($("ai-preview-wrap")) $("ai-preview-wrap").hidden = true;
+  if ($("ai-status")) $("ai-status").textContent = "";
+  if ($("ai-raw")) $("ai-raw").textContent = "";
+  if ($("ai-raw-wrap")) $("ai-raw-wrap").hidden = true;
+  if ($("ai-send")) $("ai-send").hidden = true;
   ui.topicFilter = "";
   builders.pta = null;
   builders.hosp = null;
