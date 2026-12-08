@@ -946,13 +946,13 @@ const DRUGS = [
     "lopressor", "metoprolol ir", "metoprolol immediate release",
   ], ["beta_blocker"], { switch: "beta_blocker" }),
   D("metoprolol", "Metoprolol", [], ["beta_blocker"], { switch: "beta_blocker" }),
-  D("carvedilol", "Carvedilol", ["coreg", "coreg cr"], ["beta_blocker", "evidence_bb"], { switch: "beta_blocker" }),
+  D("carvedilol", "Carvedilol", ["coreg", "coreg cr"], ["beta_blocker", "nonselective_bb", "evidence_bb"], { switch: "beta_blocker" }),
   D("bisoprolol", "Bisoprolol", ["zebeta"], ["beta_blocker", "evidence_bb"], { switch: "beta_blocker" }),
   D("atenolol", "Atenolol", ["tenormin"], ["beta_blocker"], { switch: "beta_blocker" }),
-  D("propranolol", "Propranolol", ["inderal"], ["beta_blocker"], { switch: "beta_blocker" }),
-  D("labetalol", "Labetalol", ["trandate"], ["beta_blocker"], { switch: "beta_blocker" }),
-  D("nadolol", "Nadolol", ["corgard"], ["beta_blocker"], { switch: "beta_blocker" }),
-  D("sotalol", "Sotalol", ["betapace"], ["beta_blocker", "antiarrhythmic", "qt"], { switch: "beta_blocker" }),
+  D("propranolol", "Propranolol", ["inderal"], ["beta_blocker", "nonselective_bb"], { switch: "beta_blocker" }),
+  D("labetalol", "Labetalol", ["trandate"], ["beta_blocker", "nonselective_bb"], { switch: "beta_blocker" }),
+  D("nadolol", "Nadolol", ["corgard"], ["beta_blocker", "nonselective_bb"], { switch: "beta_blocker" }),
+  D("sotalol", "Sotalol", ["betapace"], ["beta_blocker", "nonselective_bb", "antiarrhythmic", "qt"], { switch: "beta_blocker" }),
 
   D("spironolactone", "Spironolactone", ["aldactone"], ["mra", "diuretic", "potassium_sparing"]),
   D("eplerenone", "Eplerenone", ["inspra"], ["mra", "diuretic", "potassium_sparing"]),
@@ -1006,8 +1006,8 @@ const DRUGS = [
 
   D("amlodipine", "Amlodipine", ["norvasc"], ["ccb", "dihydropyridine"]),
   D("nifedipine", "Nifedipine", ["procardia", "adalat"], ["ccb", "dihydropyridine"]),
-  D("diltiazem", "Diltiazem", ["cardizem"], ["ccb"]),
-  D("verapamil", "Verapamil", ["calan"], ["ccb"]),
+  D("diltiazem", "Diltiazem", ["cardizem"], ["ccb", "nondhp_ccb"]),
+  D("verapamil", "Verapamil", ["calan"], ["ccb", "nondhp_ccb"]),
   D("hydralazine", "Hydralazine", ["apresoline"], ["vasodilator"]),
   D("isosorbide-mononitrate", "Isosorbide mononitrate", ["imdur"], ["nitrate"]),
   D("nitroglycerin", "Nitroglycerin", ["ntg", "nitrostat"], ["nitrate"]),
@@ -1141,7 +1141,7 @@ const DRUGS = [
   D("azithromycin", "Azithromycin", ["zithromax", "zpak", "z pak"], ["antibiotic", "macrolide", "qt"]),
   D("erythromycin", "Erythromycin", [], ["antibiotic", "macrolide", "qt"]),
   D("clarithromycin", "Clarithromycin", ["biaxin"], ["antibiotic", "macrolide", "qt"]),
-  D("doxycycline", "Doxycycline", ["vibramycin"], ["antibiotic"]),
+  D("doxycycline", "Doxycycline", ["vibramycin"], ["antibiotic", "tetracycline"]),
   D("metronidazole", "Metronidazole", ["flagyl"], ["antibiotic"]),
   D("vancomycin", "Vancomycin", ["vancocin"], ["antibiotic", "vanco"]),
   D("gentamicin", "Gentamicin", ["garamycin"], ["antibiotic", "aminoglycoside"]),
@@ -1149,7 +1149,7 @@ const DRUGS = [
   D("amikacin", "Amikacin", [], ["antibiotic", "aminoglycoside"]),
   D("clindamycin", "Clindamycin", ["cleocin"], ["antibiotic"]),
   D("linezolid", "Linezolid", ["zyvox"], ["antibiotic", "serotonin"]),
-  D("fluconazole", "Fluconazole", ["diflucan"], ["antifungal", "qt"]),
+  D("fluconazole", "Fluconazole", ["diflucan"], ["antifungal", "azole", "qt"]),
   D("acyclovir", "Acyclovir", ["zovirax"], ["antiviral"]),
   D("valacyclovir", "Valacyclovir", ["valtrex"], ["antiviral"]),
   D("oseltamivir", "Oseltamivir", ["tamiflu"], ["antiviral"]),
@@ -1235,7 +1235,20 @@ const DRUGS = [
   D("alendronate", "Alendronate", ["fosamax"], ["bone"]),
   D("latanoprost", "Latanoprost", ["xalatan"], ["ophthalmic"]),
   D("timolol", "Timolol", ["timoptic"], ["beta_blocker", "ophthalmic"], { switch: "beta_blocker" }),
-  D("pioglitazone", "Pioglitazone", ["actos"], ["diabetes_noninsulin"]),
+  D("pioglitazone", "Pioglitazone", ["actos"], ["diabetes_noninsulin", "tzd"]),
+  D("metoclopramide", "Metoclopramide", ["reglan"], ["antiemetic", "dopamine_blocker"]),
+  D("prochlorperazine", "Prochlorperazine", ["compazine"], ["antiemetic", "antipsychotic", "typical_antipsychotic"]),
+  D("carbidopa-levodopa", "Carbidopa/levodopa", ["sinemet", "carbidopa levodopa"], ["antiparkinson"]),
+  D("rifaximin", "Rifaximin", ["xifaxan"], ["antibiotic"]),
+  D("rifampin", "Rifampin", ["rifadin"], ["antibiotic", "rifamycin"]),
+  D("isotretinoin", "Isotretinoin", ["accutane"], ["retinoid"]),
+  D("meropenem", "Meropenem", ["merrem"], ["antibiotic", "carbapenem"]),
+  D("ertapenem", "Ertapenem", ["invanz"], ["antibiotic", "carbapenem"]),
+  D("imipenem", "Imipenem", ["primaxin", "imipenem cilastatin"], ["antibiotic", "carbapenem"]),
+  D("pseudoephedrine", "Pseudoephedrine", ["sudafed"], ["decongestant"]),
+  D("phenylephrine", "Phenylephrine", ["sudafed pe"], ["decongestant"]),
+  D("minocycline", "Minocycline", ["minocin"], ["antibiotic", "tetracycline"]),
+  D("azathioprine", "Azathioprine", ["imuran"], ["immunosuppressant"]),
   D("fenofibrate", "Fenofibrate", ["tricor", "lipofen"], ["lipid"]),
   D("sumatriptan", "Sumatriptan", ["imitrex"], ["migraine"]),
   D("rizatriptan", "Rizatriptan", ["maxalt"], ["migraine"]),
@@ -2317,6 +2330,7 @@ const PROBLEM_GROUPS = [
       { id: "stroke", label: "Stroke / TIA", text: "stroke" },
       { id: "pad", label: "Peripheral artery disease", text: "PAD" },
       { id: "lipid", label: "Hyperlipidemia", text: "hyperlipidemia" },
+      { id: "valve", label: "Mechanical heart valve", text: "mechanical heart valve" },
     ],
   },
   {
@@ -2324,6 +2338,10 @@ const PROBLEM_GROUPS = [
     label: "Renal",
     items: [
       { id: "ckd", label: "CKD", text: "CKD" },
+      { id: "ckd3a", label: "CKD stage 3a", text: "CKD stage 3a" },
+      { id: "ckd3b", label: "CKD stage 3b", text: "CKD stage 3b" },
+      { id: "ckd4", label: "CKD stage 4", text: "CKD stage 4" },
+      { id: "ckd5", label: "CKD stage 5", text: "CKD stage 5" },
       { id: "aki", label: "AKI", text: "acute kidney injury" },
       { id: "esrd", label: "ESRD / dialysis", text: "ESRD" },
       { id: "hyperk", label: "Hyperkalemia", text: "hyperkalemia" },
@@ -2349,6 +2367,8 @@ const PROBLEM_GROUPS = [
       { id: "copd", label: "COPD", text: "COPD" },
       { id: "asthma", label: "Asthma", text: "asthma" },
       { id: "pneumonia", label: "Pneumonia", text: "pneumonia" },
+      { id: "osa", label: "OSA", text: "OSA" },
+      { id: "pah", label: "Pulmonary hypertension", text: "pulmonary hypertension" },
     ],
   },
   {
@@ -2359,6 +2379,7 @@ const PROBLEM_GROUPS = [
       { id: "gerd", label: "GERD", text: "GERD" },
       { id: "gib", label: "PUD / GI bleed history", text: "GI bleed" },
       { id: "cdiff", label: "C. diff history", text: "C. diff" },
+      { id: "he", label: "Hepatic encephalopathy", text: "hepatic encephalopathy" },
     ],
   },
   {
@@ -2395,6 +2416,10 @@ const PROBLEM_GROUPS = [
       { id: "pregnancy", label: "Pregnancy", text: "pregnancy" },
       { id: "transplant", label: "Transplant / immunosuppressed", text: "transplant" },
       { id: "myasthenia", label: "Myasthenia gravis", text: "myasthenia gravis" },
+      { id: "tobacco", label: "Tobacco use", text: "tobacco use" },
+      { id: "substance", label: "Other substance use", text: "other substance use" },
+      { id: "incontinence", label: "Urinary incontinence", text: "urinary incontinence" },
+      { id: "sensory", label: "Hearing or vision impairment", text: "hearing or vision impairment" },
     ],
   },
 ];
@@ -2423,6 +2448,18 @@ const SYNONYMS = {
   pad: ["pad", "peripheral artery disease"],
   lipid: ["hyperlipidemia", "dyslipidemia", "high cholesterol"],
   ckd: ["ckd", "kidney", "chronic kidney", "chronic kidney disease"],
+  ckd3a: ["ckd stage 3a", "stage 3a", "ckd 3a"],
+  ckd3b: ["ckd stage 3b", "stage 3b", "ckd 3b"],
+  ckd4: ["ckd stage 4", "stage 4 ckd", "ckd 4"],
+  ckd5: ["ckd stage 5", "stage 5 ckd", "ckd 5"],
+  valve: ["mechanical heart valve", "mechanical valve", "prosthetic valve"],
+  osa: ["osa", "obstructive sleep apnea"],
+  pah: ["pulmonary hypertension", "pah"],
+  he: ["hepatic encephalopathy", "hep encephalopathy"],
+  tobacco: ["tobacco", "tobacco use", "smoking", "smoker", "cigarettes"],
+  substance: ["other substance use", "substance use"],
+  incontinence: ["urinary incontinence", "incontinence"],
+  sensory: ["hearing impairment", "vision impairment", "hearing or vision impairment", "low vision", "hard of hearing"],
   aki: ["aki", "acute kidney injury", "kidney"],
   esrd: ["esrd", "dialysis", "hemodialysis", "hd"],
   hyperk: ["hyperkalemia", "high potassium"],
@@ -2536,6 +2573,28 @@ function problemMatches(item, query) {
   const blob = [item.label, item.text, ...(SYNONYMS[item.id] || [])].join(" ").toLowerCase();
   const re = new RegExp(`(?:^|[^a-z0-9])${escapeReg(q)}`);
   return re.test(` ${blob}`);
+}
+
+function problemOn(patient, id) {
+  if (!patient || !id) return false;
+  if (negatedProblemIds(patient.problemOther || "").has(id)) return false;
+  if ((patient.problemIds || []).includes(id)) return true;
+  const text = String(patient.problems || "");
+  return phrasesFor(id).some((phrase) => new RegExp(`\\b${escapeReg(phrase)}\\b`, "i").test(text));
+}
+
+const CKD_STAGES = [
+  ["ckd5", { id: "ckd5", egfr: 10, label: "CKD stage 5", range: "under 15" }],
+  ["ckd4", { id: "ckd4", egfr: 22, label: "CKD stage 4", range: "15–29" }],
+  ["ckd3b", { id: "ckd3b", egfr: 37, label: "CKD stage 3b", range: "30–44" }],
+  ["ckd3a", { id: "ckd3a", egfr: 52, label: "CKD stage 3a", range: "45–59" }],
+];
+
+function ckdStage(patient) {
+  for (const [id, info] of CKD_STAGES) {
+    if (problemOn(patient, id)) return info;
+  }
+  return null;
 }
 
 function mergeProblems(ids, otherText) {
@@ -3212,9 +3271,596 @@ function renalClarify(ruleId, med, title, basis) {
 }
 
 /**
+ * Problem-driven checks. A chip or non-negated typed text can start a rule.
+ * Negated text does not. No dose is invented.
+ */
+
+
+
+function names(meds) {
+  return meds.map((med) => lineLabel(med)).join("; ");
+}
+
+function on(list, pred) {
+  return (list || []).filter((med) => med && !med.unparsed && pred(med));
+}
+
+function missing(pta, dc, pred) {
+  const home = on(pta, pred);
+  return home.filter((med) => !on(dc, (item) => item.drugId === med.drugId).length);
+}
+
+function dailyMg(med) {
+  return totalDailyAmount(med);
+}
+
+const HIGH_BETA_LACTAM = {
+  ceftriaxone: 2000,
+  cefepime: 4000,
+  cephalexin: 2000,
+  amoxicillin: 3000,
+  "amoxicillin-clavulanate": 3000,
+};
+
+const IMMUNOSUPPRESSANTS = new Set(["tacrolimus", "cyclosporine", "mycophenolate", "azathioprine"]);
+const STRONG_ANTICHOLINERGIC = new Set(["diphenhydramine", "hydroxyzine", "oxybutynin", "tolterodine", "promethazine"]);
+const TYPICAL = new Set(["haloperidol", "chlorpromazine", "prochlorperazine"]);
+const AED_IDS = new Set(["levetiracetam", "lamotrigine", "carbamazepine", "phenytoin", "valproate", "topiramate"]);
+
+function applyProblemRules({ add, patient, pta, dc }) {
+  const home = pta || [];
+  const list = dc || [];
+  const oralAc = on(list, (med) => hasClass(med, "anticoagulant") && !hasClass(med, "parenteral_anticoagulant"));
+  const doacs = oralAc.filter((med) => hasClass(med, "doac"));
+  const warfarin = oralAc.filter((med) => med.drugId === "warfarin");
+  const antiplatelets = on(list, (med) => hasClass(med, "antiplatelet"));
+  const nsaids = on(list, (med) => hasClass(med, "nsaid"));
+  const ppis = on(list, (med) => hasClass(med, "ppi"));
+  const quinolones = on(list, (med) => hasClass(med, "quinolone"));
+  const macrolides = on(list, (med) => hasClass(med, "macrolide"));
+  const benzos = on(list, (med) => hasClass(med, "benzo"));
+  const opioids = on(list, (med) => hasClass(med, "opioid"));
+
+  if (problemOn(patient, "afib") && !oralAc.length) {
+    const aspirinOnly = antiplatelets.some((med) => med.drugId === "aspirin") && antiplatelets.length === 1;
+    add({
+      ruleId: "problem-af-anticoag",
+      key: "af",
+      category: "Optimization",
+      severity: "high",
+      drug: aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation"),
+      title: aspirinOnly ? "Aspirin is not anticoagulation for atrial fibrillation" : "Atrial fibrillation without an anticoagulant",
+      why: `${aspirinOnly ? `${names(antiplatelets)} is the only antithrombotic. ` : "No oral anticoagulant is on the discharge list. "}Ask for the CHA2DS2-VASc score and any documented contraindication to anticoagulation.`,
+      recommendation: "CLARIFY anticoagulation. Do not choose the drug or the dose here. Aspirin alone is not stroke prevention for AF.",
+      basis: "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.",
+    });
+  }
+
+  if (problemOn(patient, "pregnancy")) {
+    const hits = on(list, (med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni") || hasClass(med, "statin") || hasClass(med, "quinolone") || hasClass(med, "tetracycline") || med.drugId === "warfarin" || med.drugId === "methotrexate" || med.drugId === "valproate" || med.drugId === "isotretinoin");
+    if (hits.length) {
+      add({
+        ruleId: "problem-pregnancy-risk",
+        key: hits.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(hits),
+        title: "Teratogenic or fetotoxic medicine in pregnancy",
+        why: `${names(hits)} with pregnancy on the problem list. These drugs are avoided in pregnancy.`,
+        recommendation: "Stop or replace only with an obstetric and prescriber decision. Do not invent the alternative dose.",
+        basis: "Per labeling — ACE inhibitors, ARBs, ARNIs, warfarin, statins, methotrexate, valproate, isotretinoin, tetracyclines, and fluoroquinolones are contraindicated or avoided in pregnancy.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "seizure")) {
+    const threshold = on(list, (med) => med.drugId === "tramadol" || med.drugId === "bupropion" || med.drugId === "meperidine" || hasClass(med, "carbapenem") || hasClass(med, "quinolone"));
+    const lactams = on(list, (med) => hasClass(med, "cephalosporin") || hasClass(med, "penicillin"));
+    for (const med of lactams) {
+      const daily = dailyMg(med);
+      const cap = HIGH_BETA_LACTAM[med.drugId];
+      if (cap != null && daily != null && daily >= cap) threshold.push(med);
+      else if (cap != null && daily == null) threshold.push(med);
+    }
+    if (threshold.length) {
+      const unclear = threshold.some((med) => HIGH_BETA_LACTAM[med.drugId] && dailyMg(med) == null);
+      add({
+        ruleId: "problem-seizure-threshold",
+        key: threshold.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "moderate",
+        drug: names(threshold),
+        title: "Medicine that can lower the seizure threshold",
+        why: `${names(threshold)} with a seizure disorder. ${unclear ? "A beta-lactam dose was not parsed, so a high daily dose cannot be confirmed. " : ""}`,
+        recommendation: unclear ? "CLARIFY whether the beta-lactam is a high daily dose. Do not invent a dose." : "CLARIFY whether this drug should stay. Do not invent a replacement dose.",
+        basis: "Per labeling — tramadol, bupropion, meperidine, carbapenems, fluoroquinolones, and high-dose beta-lactams can lower the seizure threshold.",
+      });
+    }
+    const dropped = missing(home, list, (med) => AED_IDS.has(med.drugId));
+    if (dropped.length) {
+      add({
+        ruleId: "problem-seizure-omission",
+        key: dropped.map((med) => med.drugId).sort().join("+"),
+        category: "Omission",
+        severity: "high",
+        drug: names(dropped),
+        title: "Home antiepileptic is missing at discharge",
+        why: `${names(dropped)} is on the home list and not on the discharge list, with a seizure disorder.`,
+        recommendation: "CLARIFY whether the antiepileptic was stopped on purpose. Do not invent the restart dose.",
+        basis: "TCP omission check. Stopping an antiepileptic without a plan risks seizure recurrence.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "parkinson")) {
+    const blocked = on(list, (med) => med.drugId === "metoclopramide" || med.drugId === "promethazine" || TYPICAL.has(med.drugId) || hasClass(med, "typical_antipsychotic"));
+    if (blocked.length) {
+      add({
+        ruleId: "problem-parkinson-block",
+        key: blocked.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(blocked),
+        title: "Dopamine blocker in Parkinson disease",
+        why: `${names(blocked)} blocks dopamine and can worsen Parkinson symptoms.`,
+        recommendation: "Stop the dopamine blocker unless a specialist has documented an exception. Do not invent the replacement dose.",
+        basis: "Per labeling — metoclopramide, prochlorperazine, haloperidol and other typical antipsychotics, and promethazine are avoided in Parkinson disease.",
+      });
+    }
+    const dropped = missing(home, list, (med) => med.drugId === "carbidopa-levodopa");
+    if (dropped.length) {
+      add({
+        ruleId: "problem-parkinson-omission",
+        key: "carbidopa-levodopa",
+        category: "Omission",
+        severity: "high",
+        drug: names(dropped),
+        title: "Carbidopa/levodopa is missing at discharge",
+        why: "Home carbidopa/levodopa is not on the discharge list.",
+        recommendation: "CLARIFY whether it was stopped on purpose. Do not invent the restart dose.",
+        basis: "TCP omission check. Parkinson dopaminergic therapy should not disappear between lists.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "cirrhosis")) {
+    if (nsaids.length) {
+      add({
+        ruleId: "problem-cirrhosis-nsaid",
+        key: nsaids.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(nsaids),
+        title: "NSAID in cirrhosis",
+        why: `${names(nsaids)} in cirrhosis can cause renal failure and bleeding.`,
+        recommendation: "Stop the NSAID. Do not invent a substitute dose.",
+        basis: "AASLD guidance — avoid NSAIDs in cirrhosis.",
+      });
+    }
+    const apap = on(list, (med) => med.drugId === "acetaminophen" || med.apapSecond);
+    for (const med of apap) {
+      const daily = dailyMg(med);
+      add({
+        ruleId: "problem-cirrhosis-apap",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: daily != null && daily > 2000 ? "high" : "moderate",
+        drug: lineLabel(med),
+        title: daily != null && daily > 2000 ? "Acetaminophen is over 2 g/day in cirrhosis" : "Acetaminophen dose in cirrhosis needs a check",
+        why: daily != null ? `${lineLabel(med)} is about ${daily} mg/day of acetaminophen. Cirrhosis is usually kept at or under 2 g/day.` : `${lineLabel(med)} is on the list and the daily acetaminophen amount was not parsed.`,
+        recommendation: daily != null && daily > 2000 ? "CLARIFY a lower daily total. Do not invent the new sig." : "CLARIFY the daily acetaminophen total. Do not invent a dose.",
+        basis: "AASLD guidance — limit acetaminophen in cirrhosis, commonly to 2 g/day.",
+      });
+    }
+    const sedating = benzos.concat(opioids);
+    if (sedating.length) {
+      add({
+        ruleId: "problem-cirrhosis-cns",
+        key: sedating.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "moderate",
+        drug: names(sedating),
+        title: "Sedative or opioid in cirrhosis",
+        why: `${names(sedating)} can precipitate hepatic encephalopathy.`,
+        recommendation: "CLARIFY whether it can stop or be reduced. Do not invent a dose.",
+        basis: "AASLD guidance — benzodiazepines and opioids raise encephalopathy risk in cirrhosis.",
+      });
+    }
+    const indicated = problemOn(patient, "gerd") || problemOn(patient, "gib") || /ulcer|reflux|gerd|bleed/i.test(`${patient.problems || ""} ${ppis.map((med) => med.indication || "").join(" ")}`);
+    if (ppis.length && !indicated) {
+      add({
+        ruleId: "problem-cirrhosis-ppi",
+        key: "ppi",
+        category: "Optimization",
+        severity: "moderate",
+        drug: names(ppis),
+        title: "PPI in cirrhosis without a documented indication",
+        why: `${names(ppis)} has no GERD, ulcer, or bleed indication on the list.`,
+        recommendation: "CLARIFY the indication or stop the PPI. Do not invent a dose.",
+        basis: "AASLD guidance — use a PPI in cirrhosis only for a documented indication.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "he") && !on(list, (med) => med.drugId === "lactulose").length && !on(list, (med) => med.drugId === "rifaximin").length) {
+    add({
+      ruleId: "problem-he-treatment",
+      key: "he",
+      category: "Omission",
+      severity: "moderate",
+      drug: "Hepatic encephalopathy",
+      title: "No lactulose or rifaximin for hepatic encephalopathy",
+      why: "Hepatic encephalopathy is on the problem list and neither lactulose nor rifaximin is on the discharge list.",
+      recommendation: "CLARIFY the encephalopathy plan. Do not invent a dose.",
+      basis: "AASLD hepatic encephalopathy guidance — lactulose is first-line; rifaximin is add-on prevention.",
+    });
+  }
+
+  if (problemOn(patient, "gib")) {
+    if (nsaids.length) {
+      add({
+        ruleId: "problem-gib-nsaid",
+        key: nsaids.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(nsaids),
+        title: "NSAID after a GI bleed",
+        why: `${names(nsaids)} with a GI bleed history.`,
+        recommendation: "Stop the NSAID unless a short monitored course is documented. Do not invent a substitute dose.",
+        basis: "Per labeling and standard GI practice — NSAIDs are avoided after a GI bleed.",
+      });
+    }
+    const thin = oralAc.concat(antiplatelets);
+    if (thin.length && !ppis.length) {
+      add({
+        ruleId: "problem-gib-ppi",
+        key: thin.map((med) => med.drugId).sort().join("+"),
+        category: "Optimization",
+        severity: "moderate",
+        drug: names(thin),
+        title: "Antithrombotic after a GI bleed, with no PPI",
+        why: `${names(thin)} is on the list after a GI bleed, and no PPI is ordered. This is the bleed-history gap, not the dual-therapy check.`,
+        recommendation: "CLARIFY gastroprotection. Do not invent a PPI dose.",
+        basis: "ACG/standard GI practice — a PPI is considered when an anticoagulant or antiplatelet continues after a GI bleed.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "qt")) {
+    const hits = on(list, (med) => med.drugId === "ondansetron" || med.drugId === "haloperidol" || med.drugId === "quetiapine" || med.drugId === "methadone" || hasClass(med, "macrolide") || hasClass(med, "quinolone") || hasClass(med, "azole"));
+    for (const med of on(list, (item) => item.drugId === "citalopram")) {
+      const daily = dailyMg(med);
+      if (patient.age != null && patient.age >= 60 && daily != null && daily > 20) hits.push(med);
+    }
+    if (hits.length) {
+      add({
+        ruleId: "problem-qt-drug",
+        key: hits.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(hits),
+        title: "QT-prolonging medicine with a QT history",
+        why: `${names(hits)} added to a history of QT prolongation.`,
+        recommendation: "CLARIFY whether it can be stopped or replaced. Do not invent a dose. Check potassium and magnesium.",
+        basis: "Per labeling — ondansetron, haloperidol, quetiapine, citalopram above 20 mg/day after age 60, macrolides, fluoroquinolones, methadone, and azoles prolong the QT interval.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "transplant")) {
+    const calcineurin = on(list, (med) => med.drugId === "tacrolimus" || med.drugId === "cyclosporine");
+    const partners = on(list, (med) => hasClass(med, "azole") || hasClass(med, "macrolide") || hasClass(med, "nondhp_ccb") || hasClass(med, "rifamycin"));
+    if (calcineurin.length && partners.length) {
+      add({
+        ruleId: "problem-transplant-interact",
+        key: partners.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: `${names(calcineurin)} + ${names(partners)}`,
+        title: "Interacting drug with a calcineurin inhibitor",
+        why: `${names(partners)} changes tacrolimus or cyclosporine levels.`,
+        recommendation: "CLARIFY a level plan with the transplant team. Do not invent a new milligram dose.",
+        basis: "Per labeling — azoles, macrolides, diltiazem, verapamil, and rifampin change calcineurin-inhibitor exposure.",
+      });
+    }
+    const dropped = missing(home, list, (med) => IMMUNOSUPPRESSANTS.has(med.drugId));
+    if (dropped.length) {
+      add({
+        ruleId: "problem-transplant-omission",
+        key: dropped.map((med) => med.drugId).sort().join("+"),
+        category: "Omission",
+        severity: "high",
+        drug: names(dropped),
+        title: "Home immunosuppressant is missing at discharge",
+        why: `${names(dropped)} is on the home list and not on the discharge list.`,
+        recommendation: "CLARIFY with the transplant team before it stays off. Do not invent the restart dose.",
+        basis: "TCP omission check. An immunosuppressant should not disappear at discharge.",
+      });
+    }
+  }
+
+  const psychProblem = ["depression", "anxiety", "bipolar", "schizophrenia", "insomnia"].some((id) => problemOn(patient, id));
+  if (psychProblem && patient.disposition === "snf") {
+    const fresh = on(list, (med) => (hasClass(med, "antidepressant") || hasClass(med, "antipsychotic") || hasClass(med, "benzo") || hasClass(med, "hypnotic")) && !on(home, (item) => item.drugId === med.drugId).length);
+    if (fresh.length) {
+      add({
+        ruleId: "problem-psych-new",
+        key: fresh.map((med) => med.drugId).sort().join("+"),
+        category: "SNF requirement",
+        severity: "moderate",
+        drug: names(fresh),
+        title: "New psychotropic at a SNF needs an indication",
+        why: `${names(fresh)} is new at discharge and a psychiatric problem is listed.`,
+        recommendation: "CLARIFY the indication and the SNF consent or diagnosis documentation. Do not invent a dose.",
+        basis: "CMS psychotropic requirements cited by the SNF reference: a new psychotropic needs an indication and consent.",
+      });
+    }
+  }
+  const serotonergic = on(list, (med) => hasClass(med, "ssri") || hasClass(med, "snri"));
+  if (psychProblem && serotonergic.length && oralAc.length) {
+    add({
+      ruleId: "problem-ssri-bleed",
+      key: serotonergic.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: "moderate",
+      drug: `${names(serotonergic)} + ${names(oralAc)}`,
+      title: "SSRI or SNRI with an anticoagulant",
+      why: `${names(serotonergic)} plus ${names(oralAc)} raises bleed risk.`,
+      recommendation: "CLARIFY whether both should continue. Do not invent a dose.",
+      basis: "Per labeling — SSRIs and SNRIs increase bleeding risk, including with anticoagulants.",
+    });
+  }
+
+  if (problemOn(patient, "myasthenia")) {
+    const high = quinolones;
+    const other = on(list, (med) => hasClass(med, "aminoglycoside") || hasClass(med, "macrolide") || hasClass(med, "beta_blocker") || med.drugId === "magnesium-oxide" || med.drugId === "magnesium-hydroxide");
+    if (high.length) {
+      add({
+        ruleId: "problem-myasthenia",
+        key: high.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(high),
+        title: "Fluoroquinolone in myasthenia gravis",
+        why: `${names(high)} has a boxed warning for worsening myasthenia.`,
+        recommendation: "Avoid the fluoroquinolone. Do not invent the replacement dose.",
+        basis: "Per labeling — fluoroquinolones carry a boxed warning for myasthenia gravis.",
+      });
+    }
+    if (other.length) {
+      add({
+        ruleId: "problem-myasthenia-other",
+        key: other.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "moderate",
+        drug: names(other),
+        title: "Drug that can worsen myasthenia gravis",
+        why: `${names(other)} can worsen neuromuscular weakness.`,
+        recommendation: "CLARIFY whether it should stay. Do not invent a dose.",
+        basis: "Per labeling — aminoglycosides, macrolides, magnesium, and beta blockers can worsen myasthenia gravis.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "dementia") && (patient.age == null || patient.age < 65)) {
+    const hits = on(list, (med) => STRONG_ANTICHOLINERGIC.has(med.drugId) || hasClass(med, "antipsychotic"));
+    if (hits.length) {
+      add({
+        ruleId: "problem-dementia-cns",
+        key: hits.map((med) => med.drugId).sort().join("+"),
+        category: "Optimization",
+        severity: "moderate",
+        drug: names(hits),
+        title: "Anticholinergic or antipsychotic in dementia",
+        why: `${names(hits)} with dementia. The age-65 Beers card does not cover this patient, so the disease risk is flagged here.`,
+        recommendation: "CLARIFY deprescribing. Do not invent a replacement dose.",
+        basis: "AGS Beers Criteria 2023 — avoid strong anticholinergics and use antipsychotics in dementia only for a specific indication.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "falls")) {
+    const bp = on(list, (med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "beta_blocker") || hasClass(med, "ccb") || hasClass(med, "thiazide"));
+    const changed = bp.filter((med) => {
+      const prior = on(home, (item) => item.drugId === med.drugId)[0];
+      if (!prior) return true;
+      return prior.strengthValue != null && med.strengthValue != null && med.strengthValue > prior.strengthValue;
+    });
+    if (changed.length) {
+      add({
+        ruleId: "problem-falls-bp",
+        key: changed.map((med) => med.drugId).sort().join("+"),
+        category: "Optimization",
+        severity: "moderate",
+        drug: names(changed),
+        title: "New or higher antihypertensive with a falls history",
+        why: `${names(changed)} is new or higher than the home dose, and falls are on the problem list. Sedative Beers checks are separate and are not repeated here.`,
+        recommendation: "CLARIFY the blood-pressure goal and fall precautions. Do not invent a lower dose.",
+        basis: "AGS Beers Criteria 2023 and TCP optimize step — new or intensified antihypertensives raise fall risk.",
+      });
+    }
+  }
+
+  if ((problemOn(patient, "asthma") || problemOn(patient, "copd")) && on(list, (med) => hasClass(med, "nonselective_bb")).length) {
+    const hits = on(list, (med) => hasClass(med, "nonselective_bb"));
+    add({
+      ruleId: "problem-airway-bb",
+      key: hits.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: "high",
+      drug: names(hits),
+      title: "Nonselective beta blocker in asthma or COPD",
+      why: `${names(hits)} can provoke bronchospasm.`,
+      recommendation: "CLARIFY a cardioselective alternative if a beta blocker is still required. Do not invent the dose.",
+      basis: "Per labeling — propranolol, nadolol, carvedilol, labetalol, and sotalol are nonselective and are avoided in reactive airway disease.",
+    });
+  }
+
+  if (problemOn(patient, "hf")) {
+    const nondhp = on(list, (med) => hasClass(med, "nondhp_ccb"));
+    if (nondhp.length) {
+      add({
+        ruleId: "problem-hf-nondhp",
+        key: nondhp.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(nondhp),
+        title: "Non-dihydropyridine calcium blocker in heart failure",
+        why: `${names(nondhp)} depresses contractility. The NSAID-in-heart-failure check is separate.`,
+        recommendation: "CLARIFY stopping it. Do not invent a substitute dose.",
+        basis: "AHA/ACC heart-failure guidance — avoid diltiazem and verapamil in heart failure with reduced ejection fraction.",
+      });
+    }
+    const tzd = on(list, (med) => hasClass(med, "tzd"));
+    if (tzd.length) {
+      add({
+        ruleId: "problem-hf-tzd",
+        key: tzd.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(tzd),
+        title: "Thiazolidinedione in heart failure",
+        why: `${names(tzd)} causes fluid retention.`,
+        recommendation: "CLARIFY stopping it. Do not invent the diabetes replacement dose.",
+        basis: "Per labeling — pioglitazone is contraindicated in symptomatic heart failure.",
+      });
+    }
+  }
+
+  if ((problemOn(patient, "bph") || problemOn(patient, "incontinence")) && on(list, (med) => STRONG_ANTICHOLINERGIC.has(med.drugId) || hasClass(med, "decongestant") || (problemOn(patient, "incontinence") && hasClass(med, "diuretic"))).length) {
+    const hits = on(list, (med) => STRONG_ANTICHOLINERGIC.has(med.drugId) || hasClass(med, "decongestant") || (problemOn(patient, "incontinence") && hasClass(med, "diuretic")));
+    add({
+      ruleId: "problem-urinary",
+      key: hits.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: "moderate",
+      drug: names(hits),
+      title: "Drug that can worsen urinary symptoms",
+      why: `${names(hits)} with BPH, retention, or incontinence. Anticholinergics and decongestants worsen retention. Diuretics can worsen incontinence.`,
+      recommendation: "CLARIFY whether it should stay. Do not invent a dose.",
+      basis: "AGS Beers Criteria 2023 — avoid strong anticholinergics in urinary retention. Decongestants can worsen retention. Diuretics can worsen incontinence.",
+    });
+  }
+
+  if (problemOn(patient, "osa") && (opioids.length || benzos.length || on(list, (med) => hasClass(med, "hypnotic")).length)) {
+    const hits = opioids.concat(benzos).concat(on(list, (med) => hasClass(med, "hypnotic")));
+    add({
+      ruleId: "problem-osa-sedative",
+      key: [...new Set(hits.map((med) => med.drugId))].sort().join("+"),
+      category: "DDI",
+      severity: "moderate",
+      drug: names(hits),
+      title: "Sedative or opioid with sleep apnea",
+      why: `${names(hits)} can worsen obstruction and hypoventilation.`,
+      recommendation: "CLARIFY whether it can stop. Do not invent a dose.",
+      basis: "Per labeling and sleep-medicine caution — opioids, benzodiazepines, and sedative-hypnotics worsen OSA.",
+    });
+  }
+
+  if (problemOn(patient, "valve")) {
+    if (doacs.length) {
+      add({
+        ruleId: "problem-valve-doac",
+        key: doacs.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: names(doacs),
+        title: "DOAC with a mechanical heart valve",
+        why: `${names(doacs)} is not a substitute for warfarin with a mechanical valve.`,
+        recommendation: "Stop the DOAC and CLARIFY warfarin. Do not invent the warfarin dose.",
+        basis: "AHA/ACC valve guidance and DOAC labeling — DOACs are contraindicated with a mechanical heart valve. Warfarin is required.",
+      });
+    } else if (!warfarin.length) {
+      add({
+        ruleId: "problem-valve-warfarin",
+        key: "warfarin",
+        category: "Omission",
+        severity: "high",
+        drug: "Mechanical heart valve",
+        title: "Mechanical valve without warfarin",
+        why: "A mechanical heart valve is listed and warfarin is not on the discharge list.",
+        recommendation: "CLARIFY warfarin. Do not invent the dose or the INR goal.",
+        basis: "AHA/ACC valve guidance — a mechanical valve requires warfarin.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "tobacco")) {
+    add({
+      ruleId: "problem-tobacco",
+      key: "cessation",
+      category: "Optimization",
+      severity: "moderate",
+      drug: "Tobacco use",
+      title: "Tobacco cessation was not addressed",
+      why: "Tobacco use is on the problem list. No cessation product is chosen here.",
+      recommendation: "CLARIFY an offer of cessation therapy. Do not pick the product or the dose.",
+      basis: "TCP optimize step and USPSTF — ask about tobacco and offer cessation treatment.",
+    });
+    const affected = on(list, (med) => med.drugId === "clozapine" || med.drugId === "olanzapine");
+    if (affected.length) {
+      add({
+        ruleId: "problem-tobacco-antipsychotic",
+        key: affected.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "moderate",
+        drug: names(affected),
+        title: "Smoking changes clozapine or olanzapine levels",
+        why: `${names(affected)} is induced by smoking through CYP1A2. Stopping cigarettes in the hospital raises the level.`,
+        recommendation: "CLARIFY a level or a dose review if smoking status changed. Do not invent the new dose.",
+        basis: "Per labeling — tobacco smoke induces CYP1A2 and lowers clozapine and olanzapine levels. Abstinence raises them.",
+      });
+    }
+  }
+
+  if (problemOn(patient, "substance")) {
+    add({
+      ruleId: "problem-substance",
+      key: "substance",
+      category: "Optimization",
+      severity: "moderate",
+      drug: "Other substance use",
+      title: "Substance use needs a medication review",
+      why: "Other substance use is on the problem list. Withdrawal, interactions, and the discharge plan are not checked by a dose rule.",
+      recommendation: "CLARIFY the substance, withdrawal treatment, and interactions. Do not invent a dose.",
+      basis: "TCP optimize step — substance use changes which sedatives, opioids, and discharge counseling are safe.",
+    });
+  }
+
+  if (problemOn(patient, "pah")) {
+    add({
+      ruleId: "problem-pah",
+      key: "pah",
+      category: "Optimization",
+      severity: "moderate",
+      drug: "Pulmonary hypertension",
+      title: "Pulmonary hypertension regimen needs a check",
+      why: "Pulmonary hypertension is on the problem list. Specialty drugs are easy to drop between lists.",
+      recommendation: "CLARIFY that the specialty regimen is still intended and that new drugs were reviewed. Do not invent a dose.",
+      basis: "TCP omission and interaction check for pulmonary arterial hypertension therapy.",
+    });
+  }
+
+  if (problemOn(patient, "sensory")) {
+    add({
+      ruleId: "problem-sensory",
+      key: "counsel",
+      category: "Optimization",
+      severity: "info",
+      drug: "Hearing or vision impairment",
+      title: "Counseling needs a hearing or vision plan",
+      why: "Hearing or vision impairment is on the problem list.",
+      recommendation: "Use large-print or verbal counseling and confirm the patient can read the labels. Do not change doses for this.",
+      basis: "TCP education step — discharge labeling has to be usable if hearing or vision is impaired.",
+    });
+  }
+}
+
+/**
  * Discrepancy checks from the TCP quick guide, the SNF discharge reference,
  * and usual adult product labeling. Every flag says what was found and why.
  */
+
 
 
 
@@ -3366,6 +4012,7 @@ function analyze(input = {}) {
   const snf = patient.disposition === "snf";
   const flags = [];
   const seen = new Set();
+  let stageNote = "";
   for (const id of contradictionIds(patient.problemIds, patient.problemOther)) {
     const name = problemPhrase(id) || id;
     add({
@@ -3387,6 +4034,7 @@ function analyze(input = {}) {
     let n = 2;
     while (seen.has(id)) id = `${flag.ruleId}|${key}|${n++}`;
     seen.add(id);
+    const why = stageNote && /^renal-/.test(flag.ruleId) ? `${flag.why} ${stageNote}` : flag.why;
     flags.push({
       id,
       ruleId: flag.ruleId,
@@ -3396,12 +4044,29 @@ function analyze(input = {}) {
       severity: flag.severity,
       drug: flag.drug || "",
       title: flag.title,
-      why: flag.why,
+      why,
       recommendation: flag.recommendation,
       basis: flag.basis || "",
       calc: flag.calc || null,
       suggestedSig: flag.suggestedSig || "",
       rank: flag.rank ?? 5,
+    });
+  }
+
+  const stage = ckdStage(patient);
+  if (stage && patient.egfr == null && crcl == null) {
+    patient.egfr = stage.egfr;
+    stageNote = `Stage-based estimate only: ${stage.label}, about eGFR ${stage.range} mL/min/1.73 m², because no measured eGFR or CrCl was entered.`;
+    add({
+      ruleId: "ckd-stage-estimate",
+      key: stage.id,
+      category: "Dose adjustment",
+      severity: "moderate",
+      drug: stage.label,
+      title: `${stage.label} is standing in for a missing eGFR`,
+      why: stageNote,
+      recommendation: "Enter a measured eGFR or CrCl before you rely on a renal dose. Do not treat this range as a lab result.",
+      basis: "KDIGO CKD staging. The range is an estimate so existing renal checks can run. It is not a measured eGFR.",
     });
   }
 
@@ -5024,6 +5689,7 @@ function analyze(input = {}) {
     });
   }
   applyExtraRules({ add, patient, dcMeds, crcl, rows });
+  applyProblemRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds });
   if (threeWay) addThreeWay(add, { rows, patient, crcl, chf });
 
   sortFlags(flags);
@@ -6263,7 +6929,7 @@ function strengthsFor(drugId) {
 /**
  * @returns {{drug: object, matched: string, kind: "prefix"|"substring"}[]}
  */
-function searchDrugs(query, limit = 8) {
+function searchDrugs(query, limit = 12) {
   const q = loose(query);
   if (q.length < 2) return [];
   const hits = [];
@@ -6702,6 +7368,41 @@ const TITLES = {
   "unparsed": "Line could not be read",
   "warfarin-plan": "Warfarin monitoring plan",
   "problem-contradiction": "Checklist disagrees with typed text",
+  "problem-af-anticoag": "AF without anticoagulation",
+  "problem-pregnancy-risk": "High-risk drug in pregnancy",
+  "problem-seizure-threshold": "Lowered seizure threshold",
+  "problem-seizure-omission": "Missing home antiepileptic",
+  "problem-parkinson-block": "Dopamine blocker in Parkinson disease",
+  "problem-parkinson-omission": "Missing carbidopa/levodopa",
+  "problem-cirrhosis-nsaid": "NSAID in cirrhosis",
+  "problem-cirrhosis-apap": "Acetaminophen in cirrhosis",
+  "problem-cirrhosis-cns": "Sedative in cirrhosis",
+  "problem-cirrhosis-ppi": "PPI in cirrhosis without a reason",
+  "problem-he-treatment": "Encephalopathy treatment missing",
+  "problem-gib-nsaid": "NSAID after a GI bleed",
+  "problem-gib-ppi": "No PPI after a GI bleed",
+  "problem-qt-drug": "QT drug with a QT history",
+  "problem-transplant-interact": "Calcineurin inhibitor interaction",
+  "problem-transplant-omission": "Missing immunosuppressant",
+  "problem-psych-new": "New psychotropic at a SNF",
+  "problem-ssri-bleed": "SSRI or SNRI with an anticoagulant",
+  "problem-myasthenia": "Fluoroquinolone in myasthenia",
+  "problem-myasthenia-other": "Drug that can worsen myasthenia",
+  "problem-dementia-cns": "CNS drug in dementia",
+  "problem-falls-bp": "Blood pressure drug and falls",
+  "problem-airway-bb": "Nonselective beta blocker in airway disease",
+  "problem-hf-nondhp": "Non-DHP calcium blocker in heart failure",
+  "problem-hf-tzd": "Thiazolidinedione in heart failure",
+  "problem-urinary": "Drug that can worsen urinary symptoms",
+  "problem-osa-sedative": "Sedative with sleep apnea",
+  "problem-valve-doac": "DOAC with a mechanical valve",
+  "problem-valve-warfarin": "Mechanical valve without warfarin",
+  "ckd-stage-estimate": "CKD stage standing in for eGFR",
+  "problem-tobacco": "Tobacco cessation not addressed",
+  "problem-tobacco-antipsychotic": "Smoking and clozapine or olanzapine",
+  "problem-substance": "Substance use review",
+  "problem-pah": "Pulmonary hypertension regimen",
+  "problem-sensory": "Hearing or vision counseling",
 };
 
 function shortTitle(id) {
@@ -6834,6 +7535,41 @@ const RULEBOOK = [
   R("crcl-implausible", "Weight under 35 kg or 150 kg and above, or creatinine under 0.3 or over 12.", "Confirm the entry before trusting CrCl.", "Data check for Cockcroft-Gault, not a dose."),
   R("ddi-doac-parenteral", "Enoxaparin or another injectable anticoagulant with a DOAC such as dabigatran.", "Keep one anticoagulant. This is duplication, not an INR bridge.", "Overlapping anticoagulation."),
   R("problem-contradiction", "A checked problem is also typed as absent or resolved.", "Uncheck the box or edit the typed line.", "The checklist and the other-problems box have to describe the same patient."),
+  R("problem-af-anticoag", "Atrial fibrillation or flutter with no oral anticoagulant, or with aspirin alone.", "CLARIFY anticoagulation using CHA2DS2-VASc. Do not pick the drug.", "AHA/ACC atrial fibrillation guideline."),
+  R("problem-pregnancy-risk", "Pregnancy plus an ACE inhibitor, ARB, ARNI, warfarin, statin, methotrexate, valproate, isotretinoin, tetracycline, or fluoroquinolone.", "Stop or replace only with an obstetric decision.", "Per labeling — these drugs are avoided in pregnancy."),
+  R("problem-seizure-threshold", "Seizure disorder plus tramadol, bupropion, meperidine, a carbapenem, a fluoroquinolone, or a high-dose beta-lactam.", "CLARIFY. Do not invent a dose.", "Per labeling — these drugs can lower the seizure threshold."),
+  R("problem-seizure-omission", "Home antiepileptic missing at discharge when a seizure disorder is listed.", "CLARIFY the omission. Do not invent the restart dose.", "TCP omission check."),
+  R("problem-parkinson-block", "Parkinson disease plus metoclopramide, prochlorperazine, a typical antipsychotic, or promethazine.", "Stop the dopamine blocker unless an exception is documented.", "Per labeling — dopamine blockers worsen Parkinson disease."),
+  R("problem-parkinson-omission", "Home carbidopa/levodopa missing at discharge.", "CLARIFY the omission.", "TCP omission check."),
+  R("problem-cirrhosis-nsaid", "Cirrhosis plus an NSAID.", "Stop the NSAID.", "AASLD guidance — avoid NSAIDs in cirrhosis."),
+  R("problem-cirrhosis-apap", "Cirrhosis plus acetaminophen over 2 g/day, or an unparsed acetaminophen dose.", "CLARIFY the daily total.", "AASLD guidance — limit acetaminophen in cirrhosis."),
+  R("problem-cirrhosis-cns", "Cirrhosis plus a benzodiazepine or an opioid.", "CLARIFY encephalopathy risk.", "AASLD guidance."),
+  R("problem-cirrhosis-ppi", "Cirrhosis plus a PPI and no GERD, ulcer, or bleed indication.", "CLARIFY the indication.", "AASLD guidance — a PPI in cirrhosis needs an indication."),
+  R("problem-he-treatment", "Hepatic encephalopathy and neither lactulose nor rifaximin.", "CLARIFY the encephalopathy plan.", "AASLD hepatic encephalopathy guidance."),
+  R("problem-gib-nsaid", "GI bleed history plus an NSAID.", "Stop the NSAID unless a short course is documented.", "Per labeling and standard GI practice."),
+  R("problem-gib-ppi", "GI bleed history plus an anticoagulant or antiplatelet and no PPI.", "CLARIFY gastroprotection. This is not the dual-therapy rule.", "ACG and standard GI practice."),
+  R("problem-qt-drug", "QT history plus ondansetron, haloperidol, quetiapine, high-dose citalopram after age 60, a macrolide, a fluoroquinolone, methadone, or an azole.", "CLARIFY. Check potassium and magnesium.", "Per labeling — these drugs prolong the QT interval."),
+  R("problem-transplant-interact", "Tacrolimus or cyclosporine plus an azole, a macrolide, diltiazem, verapamil, or rifampin.", "CLARIFY a level plan. Do not invent the dose.", "Per labeling — these drugs change calcineurin-inhibitor levels."),
+  R("problem-transplant-omission", "Home immunosuppressant missing at discharge.", "CLARIFY with the transplant team.", "TCP omission check."),
+  R("problem-psych-new", "New psychotropic at a SNF when depression or another psychiatric problem is listed.", "CLARIFY indication and consent.", "CMS psychotropic requirements cited by the SNF reference."),
+  R("problem-ssri-bleed", "SSRI or SNRI plus an oral anticoagulant when a psychiatric problem is listed.", "CLARIFY whether both continue.", "Per labeling — SSRIs and SNRIs increase bleeding."),
+  R("problem-myasthenia", "Myasthenia gravis plus a fluoroquinolone.", "Avoid the fluoroquinolone.", "Per labeling — boxed warning."),
+  R("problem-myasthenia-other", "Myasthenia gravis plus an aminoglycoside, macrolide, magnesium, or beta blocker.", "CLARIFY whether it should stay.", "Per labeling — these drugs can worsen myasthenia."),
+  R("problem-dementia-cns", "Dementia plus a strong anticholinergic or antipsychotic when the age-65 Beers card does not already cover it.", "CLARIFY deprescribing.", "AGS Beers Criteria 2023."),
+  R("problem-falls-bp", "Falls history plus a new or increased antihypertensive. Sedative Beers cards are not repeated.", "CLARIFY the blood-pressure goal.", "AGS Beers Criteria 2023 and TCP optimize step."),
+  R("problem-airway-bb", "Asthma or COPD plus propranolol, nadolol, carvedilol, labetalol, or sotalol.", "CLARIFY a cardioselective alternative if a beta blocker is required.", "Per labeling — nonselective beta blockers can provoke bronchospasm."),
+  R("problem-hf-nondhp", "Heart failure plus diltiazem or verapamil. The NSAID heart-failure rule is separate.", "CLARIFY stopping it.", "AHA/ACC heart-failure guidance."),
+  R("problem-hf-tzd", "Heart failure plus a thiazolidinedione.", "CLARIFY stopping it.", "Per labeling — pioglitazone is contraindicated in symptomatic heart failure."),
+  R("problem-urinary", "BPH, retention, or incontinence plus an anticholinergic, a decongestant, or a diuretic when incontinence is the problem.", "CLARIFY whether it should stay.", "AGS Beers Criteria 2023. Decongestants can worsen retention. Diuretics can worsen incontinence."),
+  R("problem-osa-sedative", "OSA plus an opioid, benzodiazepine, or sedative-hypnotic.", "CLARIFY whether it can stop.", "Per labeling and sleep-medicine caution."),
+  R("problem-valve-doac", "Mechanical heart valve plus a DOAC.", "Stop the DOAC and CLARIFY warfarin. Do not invent the dose.", "AHA/ACC valve guidance and DOAC labeling."),
+  R("problem-valve-warfarin", "Mechanical heart valve and no warfarin.", "CLARIFY warfarin.", "AHA/ACC valve guidance."),
+  R("ckd-stage-estimate", "CKD stage 3a, 3b, 4, or 5 and no measured eGFR or CrCl.", "Enter a measured value. The range is only an estimate so renal checks can run.", "KDIGO CKD staging."),
+  R("problem-tobacco", "Tobacco use on the problem list.", "CLARIFY an offer of cessation therapy. Do not pick the product.", "TCP optimize step and USPSTF."),
+  R("problem-tobacco-antipsychotic", "Tobacco use plus clozapine or olanzapine.", "CLARIFY a level or dose review if smoking status changed.", "Per labeling — smoke induces CYP1A2."),
+  R("problem-substance", "Other substance use on the problem list.", "CLARIFY withdrawal treatment and interactions.", "TCP optimize step."),
+  R("problem-pah", "Pulmonary hypertension on the problem list.", "CLARIFY that the specialty regimen was not dropped.", "TCP omission check."),
+  R("problem-sensory", "Hearing or vision impairment on the problem list.", "Use counseling and labels the patient can use.", "TCP education step."),
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 function rulebookEntry(id) {
@@ -7840,7 +8576,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v12 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v13 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -7858,7 +8594,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v12 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v13 QC, December 2026."),
       ));
     }
   }
