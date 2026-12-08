@@ -130,6 +130,13 @@ section {
 }
 .help { margin: 0 0 8px; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
 .context { position: sticky; top: 60px; max-height: calc(100vh - 72px); overflow: auto; }
+.problem-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 750; margin-bottom: 6px; }
+.problem-group { border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; background: white; }
+.problem-group summary { min-height: 44px; display: flex; align-items: center; padding: 8px 10px; font-weight: 700; cursor: pointer; }
+.problem-items { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 8px; }
+.problem-items label { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #f8fbfc; }
+.problem-items label.is-on { background: var(--blue-s); border-color: var(--blue); }
+.problem-items input { width: 22px; height: 22px; }
 
 .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; }
 .fields > * { min-width: 0; }
@@ -391,6 +398,12 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   pre.out { max-height: none; }
   .result-tabs { display: flex; }
   body { padding-bottom: calc(44px + 16px + env(safe-area-inset-bottom, 0px)); }
+  .context,
+  #lists,
+  #settings,
+  #custom {
+    padding-bottom: calc(44px + 16px + env(safe-area-inset-bottom, 0px));
+  }
   .jump-results {
     display: inline-flex;
     position: fixed;
@@ -546,8 +559,18 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
           <label><input type="checkbox" name="allergy" value="acei">ACE inhibitor</label>
           <label><input type="checkbox" name="allergy" value="quinolone">Quinolone</label>
         </div>
-        <label class="field span-2">Problem list
-          <textarea id="problems" rows="3" autocomplete="off" spellcheck="true" placeholder="One problem per line"></textarea>
+        <div class="span-2 problem-checklist" id="problem-checklist">
+          <div class="problem-head">
+            <span>Problem checklist</span>
+            <span id="problem-count">0 selected</span>
+          </div>
+          <label class="field">Find a problem
+            <input id="problem-find" type="search" autocomplete="off" placeholder="heart failure, CKD, falls">
+          </label>
+          <div id="problem-groups"></div>
+        </div>
+        <label class="field span-2">Other problems
+          <textarea id="problems" rows="2" autocomplete="off" spellcheck="true" placeholder="One problem per line. Checklist items are added with these."></textarea>
         </label>
         <label class="field span-2">Monitoring notes
           <textarea id="notes" rows="2" autocomplete="off" placeholder="INR goal 2-3, next PT/INR Friday, anticoagulation clinic. Psych consent on file."></textarea>
@@ -665,6 +688,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         <div id="ai-preview-wrap" hidden>
           <p class="note">Do not paste patient identifiers into consumer AI. Review and edit before pasting. By default this text has structured medicine lines and labs only. Full dates in those lines become day counts. Partial dates are removed. Problems, allergy stories, and order comments stay out unless you tick the box.</p>
           <label class="checkline"><input type="checkbox" id="ai-free-text"> Include problem list, allergy notes, and order comments (still scrubbed)</label>
+          <p class="note" id="ai-free-text-warning">May include names or other identifiers — review the preview before sending.</p>
           <textarea id="ai-preview" rows="10" spellcheck="false"></textarea>
           <div class="actions">
             <button type="button" class="btn" id="ai-copy">Copy</button>
@@ -2980,6 +3004,8 @@ function normPatient(p = {}) {
     allergiesText: String(p.allergiesText || ""),
     allergyClasses,
     problems: String(p.problems || ""),
+    problemIds: Array.isArray(p.problemIds) ? p.problemIds.map(String) : [],
+    problemOther: String(p.problemOther || ""),
     disposition: p.disposition === "snf" ? "snf" : "home",
     chf: !!p.chf,
     dischargeDate: String(p.dischargeDate || ""),
@@ -5796,7 +5822,6 @@ function formatSuggestionMd(cards) {
 
 function formatSuggestionSummary(cards, result) {
   const list = forNote(cards);
-  const order = ["START", "CHANGE", "CONTINUE", "HOLD", "STOP", "CLARIFY"];
   const hospCount = ((result && result.hosp) || []).filter((med) => !med.unparsed).length;
   const lines = [
     "START / CHANGE / CONTINUE / STOP",
@@ -5805,8 +5830,16 @@ function formatSuggestionSummary(cards, result) {
       : "Built from the suggested reconciliation. Dismissed cards are left out.",
     "",
   ];
-  for (const action of order) {
-    const group = list.filter((card) => card.action === action);
+  const standard = ["START", "CHANGE", "CONTINUE", "HOLD", "STOP", "CLARIFY"];
+  const extras = [];
+  for (const card of list) {
+    const action = card.action || "OTHER";
+    if (!standard.includes(action) && !extras.includes(action)) extras.push(action);
+  }
+  const groups = standard.concat(extras);
+  for (const action of groups) {
+    const group = list.filter((card) => (card.action || "OTHER") === action);
+    if (!group.length && !standard.includes(action)) continue;
     const heading = action === "CLARIFY" ? "CLARIFY WITH MD" : action === "CHANGE" ? "CHANGE" : action;
     lines.push(heading);
     if (!group.length) lines.push("- None");
@@ -5815,7 +5848,7 @@ function formatSuggestionSummary(cards, result) {
         const extra = card.suggestedSig ? ` Suggested: ${card.suggestedSig}.` : "";
         const state = card.decision === "accepted" ? "" : " (suggested)";
         const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
-        lines.push(`- ${shownAction(card)} ${card.drug}${state}.${verified}${extra} ${plainProvider(card.reason)}`);
+        lines.push(`- ${card.drug}${state}.${verified}${extra} ${plainProvider(card.reason)}`);
       }
     }
     lines.push("");
@@ -5832,6 +5865,7 @@ function formatSuggestionNote(result, cards) {
   lines.push("");
   lines.push(`Disposition: ${p.disposition === "snf" ? "SNF" : "Home"}`);
   lines.push(`Heart failure: ${result.chf ? "yes" : "no"}${result.hfref ? " (HFrEF, EF < 40%)" : ""}`);
+  if (p.problems) lines.push(`Problems: ${String(p.problems).replace(/\s*\n\s*/g, "; ")}`);
   if ((result.hosp || []).some((med) => !med.unparsed)) {
     const n = result.hosp.filter((med) => !med.unparsed).length;
     lines.push(`Hospital course: ${n} inpatient order${n === 1 ? "" : "s"} compared with the home list and the discharge list.`);
@@ -6251,41 +6285,131 @@ function considerationSummary(dcMeds, patient, flags) {
  * The screen is for audit. The engine still decides from the patient in front of you.
  */
 
-const TITLE_WORD = {
-  abx: "Antibiotic", adherence: "Day supply", allergy: "Allergy", acei: "ACE inhibitor", asa: "Aspirin",
-  ceph: "cephalosporin", nsaid: "NSAID", opioid: "opioid", pcn: "penicillin", penicillin: "penicillin",
-  quinolone: "quinolone", sulfa: "Sulfa", nonabx: "non-antibiotic", vague: "unspecified", apap: "Acetaminophen",
-  max: "daily max", apixaban: "Apixaban", dose: "Dose", as: "As-directed", directed: "order", beers: "Beers",
-  need: "needed", age: "age", bridge: "Bridge", anticoagulant: "anticoagulant", chf: "Heart failure",
-  diuretic: "diuretic", no: "no", loop: "loop", sbp: "blood pressure", commission: "Commission",
-  acid: "acid suppression", heparin: "heparin", listed: "do-not-continue", crcl: "CrCl", missing: "missing",
-  implausible: "implausible entry", ddi: "Interaction", arb: "ARB", antiplatelet: "antiplatelet", arni: "ARNI",
-  ras: "RAS", clopidogrel: "clopidogrel", ppi: "PPI", lithium: "Lithium", mra: "MRA", k: "potassium",
-  mtx: "Methotrexate", tmp: "TMP-SMX", ckd: "CKD", benzo: "benzodiazepine", qt: "QT", lowk: "low potassium",
-  serotonin: "serotonin", statin: "statin", cyp: "CYP3A4", warfarin: "Warfarin", interact: "interacting drug",
-  doac: "DOAC", load: "lead-in", change: "change", citalopram: "Citalopram", digoxin: "Digoxin",
-  duplicate: "Duplicate", bb: "beta blocker", bowel: "bowel regimen", class: "class", pain: "pain regimen",
-  same: "same drug", sleep: "sleep regimen", duration: "Duration", injectable: "injectable", steroid: "steroid",
-  dates: "end date", gdmt: "GDMT", gap: "gap", ef: "EF", hepatic: "Hepatic", metronidazole: "metronidazole",
-  insulin: "Insulin", scale: "scale", high: "high", ksparing: "potassium-sparing", supplement: "supplement",
-  low: "low", omission: "Omission", prn: "PRN", indication: "indication", range: "Range", order: "order",
-  renal: "Renal", acyclovir: "acyclovir", allopurinol: "allopurinol", atenolol: "atenolol", baclofen: "baclofen",
-  cephalexin: "cephalexin", cefazolin: "cefazolin", cipro: "ciprofloxacin", dofetilide: "dofetilide",
-  duloxetine: "duloxetine", enoxaparin: "enoxaparin", famotidine: "famotidine", fluconazole: "fluconazole",
-  gabapentin: "gabapentin", levofloxacin: "levofloxacin", metformin: "metformin", nitrofurantoin: "nitrofurantoin",
-  oseltamivir: "oseltamivir", pregabalin: "pregabalin", sitagliptin: "sitagliptin", smx: "TMP-SMX",
-  sotalol: "sotalol", valacyclovir: "valacyclovir", snf: "SNF", psych: "psychotropic", taper: "taper",
-  three: "Three-way", course: "course", interchange: "interchange", resume: "Resume", confirm: "confirm",
-  topical: "Topical", site: "site", trough: "Drug level", plan: "plan", unparsed: "Unparsed line",
-  daily: "daily dosing", triple: "Triple", whammy: "whammy", monitor: "monitoring", linezolid: "linezolid",
-  meperidine: "Meperidine", avoid: "avoid", rosuvastatin: "rosuvastatin", colchicine: "colchicine",
-  su: "Sulfonylurea", older: "older adult", naloxone: "Naloxone", coprescribe: "offer", recheck: "recheck",
-  mg: "Magnesium", parenteral: "injectable",
+const TITLES = {
+  "abx-indication": "Antibiotic indication",
+  "adherence-100": "100-day supply",
+  "allergy-acei": "ACE inhibitor allergy",
+  "allergy-asa": "Aspirin allergy",
+  "allergy-ceph": "Cephalosporin allergy",
+  "allergy-nsaid": "NSAID allergy",
+  "allergy-opioid": "Opioid allergy",
+  "allergy-pcn-ceph": "Penicillin allergy, cephalosporin ordered",
+  "allergy-penicillin": "Penicillin allergy",
+  "allergy-quinolone": "Quinolone allergy",
+  "allergy-sulfa-abx": "Sulfa antibiotic allergy",
+  "allergy-sulfa-nonabx": "Non-antibiotic sulfa",
+  "allergy-sulfa-vague": "Unspecified sulfa allergy",
+  "apap-max": "Acetaminophen daily maximum",
+  "apixaban-dose": "Apixaban dose reduction",
+  "as-directed": "As-directed order",
+  "beers": "Beers high-risk medicine",
+  "beers-need-age": "Beers check needs an age",
+  "bridge-anticoagulant": "Anticoagulant bridge",
+  "chf-diuretic": "Heart-failure diuretic dose",
+  "chf-no-loop": "Missing loop diuretic",
+  "chf-sbp": "Soft blood pressure on GDMT",
+  "commission-acid": "New acid suppression",
+  "commission-heparin": "Heparin carried home",
+  "commission-listed": "Line says do not continue",
+  "crcl-implausible": "Implausible weight or creatinine",
+  "crcl-missing": "Missing creatinine clearance",
+  "ddi-ace-arb": "ACE inhibitor plus an ARB",
+  "ddi-antiplatelet": "Antiplatelet plus anticoagulant",
+  "ddi-arni-ras": "ARNI plus ACE inhibitor or ARB",
+  "ddi-clopidogrel-ppi": "Clopidogrel with a PPI",
+  "ddi-doac-parenteral": "DOAC plus an injection",
+  "ddi-linezolid-serotonin": "Linezolid and a serotonergic drug",
+  "ddi-lithium": "Lithium interaction",
+  "ddi-mra-k": "MRA and potassium",
+  "ddi-mtx-tmp": "Methotrexate and TMP-SMX",
+  "ddi-nsaid-ac": "NSAID plus anticoagulant",
+  "ddi-nsaid-chf": "NSAID in heart failure",
+  "ddi-nsaid-ckd": "NSAID and low kidney function",
+  "ddi-opioid-benzo": "Opioid plus a benzodiazepine",
+  "ddi-qt": "QT combination",
+  "ddi-qt-lowk": "QT medicine and low potassium",
+  "ddi-serotonin": "Serotonin combination",
+  "ddi-statin-cyp": "Statin and clarithromycin",
+  "ddi-triple-whammy": "Triple whammy",
+  "ddi-warfarin-interact": "Warfarin interacting drug",
+  "doac-load": "DOAC lead-in dose",
+  "dose-change": "Dose changed from home",
+  "dose-citalopram": "Citalopram maximum",
+  "dose-digoxin": "Digoxin dose",
+  "duplicate-acid": "Duplicate acid suppression",
+  "duplicate-anticoagulant": "Two oral anticoagulants",
+  "duplicate-bb": "Two beta blockers",
+  "duplicate-bowel": "Duplicate bowel regimen",
+  "duplicate-class": "Duplicate drug class",
+  "duplicate-pain": "Two pain medicines",
+  "duplicate-same": "Same drug twice",
+  "duplicate-sleep": "Two sleep medicines",
+  "duration-abx": "Antibiotic stop date",
+  "duration-injectable-ac": "Injectable anticoagulant stop date",
+  "duration-steroid-dates": "Steroid end date",
+  "gdmt-gap": "Missing GDMT class",
+  "gdmt-need-ef": "Heart failure needs an EF",
+  "hepatic-metronidazole": "Metronidazole in severe liver disease",
+  "insulin-scale": "Insulin sliding scale",
+  "k-high-ksparing": "Potassium-sparing diuretic, high potassium",
+  "k-high-ras": "RAS agent and high potassium",
+  "k-high-supplement": "Potassium supplement, high potassium",
+  "k-high-tmp": "TMP-SMX and high potassium",
+  "k-low-digoxin": "Digoxin and low potassium",
+  "k-low-diuretic": "Low potassium on a diuretic",
+  "k-missing": "Missing potassium",
+  "lithium-monitor": "Lithium monitoring",
+  "meperidine-avoid": "Avoid meperidine",
+  "mg-low": "Low magnesium",
+  "mtx-daily": "Daily methotrexate",
+  "naloxone-coprescribe": "Offer naloxone",
+  "omission": "Home medicine omitted",
+  "pain-scale": "Missing pain score",
+  "prn-indication": "PRN without an indication",
+  "range-order": "Range order",
+  "ras-recheck": "RAS follow-up labs",
+  "renal-acyclovir": "Acyclovir renal dose",
+  "renal-allopurinol": "Allopurinol renal dose",
+  "renal-atenolol": "Atenolol renal dose",
+  "renal-baclofen": "Baclofen renal dose",
+  "renal-cefazolin": "Cefazolin renal dose",
+  "renal-cephalexin": "Cephalexin renal dose",
+  "renal-cipro": "Ciprofloxacin renal dose",
+  "renal-colchicine": "Colchicine renal dose",
+  "renal-doac": "DOAC renal dose",
+  "renal-dofetilide": "Dofetilide renal dose",
+  "renal-duloxetine": "Duloxetine renal dose",
+  "renal-enoxaparin": "Enoxaparin renal dose",
+  "renal-famotidine": "Famotidine renal dose",
+  "renal-fluconazole": "Fluconazole renal dose",
+  "renal-gabapentin": "Gabapentin renal dose",
+  "renal-levofloxacin": "Levofloxacin renal dose",
+  "renal-metformin": "Metformin renal dose",
+  "renal-nitrofurantoin": "Nitrofurantoin renal dose",
+  "renal-opioid": "Opioid renal dose",
+  "renal-oseltamivir": "Oseltamivir renal dose",
+  "renal-pregabalin": "Pregabalin renal dose",
+  "renal-rosuvastatin": "Rosuvastatin renal dose",
+  "renal-sitagliptin": "Sitagliptin renal dose",
+  "renal-smx": "TMP-SMX renal dose",
+  "renal-sotalol": "Sotalol renal dose",
+  "renal-valacyclovir": "Valacyclovir renal dose",
+  "snf-psych": "SNF psychotropic order",
+  "steroid-taper": "Steroid taper",
+  "su-older": "Sulfonylurea in an older adult",
+  "three-commission": "Hospital-only order",
+  "three-course": "Course still running",
+  "three-gdmt": "Hospital-started heart-failure medicine",
+  "three-interchange": "Formulary interchange",
+  "three-resume-confirm": "Confirm the home medicine resumes",
+  "topical-site": "Topical site missing",
+  "trough-plan": "Drug level plan",
+  "unparsed": "Line could not be read",
+  "warfarin-plan": "Warfarin monitoring plan",
 };
 
 function shortTitle(id) {
-  const title = String(id || "").split("-").map((part) => TITLE_WORD[part] || part).join(" ").replace(/\s+/g, " ").trim();
-  return title.charAt(0).toUpperCase() + title.slice(1);
+  return TITLES[id] || id;
 }
 
 function R(id, trigger, action, basis) {
@@ -6420,9 +6544,154 @@ function rulebookEntry(id) {
 }
 
 /**
+ * Structured problem checklist. Each phrase is the same text a typed problem
+ * list would contain, so the existing disease checks see one merged string.
+ */
+
+const PROBLEM_GROUPS = [
+  {
+    id: "cardiac",
+    label: "Cardiac",
+    items: [
+      { id: "hf", label: "HF/CHF (HFrEF/HFpEF)", text: "heart failure" },
+      { id: "htn", label: "Hypertension", text: "hypertension" },
+      { id: "cad", label: "CAD / recent MI", text: "CAD" },
+      { id: "afib", label: "Atrial fibrillation / flutter", text: "atrial fibrillation" },
+      { id: "vte", label: "VTE / DVT / PE", text: "VTE" },
+      { id: "stroke", label: "Stroke / TIA", text: "stroke" },
+      { id: "pad", label: "Peripheral artery disease", text: "PAD" },
+      { id: "lipid", label: "Hyperlipidemia", text: "hyperlipidemia" },
+    ],
+  },
+  {
+    id: "renal",
+    label: "Renal",
+    items: [
+      { id: "ckd", label: "CKD", text: "CKD" },
+      { id: "aki", label: "AKI", text: "acute kidney injury" },
+      { id: "esrd", label: "ESRD / dialysis", text: "ESRD" },
+      { id: "hyperk", label: "Hyperkalemia", text: "hyperkalemia" },
+      { id: "hypona", label: "Hyponatremia", text: "hyponatremia" },
+      { id: "hypomg", label: "Hypomagnesemia", text: "hypomagnesemia" },
+    ],
+  },
+  {
+    id: "endo",
+    label: "Endocrine",
+    items: [
+      { id: "dm2", label: "Type 2 diabetes", text: "type 2 diabetes" },
+      { id: "dm1", label: "Type 1 diabetes", text: "type 1 diabetes" },
+      { id: "hypothyroid", label: "Hypothyroidism", text: "hypothyroidism" },
+      { id: "hyperthyroid", label: "Hyperthyroidism", text: "hyperthyroidism" },
+      { id: "osteoporosis", label: "Osteoporosis", text: "osteoporosis" },
+    ],
+  },
+  {
+    id: "pulm",
+    label: "Pulmonary",
+    items: [
+      { id: "copd", label: "COPD", text: "COPD" },
+      { id: "asthma", label: "Asthma", text: "asthma" },
+      { id: "pneumonia", label: "Pneumonia", text: "pneumonia" },
+    ],
+  },
+  {
+    id: "gi",
+    label: "GI and liver",
+    items: [
+      { id: "cirrhosis", label: "Cirrhosis", text: "cirrhosis" },
+      { id: "gerd", label: "GERD", text: "GERD" },
+      { id: "gib", label: "PUD / GI bleed history", text: "GI bleed" },
+      { id: "cdiff", label: "C. diff history", text: "C. diff" },
+    ],
+  },
+  {
+    id: "neuro",
+    label: "Neuro and psych",
+    items: [
+      { id: "dementia", label: "Dementia", text: "dementia" },
+      { id: "delirium", label: "Delirium", text: "delirium" },
+      { id: "parkinson", label: "Parkinson disease", text: "Parkinson disease" },
+      { id: "seizure", label: "Seizure disorder", text: "seizure disorder" },
+      { id: "depression", label: "Depression", text: "depression" },
+      { id: "anxiety", label: "Anxiety", text: "anxiety" },
+      { id: "bipolar", label: "Bipolar disorder", text: "bipolar disorder" },
+      { id: "schizophrenia", label: "Schizophrenia", text: "schizophrenia" },
+      { id: "insomnia", label: "Insomnia", text: "insomnia" },
+      { id: "aud", label: "Alcohol use disorder", text: "alcohol use disorder" },
+      { id: "oud", label: "Opioid use disorder", text: "opioid use disorder" },
+    ],
+  },
+  {
+    id: "other",
+    label: "Other",
+    items: [
+      { id: "falls", label: "Falls risk", text: "falls" },
+      { id: "bph", label: "BPH / urinary retention", text: "urinary retention" },
+      { id: "gout", label: "Gout", text: "gout" },
+      { id: "ra", label: "Rheumatoid arthritis", text: "rheumatoid arthritis" },
+      { id: "pain", label: "Chronic pain", text: "chronic pain" },
+      { id: "cancer", label: "Cancer / active chemotherapy", text: "cancer" },
+      { id: "hiv", label: "HIV", text: "HIV" },
+      { id: "anemia", label: "Anemia", text: "anemia" },
+      { id: "thrombocytopenia", label: "Thrombocytopenia", text: "thrombocytopenia" },
+      { id: "qt", label: "QT prolongation history", text: "QT prolongation" },
+      { id: "pregnancy", label: "Pregnancy", text: "pregnancy" },
+      { id: "transplant", label: "Transplant / immunosuppressed", text: "transplant" },
+      { id: "myasthenia", label: "Myasthenia gravis", text: "myasthenia gravis" },
+    ],
+  },
+];
+
+const BY_ID = new Map();
+for (const group of PROBLEM_GROUPS) {
+  for (const item of group.items) BY_ID.set(item.id, item);
+}
+
+function problemList() {
+  return PROBLEM_GROUPS.flatMap((group) => group.items);
+}
+
+function problemPhrase(id) {
+  const item = BY_ID.get(id);
+  return item ? item.text : "";
+}
+
+function lineKey(line) {
+  return String(line || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function mergeProblems(ids, otherText) {
+  const otherLines = String(otherText || "").split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const phrases = [];
+  const seenIds = new Set();
+  for (const id of ids || []) {
+    if (seenIds.has(id) || !BY_ID.has(id)) continue;
+    seenIds.add(id);
+    phrases.push(BY_ID.get(id).text);
+  }
+  const out = [];
+  const seen = new Set();
+  function add(line) {
+    const key = lineKey(line);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(line.trim());
+  }
+  for (const line of otherLines) add(line);
+  for (const phrase of phrases) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const present = otherLines.some((line) => new RegExp(`\\b${escaped}\\b`, "i").test(line));
+    if (!present) add(phrase);
+  }
+  return out.join("\n");
+}
+
+/**
  * De-identified prompt for an outside pharmacist review.
  * Calendar dates become day counts. Names, MRNs, DOBs, phones, and long ID numbers are removed.
  */
+
 
 const WEEKDAY = "(?:Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday),?\\s+";
 const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
@@ -6492,13 +6761,18 @@ function scrubIdentifiers(text, dischargeIso, opts = {}) {
   s = s.replace(/\b(?:born|dob|date of birth)\b\s*[:\-]?\s*([A-Za-z0-9,./\-\s]*?\d{4})/gi, (all, date) => birthBand(date, dischargeIso));
   if (scrubNames) {
     const suffix = "(?:\\s+(?:Jr|Sr|II|III|IV|jr|sr|ii|iii|iv)\\.?)?";
+    const nameTail = `(?:\\s+[A-Z]\\.)?(?:\\s+[A-Z][a-z]+){0,2}${suffix}`;
     s = s.replace(new RegExp(`\\b(?:mr|mrs|ms|miss|dr|doctor)\\.?\\s+[A-Z][a-z]+(?:\\s+[A-Z]\\.?)?(?:\\s+[A-Z][a-z]+)?${suffix}\\b`, "gi"), "[name removed]");
-    s = s.replace(/\b(?:patient|pt)\s*:\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\b/gi, "[name removed]");
+    s = s.replace(new RegExp(`\\b(?:Patient|Pt)\\.?\\s*:?\\s*[A-Z][a-z]+${nameTail}\\b`, "g"), "[name removed]");
     s = s.replace(new RegExp(`\\bpt\\.?\\s+[A-Z][a-z]+(?:\\s+[A-Z]\\.?)?(?:\\s+[A-Z][a-z]+)?${suffix}\\b`, "g"), "[name removed]");
     s = s.replace(new RegExp(`\\b[Pp][Tt]\\.\\s+(?:NAME\\s*:?\\s*)?[a-z][a-z.'-]*(?:\\s+[a-z][a-z.'-]*){0,3}${suffix}`, "g"), "[name removed]");
     s = s.replace(new RegExp(`\\b[Pp][Tt]\\.?\\s+NAME\\s*:?\\s+[A-Za-z][A-Za-z.'-]*(?:\\s+[A-Za-z][A-Za-z.'-]*){0,3}${suffix}`, "g"), "[name removed]");
     s = s.replace(new RegExp(`\\bNAME\\s*:?\\s+[a-z][a-z.'-]*(?:\\s+[a-z][a-z.'-]*){0,3}${suffix}`, "g"), "[name removed]");
-    s = s.replace(/\b(?:wife|husband|daughter|son|caregiver)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b/gi, "[name removed]");
+    const family = ["sister", "brother", "mother", "father", "daughter", "son", "wife", "husband", "spouse", "partner", "niece", "nephew", "aunt", "uncle", "cousin", "friend", "neighbor", "caregiver"]
+      .map((word) => word.split("").map((ch) => `[${ch.toUpperCase()}${ch.toLowerCase()}]`).join(""))
+      .join("|");
+    s = s.replace(new RegExp(`\\b(?:${family})\\s+[A-Z][a-z]+(?:\\s+[A-Z]\\.)?(?:\\s+[A-Z][a-z]+){0,2}${suffix}\\b`, "g"), "[name removed]");
+    s = s.replace(/\blives\s+(?:in|at|from)\s+[A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2}\b/g, "lives [place removed]");
     s = s.replace(/\b(?:contact|call)\s+(?:(?:daughter|son|wife|husband|mother|father|caregiver)\s+)?[A-Z][a-z]+\b/gi, "[name removed]");
     s = s.replace(/\b(?:patient\s*name|pt\s*name|name)\s*:\s*[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3}/gi, "[name removed]");
   }
@@ -6593,7 +6867,7 @@ function deidentifiedBody(input, result, opts = {}) {
     return `${index + 1}. [${flag.severity}] ${scrubIdentifiers(assembled, discharge)}`;
   });
   const lines = [];
-  lines.push("De-identified transitions-of-care context. Full calendar dates in structured sigs are day counts from discharge. Partial dates are removed. Free-text problems, allergy stories, and order comments are omitted unless the reviewer includes them.");
+  lines.push("De-identified transitions-of-care context. Full calendar dates in structured sigs are day counts from discharge. Partial dates are removed. Checklist problems are included. Free-text problems, allergy stories, and order comments are omitted unless the reviewer includes them.");
   lines.push(contextLine("Age band", ageText(patient.age)));
   lines.push(contextLine("Sex", sexText(patient.sex)));
   lines.push(contextLine("Weight kg", patient.weightKg));
@@ -6608,9 +6882,14 @@ function deidentifiedBody(input, result, opts = {}) {
   lines.push(contextLine("EF percent", patient.ef));
   lines.push(contextLine("Disposition", patient.disposition === "snf" ? "SNF" : patient.disposition === "home" ? "home" : ""));
   lines.push(contextLine("Heart failure review", patient.chf ? "yes" : "no"));
+  const checklist = (patient.problemIds || []).map((id) => problemPhrase(id)).filter(Boolean);
+  if (checklist.length) lines.push(`Problems: ${checklist.join("; ")}`);
+  const otherProblems = checklist.length ? (patient.problemOther || "") : (patient.problemOther || patient.problems || "");
   if (includeFreeText) {
     lines.push(contextLine("Allergies", scrubIdentifiers(patient.allergiesText, discharge)));
-    lines.push(contextLine("Problems", scrubIdentifiers(patient.problems, discharge)));
+    lines.push(contextLine("Other problems", otherProblems ? scrubIdentifiers(otherProblems, discharge) : ""));
+  } else if (checklist.length) {
+    lines.push("Other problems and allergies: omitted (free text). Tick include free text to add a scrubbed copy.");
   } else {
     lines.push("Allergies and problems: omitted (free text). Tick include free text to add a scrubbed copy.");
   }
@@ -6855,6 +7134,64 @@ function allergyClasses() {
   return [...document.querySelectorAll('input[name="allergy"]:checked')].map((n) => n.value);
 }
 
+function selectedProblemIds() {
+  return [...document.querySelectorAll('input[name="problem"]:checked')].map((node) => node.value);
+}
+
+function updateProblemCount() {
+  const count = $("problem-count");
+  if (!count) return;
+  const n = selectedProblemIds().length;
+  count.textContent = `${n} selected`;
+}
+
+function setProblemChecks(ids) {
+  const want = new Set(ids || []);
+  document.querySelectorAll('input[name="problem"]').forEach((node) => {
+    node.checked = want.has(node.value);
+    const label = node.closest("label");
+    if (label) label.classList.toggle("is-on", node.checked);
+  });
+  updateProblemCount();
+}
+
+function renderProblemChecklist() {
+  const host = $("problem-groups");
+  if (!host || host.childElementCount) return;
+  for (const group of PROBLEM_GROUPS) {
+    const items = el("div", { class: "problem-items" });
+    for (const item of group.items) {
+      const input = el("input", { type: "checkbox", name: "problem", value: item.id });
+      input.addEventListener("change", () => {
+        const label = input.closest("label");
+        if (label) label.classList.toggle("is-on", input.checked);
+        updateProblemCount();
+        schedule();
+      });
+      items.append(el("label", null, input, item.label));
+    }
+    host.append(el("details", { class: "problem-group", "data-group": group.id },
+      el("summary", { text: group.label }),
+      items,
+    ));
+  }
+  updateProblemCount();
+}
+
+function filterProblemChecklist() {
+  const query = (($("problem-find") && $("problem-find").value) || "").trim().toLowerCase();
+  document.querySelectorAll(".problem-group").forEach((group) => {
+    let shown = 0;
+    group.querySelectorAll(".problem-items label").forEach((label) => {
+      const match = !query || label.textContent.toLowerCase().includes(query);
+      label.hidden = !match;
+      if (match) shown += 1;
+    });
+    group.hidden = shown === 0;
+    if (query) group.open = shown > 0;
+  });
+}
+
 function readPatient() {
   return {
     age: field("age"),
@@ -6873,7 +7210,9 @@ function readPatient() {
     lfts: $("lfts").value,
     allergiesText: $("allergies").value,
     allergyClasses: allergyClasses(),
-    problems: $("problems").value,
+    problemIds: selectedProblemIds(),
+    problemOther: $("problems").value,
+    problems: mergeProblems(selectedProblemIds(), $("problems").value),
     disposition: disposition(),
     chf: $("chf").checked,
     dischargeDate: field("discharge"),
@@ -7328,7 +7667,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v10 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v11 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -7346,7 +7685,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v10 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v11 QC, December 2026."),
       ));
     }
   }
@@ -7717,7 +8056,10 @@ function loadExample(id, silent) {
   $("chf").checked = !!p.chf;
   $("allergies").value = p.allergiesText || "";
   setAllergies(p.allergyClasses);
+  setProblemChecks([]);
   $("problems").value = p.problems || "";
+  if ($("problem-find")) $("problem-find").value = "";
+  filterProblemChecklist();
   $("notes").value = p.monitoringNotes || "";
   $("pta").value = example.ptaText;
   $("hosp").value = example.hospText || "";
@@ -7752,6 +8094,9 @@ function clearAll() {
   setRadio("disposition", "home");
   $("chf").checked = false;
   setAllergies([]);
+  setProblemChecks([]);
+  if ($("problem-find")) $("problem-find").value = "";
+  filterProblemChecklist();
   ui.crclManual = false;
   ui.dismissed.clear();
   ui.custom = [];
@@ -8091,6 +8436,8 @@ function wireCopy(buttonId, preId, pick) {
 }
 
 function init() {
+  renderProblemChecklist();
+  if ($("problem-find")) $("problem-find").addEventListener("input", filterProblemChecklist);
   for (const id of ["age", "weight", "scr", "k", "mg", "egfr", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "hosp", "dc", "childpugh", "discharge"]) {
     $(id).addEventListener("input", () => {
       if (id === "age" || id === "weight" || id === "scr") applyCalculatedCrcl();
@@ -8202,12 +8549,29 @@ function init() {
     showResult("suggestions");
     $("suggestions").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+  const placeJump = (suggestionsVisible) => {
+    const jump = $("jump-results");
+    const suggestions = $("suggestions");
+    if (!jump || !suggestions) return;
+    const sug = suggestions.getBoundingClientRect();
+    const onSuggestions = suggestionsVisible === true || (sug.bottom > 0 && sug.top < window.innerHeight);
+    const corner = { top: window.innerHeight - 72, right: window.innerWidth, bottom: window.innerHeight, left: 0 };
+    const covered = [...document.querySelectorAll("#context input, #context select, #context textarea, .problem-items label, #lists input, #lists textarea, #settings input, #settings select")].some((node) => {
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 8 || rect.height < 8) return false;
+      return rect.bottom > corner.top && rect.top < corner.bottom && rect.right > corner.left && rect.left < corner.right;
+    });
+    jump.classList.toggle("is-hidden", onSuggestions || covered);
+  };
   if ("IntersectionObserver" in window && $("suggestions") && $("jump-results")) {
     const watcher = new IntersectionObserver((entries) => {
-      $("jump-results").classList.toggle("is-hidden", entries.some((entry) => entry.isIntersecting));
+      placeJump(entries.some((entry) => entry.isIntersecting));
     }, { threshold: 0 });
     watcher.observe($("suggestions"));
   }
+  window.addEventListener("scroll", () => placeJump(), { passive: true });
+  window.addEventListener("resize", () => placeJump());
+  placeJump();
   wireCopy("copy-md", "md-out", "select-md");
   wireCopy("copy-note", "note-out", "select-note");
   wireCopy("copy-sum", "sum-out", "select-sum");
