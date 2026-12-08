@@ -390,7 +390,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   header.top h1 { font-size: 1.2rem; }
   pre.out { max-height: none; }
   .result-tabs { display: flex; }
-  body { padding-bottom: 88px; }
+  body { padding-bottom: calc(44px + 16px + env(safe-area-inset-bottom, 0px)); }
   .jump-results {
     display: inline-flex;
     position: fixed;
@@ -3374,7 +3374,7 @@ function analyze(input = {}) {
       }
       const bridgeContext = dcMeds.some((item) => item.drugId === "warfarin");
       if (bridgeContext && (kind === "prophylaxis" || kind === "unknown")) {
-        issues.push("Labeled treatment is 1 mg/kg every 12 hours or 1.5 mg/kg once daily. If CrCl is under 30, treatment is 1 mg/kg once daily. CLARIFY which treatment dose was intended.");
+        issues.push("CLARIFY whether the intent is prophylaxis or treatment. If treatment or a bridge is intended, labeled treatment is 1 mg/kg every 12 hours or 1.5 mg/kg once daily; if CrCl is under 30, treatment is 1 mg/kg once daily.");
       } else if (crcl != null && crcl < 30 && kind === "prophylaxis" && med.strengthValue === 40) {
         issues.push("prophylaxis at CrCl under 30 mL/min is 30 mg once daily, not 40 mg (per labeling).");
       }
@@ -3399,14 +3399,14 @@ function analyze(input = {}) {
           category: "Dose adjustment",
           severity: "high",
           drug: lineLabel(med),
-          title: bridgeContext ? "Enoxaparin bridge dose needs a check" : "Enoxaparin dose needs a renal or weight check",
+          title: bridgeContext ? "Clarify if enoxaparin is prophylaxis or a treatment bridge" : "Enoxaparin dose needs a renal or weight check",
           suggestedSig,
           why: `${lineLabel(med)}. ${issues.join(" ")}`,
           recommendation: bridgeContext
-            ? "CLARIFY the bridge dose. Treatment is 1 mg/kg every 12 hours or 1.5 mg/kg once daily. If CrCl is under 30, treatment is 1 mg/kg once daily."
+            ? "CLARIFY whether the intent is prophylaxis or treatment. If treatment or a bridge is intended, labeled treatment is 1 mg/kg every 12 hours or 1.5 mg/kg once daily; if CrCl is under 30, treatment is 1 mg/kg once daily."
             : `${suggestedSig ? `Use ${suggestedSig}. ` : ""}Write one exact dose and interval.`,
           basis: bridgeContext
-            ? "Per labeling — enoxaparin treatment is 1 mg/kg every 12 hours or 1.5 mg/kg once daily. When CrCl is under 30, treatment is 1 mg/kg once daily."
+            ? "Confirm prophylaxis versus treatment before using a treatment regimen. If treatment or a bridge is intended, labeling describes 1 mg/kg every 12 hours or 1.5 mg/kg once daily, and 1 mg/kg once daily when CrCl is under 30."
             : "Per labeling — enoxaparin treatment is 1 mg/kg once daily when CrCl < 30; prophylaxis is 30 mg once daily when CrCl < 30. Exposure is higher in women under 45 kg and men under 57 kg on fixed low doses.",
           rank: 1,
         });
@@ -4065,7 +4065,7 @@ function analyze(input = {}) {
       severity: "high",
       drug: meds[0].label,
       title: `${meds[0].label} is listed more than once`,
-      why: meds.map((m) => m.raw).join(" | "),
+      why: `${meds.map((m) => lineLabel(m)).join("; ")} is entered more than once.`,
       recommendation: "Keep one order with one sig. Delete the duplicate so the facility does not give both.",
       basis: "TCP checklist: same drug twice.",
     });
@@ -5740,6 +5740,26 @@ function visible(cards) {
   return (cards || []).filter((card) => card.decision !== "dismissed");
 }
 
+function aiReleased(card) {
+  return !card.ai || card.decision === "accepted" || card.includeInMd === true;
+}
+
+function aiReviewTag(card) {
+  if (!card || !card.ai) return "";
+  if (card.decision === "accepted" || card.includeInMd) return "AI-suggested, reviewed by pharmacist.";
+  return "AI-suggested, not reviewed.";
+}
+
+function shownAction(card) {
+  const label = card.actionLabel || card.action || "";
+  if (card.ai && card.actionKnown === false) return `${label} (non-standard AI action)`;
+  return label;
+}
+
+function forNote(cards) {
+  return visible(cards).filter((card) => aiReleased(card));
+}
+
 function plainProvider(text) {
   return String(text || "")
     .replace(/TCP case finding:?\s*/gi, "")
@@ -5747,7 +5767,11 @@ function plainProvider(text) {
 }
 
 function formatSuggestionMd(cards) {
-  const list = visible(cards).filter((card) => card.includeInMd);
+  const list = (cards || []).filter((card) => {
+    if (card.decision === "dismissed") return false;
+    if (card.ai) return aiReleased(card);
+    return !!card.includeInMd;
+  });
   const lines = [];
   lines.push("TCP pharmacy — suggested reconciliation");
   lines.push("Draft for the discharging provider. The prescriber decides what changes.");
@@ -5759,8 +5783,8 @@ function formatSuggestionMd(cards) {
     return lines.join("\n");
   }
   list.forEach((card, index) => {
-    const verified = card.ai ? " AI-suggested, reviewed by pharmacist." : "";
-    lines.push(`${index + 1}. ${card.actionLabel} — ${card.drug}${verified}`);
+    const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
+    lines.push(`${index + 1}. ${shownAction(card)} — ${card.drug}${verified}`);
     lines.push(`Reason: ${plainProvider(card.reason)}`);
     if (card.suggestedSig) lines.push(`Suggested: ${card.suggestedSig}`);
     if (card.basis) lines.push(`Basis: ${plainProvider(card.basis)}`);
@@ -5771,7 +5795,7 @@ function formatSuggestionMd(cards) {
 }
 
 function formatSuggestionSummary(cards, result) {
-  const list = visible(cards);
+  const list = forNote(cards);
   const order = ["START", "CHANGE", "CONTINUE", "HOLD", "STOP", "CLARIFY"];
   const hospCount = ((result && result.hosp) || []).filter((med) => !med.unparsed).length;
   const lines = [
@@ -5790,8 +5814,8 @@ function formatSuggestionSummary(cards, result) {
       for (const card of group) {
         const extra = card.suggestedSig ? ` Suggested: ${card.suggestedSig}.` : "";
         const state = card.decision === "accepted" ? "" : " (suggested)";
-        const verified = card.ai ? " AI-suggested, reviewed by pharmacist." : "";
-        lines.push(`- ${card.drug}${state}.${verified}${extra} ${plainProvider(card.reason)}`);
+        const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
+        lines.push(`- ${shownAction(card)} ${card.drug}${state}.${verified}${extra} ${plainProvider(card.reason)}`);
       }
     }
     lines.push("");
@@ -5800,7 +5824,7 @@ function formatSuggestionSummary(cards, result) {
 }
 
 function formatSuggestionNote(result, cards) {
-  const list = visible(cards);
+  const list = forNote(cards);
   const p = result.patient || {};
   const lines = [];
   lines.push("TCP DISCHARGE NOTE — suggested reconciliation");
@@ -5817,8 +5841,8 @@ function formatSuggestionNote(result, cards) {
   if (!list.length) lines.push("No open suggestions.");
   list.forEach((card, index) => {
     const dose = card.suggestedSig ? ` Suggested sig: ${card.suggestedSig}.` : "";
-    const verified = card.ai ? " AI-suggested, reviewed by pharmacist." : "";
-    lines.push(`${index + 1}. [${card.actionLabel}] ${card.drug}.${verified} ${plainProvider(card.reason)}${dose}`);
+    const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
+    lines.push(`${index + 1}. [${shownAction(card)}] ${card.drug}.${verified} ${plainProvider(card.reason)}${dose}`);
     if (card.basis) lines.push(`   Basis: ${plainProvider(card.basis)}`);
   });
   lines.push("");
@@ -6227,8 +6251,45 @@ function considerationSummary(dcMeds, patient, flags) {
  * The screen is for audit. The engine still decides from the patient in front of you.
  */
 
+const TITLE_WORD = {
+  abx: "Antibiotic", adherence: "Day supply", allergy: "Allergy", acei: "ACE inhibitor", asa: "Aspirin",
+  ceph: "cephalosporin", nsaid: "NSAID", opioid: "opioid", pcn: "penicillin", penicillin: "penicillin",
+  quinolone: "quinolone", sulfa: "Sulfa", nonabx: "non-antibiotic", vague: "unspecified", apap: "Acetaminophen",
+  max: "daily max", apixaban: "Apixaban", dose: "Dose", as: "As-directed", directed: "order", beers: "Beers",
+  need: "needed", age: "age", bridge: "Bridge", anticoagulant: "anticoagulant", chf: "Heart failure",
+  diuretic: "diuretic", no: "no", loop: "loop", sbp: "blood pressure", commission: "Commission",
+  acid: "acid suppression", heparin: "heparin", listed: "do-not-continue", crcl: "CrCl", missing: "missing",
+  implausible: "implausible entry", ddi: "Interaction", arb: "ARB", antiplatelet: "antiplatelet", arni: "ARNI",
+  ras: "RAS", clopidogrel: "clopidogrel", ppi: "PPI", lithium: "Lithium", mra: "MRA", k: "potassium",
+  mtx: "Methotrexate", tmp: "TMP-SMX", ckd: "CKD", benzo: "benzodiazepine", qt: "QT", lowk: "low potassium",
+  serotonin: "serotonin", statin: "statin", cyp: "CYP3A4", warfarin: "Warfarin", interact: "interacting drug",
+  doac: "DOAC", load: "lead-in", change: "change", citalopram: "Citalopram", digoxin: "Digoxin",
+  duplicate: "Duplicate", bb: "beta blocker", bowel: "bowel regimen", class: "class", pain: "pain regimen",
+  same: "same drug", sleep: "sleep regimen", duration: "Duration", injectable: "injectable", steroid: "steroid",
+  dates: "end date", gdmt: "GDMT", gap: "gap", ef: "EF", hepatic: "Hepatic", metronidazole: "metronidazole",
+  insulin: "Insulin", scale: "scale", high: "high", ksparing: "potassium-sparing", supplement: "supplement",
+  low: "low", omission: "Omission", prn: "PRN", indication: "indication", range: "Range", order: "order",
+  renal: "Renal", acyclovir: "acyclovir", allopurinol: "allopurinol", atenolol: "atenolol", baclofen: "baclofen",
+  cephalexin: "cephalexin", cefazolin: "cefazolin", cipro: "ciprofloxacin", dofetilide: "dofetilide",
+  duloxetine: "duloxetine", enoxaparin: "enoxaparin", famotidine: "famotidine", fluconazole: "fluconazole",
+  gabapentin: "gabapentin", levofloxacin: "levofloxacin", metformin: "metformin", nitrofurantoin: "nitrofurantoin",
+  oseltamivir: "oseltamivir", pregabalin: "pregabalin", sitagliptin: "sitagliptin", smx: "TMP-SMX",
+  sotalol: "sotalol", valacyclovir: "valacyclovir", snf: "SNF", psych: "psychotropic", taper: "taper",
+  three: "Three-way", course: "course", interchange: "interchange", resume: "Resume", confirm: "confirm",
+  topical: "Topical", site: "site", trough: "Drug level", plan: "plan", unparsed: "Unparsed line",
+  daily: "daily dosing", triple: "Triple", whammy: "whammy", monitor: "monitoring", linezolid: "linezolid",
+  meperidine: "Meperidine", avoid: "avoid", rosuvastatin: "rosuvastatin", colchicine: "colchicine",
+  su: "Sulfonylurea", older: "older adult", naloxone: "Naloxone", coprescribe: "offer", recheck: "recheck",
+  mg: "Magnesium", parenteral: "injectable",
+};
+
+function shortTitle(id) {
+  const title = String(id || "").split("-").map((part) => TITLE_WORD[part] || part).join(" ").replace(/\s+/g, " ").trim();
+  return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
 function R(id, trigger, action, basis) {
-  return { id, trigger, action, basis };
+  return { id, title: shortTitle(id), trigger, action, basis };
 }
 
 const RULEBOOK = [
@@ -6430,9 +6491,13 @@ function scrubIdentifiers(text, dischargeIso, opts = {}) {
   const scrubNames = opts.names !== false;
   s = s.replace(/\b(?:born|dob|date of birth)\b\s*[:\-]?\s*([A-Za-z0-9,./\-\s]*?\d{4})/gi, (all, date) => birthBand(date, dischargeIso));
   if (scrubNames) {
-    s = s.replace(/\b(?:mr|mrs|ms|miss|dr|doctor)\.?\s+[A-Z][a-z]+(?:\s+[A-Z]\.?)?(?:\s+[A-Z][a-z]+)?\b/gi, "[name removed]");
+    const suffix = "(?:\\s+(?:Jr|Sr|II|III|IV|jr|sr|ii|iii|iv)\\.?)?";
+    s = s.replace(new RegExp(`\\b(?:mr|mrs|ms|miss|dr|doctor)\\.?\\s+[A-Z][a-z]+(?:\\s+[A-Z]\\.?)?(?:\\s+[A-Z][a-z]+)?${suffix}\\b`, "gi"), "[name removed]");
     s = s.replace(/\b(?:patient|pt)\s*:\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\b/gi, "[name removed]");
-    s = s.replace(/\bpt\.?\s+[A-Z][a-z]+(?:\s+[A-Z]\.?)?(?:\s+[A-Z][a-z]+)?\b/g, "[name removed]");
+    s = s.replace(new RegExp(`\\bpt\\.?\\s+[A-Z][a-z]+(?:\\s+[A-Z]\\.?)?(?:\\s+[A-Z][a-z]+)?${suffix}\\b`, "g"), "[name removed]");
+    s = s.replace(new RegExp(`\\b[Pp][Tt]\\.\\s+(?:NAME\\s*:?\\s*)?[a-z][a-z.'-]*(?:\\s+[a-z][a-z.'-]*){0,3}${suffix}`, "g"), "[name removed]");
+    s = s.replace(new RegExp(`\\b[Pp][Tt]\\.?\\s+NAME\\s*:?\\s+[A-Za-z][A-Za-z.'-]*(?:\\s+[A-Za-z][A-Za-z.'-]*){0,3}${suffix}`, "g"), "[name removed]");
+    s = s.replace(new RegExp(`\\bNAME\\s*:?\\s+[a-z][a-z.'-]*(?:\\s+[a-z][a-z.'-]*){0,3}${suffix}`, "g"), "[name removed]");
     s = s.replace(/\b(?:wife|husband|daughter|son|caregiver)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b/gi, "[name removed]");
     s = s.replace(/\b(?:contact|call)\s+(?:(?:daughter|son|wife|husband|mother|father|caregiver)\s+)?[A-Z][a-z]+\b/gi, "[name removed]");
     s = s.replace(/\b(?:patient\s*name|pt\s*name|name)\s*:\s*[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3}/gi, "[name removed]");
@@ -6456,7 +6521,8 @@ function scrubIdentifiers(text, dischargeIso, opts = {}) {
   s = s.replace(new RegExp(`\\b${MONTH}\\s+\\d{1,2}\\b(?!,\\s*\\d{4})`, "g"), "[date removed]");
   s = s.replace(/\b\d{1,2}[./-]\d{1,2}\b/g, "[date removed]");
   s = s.replace(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s+[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/g, "[place removed]");
-  s = s.replace(/\b[A-Za-z][A-Za-z .'-]{1,40},\s*[A-Z]{2}\b/g, "[place removed]");
+  const state = "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC";
+  s = s.replace(new RegExp(`\\b[A-Za-z][A-Za-z .'-]{1,40},\\s*(?:${state})\\b`, "g"), "[place removed]");
   s = s.replace(/\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/g, "[place removed]");
   s = s.replace(/\b\d{5}(?:-\d{4})?\b/g, "[zip removed]");
   s = s.replace(/\b\d{6,}\b/g, "[id removed]");
@@ -6475,6 +6541,19 @@ function monthNameToIso(token) {
 function contextLine(label, value) {
   if (value == null || value === "") return `${label}: not entered`;
   return `${label}: ${value}`;
+}
+
+function replaceRawWithStructured(text, meds, discharge, includeFreeText) {
+  let s = String(text || "");
+  const ordered = (meds || []).filter((med) => med && med.raw).slice().sort((a, b) => b.raw.length - a.raw.length);
+  for (const med of ordered) {
+    const structured = med.unparsed
+      ? (includeFreeText ? scrubIdentifiers(med.raw, discharge) : "")
+      : (structuredMed(med, discharge, false) || med.label || "Medicine");
+    if (structured) s = s.split(med.raw).join(structured);
+    else if (!includeFreeText && med.raw) s = s.split(med.raw).join(med.label || "Medicine");
+  }
+  return s;
 }
 
 function structuredMed(med, discharge, includeFreeText) {
@@ -6506,10 +6585,12 @@ function deidentifiedBody(input, result, opts = {}) {
   const patient = (result && result.patient) || (input && input.patient) || {};
   const discharge = patient.dischargeDate || "";
   const includeFreeText = !!opts.includeFreeText;
+  const meds = [].concat((result && result.pta) || [], (result && result.hosp) || [], (result && result.dc) || []);
   const visibleFlags = ((result && result.flags) || []).filter((flag) => includeFreeText || flag.ruleId !== "unparsed");
   const flags = visibleFlags.map((flag, index) => {
-    const scrubFlag = (text) => scrubIdentifiers(text, discharge, { names: flag.ruleId === "unparsed" });
-    return `${index + 1}. [${flag.severity}] ${scrubFlag(flag.drug ? `${flag.drug}: ` : "")}${scrubFlag(flag.title)}. ${scrubFlag(flag.why || "")} Basis: ${scrubFlag(flag.basis || "")}`;
+    const asStructured = (text) => replaceRawWithStructured(text, meds, discharge, includeFreeText);
+    const assembled = `${asStructured(flag.drug || "")}: ${asStructured(flag.title || "")}. ${asStructured(flag.why || "")} ${asStructured(flag.recommendation || "")} Basis: ${flag.basis || ""}`;
+    return `${index + 1}. [${flag.severity}] ${scrubIdentifiers(assembled, discharge)}`;
   });
   const lines = [];
   lines.push("De-identified transitions-of-care context. Full calendar dates in structured sigs are day counts from discharge. Partial dates are removed. Free-text problems, allergy stories, and order comments are omitted unless the reviewer includes them.");
@@ -7216,6 +7297,7 @@ function renderAiCards() {
     article.append(top);
     article.append(el("h3", { text: card.drug }));
     if (card.suggestedSig) article.append(el("p", { class: "suggest-dose" }, `Suggested: ${card.suggestedSig}`));
+    article.append(el("p", { class: "note" }, aiReviewTag(card)));
     article.append(el("p", { text: card.rationale }));
     if (card.basis) article.append(el("p", { class: "basis" }, `Basis: ${card.basis}`));
     const row = el("div", { class: "actions" });
@@ -7246,7 +7328,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v9 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v10 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -7259,12 +7341,12 @@ function renderRulebook() {
     for (const entry of entries) {
       const since = V8_RULES.has(entry.id) ? "v8" : V7_RULES.has(entry.id) ? "v7" : "";
       host.append(el("article", { class: "rule-card" },
-        el("h3", { text: entry.trigger }, since ? el("span", { class: "pill" }, `new in ${since}`) : ""),
+        el("h3", { text: entry.title || entry.id }, since ? el("span", { class: "pill" }, `new in ${since}`) : ""),
         el("p", { class: "k" }, entry.id),
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v9 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v10 QC, December 2026."),
       ));
     }
   }
@@ -8123,7 +8205,7 @@ function init() {
   if ("IntersectionObserver" in window && $("suggestions") && $("jump-results")) {
     const watcher = new IntersectionObserver((entries) => {
       $("jump-results").classList.toggle("is-hidden", entries.some((entry) => entry.isIntersecting));
-    }, { threshold: 0.2 });
+    }, { threshold: 0 });
     watcher.observe($("suggestions"));
   }
   wireCopy("copy-md", "md-out", "select-md");
