@@ -658,6 +658,11 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         <div class="actions">
           <button type="button" class="btn" id="load-pneumonia">Load example: SNF pneumonia (79M)</button>
           <button type="button" class="btn secondary" id="load-hfref">Load example: HFrEF (68F)</button>
+          <button type="button" class="btn secondary" id="load-af-falls">Example 4: 82F AF + falls</button>
+          <button type="button" class="btn secondary" id="load-cirrhosis">Example 5: 61M cirrhosis + HE</button>
+          <button type="button" class="btn secondary" id="load-transplant">Example 6: 58M transplant + CKD 4</button>
+          <button type="button" class="btn secondary" id="load-parkinson">Example 7: 74M Parkinson + QT</button>
+          <button type="button" class="btn secondary" id="load-valve">Example 8: 71M HFrEF + valve</button>
           <button type="button" class="btn danger" id="clear-all">Clear patient data</button>
         </div>
         <details class="more">
@@ -6280,7 +6285,7 @@ function formatSummary(result) {
   return lines.join("\n");
 }
 
-/** Practice cases from the TCP decks. De-identified teaching scenarios, not real patients. */
+/** Practice cases. Fully fictional teaching scenarios, not real patients. */
 
 const EXAMPLES = {
   pneumonia: {
@@ -6401,13 +6406,283 @@ const EXAMPLES = {
       "Heparin 5000 units subQ q8h",
     ].join("\n"),
   },
+  "af-falls": {
+    id: "af-falls",
+    title: "Example 4: 82F AF + falls",
+    blurb: "Fictional 82-year-old woman. Atrial fibrillation, falls, and dementia. Aspirin only at discharge, a new sleep medicine, an anticholinergic, a higher lisinopril dose, and the home statin left off.",
+    patient: {
+      age: 82,
+      sex: "f",
+      weightKg: 62,
+      scr: 0.9,
+      crclOverride: null,
+      k: 4.1,
+      mg: 1.9,
+      inr: null,
+      ef: null,
+      sbp: 138,
+      dbp: 76,
+      childPugh: "",
+      lfts: "",
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["afib", "falls", "dementia"],
+      problems: "Atrial fibrillation\nFalls\nDementia",
+      disposition: "home",
+      chf: false,
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [
+      "Aspirin 81 mg PO daily",
+      "Atorvastatin 40 mg PO nightly",
+      "Lisinopril 10 mg PO daily",
+      "Metoprolol succinate 25 mg PO daily",
+      "Donepezil 5 mg PO daily",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+    ].join("\n"),
+    hospText: [
+      "Aspirin 81 mg PO daily",
+      "Lisinopril 20 mg PO daily",
+      "Metoprolol succinate 25 mg PO daily",
+      "Atorvastatin 40 mg PO nightly, held",
+      "Zolpidem 5 mg PO nightly",
+      "Oxybutynin 5 mg PO BID",
+      "Donepezil 5 mg PO daily",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+    ].join("\n"),
+    dcText: [
+      "Aspirin 81 mg PO daily",
+      "Lisinopril 20 mg PO daily",
+      "Metoprolol succinate 25 mg PO daily",
+      "Zolpidem 5 mg PO nightly",
+      "Oxybutynin 5 mg PO BID",
+      "Donepezil 5 mg PO daily",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+    ].join("\n"),
+  },
+  cirrhosis: {
+    id: "cirrhosis",
+    title: "Example 5: 61M cirrhosis + HE",
+    blurb: "Fictional 61-year-old man. Cirrhosis, hepatic encephalopathy, and a GI bleed history. Lactulose is missing, acetaminophen is above 2 g/day, and an NSAID, an opioid, and two PPIs are on the discharge list.",
+    patient: {
+      age: 61,
+      sex: "m",
+      weightKg: 80,
+      scr: 1.0,
+      crclOverride: null,
+      k: 4.0,
+      mg: 1.8,
+      inr: 1.4,
+      ef: null,
+      sbp: 112,
+      dbp: 68,
+      childPugh: "B",
+      lfts: "elevated",
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["cirrhosis", "he", "gib"],
+      problems: "Cirrhosis\nHepatic encephalopathy\nGI bleed",
+      disposition: "home",
+      chf: false,
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [
+      "Lactulose 20 g PO BID",
+      "Furosemide 40 mg PO daily",
+      "Spironolactone 50 mg PO daily",
+      "Propranolol 20 mg PO BID",
+    ].join("\n"),
+    hospText: [
+      "Lactulose 20 g PO BID",
+      "Furosemide 40 mg PO daily",
+      "Spironolactone 50 mg PO daily",
+      "Propranolol 20 mg PO BID",
+      "Pantoprazole 40 mg IV daily",
+      "Acetaminophen 1000 mg PO q6h",
+      "Oxycodone 5 mg PO q6h PRN pain",
+    ].join("\n"),
+    dcText: [
+      "Ibuprofen 400 mg PO TID PRN pain",
+      "Acetaminophen 1000 mg PO q6h",
+      "Oxycodone 5 mg PO q6h PRN pain",
+      "Pantoprazole 40 mg PO daily",
+      "Omeprazole 20 mg PO daily",
+      "Furosemide 40 mg PO daily",
+      "Spironolactone 50 mg PO daily",
+      "Propranolol 20 mg PO BID",
+    ].join("\n"),
+  },
+  transplant: {
+    id: "transplant",
+    title: "Example 6: 58M transplant + CKD 4",
+    blurb: "Fictional 58-year-old man. Kidney transplant and CKD stage 4, with no serum creatinine entered. Tacrolimus plus new fluconazole, mycophenolate left off, gabapentin and metformin against the stage estimate, potassium 5.6.",
+    patient: {
+      age: 58,
+      sex: "m",
+      weightKg: 76,
+      scr: null,
+      crclOverride: null,
+      k: 5.6,
+      mg: 1.7,
+      inr: null,
+      ef: null,
+      sbp: 128,
+      dbp: 74,
+      childPugh: "",
+      lfts: "",
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["transplant", "ckd4"],
+      problems: "Kidney transplant\nCKD stage 4",
+      disposition: "home",
+      chf: false,
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [
+      "Tacrolimus 1 mg PO BID",
+      "Mycophenolate 500 mg PO BID",
+      "Gabapentin 600 mg PO TID",
+      "Metformin 1000 mg PO BID",
+      "Lisinopril 5 mg PO daily",
+    ].join("\n"),
+    hospText: [
+      "Tacrolimus 1 mg PO BID",
+      "Mycophenolate 500 mg PO BID",
+      "Fluconazole 200 mg PO daily",
+      "Gabapentin 600 mg PO TID",
+      "Metformin 1000 mg PO BID",
+      "Lisinopril 5 mg PO daily",
+    ].join("\n"),
+    dcText: [
+      "Tacrolimus 1 mg PO BID",
+      "Fluconazole 200 mg PO daily",
+      "Gabapentin 600 mg PO TID",
+      "Metformin 1000 mg PO BID",
+      "Lisinopril 5 mg PO daily",
+    ].join("\n"),
+  },
+  parkinson: {
+    id: "parkinson",
+    title: "Example 7: 74M Parkinson + QT",
+    blurb: "Fictional 74-year-old man. Parkinson disease, a QT history, and a seizure disorder. Carbidopa/levodopa and levetiracetam are missing. Metoclopramide, ondansetron, levofloxacin, and tramadol were added.",
+    patient: {
+      age: 74,
+      sex: "m",
+      weightKg: 78,
+      scr: 0.9,
+      crclOverride: null,
+      k: 4.0,
+      mg: 2.0,
+      inr: null,
+      ef: null,
+      sbp: 124,
+      dbp: 72,
+      childPugh: "",
+      lfts: "",
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["parkinson", "qt", "seizure"],
+      problems: "Parkinson disease\nQT prolongation\nSeizure disorder",
+      disposition: "home",
+      chf: false,
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [
+      "Carbidopa/levodopa 25/100 mg PO TID",
+      "Levetiracetam 500 mg PO BID",
+      "Amlodipine 5 mg PO daily",
+    ].join("\n"),
+    hospText: [
+      "Amlodipine 5 mg PO daily",
+      "Metoclopramide 10 mg PO TID",
+      "Ondansetron 4 mg PO q8h PRN nausea",
+      "Levofloxacin 750 mg PO daily",
+      "Tramadol 50 mg PO q6h PRN pain",
+    ].join("\n"),
+    dcText: [
+      "Amlodipine 5 mg PO daily",
+      "Metoclopramide 10 mg PO TID",
+      "Ondansetron 4 mg PO q8h PRN nausea",
+      "Levofloxacin 750 mg PO daily for 5 days",
+      "Tramadol 50 mg PO q6h PRN pain",
+    ].join("\n"),
+  },
+  "hf-valve": {
+    id: "hf-valve",
+    title: "Example 8: 71M HFrEF + valve",
+    blurb: "Fictional 71-year-old man. HFrEF with EF 25%, a mechanical mitral valve, and COPD. Apixaban replaced warfarin. Diltiazem, propranolol, an NSAID, a higher loop dose, spironolactone at potassium 5.4, and lisinopril still on with sacubitril/valsartan.",
+    patient: {
+      age: 71,
+      sex: "m",
+      weightKg: 82,
+      scr: 1.2,
+      crclOverride: null,
+      k: 5.4,
+      mg: 1.9,
+      inr: 2.4,
+      ef: 25,
+      sbp: 118,
+      dbp: 70,
+      childPugh: "",
+      lfts: "",
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["hf", "valve", "copd"],
+      problems: "HFrEF, EF 25%\nMechanical mitral valve\nCOPD",
+      disposition: "home",
+      chf: true,
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [
+      "Warfarin 5 mg PO daily",
+      "Lisinopril 10 mg PO daily",
+      "Carvedilol 12.5 mg PO BID",
+      "Furosemide 40 mg PO daily",
+      "Spironolactone 25 mg PO daily",
+      "Atorvastatin 40 mg PO nightly",
+    ].join("\n"),
+    hospText: [
+      "Warfarin 5 mg PO daily, held",
+      "Lisinopril 10 mg PO daily",
+      "Carvedilol 12.5 mg PO BID",
+      "Furosemide 80 mg PO daily",
+      "Spironolactone 25 mg PO daily",
+      "Diltiazem ER 120 mg PO daily",
+      "Apixaban 5 mg PO BID",
+      "Atorvastatin 40 mg PO nightly",
+    ].join("\n"),
+    dcText: [
+      "Apixaban 5 mg PO BID",
+      "Sacubitril/valsartan 24/26 mg PO BID",
+      "Lisinopril 10 mg PO daily",
+      "Carvedilol 12.5 mg PO BID",
+      "Diltiazem ER 120 mg PO daily",
+      "Propranolol 20 mg PO BID",
+      "Furosemide 80 mg PO daily",
+      "Spironolactone 25 mg PO daily",
+      "Ibuprofen 400 mg PO TID PRN pain",
+      "Atorvastatin 40 mg PO nightly",
+    ].join("\n"),
+  },
 };
 
 function exampleInput(id) {
   const example = EXAMPLES[id];
   if (!example) throw new Error(`Unknown example ${id}`);
+  const problemIds = (example.patient.problemIds || []).slice();
+  const patient = {
+    ...example.patient,
+    allergyClasses: (example.patient.allergyClasses || []).slice(),
+    problemIds,
+  };
+  if (problemIds.length) patient.problems = mergeProblems(problemIds, patient.problems || "");
   return {
-    patient: { ...example.patient, allergyClasses: example.patient.allergyClasses.slice() },
+    patient,
     ptaText: example.ptaText,
     hospText: example.hospText || "",
     dcText: example.dcText,
@@ -8940,7 +9215,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v17 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v18 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -8958,7 +9233,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v17 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v18 QC, December 2026."),
       ));
     }
   }
@@ -9401,6 +9676,8 @@ function loadExample(id, silent) {
   ui.crclManual = p.crclOverride != null;
   $("crcl").value = p.crclOverride != null ? String(p.crclOverride) : "";
   $("k").value = p.k ?? "";
+  if ($("mg")) $("mg").value = p.mg ?? "";
+  if ($("egfr")) $("egfr").value = p.egfr ?? "";
   $("inr").value = p.inr ?? "";
   $("ef").value = p.ef ?? "";
   $("sbp").value = p.sbp ?? "";
@@ -9409,10 +9686,11 @@ function loadExample(id, silent) {
   $("lfts").value = p.lfts || "";
   $("discharge").value = p.dischargeDate || "";
   setRadio("disposition", p.disposition || "home");
-  $("chf").checked = !!p.chf;
+  const problemIds = p.problemIds && p.problemIds.length ? p.problemIds : (p.chf ? ["hf"] : []);
+  $("chf").checked = !!p.chf || problemIds.includes("hf");
   $("allergies").value = p.allergiesText || "";
   setAllergies(p.allergyClasses);
-  setProblemChecks(p.chf ? ["hf"] : []);
+  setProblemChecks(problemIds);
   $("problems").value = p.problems || "";
   if ($("problem-find")) $("problem-find").value = "";
   filterProblemChecklist();
@@ -9827,6 +10105,11 @@ function init() {
   $("use-calc").addEventListener("click", () => { ui.crclManual = false; applyCalculatedCrcl(); paint(); });
   $("load-pneumonia").addEventListener("click", () => loadExample("pneumonia", false));
   $("load-hfref").addEventListener("click", () => loadExample("hfref", false));
+  if ($("load-af-falls")) $("load-af-falls").addEventListener("click", () => loadExample("af-falls", false));
+  if ($("load-cirrhosis")) $("load-cirrhosis").addEventListener("click", () => loadExample("cirrhosis", false));
+  if ($("load-transplant")) $("load-transplant").addEventListener("click", () => loadExample("transplant", false));
+  if ($("load-parkinson")) $("load-parkinson").addEventListener("click", () => loadExample("parkinson", false));
+  if ($("load-valve")) $("load-valve").addEventListener("click", () => loadExample("hf-valve", false));
   $("clear-all").addEventListener("click", clearAll);
   if ($("clear-patient")) $("clear-patient").addEventListener("click", clearAll);
   $("add-custom").addEventListener("click", addCustom);
