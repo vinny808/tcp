@@ -134,6 +134,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
     <div class="top-row">
       <h1>Discharge Med Rec</h1>
       <a class="layout-switch" href="medrec.html">Classic layout (A)</a>
+      <button type="button" class="btn ghost menu-btn" id="howto-top" aria-haspopup="dialog" aria-controls="tools">How to</button>
       <button type="button" class="btn ghost menu-btn" id="tools-open" aria-haspopup="dialog" aria-controls="tools">Tools</button>
     </div>
     <p class="one-line" id="limit-line">Decision support only. It does not replace your judgment, the chart, or the product label.</p>
@@ -10943,6 +10944,7 @@ function init() {
   }
   document.querySelectorAll("[data-step]").forEach((node) => node.addEventListener("click", () => showStep(node.getAttribute("data-step"))));
   $("tools-open").addEventListener("click", () => $("tools").showModal());
+  $("howto-top").addEventListener("click", () => { $("tools").showModal(); $("howto").hidden = false; mountHowto(); $("howto").scrollIntoView({ block: "start" }); const h = $("howto").querySelector("h2, h3, button, input"); if (h) h.focus({ preventScroll: true }); });
   $("tools-close").addEventListener("click", () => $("tools").close());
   $("open-rules").addEventListener("click", () => { $("rules").hidden = false; renderRules(); });
   $("open-settings").addEventListener("click", () => { $("settings").hidden = false; });
