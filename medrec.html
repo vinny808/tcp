@@ -338,6 +338,8 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 .action-STOP { background: var(--high-bg); color: var(--high); }
 .action-START { background: var(--blue-s); color: var(--info); }
 .action-CLARIFY { background: var(--sw-bg); color: var(--sw); }
+.action-CONSIDER { background: var(--blue-s); color: var(--info); }
+.guide-heading { margin: 18px 0 4px; }
 .suggest-dose { font-weight: 700; }
 .ocr-preview { list-style: none; padding: 0; margin: 8px 0; }
 .ocr-preview li { padding: 8px 10px; border-radius: 8px; margin: 4px 0; overflow-wrap: anywhere; }
@@ -789,6 +791,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         </div>
         <pre class="out" id="md-out" tabindex="0"></pre>
         <h3>Note draft</h3>
+        <label class="checkline"><input type="checkbox" id="note-guidelines" checked> Include guideline gaps</label>
         <div class="actions">
           <button type="button" class="btn" id="copy-note">Copy note</button>
           <button type="button" class="btn secondary" id="select-note">Select text</button>
@@ -976,6 +979,7 @@ const DRUGS = [
 
   D("dapagliflozin", "Dapagliflozin", ["farxiga"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
   D("empagliflozin", "Empagliflozin", ["jardiance"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
+  D("empagliflozin-metformin", "Empagliflozin/metformin", ["synjardy", "empagliflozin metformin", "empagliflozin/metformin"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
   D("canagliflozin", "Canagliflozin", ["invokana"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
   D("ertugliflozin", "Ertugliflozin", ["steglatro"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
   D("bexagliflozin", "Bexagliflozin", ["brenzavvy"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
@@ -4061,9 +4065,931 @@ function applyProblemRules({ add, patient, pta, dc }) {
 }
 
 /**
+ * Guideline gaps are consider-adding suggestions, not orders.
+ * They use the discharge list only. No dose is ever proposed.
+ * Guideline text is compiled into this file. Nothing is fetched at runtime.
+ */
+
+
+const DOC = "If not started, document the reason (contraindication, intolerance, or deferred to outpatient).";
+const NO_DOSE = "No dose is suggested here.";
+
+const HF_BASIS = "2022 AHA/ACC/HFSA guideline for the management of heart failure and the 2024 ACC expert consensus decision pathway for HFrEF. A suggestion, not an order.";
+const HTN_BASIS = "2025 AHA/ACC guideline for high blood pressure. A suggestion, not an order.";
+const LIPID_BASIS = "2018 AHA/ACC/multisociety cholesterol guideline and the 2022 ACC expert consensus decision pathway on nonstatin therapies. A suggestion, not an order.";
+const DM_BASIS = "ADA Standards of Care in Diabetes—2026. A suggestion, not an order.";
+const CKD_BASIS = "KDIGO 2024 clinical practice guideline for the evaluation and management of chronic kidney disease. A suggestion, not an order.";
+const CAD_BASIS = "2023 AHA/ACC guideline for chronic coronary disease and the 2025 ACC/AHA guideline for acute coronary syndromes. A suggestion, not an order.";
+const AF_BASIS = "2023 ACC/AHA/ACCP/HRS guideline for the diagnosis and management of atrial fibrillation. Anticoagulation stays on its own rule. A suggestion, not an order.";
+const STROKE_BASIS = "2021 AHA/ASA guideline for the prevention of stroke in patients with stroke and transient ischemic attack. A suggestion, not an order.";
+const COPD_BASIS = "GOLD 2025 global strategy for the prevention, diagnosis, and management of COPD. A suggestion, not an order.";
+const BONE_BASIS = "2020 AACE/ACE postmenopausal osteoporosis algorithm and the Bone Health and Osteoporosis Foundation clinician's guide. A suggestion, not an order.";
+
+const LONG_AIRWAY = new Set([
+  "tiotropium", "umeclidinium", "umeclidinium-vilanterol",
+  "fluticasone-salmeterol", "budesonide-formoterol",
+]);
+const SABA = new Set(["albuterol", "albuterol-ipratropium"]);
+const STOP_RAS = ["lisinopril", "enalapril", "ramipril", "losartan", "valsartan", "entresto", "sacubitril", "arni", "ace inhibitor", "arb"];
+
+function pushGuide(add, spec) {
+  add({
+    ruleId: spec.ruleId,
+    key: spec.key || spec.ruleId,
+    category: "Guideline gap",
+    severity: spec.clarify ? "moderate" : "info",
+    drug: spec.drug,
+    title: spec.title,
+    why: `${spec.why} ${spec.barriers} ${DOC}`,
+    recommendation: `${spec.recommendation} ${NO_DOSE}`,
+    basis: spec.basis,
+  });
+}
+
+function guideRenalNumber(patient, crcl) {
+  if (patient.egfr != null) return patient.egfr;
+  if (crcl != null) return crcl;
+  return null;
+}
+
+function guideRenalLabel(patient, crcl) {
+  if (patient.egfr != null) {
+    return patient.egfrEstimated ? `eGFR ~${patient.egfr} (stage estimate, not a measured eGFR)` : `eGFR ${patient.egfr}`;
+  }
+  if (crcl != null) return `CrCl ${crcl} mL/min by Cockcroft-Gault (not an eGFR)`;
+  return "eGFR and CrCl not entered";
+}
+
+function guideBarrier(patient, crcl) {
+  const k = patient.k == null ? "potassium not entered" : `K ${patient.k} mEq/L`;
+  const sbp = patient.sbp == null ? "SBP not entered" : `SBP ${patient.sbp}`;
+  const allergy = (patient.allergiesText || "").trim() || "no allergy text";
+  const pregnancy = problemOn(patient, "pregnancy") ? "pregnancy checked" : "pregnancy not checked";
+  return `Barriers checked: ${k}; ${guideRenalLabel(patient, crcl)}; ${sbp}; heart rate is not a field on this form; allergies: ${allergy}; ${pregnancy}.`;
+}
+
+function guideMention(patient, pattern) {
+  const blob = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+  const re = new RegExp(pattern, "ig");
+  let match;
+  while ((match = re.exec(blob))) {
+    const before = blob.slice(Math.max(0, match.index - 48), match.index);
+    const sentence = before.slice(Math.max(before.lastIndexOf("."), before.lastIndexOf("\n")) + 1);
+    if (/\b(?:no|not|denies|denied|without|w\/o|ruled out|negative for|no evidence of|no history of|no known)\b/i.test(sentence)) continue;
+    return true;
+  }
+  return false;
+}
+
+function guideStopped(patient, pta, phrases) {
+  const blob = `${patient.monitoringNotes || ""}\n${(pta || []).map((med) => med.raw || "").join("\n")}`;
+  return phrases.some((phrase) => {
+    const word = String(phrase).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`intentional(?:ly)?\\s+stop(?:ped)?(?:\\s+\\w+){0,6}\\s+${word}\\b|\\b${word}\\b(?:\\s+\\w+){0,6}\\s+intentional(?:ly)?\\s+stop`, "i");
+    return re.test(blob);
+  });
+}
+
+function named(meds, pred) {
+  return meds.filter(pred).map((med) => med.label).filter(Boolean);
+}
+
+function hasAny(meds, pred) {
+  return meds.some(pred);
+}
+
+function isSystemicBb(med) {
+  return hasClass(med, "beta_blocker") && !hasClass(med, "ophthalmic");
+}
+
+function isEvidenceBb(med) {
+  return hasClass(med, "evidence_bb") && !hasClass(med, "ophthalmic");
+}
+
+function isRas(med) {
+  return hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni");
+}
+
+function isHfMra(med) {
+  return med.drugId === "spironolactone" || med.drugId === "eplerenone";
+}
+
+function isSglt(med) {
+  return hasClass(med, "sglt2");
+}
+
+function isLoop(med) {
+  return hasClass(med, "loop");
+}
+
+function isBpMed(med) {
+  if (hasClass(med, "ophthalmic")) return false;
+  return isRas(med) || hasClass(med, "thiazide") || hasClass(med, "ccb")
+    || isSystemicBb(med) || hasClass(med, "antihypertensive") || hasClass(med, "vasodilator");
+}
+
+function isRateAgent(med) {
+  if (hasClass(med, "ophthalmic")) return false;
+  return isSystemicBb(med) || hasClass(med, "nondhp_ccb") || hasClass(med, "antiarrhythmic") || med.drugId === "digoxin";
+}
+
+function isP2y12(med) {
+  return med.switch === "p2y12";
+}
+
+function isAntiplatelet(med) {
+  return hasClass(med, "antiplatelet");
+}
+
+function isAnticoagulant(med) {
+  return hasClass(med, "anticoagulant");
+}
+
+function hasT1(patient) {
+  if ((patient.problemIds || []).includes("dm1")) return true;
+  return /\b(type 1 diabetes|t1dm|dm1)\b/i.test(patient.problems || "");
+}
+
+function hasT2(patient) {
+  if ((patient.problemIds || []).includes("dm2")) return true;
+  const text = patient.problems || "";
+  if (/\b(type 2 diabetes|t2dm|dm2)\b/i.test(text)) return true;
+  if (hasT1(patient)) return false;
+  return /\bdiabetes\b/i.test(text);
+}
+
+function hasCkd(patient) {
+  return ["ckd", "ckd3a", "ckd3b", "ckd4", "ckd5", "esrd"].some((id) => problemOn(patient, id));
+}
+
+function hasAscvd(patient) {
+  return problemOn(patient, "cad") || problemOn(patient, "stroke") || problemOn(patient, "pad");
+}
+
+function hasHf(patient) {
+  return problemOn(patient, "hf") || !!patient.chf;
+}
+
+function phenotype(patient) {
+  if (!hasHf(patient)) return null;
+  const text = `${patient.problems || ""} ${patient.monitoringNotes || ""}`;
+  if (patient.ef != null) {
+    if (patient.ef <= 40) return "hfref";
+    if (patient.ef <= 49) return "hfmref";
+    return "hfpef";
+  }
+  if (/hfref|reduced ejection/i.test(text)) return "hfref";
+  if (/hfmref|mildly reduced/i.test(text)) return "hfmref";
+  if (/hfpef|preserved ejection/i.test(text)) return "hfpef";
+  return "unknown";
+}
+
+function statinBand(med) {
+  const value = med.strengthValue;
+  if (value == null) return "unknown";
+  if (med.drugId === "atorvastatin") return value >= 40 ? "high" : value >= 10 ? "moderate" : "low";
+  if (med.drugId === "rosuvastatin") return value >= 20 ? "high" : value >= 5 ? "moderate" : "low";
+  if (med.drugId === "simvastatin") return value >= 20 ? "moderate" : "low";
+  if (med.drugId === "pravastatin" || med.drugId === "lovastatin") return value >= 40 ? "moderate" : "low";
+  if (med.drugId === "pitavastatin") return value >= 2 ? "moderate" : "low";
+  return "unknown";
+}
+
+function statinIntolerant(patient) {
+  return /statin intolerance|intolerant of (a )?statin|statin myalgia/i.test(`${patient.allergiesText || ""} ${patient.monitoringNotes || ""}`);
+}
+
+function angioedema(patient) {
+  return /angioedema/i.test(patient.allergiesText || "");
+}
+
+function clarifyReasons(patient, crcl, opts) {
+  const reasons = [];
+  const renal = guideRenalNumber(patient, crcl);
+  if (opts.k && patient.k == null) reasons.push("potassium was not entered");
+  if (opts.kHigh != null && patient.k != null && patient.k > opts.kHigh) reasons.push(`K ${patient.k} is above ${opts.kHigh}`);
+  if (opts.renal && renal == null) reasons.push("eGFR and CrCl were not entered");
+  if (opts.renalBelow != null && renal != null && renal < opts.renalBelow) reasons.push(`${guideRenalLabel(patient, crcl)} is under ${opts.renalBelow}`);
+  if (opts.sbp && patient.sbp == null) reasons.push("SBP was not entered");
+  if (opts.sbpBelow != null && patient.sbp != null && patient.sbp < opts.sbpBelow) reasons.push(`SBP ${patient.sbp} is under ${opts.sbpBelow}`);
+  if (opts.pregnancy && problemOn(patient, "pregnancy")) reasons.push("pregnancy is checked");
+  if (opts.extra) reasons.push(...opts.extra);
+  return reasons;
+}
+
+function addHeartFailure(ctx) {
+  const kind = phenotype(ctx.patient);
+  if (!kind) return;
+  if (kind === "unknown") return;
+  const { meds, patient, crcl, barriers } = ctx;
+  const sgltOn = hasAny(meds, isSglt) || guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin", "jardiance", "farxiga"]);
+  const sgltReasons = clarifyReasons(patient, crcl, {
+    renal: true,
+    renalBelow: 20,
+    sbp: true,
+    sbpBelow: 100,
+    pregnancy: true,
+    extra: [
+      ...(hasT1(patient) ? ["type 1 diabetes (DKA risk with an SGLT2 inhibitor)"] : []),
+      ...(guideMention(patient, "\\bdka\\b|diabetic ketoacidosis") ? ["DKA is noted"] : []),
+    ],
+  });
+  if ((kind === "hfmref" || kind === "hfpef") && !sgltOn) {
+    const label = kind === "hfmref" ? "HFmrEF (EF 41–49%)" : "HFpEF (EF 50% or higher)";
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-sglt2",
+      drug: "SGLT2 inhibitor",
+      title: `${label}: SGLT2 inhibitor not on the discharge list`,
+      why: `${label}. An SGLT2 inhibitor is recommended. ${kind === "hfmref" ? "An ARNI or ACE inhibitor or ARB, an evidence-based beta blocker, and an MRA may be considered. They are not required pillars here." : "The other HFrEF pillars are not assumed for HFpEF."} Examples: dapagliflozin, empagliflozin, or sotagliflozin. ${sgltReasons.length ? `Held as a clarification because ${sgltReasons.join("; ")}.` : "No renal, pressure, type 1 diabetes, or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: sgltReasons.length
+        ? "CLARIFY before considering an SGLT2 inhibitor. Do not start one when eGFR is under 20 or type 1 diabetes or DKA risk is present."
+        : "Consider an SGLT2 inhibitor. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: sgltReasons.length > 0,
+    });
+    return;
+  }
+  if (kind !== "hfref") return;
+
+  const rasOn = hasAny(meds, isRas);
+  const rasStopped = guideStopped(patient, ctx.pta, STOP_RAS);
+  const evidence = named(meds, isEvidenceBb);
+  const otherBb = meds.filter((med) => isSystemicBb(med) && !isEvidenceBb(med));
+  const bbStopped = guideStopped(patient, ctx.pta, ["carvedilol", "metoprolol", "bisoprolol", "beta blocker"]);
+  const mraOn = hasAny(meds, isHfMra);
+  const mraStopped = guideStopped(patient, ctx.pta, ["spironolactone", "eplerenone", "mra"]);
+  const loopOn = hasAny(meds, isLoop);
+  const loopStopped = guideStopped(patient, ctx.pta, ["furosemide", "bumetanide", "torsemide", "loop"]);
+  const present = [rasOn, evidence.length > 0, mraOn, hasAny(meds, isSglt)].filter(Boolean).length;
+  const rasNames = named(meds, isRas).join(", ");
+  const aceAndArni = hasAny(meds, (med) => hasClass(med, "acei")) && hasAny(meds, (med) => hasClass(med, "arni"));
+  const arbAndArni = hasAny(meds, (med) => hasClass(med, "arb") && !hasClass(med, "arni")) && hasAny(meds, (med) => hasClass(med, "arni"));
+  const lines = [
+    `GDMT summary for HFrEF${patient.ef != null ? ` (EF ${patient.ef}%)` : ""}: ${present}/4 pillars.`,
+    rasOn
+      ? `RAS blocker present (${rasNames})${aceAndArni || arbAndArni ? ". An ACE inhibitor or ARB is still on the list with an ARNI. An ACE inhibitor needs a 36 hour washout before an ARNI" : ""}${angioedema(patient) ? ". Angioedema is in the allergy text" : ""}.`
+      : rasStopped
+        ? "RAS blocker not on the discharge list (intentional stop documented)."
+        : "RAS blocker missing. ARNI is preferred. An ACE inhibitor or ARB is the alternative. An ACE inhibitor needs a 36 hour washout before an ARNI.",
+    evidence.length
+      ? `Evidence-based beta blocker present (${evidence.join(", ")})${otherBb.length ? `. Another beta blocker is also listed (${named(otherBb, () => true).join(", ")}), and that agent is not evidence-based for HFrEF` : ""}.`
+      : otherBb.length
+        ? `Evidence-based beta blocker missing. ${named(otherBb, () => true).join(", ")} is on the list and is not evidence-based for HFrEF (carvedilol, metoprolol succinate, or bisoprolol).`
+        : bbStopped
+          ? "Evidence-based beta blocker not on the discharge list (intentional stop documented)."
+          : "Evidence-based beta blocker missing (carvedilol, metoprolol succinate, or bisoprolol).",
+    mraOn
+      ? `MRA present (${named(meds, isHfMra).join(", ")})${patient.k != null && patient.k > 5 ? `. K is ${patient.k}, which is above 5.0` : ""}.`
+      : mraStopped
+        ? "MRA not on the discharge list (intentional stop documented)."
+        : "MRA missing (spironolactone or eplerenone).",
+    hasAny(meds, isSglt)
+      ? `SGLT2 inhibitor present (${named(meds, isSglt).join(", ")}).`
+      : sgltOn
+        ? "SGLT2 inhibitor not on the discharge list (intentional stop documented)."
+        : "SGLT2 inhibitor missing (dapagliflozin, empagliflozin, or sotagliflozin).",
+    loopOn
+      ? `Loop diuretic present (${named(meds, isLoop).join(", ")}).`
+      : loopStopped
+        ? "Loop diuretic not on the discharge list (intentional stop documented)."
+        : "Loop diuretic missing.",
+    "This is the 5-medicine checklist (4 pillars plus a diuretic).",
+  ];
+  pushGuide(ctx.add, {
+    ruleId: "guide-hf-summary",
+    drug: "GDMT summary",
+    title: `HFrEF GDMT summary ${present}/4`,
+    why: lines.join(" "),
+    barriers,
+    recommendation: "Use this as a checklist for the discharging provider. It is a suggestion, not an order.",
+    basis: HF_BASIS,
+    clarify: false,
+  });
+
+  const rasReasons = clarifyReasons(patient, crcl, {
+    k: true,
+    kHigh: 5,
+    renal: true,
+    sbp: true,
+    sbpBelow: 100,
+    pregnancy: true,
+    extra: angioedema(patient) ? ["angioedema history"] : [],
+  });
+  if (!rasOn && !rasStopped) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-ras",
+      drug: "ARNI, ACE inhibitor, or ARB",
+      title: "HFrEF is missing an ARNI, ACE inhibitor, or ARB",
+      why: `ARNI (sacubitril/valsartan) is preferred. An ACE inhibitor or an ARB is the alternative. Switching from an ACE inhibitor to an ARNI needs a 36 hour washout. ${angioedema(patient) ? "Angioedema is documented: do not start an ACE inhibitor or an ARNI. Clarify an ARB only." : "No angioedema text was found."} ${rasReasons.length ? `Held as a clarification because ${rasReasons.join("; ")}.` : "No potassium, renal, pressure, or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: angioedema(patient)
+        ? "CLARIFY an ARB only. Do not start an ACE inhibitor or an ARNI after angioedema."
+        : rasReasons.length
+          ? "CLARIFY before considering an ARNI, ACE inhibitor, or ARB."
+          : "Consider an ARNI first, or an ACE inhibitor or ARB if an ARNI is not used. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: rasReasons.length > 0 || angioedema(patient),
+    });
+  }
+
+  const unspecified = otherBb.filter((med) => med.drugId === "metoprolol");
+  const weak = otherBb.filter((med) => med.drugId === "metoprolol-tartrate" || med.drugId === "atenolol");
+  const bbReasons = clarifyReasons(patient, crcl, { sbp: true, sbpBelow: 100, pregnancy: true });
+  if (!evidence.length && !bbStopped) {
+    const airway = problemOn(patient, "copd") || problemOn(patient, "asthma");
+    const examples = airway ? "bisoprolol or metoprolol succinate (carvedilol is nonselective)" : "carvedilol, metoprolol succinate, or bisoprolol";
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-bb",
+      drug: "Evidence-based beta blocker",
+      title: weak.length || unspecified.length
+        ? "HFrEF beta blocker is not an evidence-based agent"
+        : "HFrEF is missing an evidence-based beta blocker",
+      why: `${weak.length ? `${named(weak, () => true).join(", ")} is not evidence-based for HFrEF. ` : ""}${unspecified.length ? "Metoprolol is listed without succinate or tartrate. " : ""}${otherBb.length && !weak.length && !unspecified.length ? `${named(otherBb, () => true).join(", ")} is not evidence-based for HFrEF. ` : ""}Examples: ${examples}. ${bbReasons.length ? `Held as a clarification because ${bbReasons.join("; ")}.` : "No pressure or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: unspecified.length
+        ? "CLARIFY whether metoprolol is succinate. Tartrate and atenolol are not evidence-based for HFrEF."
+        : bbReasons.length
+          ? "CLARIFY before considering carvedilol, metoprolol succinate, or bisoprolol."
+          : "Consider an evidence-based beta blocker. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: bbReasons.length > 0 || unspecified.length > 0,
+    });
+  }
+
+  const mraReasons = clarifyReasons(patient, crcl, {
+    k: true,
+    kHigh: 5,
+    renal: true,
+    renalBelow: 30,
+    sbp: true,
+    sbpBelow: 100,
+    pregnancy: true,
+  });
+  if (!mraOn && !mraStopped) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-mra",
+      drug: "Mineralocorticoid receptor antagonist",
+      title: "HFrEF is missing an MRA",
+      why: `Examples: spironolactone or eplerenone. A barrier is K above 5.0 or eGFR under 30. ${mraReasons.length ? `Held as a clarification because ${mraReasons.join("; ")}.` : "No potassium, renal, pressure, or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: mraReasons.length
+        ? "CLARIFY before considering spironolactone or eplerenone. Do not start an MRA when K is above 5.0 or eGFR is under 30."
+        : "Consider spironolactone or eplerenone. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: mraReasons.length > 0,
+    });
+  }
+
+  if (!hasAny(meds, isSglt) && !guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin"])) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-sglt2",
+      drug: "SGLT2 inhibitor",
+      title: "HFrEF is missing an SGLT2 inhibitor",
+      why: `Examples: dapagliflozin, empagliflozin, or sotagliflozin. A barrier is eGFR under 20, or type 1 diabetes or DKA risk. ${sgltReasons.length ? `Held as a clarification because ${sgltReasons.join("; ")}.` : "No renal, pressure, type 1 diabetes, or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: sgltReasons.length
+        ? "CLARIFY before considering an SGLT2 inhibitor. Do not start one when eGFR is under 20 or type 1 diabetes or DKA risk is present."
+        : "Consider dapagliflozin, empagliflozin, or sotagliflozin. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: sgltReasons.length > 0,
+    });
+  }
+
+  const congested = guideMention(patient, "edema|congestion|volume overload|fluid overload");
+  if (congested && !loopOn && !loopStopped) {
+    const loopReasons = clarifyReasons(patient, crcl, { sbp: true, sbpBelow: 90 });
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-loop",
+      drug: "Loop diuretic",
+      title: "Congestion is noted and no loop diuretic is on the discharge list",
+      why: `Edema, congestion, or volume overload is noted. Examples: furosemide, bumetanide, or torsemide. ${loopReasons.length ? `Held as a clarification because ${loopReasons.join("; ")}.` : "No pressure barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: loopReasons.length
+        ? "CLARIFY volume status and blood pressure before considering a loop diuretic."
+        : "Consider a loop diuretic if the patient is still congested. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: loopReasons.length > 0,
+    });
+  }
+
+  const black = guideMention(patient, "african american|self-identified black");
+  const rasIntolerant = angioedema(patient) || (patient.allergyClasses || []).includes("acei") || rasStopped;
+  const pairOn = hasAny(meds, (med) => med.drugId === "hydralazine") && hasAny(meds, (med) => med.drugId === "isosorbide-dinitrate");
+  if ((black || (!rasOn && rasIntolerant)) && !pairOn && !guideStopped(patient, ctx.pta, ["hydralazine", "isosorbide"])) {
+    const hidnReasons = clarifyReasons(patient, crcl, { sbp: true, sbpBelow: 100 });
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-hidn",
+      drug: "Hydralazine and isosorbide dinitrate",
+      title: "HFrEF may need hydralazine plus isosorbide dinitrate",
+      why: `${black ? "Self-identified African American is documented. " : ""}${!rasOn && rasIntolerant ? "An ACE inhibitor, ARB, or ARNI is not on the list and intolerance, allergy, or an intentional stop is documented. " : ""}The pair is hydralazine plus isosorbide dinitrate, including after other GDMT is optimized. ${hidnReasons.length ? `Held as a clarification because ${hidnReasons.join("; ")}.` : "No pressure barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: hidnReasons.length
+        ? "CLARIFY blood pressure before considering hydralazine plus isosorbide dinitrate."
+        : "Consider hydralazine plus isosorbide dinitrate. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: hidnReasons.length > 0,
+    });
+  }
+}
+
+function addHypertension(ctx, skipRas) {
+  if (!problemOn(ctx.patient, "htn")) return;
+  const { meds, patient, crcl, barriers } = ctx;
+  if (!hasAny(meds, isBpMed) && !guideStopped(patient, ctx.pta, ["antihypertensive", "lisinopril", "amlodipine", "losartan"])) {
+    const reasons = clarifyReasons(patient, crcl, { sbp: true, pregnancy: true });
+    pushGuide(ctx.add, {
+      ruleId: "guide-htn-none",
+      drug: "Antihypertensive",
+      title: "Hypertension and no antihypertensive on the discharge list",
+      why: `Preferred first-line classes are a thiazide, an ACE inhibitor or ARB, and a dihydropyridine calcium blocker. Heart failure uses GDMT instead of a separate first-line pick. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "Blood pressure was entered and pregnancy was not checked."}`,
+      barriers,
+      recommendation: "CLARIFY why no antihypertensive is on the discharge list. This is a suggestion, not an order.",
+      basis: HTN_BASIS,
+      clarify: true,
+    });
+  }
+  const albuminuria = guideMention(patient, "albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b");
+  const compelling = albuminuria || hasT2(patient) || hasCkd(patient);
+  if (compelling && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, renal: true, sbp: true, sbpBelow: 100, pregnancy: true });
+    pushGuide(ctx.add, {
+      ruleId: "guide-htn-compelling",
+      drug: "ACE inhibitor or ARB",
+      title: "Hypertension with a compelling indication and no ACE inhibitor or ARB",
+      why: `${hasT2(patient) ? "Diabetes is listed. " : ""}${hasCkd(patient) ? "CKD is listed. " : ""}${albuminuria ? "Albuminuria is noted. " : ""}An ACE inhibitor or ARB is preferred for CKD with albuminuria or for diabetes. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, renal, pressure, or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY before considering an ACE inhibitor or ARB."
+        : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
+      basis: HTN_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+}
+
+function addDualRas(ctx) {
+  const { meds, barriers } = ctx;
+  const kinds = [];
+  if (hasAny(meds, (med) => hasClass(med, "acei"))) kinds.push("an ACE inhibitor");
+  if (hasAny(meds, (med) => hasClass(med, "arb") && !hasClass(med, "arni"))) kinds.push("an ARB");
+  if (hasAny(meds, (med) => hasClass(med, "arni"))) kinds.push("an ARNI");
+  if (kinds.length < 2) return;
+  pushGuide(ctx.add, {
+    ruleId: "guide-htn-dual",
+    drug: "ACE inhibitor plus ARB or ARNI",
+    title: "ACE inhibitor plus an ARB or ARNI",
+    why: `The discharge list has ${kinds.join(" and ")}. Do not combine an ACE inhibitor with an ARB or with an ARNI. An ACE inhibitor needs a 36 hour washout before an ARNI. ${angioedema(ctx.patient) ? "Angioedema is also in the allergy text." : "No angioedema text was found."}`,
+    barriers,
+    recommendation: "CLARIFY which single RAS agent should remain. This is a suggestion, not an order.",
+    basis: HTN_BASIS,
+    clarify: true,
+  });
+}
+
+function addLipids(ctx) {
+  const { meds, patient, barriers, dc } = ctx;
+  const statins = meds.filter((med) => hasClass(med, "statin"));
+  const bands = statins.map(statinBand);
+  const unparsed = (dc || []).some((med) => med.unparsed && /statin|atorva|rosuva|simva|prava|lova|pitava/i.test(med.raw || ""));
+  const stopped = guideStopped(patient, ctx.pta, ["statin", "atorvastatin", "rosuvastatin", "simvastatin"]);
+  const intolerant = statinIntolerant(patient);
+  let ascvdAdded = false;
+  let dmAdded = false;
+  if (hasAscvd(patient) && !stopped && !intolerant && !(patient.age != null && patient.age > 75)) {
+    const high = bands.includes("high");
+    if (!high) {
+      const unknown = bands.includes("unknown") || unparsed;
+      const pregnancy = problemOn(patient, "pregnancy");
+      ascvdAdded = true;
+      pushGuide(ctx.add, {
+        ruleId: "guide-statin-ascvd",
+        drug: "High-intensity statin",
+        title: unknown
+          ? "Statin intensity could not be classified"
+          : bands.length
+            ? "ASCVD and the statin is not high intensity"
+            : "Clinical ASCVD and no statin on the discharge list",
+        why: `Clinical ASCVD (CAD, MI, stroke, TIA, or PAD) usually gets a high-intensity statin. Classification ranges, not an order: atorvastatin 40–80 mg or rosuvastatin 20–40 mg. ${bands.length ? `Parsed intensity: ${bands.join(", ")}.` : "No parsed statin was found."} Ezetimibe or a PCSK9 inhibitor (evolocumab or alirocumab) is an add-on to discuss, not a substitute for this check. ${unknown ? "The dose was not parsed, so intensity was not guessed." : ""} ${pregnancy ? "Pregnancy is checked." : ""}`,
+        barriers,
+        recommendation: unknown || pregnancy
+          ? "CLARIFY the statin and the dose before calling it high, moderate, or low intensity."
+          : "Consider a high-intensity statin unless a reason is already documented. This is a suggestion, not an order.",
+        basis: LIPID_BASIS,
+        clarify: unknown || pregnancy,
+      });
+    }
+  }
+  if (hasT2(patient) && !ascvdAdded && !stopped && !intolerant) {
+    if (patient.age == null) {
+      dmAdded = true;
+      pushGuide(ctx.add, {
+        ruleId: "guide-statin-dm",
+        drug: "Statin",
+        title: "Diabetes statin check needs an age",
+        why: "Diabetes at age 40–75 usually means at least a moderate-intensity statin. Age was not entered, so the gap was not skipped.",
+        barriers,
+        recommendation: "CLARIFY age before judging the statin. This is a suggestion, not an order.",
+        basis: LIPID_BASIS,
+        clarify: true,
+      });
+    } else if (patient.age >= 40 && patient.age <= 75) {
+      const ok = bands.includes("high") || bands.includes("moderate");
+      const unknown = (bands.includes("unknown") || unparsed) && !ok;
+      if (!ok) {
+        dmAdded = true;
+        pushGuide(ctx.add, {
+          ruleId: "guide-statin-dm",
+          drug: "Statin",
+          title: unknown ? "Diabetes statin dose was not parsed" : "Diabetes at age 40–75 and no moderate-intensity statin",
+          why: `Age ${patient.age} is inside 40–75. At least moderate intensity is the usual recommendation. ${unknown ? "The dose was not parsed." : bands.length ? `Parsed intensity: ${bands.join(", ")}.` : "No statin was found."} Ezetimibe or a PCSK9 inhibitor can be an add-on. Classification ranges are not an order.`,
+          barriers,
+          recommendation: unknown
+            ? "CLARIFY the statin dose before judging intensity."
+            : "Consider at least a moderate-intensity statin. This is a suggestion, not an order.",
+          basis: LIPID_BASIS,
+          clarify: unknown,
+        });
+      }
+    }
+  }
+  return { ascvd: ascvdAdded, dm: dmAdded };
+}
+
+function addDiabetes(ctx, skipRas) {
+  if (!hasT2(ctx.patient)) return;
+  const { meds, patient, crcl, barriers } = ctx;
+  const ascvd = hasAscvd(patient);
+  const hf = hasHf(patient);
+  const ckd = hasCkd(patient);
+  const organ = ascvd || hf || ckd;
+  const sgltOn = hasAny(meds, isSglt);
+  const glpOn = hasAny(meds, (med) => hasClass(med, "glp1"));
+  const favorSglt = hf || ckd;
+  const covered = sgltOn || (glpOn && ascvd && !favorSglt);
+  if (organ && !covered && !guideStopped(patient, ctx.pta, ["sglt2", "glp", "semaglutide", "empagliflozin", "dapagliflozin"])) {
+    const reasons = clarifyReasons(patient, crcl, {
+      renal: true,
+      renalBelow: 20,
+      pregnancy: true,
+      extra: hasT1(patient) ? ["type 1 diabetes"] : [],
+    });
+    const renal = guideRenalNumber(patient, crcl);
+    const metforminLine = hasAny(meds, (med) => med.drugId === "metformin" || med.drugId === "empagliflozin-metformin")
+      ? "Metformin is already on the list. The renal check still applies."
+      : renal != null && renal >= 30
+        ? "Metformin is still reasonable when eGFR is 30 or more. The existing renal check covers a metformin dose that is too high. This card does not set a metformin dose."
+        : renal != null
+          ? "eGFR is under 30, so this card does not suggest metformin."
+          : "CLARIFY eGFR before judging metformin. The existing renal check covers a dose that is too high.";
+    pushGuide(ctx.add, {
+      ruleId: "guide-dm-organ",
+      drug: "SGLT2 inhibitor or GLP-1 receptor agonist",
+      title: "Type 2 diabetes with ASCVD, heart failure, or CKD",
+      why: `${ascvd ? "ASCVD is listed, so an SGLT2 inhibitor or a GLP-1 receptor agonist with proven benefit applies, independent of A1c. " : ""}${hf ? "Heart failure favors an SGLT2 inhibitor. " : ""}${ckd ? "CKD favors an SGLT2 inhibitor. " : ""}Examples: dapagliflozin, empagliflozin, or sotagliflozin; semaglutide, dulaglutide, or liraglutide. ${metforminLine} ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No renal or pregnancy barrier was found for this suggestion."}`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY before considering an SGLT2 inhibitor or a GLP-1 receptor agonist. Do not invent a dose."
+        : "Consider an SGLT2 inhibitor, a GLP-1 receptor agonist, or both when the comorbidity calls for it. This is a suggestion, not an order.",
+      basis: DM_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+  const albuminuria = guideMention(patient, "albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b");
+  if (ckd && albuminuria && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, pregnancy: true, sbp: true, sbpBelow: 100 });
+    pushGuide(ctx.add, {
+      ruleId: "guide-dm-ace",
+      drug: "ACE inhibitor or ARB",
+      title: "Diabetes, CKD, and albuminuria without an ACE inhibitor or ARB",
+      why: `An ACE inhibitor or ARB is the usual RAS blocker for diabetes with CKD and albuminuria. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, pressure, or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY before considering an ACE inhibitor or ARB."
+        : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
+      basis: DM_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+  if (ckd && albuminuria && !hasAny(meds, (med) => med.drugId === "finerenone") && !guideStopped(patient, ctx.pta, ["finerenone", "kerendia"])) {
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, renal: true, renalBelow: 25, pregnancy: true });
+    pushGuide(ctx.add, {
+      ruleId: "guide-dm-finerenone",
+      drug: "Finerenone",
+      title: "Diabetes with CKD and albuminuria: finerenone not on the list",
+      why: `Finerenone is a consider after an ACE inhibitor or ARB, not a required start. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, renal, or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY potassium and eGFR before considering finerenone."
+        : "Consider finerenone. This is a suggestion, not an order.",
+      basis: DM_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+  const su = meds.filter((med) => hasClass(med, "sulfonylurea"));
+  if (su.length && (patient.age == null || patient.age >= 65 || hasCkd(patient) || (guideRenalNumber(patient, crcl) != null && guideRenalNumber(patient, crcl) < 60))) {
+    const reasons = [];
+    if (patient.age == null) reasons.push("age was not entered");
+    if (patient.age != null && patient.age >= 65) reasons.push(`age ${patient.age}`);
+    if (hasCkd(patient)) reasons.push("CKD");
+    pushGuide(ctx.add, {
+      ruleId: "guide-dm-su",
+      drug: named(su, () => true).join(", ") || "Sulfonylurea",
+      title: "Sulfonylurea with older age or CKD",
+      why: `${named(su, () => true).join(", ")} raises hypoglycemia risk in older adults and in CKD (AGS Beers Criteria). ${reasons.join("; ")}.`,
+      barriers,
+      recommendation: patient.age == null
+        ? "CLARIFY age. A sulfonylurea in an older adult or in CKD is a hypoglycemia risk."
+        : "CLARIFY whether the sulfonylurea should stay. This is a suggestion, not an order.",
+      basis: DM_BASIS,
+      clarify: true,
+    });
+  }
+}
+
+function addCkd(ctx, skipRas, lipidFlags) {
+  if (!hasCkd(ctx.patient)) return;
+  const { meds, patient, crcl, barriers } = ctx;
+  const dm = hasT2(patient);
+  const albuminuria = guideMention(patient, "albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b");
+  if ((dm || albuminuria) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, pregnancy: true, sbp: true, sbpBelow: 100 });
+    pushGuide(ctx.add, {
+      ruleId: "guide-ckd-ras",
+      drug: "ACE inhibitor or ARB",
+      title: "CKD with diabetes or albuminuria and no ACE inhibitor or ARB",
+      why: `KDIGO suggests a maximally tolerated ACE inhibitor or ARB. ${dm ? "Diabetes is listed. " : ""}${albuminuria ? "Albuminuria is noted. " : ""}${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, pressure, or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY before considering an ACE inhibitor or ARB."
+        : "Consider an ACE inhibitor or ARB, titrated as tolerated. This card does not pick the dose.",
+      basis: CKD_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+  if ((dm || albuminuria) && !hasAny(meds, isSglt) && !guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin"])) {
+    const reasons = clarifyReasons(patient, crcl, {
+      renal: true,
+      renalBelow: 20,
+      extra: hasT1(patient) ? ["type 1 diabetes"] : [],
+    });
+    pushGuide(ctx.add, {
+      ruleId: "guide-ckd-sglt2",
+      drug: "SGLT2 inhibitor",
+      title: "CKD with diabetes or albuminuria and no SGLT2 inhibitor",
+      why: `An SGLT2 inhibitor is suggested when eGFR is 20 or more. Examples: dapagliflozin or empagliflozin. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "eGFR is 20 or more and type 1 diabetes was not listed."}`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY eGFR before considering an SGLT2 inhibitor. Do not start one when eGFR is under 20."
+        : "Consider an SGLT2 inhibitor. This is a suggestion, not an order.",
+      basis: CKD_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+  const statinOn = hasAny(meds, (med) => hasClass(med, "statin"));
+  if (!statinOn && !lipidFlags.ascvd && !lipidFlags.dm && !guideStopped(patient, ctx.pta, ["statin", "atorvastatin"]) && !statinIntolerant(patient)) {
+    if (patient.age == null) {
+      pushGuide(ctx.add, {
+        ruleId: "guide-ckd-statin",
+        drug: "Statin",
+        title: "CKD statin check needs an age",
+        why: "KDIGO suggests a statin at age 50 or older with CKD. Age was not entered.",
+        barriers,
+        recommendation: "CLARIFY age before judging a statin. This is a suggestion, not an order.",
+        basis: CKD_BASIS,
+        clarify: true,
+      });
+    } else if (patient.age >= 50) {
+      pushGuide(ctx.add, {
+        ruleId: "guide-ckd-statin",
+        drug: "Statin",
+        title: "CKD at age 50 or older and no statin",
+        why: `Age ${patient.age}. A statin is suggested. Intensity is not reclassified on this card.`,
+        barriers,
+        recommendation: "Consider a statin. This is a suggestion, not an order.",
+        basis: CKD_BASIS,
+        clarify: false,
+      });
+    }
+  }
+}
+
+function addCad(ctx, skipRas) {
+  if (!problemOn(ctx.patient, "cad")) return;
+  const { meds, patient, crcl, barriers } = ctx;
+  const recent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|cabg|recent mi|myocardial infarction)\\b");
+  const dated = guideMention(patient, "\\b(?:19|20)\\d{2}\\b|\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\b");
+  const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b|\basa\b/i.test(patient.allergiesText || "");
+  if (!hasAny(meds, isAntiplatelet) && !guideStopped(patient, ctx.pta, ["aspirin", "antiplatelet", "clopidogrel"])) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-cad-antiplatelet",
+      drug: "Antiplatelet",
+      title: "CAD and no antiplatelet on the discharge list",
+      why: `Aspirin is the usual antiplatelet. A P2Y12 inhibitor is additional when a stent or ACS was recent. ${asaAllergy ? "Aspirin is in the allergy text, so this stays a clarification." : "No aspirin allergy was listed."}`,
+      barriers,
+      recommendation: asaAllergy
+        ? "CLARIFY the aspirin allergy before considering an antiplatelet."
+        : "Consider aspirin unless a reason is documented. This is a suggestion, not an order.",
+      basis: CAD_BASIS,
+      clarify: asaAllergy,
+    });
+  }
+  if (recent && !hasAny(meds, isP2y12) && !guideStopped(patient, ctx.pta, ["clopidogrel", "ticagrelor", "prasugrel"])) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-cad-p2y12",
+      drug: "P2Y12 inhibitor",
+      title: dated ? "Recent ACS or stent and no P2Y12 inhibitor" : "ACS or stent timing was not dated",
+      why: dated
+        ? "A date is written. Confirm it is within 12 months before treating a missing P2Y12 inhibitor as a gap. Examples: clopidogrel, ticagrelor, or prasugrel."
+        : "The problem text names ACS, a stent, PCI, CABG, or a recent MI, and no date was found. Ask for the date. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin.",
+      barriers,
+      recommendation: dated
+        ? "Consider a P2Y12 inhibitor if the event was within 12 months. This is a suggestion, not an order."
+        : "CLARIFY the date of ACS or the stent, and whether a P2Y12 inhibitor should be on the list.",
+      basis: CAD_BASIS,
+      clarify: !dated,
+    });
+  }
+  const postMi = recent || guideMention(patient, "\\b(?:mi|myocardial infarction)\\b");
+  if (postMi && !hasAny(meds, isSystemicBb) && !guideStopped(patient, ctx.pta, ["beta blocker", "metoprolol", "carvedilol"])) {
+    const reasons = clarifyReasons(patient, crcl, {
+      sbp: true,
+      sbpBelow: 100,
+      extra: patient.ef == null ? ["EF was not entered"] : [],
+    });
+    pushGuide(ctx.add, {
+      ruleId: "guide-cad-bb",
+      drug: "Beta blocker",
+      title: "MI or ACS and no beta blocker on the discharge list",
+      why: `A beta blocker is usual after MI, especially when EF is 40% or less. ${patient.ef != null ? `EF is ${patient.ef}%. ` : ""}${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No pressure barrier was found."} Examples: metoprolol succinate, carvedilol, or bisoprolol.`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY EF and blood pressure before considering a beta blocker."
+        : "Consider a beta blocker after MI. This is a suggestion, not an order.",
+      basis: CAD_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+  const rasIndication = (patient.ef != null && patient.ef <= 40) || hasT2(patient) || problemOn(patient, "htn") || hasCkd(patient);
+  if (rasIndication && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, sbp: true, sbpBelow: 100, pregnancy: true });
+    pushGuide(ctx.add, {
+      ruleId: "guide-cad-ras",
+      drug: "ACE inhibitor or ARB",
+      title: "CAD with a reason for an ACE inhibitor or ARB",
+      why: `An ACE inhibitor or ARB is usual when EF is 40% or less, or when diabetes, hypertension, or CKD is listed. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, pressure, or pregnancy barrier was found."}`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY before considering an ACE inhibitor or ARB."
+        : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
+      basis: CAD_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+  const nitrateAllergy = /nitrate|nitroglycerin/i.test(patient.allergiesText || "");
+  if (!hasAny(meds, (med) => med.drugId === "nitroglycerin") && !guideStopped(patient, ctx.pta, ["nitroglycerin", "nitrostat"])) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-cad-sln",
+      drug: "Sublingual nitroglycerin",
+      title: "CAD and no sublingual nitroglycerin",
+      why: `Sublingual nitroglycerin as needed is the usual symptom treatment. This card does not set a dose or a frequency. ${nitrateAllergy ? "A nitrate allergy is listed." : "No nitrate allergy was listed."}`,
+      barriers,
+      recommendation: nitrateAllergy
+        ? "CLARIFY the nitrate allergy before considering sublingual nitroglycerin."
+        : "Consider sublingual nitroglycerin as needed for chest pain. This is a suggestion, not an order.",
+      basis: CAD_BASIS,
+      clarify: nitrateAllergy,
+    });
+  }
+}
+
+function addAf(ctx) {
+  if (!problemOn(ctx.patient, "afib")) return;
+  if (hasAny(ctx.meds, isRateAgent) || guideStopped(ctx.patient, ctx.pta, ["metoprolol", "diltiazem", "beta blocker", "digoxin"])) return;
+  const reasons = clarifyReasons(ctx.patient, ctx.crcl, { sbp: true, sbpBelow: 100 });
+  pushGuide(ctx.add, {
+    ruleId: "guide-af-rate",
+    drug: "Rate or rhythm control",
+    title: "Atrial fibrillation and no rate or rhythm agent",
+    why: `Anticoagulation is checked by its own rule. This card is only rate or rhythm control. Examples: a beta blocker, diltiazem, or digoxin. Heart rate is not a field on this form, so the resting rate still has to be confirmed. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "SBP was entered and was not under 100."}`,
+    barriers: ctx.barriers,
+    recommendation: reasons.length
+      ? "CLARIFY the resting heart rate and blood pressure before considering a rate-control agent."
+      : "Consider a rate-control agent if the rate is not already controlled. This is a suggestion, not an order.",
+    basis: AF_BASIS,
+    clarify: reasons.length > 0,
+  });
+}
+
+function addStroke(ctx) {
+  if (!problemOn(ctx.patient, "stroke")) return;
+  const { meds, patient, crcl, barriers } = ctx;
+  const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b|\basa\b/i.test(patient.allergiesText || "");
+  if (!hasAny(meds, isAntiplatelet) && !hasAny(meds, isAnticoagulant) && !guideStopped(patient, ctx.pta, ["aspirin", "clopidogrel", "anticoagulant"])) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-stroke-antithrombotic",
+      drug: "Antiplatelet or anticoagulant",
+      title: "Stroke or TIA and no antiplatelet or anticoagulant",
+      why: `Secondary prevention uses an antiplatelet or, when an indication exists, anticoagulation. Examples: aspirin, or the anticoagulant already indicated for another problem. ${asaAllergy ? "Aspirin is in the allergy text." : "No aspirin allergy was listed."}`,
+      barriers,
+      recommendation: asaAllergy
+        ? "CLARIFY the aspirin allergy before considering an antiplatelet."
+        : "Consider an antiplatelet unless anticoagulation is the right plan. This is a suggestion, not an order.",
+      basis: STROKE_BASIS,
+      clarify: asaAllergy,
+    });
+  }
+  if (!hasAny(meds, isBpMed)) {
+    const reasons = clarifyReasons(patient, crcl, { sbp: true });
+    pushGuide(ctx.add, {
+      ruleId: "guide-stroke-bp",
+      drug: "Blood pressure control",
+      title: "Stroke or TIA and no blood-pressure medicine",
+      why: `Blood-pressure control is part of secondary prevention. Preferred classes match the hypertension note: a thiazide, an ACE inhibitor or ARB, or a dihydropyridine calcium blocker. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : `SBP is ${patient.sbp}.`}`,
+      barriers,
+      recommendation: reasons.length
+        ? "CLARIFY the blood pressure before considering an antihypertensive."
+        : "Consider a blood-pressure plan. This is a suggestion, not an order.",
+      basis: STROKE_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+}
+
+function addCopd(ctx) {
+  if (!problemOn(ctx.patient, "copd")) return;
+  const airway = ctx.meds.filter((med) => hasClass(med, "respiratory") || LONG_AIRWAY.has(med.drugId) || SABA.has(med.drugId));
+  if (airway.some((med) => LONG_AIRWAY.has(med.drugId))) return;
+  if (guideStopped(ctx.patient, ctx.pta, ["tiotropium", "lama", "laba", "umeclidinium"])) return;
+  const onlySaba = airway.length > 0 && airway.every((med) => SABA.has(med.drugId));
+  pushGuide(ctx.add, {
+    ruleId: "guide-copd-laba",
+    drug: "Long-acting bronchodilator",
+    title: onlySaba ? "COPD and only a short-acting bronchodilator" : "COPD and no long-acting bronchodilator",
+    why: onlySaba
+      ? "A short-acting bronchodilator is on the list and no LAMA or LABA was found. Examples: tiotropium, umeclidinium, or a LABA combination."
+      : "COPD is checked and no inhaled bronchodilator was parsed. CLARIFY whether a maintenance LAMA or LABA was omitted. Examples: tiotropium or umeclidinium.",
+    barriers: ctx.barriers,
+    recommendation: onlySaba
+      ? "Consider a long-acting bronchodilator (LAMA or LABA). This is a suggestion, not an order."
+      : "CLARIFY the maintenance inhaler. This is a suggestion, not an order.",
+    basis: COPD_BASIS,
+    clarify: !onlySaba,
+  });
+}
+
+function addBone(ctx) {
+  const fracture = guideMention(ctx.patient, "fragility fracture|hip fracture|vertebral fracture");
+  if (!problemOn(ctx.patient, "osteoporosis") && !fracture) return;
+  if (hasAny(ctx.meds, (med) => hasClass(med, "bone"))) return;
+  if (guideStopped(ctx.patient, ctx.pta, ["alendronate", "bisphosphonate"])) return;
+  const calcium = hasAny(ctx.meds, (med) => med.drugId === "calcium-vitamin-d" || med.drugId === "calcium-carbonate");
+  const reasons = clarifyReasons(ctx.patient, ctx.crcl, { renal: true, renalBelow: 35, pregnancy: true });
+  pushGuide(ctx.add, {
+    ruleId: "guide-osteo",
+    drug: "Osteoporosis therapy",
+    title: "Osteoporosis or a fragility fracture and no treatment agent",
+    why: `${calcium ? "Calcium is already on the list. " : "Calcium with vitamin D is not on the list. "}A bisphosphonate or another osteoporosis agent is not on the list. Example: alendronate. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "eGFR was entered and was not under 35, and pregnancy was not checked."}`,
+    barriers: ctx.barriers,
+    recommendation: reasons.length
+      ? "CLARIFY kidney function before considering a bisphosphonate. Also consider calcium with vitamin D if it is not listed."
+      : "Consider calcium with vitamin D and a bisphosphonate or another agent. This is a suggestion, not an order.",
+    basis: BONE_BASIS,
+    clarify: reasons.length > 0,
+  });
+}
+
+function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
+  const meds = (dc || []).filter((med) => med && !med.unparsed && med.drug);
+  const home = (pta || []).filter((med) => med && !med.unparsed);
+  const ctx = {
+    add,
+    patient,
+    pta: home,
+    dc: dc || [],
+    meds,
+    crcl,
+    barriers: guideBarrier(patient, crcl),
+  };
+  addHeartFailure(ctx);
+  const hfRas = phenotype(patient) === "hfref" && !hasAny(meds, isRas) && !guideStopped(patient, home, STOP_RAS);
+  addHypertension(ctx, hfRas);
+  addDualRas(ctx);
+  const lipidFlags = addLipids(ctx);
+  addDiabetes(ctx, hfRas);
+  addCkd(ctx, hfRas, lipidFlags);
+  addCad(ctx, hfRas);
+  addAf(ctx);
+  addStroke(ctx);
+  addCopd(ctx);
+  addBone(ctx);
+}
+
+/**
  * Discrepancy checks from the TCP quick guide, the SNF discharge reference,
  * and usual adult product labeling. Every flag says what was found and why.
  */
+
 
 
 
@@ -4084,6 +5010,7 @@ const CAT = {
   "SNF requirement": 8,
   Optimization: 9,
   Adherence: 10,
+  "Guideline gap": 11,
 };
 
 function sortFlags(flags) {
@@ -5932,6 +6859,7 @@ function analyze(input = {}) {
   }
   applyExtraRules({ add, patient, dcMeds, crcl, rows });
   applyProblemRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds });
+  applyGuidelineRules({ add, patient, pta, dc, crcl });
   if (threeWay) addThreeWay(add, { rows, patient, crcl, chf });
 
   sortFlags(flags);
@@ -6221,9 +7149,16 @@ function formatNote(result, opts = {}) {
   lines.push("Therapy optimization");
   lines.push(opt.length ? bulletFlags(opt) : "None identified.");
   lines.push("");
+  const gaps = flags.filter((f) => f.category === "Guideline gap");
+  const rest = flags.filter((f) => f.category !== "Guideline gap");
+  if (gaps.length) {
+    lines.push("Guideline gaps (suggestions, not orders)");
+    lines.push(bulletFlags(gaps));
+    lines.push("");
+  }
   lines.push("Recommendations");
-  const main = flags.filter((f) => f.severity !== "info");
-  const info = flags.filter((f) => f.severity === "info");
+  const main = rest.filter((f) => f.severity !== "info");
+  const info = rest.filter((f) => f.severity === "info");
   if (!main.length) lines.push("None at moderate or high priority.");
   main.forEach((f, i) => {
     lines.push(`${i + 1}. [${f.category}] ${f.drug ? f.drug + " — " : ""}${f.title}. ${f.recommendation}`);
@@ -6846,6 +7781,7 @@ function card(partial) {
     reason: partial.reason,
     severity: partial.severity || "moderate",
     basis: partial.basis || "",
+    category: partial.category || "",
     inTable: partial.inTable !== false,
     manualReview: !!partial.manualReview,
     meds: partial.meds || [],
@@ -7217,8 +8153,25 @@ function buildSuggestions(result) {
       inTable: true,
     }));
   }
-  const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, START: 4, CONTINUE: 5 };
-  cards.sort((a, b) => sevRank(a.severity) - sevRank(b.severity)
+  for (const flag of result.flags || []) {
+    if (flag.category !== "Guideline gap") continue;
+    const clarify = flag.severity !== "info";
+    cards.push(card({
+      id: `guide|${flag.id}`,
+      drug: flag.drug || flag.title,
+      action: clarify ? "CLARIFY" : "CONSIDER",
+      actionLabel: clarify ? "CLARIFY" : "CONSIDER ADDING",
+      reason: `${flag.title}. ${flag.why} ${flag.recommendation}`,
+      severity: flag.severity,
+      basis: flag.basis,
+      category: "Guideline gap",
+      inTable: true,
+      meds: [],
+    }));
+  }
+  const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, START: 4, CONSIDER: 5, CONTINUE: 6 };
+  cards.sort((a, b) => (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
+    || sevRank(a.severity) - sevRank(b.severity)
     || (actionOrder[a.action] ?? 9) - (actionOrder[b.action] ?? 9)
     || a.drug.localeCompare(b.drug));
   return cards;
@@ -7229,9 +8182,11 @@ function sortSuggestionCards(cards) {
   return cards.slice().sort((a, b) => {
     const dd = (decisionRank[a.decision] ?? 0) - (decisionRank[b.decision] ?? 0);
     if (dd) return dd;
+    const gap = (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0);
+    if (gap) return gap;
     const ds = sevRank(a.severity) - sevRank(b.severity);
     if (ds) return ds;
-    const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, START: 4, CONTINUE: 5 };
+    const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, START: 4, CONSIDER: 5, CONTINUE: 6 };
     const da = (actionOrder[a.action] ?? 9) - (actionOrder[b.action] ?? 9);
     if (da) return da;
     return a.drug.localeCompare(b.drug);
@@ -7348,14 +8303,25 @@ function formatSuggestionNote(result, cards) {
     lines.push(`Hospital course: ${n} inpatient order${n === 1 ? "" : "s"} compared with the home list and the discharge list.`);
   }
   lines.push("");
+  const safety = list.filter((card) => card.category !== "Guideline gap");
+  const gaps = list.filter((card) => card.category === "Guideline gap");
   lines.push("Suggested reconciliation");
-  if (!list.length) lines.push("No open suggestions.");
-  list.forEach((card, index) => {
+  if (!safety.length) lines.push("No open suggestions.");
+  safety.forEach((card, index) => {
     const dose = card.suggestedSig ? ` Suggested sig: ${card.suggestedSig}.` : "";
     const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
     lines.push(`${index + 1}. [${shownAction(card)}] ${card.drug}.${verified} ${plainProvider(card.reason)}${dose}`);
     if (card.basis) lines.push(`   Basis: ${plainProvider(card.basis)}`);
   });
+  if (gaps.length) {
+    lines.push("");
+    lines.push("Guideline gaps (suggestions, not orders)");
+    gaps.forEach((card, index) => {
+      const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
+      lines.push(`${index + 1}. [${shownAction(card)}] ${card.drug}.${verified} ${plainProvider(card.reason)}`);
+      if (card.basis) lines.push(`   Basis: ${plainProvider(card.basis)}`);
+    });
+  }
   lines.push("");
   lines.push("Decision-support draft only. Confirm the label, the indication, and eGFR versus CrCl before you recommend a change.");
   return lines.join("\n");
@@ -7826,6 +8792,35 @@ const TITLES = {
   "duration-steroid-dates": "Steroid end date",
   "gdmt-gap": "Missing GDMT class",
   "gdmt-need-ef": "Heart failure needs an EF",
+  "guide-hf-summary": "HFrEF GDMT summary",
+  "guide-hf-ras": "HFrEF ARNI, ACE inhibitor, or ARB",
+  "guide-hf-bb": "HFrEF evidence-based beta blocker",
+  "guide-hf-mra": "HFrEF mineralocorticoid receptor antagonist",
+  "guide-hf-sglt2": "HFrEF, HFmrEF, or HFpEF SGLT2 inhibitor",
+  "guide-hf-loop": "Loop diuretic for congestion",
+  "guide-hf-hidn": "Hydralazine and isosorbide dinitrate",
+  "guide-htn-none": "Hypertension without an antihypertensive",
+  "guide-htn-compelling": "Hypertension compelling indication",
+  "guide-htn-dual": "ACE inhibitor plus ARB or ARNI",
+  "guide-statin-ascvd": "High-intensity statin for ASCVD",
+  "guide-statin-dm": "Statin for diabetes age 40–75",
+  "guide-dm-organ": "SGLT2 inhibitor or GLP-1 receptor agonist",
+  "guide-dm-ace": "ACE inhibitor or ARB for albuminuria",
+  "guide-dm-finerenone": "Finerenone consider",
+  "guide-dm-su": "Sulfonylurea hypoglycemia risk",
+  "guide-ckd-ras": "ACE inhibitor or ARB for CKD",
+  "guide-ckd-sglt2": "SGLT2 inhibitor for CKD",
+  "guide-ckd-statin": "Statin for CKD at age 50 or older",
+  "guide-cad-antiplatelet": "Antiplatelet for CAD",
+  "guide-cad-p2y12": "P2Y12 inhibitor after ACS or stent",
+  "guide-cad-bb": "Beta blocker after MI",
+  "guide-cad-ras": "ACE inhibitor or ARB for CAD",
+  "guide-cad-sln": "Sublingual nitroglycerin",
+  "guide-af-rate": "Atrial fibrillation rate control",
+  "guide-stroke-antithrombotic": "Antiplatelet or anticoagulant after stroke",
+  "guide-stroke-bp": "Blood pressure after stroke",
+  "guide-copd-laba": "Long-acting bronchodilator for COPD",
+  "guide-osteo": "Osteoporosis therapy",
   "hepatic-metronidazole": "Metronidazole in severe liver disease",
   "insulin-scale": "Insulin sliding scale",
   "k-high-ksparing": "Potassium-sparing diuretic, high potassium",
@@ -8090,6 +9085,35 @@ const RULEBOOK = [
   R("problem-substance", "Other substance use on the problem list.", "CLARIFY withdrawal treatment and interactions.", "TCP optimize step."),
   R("problem-pah", "Pulmonary hypertension on the problem list.", "CLARIFY that the specialty regimen was not dropped. Do not invent a dose.", "CHEST/AHA pulmonary hypertension guidance."),
   R("problem-sensory", "Hearing or vision impairment on the problem list.", "Use counseling and labels the patient can use.", "TCP education step."),
+  R("guide-hf-summary", "HFrEF on the checklist or in the problem text, including EF 40% or less.", "Show a 4-pillar checklist plus the loop diuretic. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-ras", "HFrEF and no ARNI, ACE inhibitor, or ARB on the discharge list.", "Consider an ARNI first. An ACE inhibitor needs a 36 hour washout. Flag angioedema.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-bb", "HFrEF without carvedilol, metoprolol succinate, or bisoprolol, or with tartrate or atenolol instead.", "Consider an evidence-based beta blocker. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-mra", "HFrEF and no spironolactone or eplerenone on the discharge list.", "Consider an MRA unless K is above 5.0 or eGFR is under 30.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-sglt2", "HFrEF, HFmrEF, or HFpEF and no SGLT2 inhibitor on the discharge list.", "Consider dapagliflozin, empagliflozin, or sotagliflozin unless eGFR is under 20 or type 1 diabetes is listed.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-loop", "HFrEF with congestion or edema noted and no loop diuretic on the discharge list.", "Consider a loop diuretic. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-hidn", "HFrEF and self-identified African American, or ACE/ARB/ARNI not tolerated, without hydralazine plus isosorbide dinitrate.", "Consider the pair. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-htn-none", "Hypertension and no antihypertensive on the discharge list.", "CLARIFY. Preferred first-line classes are a thiazide, an ACE inhibitor or ARB, and a dihydropyridine calcium blocker.", "2025 AHA/ACC guideline for high blood pressure."),
+  R("guide-htn-compelling", "Hypertension with diabetes, CKD, or albuminuria and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Heart failure uses GDMT.", "2025 AHA/ACC guideline for high blood pressure."),
+  R("guide-htn-dual", "An ACE inhibitor is combined with an ARB or an ARNI on the discharge list.", "CLARIFY which single RAS agent should remain. An ACE inhibitor needs a 36 hour washout before an ARNI.", "2025 AHA/ACC guideline for high blood pressure."),
+  R("guide-statin-ascvd", "CAD, stroke, TIA, or PAD without a high-intensity statin, unless age is over 75 or intolerance is documented.", "Consider a high-intensity statin. Classify intensity from the parsed dose. CLARIFY an unparsed dose.", "2018 AHA/ACC/multisociety cholesterol guideline and the 2022 ACC expert consensus on nonstatin therapies."),
+  R("guide-statin-dm", "Diabetes and age 40–75 without at least a moderate-intensity statin.", "Consider a moderate-intensity statin. CLARIFY a missing age or an unparsed dose.", "2018 AHA/ACC/multisociety cholesterol guideline and the 2022 ACC expert consensus on nonstatin therapies."),
+  R("guide-dm-organ", "Type 2 diabetes with ASCVD, heart failure, or CKD and no SGLT2 inhibitor or proven GLP-1 receptor agonist.", "Consider one or both, independent of A1c. Heart failure and CKD favor an SGLT2 inhibitor.", "ADA Standards of Care in Diabetes—2026."),
+  R("guide-dm-ace", "Diabetes with CKD and albuminuria and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Do not invent a dose.", "ADA Standards of Care in Diabetes—2026."),
+  R("guide-dm-finerenone", "Diabetes with CKD and albuminuria and no finerenone.", "Consider finerenone. CLARIFY if K is above 5 or eGFR is under 25.", "ADA Standards of Care in Diabetes—2026."),
+  R("guide-dm-su", "A sulfonylurea in an older adult or in CKD.", "CLARIFY hypoglycemia risk. Do not invent a dose.", "ADA Standards of Care in Diabetes—2026 and the AGS Beers Criteria."),
+  R("guide-ckd-ras", "CKD with diabetes or albuminuria and no ACE inhibitor or ARB.", "Consider a maximally tolerated ACE inhibitor or ARB. Do not invent a dose.", "KDIGO 2024 CKD guideline."),
+  R("guide-ckd-sglt2", "CKD with diabetes or albuminuria, eGFR 20 or more, and no SGLT2 inhibitor.", "Consider an SGLT2 inhibitor. CLARIFY if eGFR is missing or under 20.", "KDIGO 2024 CKD guideline."),
+  R("guide-ckd-statin", "CKD at age 50 or older and no statin.", "Consider a statin. CLARIFY a missing age.", "KDIGO 2024 CKD guideline."),
+  R("guide-cad-antiplatelet", "CAD and no antiplatelet on the discharge list.", "Consider aspirin. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
+  R("guide-cad-p2y12", "ACS, a stent, or a recent MI and no P2Y12 inhibitor, or the date was not written.", "CLARIFY the date. A P2Y12 inhibitor is usual within 12 months.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
+  R("guide-cad-bb", "MI or ACS and no beta blocker on the discharge list.", "Consider a beta blocker, especially when EF is 40% or less.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
+  R("guide-cad-ras", "CAD with EF 40% or less, diabetes, hypertension, or CKD, and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
+  R("guide-cad-sln", "CAD and no sublingual nitroglycerin on the discharge list.", "Consider sublingual nitroglycerin as needed. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
+  R("guide-af-rate", "Atrial fibrillation and no beta blocker, non-dihydropyridine calcium blocker, or rhythm agent.", "Consider rate control. Anticoagulation stays on its own rule.", "2023 ACC/AHA/ACCP/HRS atrial fibrillation guideline."),
+  R("guide-stroke-antithrombotic", "Stroke or TIA and no antiplatelet or anticoagulant.", "Consider an antiplatelet or confirm anticoagulation. Do not invent a dose.", "2021 AHA/ASA guideline for prevention of stroke after stroke or TIA."),
+  R("guide-stroke-bp", "Stroke or TIA and no blood-pressure medicine.", "Consider blood-pressure treatment. CLARIFY a missing SBP.", "2021 AHA/ASA guideline for prevention of stroke after stroke or TIA."),
+  R("guide-copd-laba", "COPD and only a short-acting bronchodilator, or no inhaler, on the discharge list.", "Consider a LAMA or LABA. CLARIFY when no inhaler was listed.", "GOLD 2025 report."),
+  R("guide-osteo", "Osteoporosis or a fragility fracture and no bisphosphonate or other agent.", "Consider calcium with vitamin D and a treatment agent. CLARIFY a missing eGFR.", "2020 AACE/ACE postmenopausal osteoporosis algorithm and the Bone Health and Osteoporosis Foundation clinician's guide."),
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 function rulebookEntry(id) {
@@ -8457,15 +9481,17 @@ function deidentifiedBody(input, result, opts = {}) {
 const TASK = [
   "You are a clinical pharmacist doing a transitions-of-care discharge reconciliation.",
   "Use only the de-identified context below. If a fact is missing, say you are unsure. Do not invent a dose.",
-  "Return numbered suggestions. For each one give an action (STOP, CHANGE DOSE, CLARIFY, CONTINUE, START, or HOLD), the rationale, and the source (labeling, guideline, or why you are unsure).",
+  "Return numbered suggestions. For each one give an action (STOP, CHANGE DOSE, CLARIFY, CONTINUE, START, HOLD, or CONSIDER), the rationale, and the source (labeling, guideline, or why you are unsure).",
+  "Also identify guideline-directed therapy gaps (HF GDMT, hypertension, lipids, diabetes, CKD, and CAD). Cite the guideline by name and year and label those items as suggestions, not orders. Do not invent a dose.",
 ].join(" ");
 
 const JSON_TASK = [
   "You are a clinical pharmacist doing a transitions-of-care discharge reconciliation.",
   "Use only the de-identified context below. If you are unsure, set action to CLARIFY and say so in the rationale.",
   "Reply with JSON only, an array of objects with keys drug, action, suggestedSig, severity, rationale, basis.",
-  "action is one of STOP, CHANGE DOSE, CLARIFY, CONTINUE, START, HOLD.",
+  "action is one of STOP, CHANGE DOSE, CLARIFY, CONTINUE, START, HOLD, CONSIDER.",
   "severity is high, moderate, or info. suggestedSig is an empty string when you are not proposing a sig.",
+  "Also identify guideline-directed therapy gaps (HF GDMT, hypertension, lipids, diabetes, CKD, and CAD). Cite the guideline by name and year, set action to CONSIDER, leave suggestedSig empty, and label them as suggestions, not orders. Do not invent a dose.",
 ].join(" ");
 
 function buildCopyPrompt(input, result, opts) {
@@ -8495,6 +9521,7 @@ const ACTIONS = {
   "CLARIFY WITH MD": "CLARIFY",
   CONTINUE: "CONTINUE",
   START: "START",
+  CONSIDER: "CONSIDER",
 };
 
 function readStoredKey(storage) {
@@ -8551,7 +9578,7 @@ function cardsFromAiArray(items) {
   const cards = items.map((item, index) => {
     const actionInfo = normalizeAction(item && item.action);
     const severityInfo = normalizeSeverity(item && item.severity);
-    const labels = { STOP: "STOP", HOLD: "HOLD", CHANGE: "CHANGE DOSE", CLARIFY: "CLARIFY WITH MD", CONTINUE: "CONTINUE", START: "START" };
+    const labels = { STOP: "STOP", HOLD: "HOLD", CHANGE: "CHANGE DOSE", CLARIFY: "CLARIFY WITH MD", CONTINUE: "CONTINUE", START: "START", CONSIDER: "CONSIDER ADDING" };
     return {
       id: `ai|${index}|${String((item && item.drug) || "suggestion").slice(0, 40)}`,
       drug: String((item && item.drug) || "Suggestion").slice(0, 180),
@@ -8979,7 +10006,7 @@ function renderFlags(result) {
   const shown = visibleFlags(result);
   const filters = $("filters");
   filters.replaceChildren();
-  const cats = ["all", "high", ...CHECKLIST, "SNF requirement", "Optimization"];
+  const cats = ["all", "high", ...CHECKLIST, "SNF requirement", "Optimization", "Guideline gap"];
   for (const cat of cats) {
     const count = cat === "all"
       ? all.length
@@ -9082,7 +10109,7 @@ function suggestionCards() {
   const includeLow = $("include-info") && $("include-info").checked;
   return sortSuggestionCards(ui.cards.map((card) => {
     const saved = ui.suggestionState[card.id] || {};
-    const includeDefault = card.severity === "high" || card.severity === "moderate";
+    const includeDefault = card.category === "Guideline gap" ? false : (card.severity === "high" || card.severity === "moderate");
     return {
       ...card,
       decision: saved.decision || "pending",
@@ -9095,12 +10122,18 @@ function renderSuggestions() {
   const cards = suggestionCards();
   const list = $("suggest-list");
   if (!list) return;
-  const open = cards.filter((card) => card.decision !== "dismissed" && (!ui.topicFilter || (card.meds || []).some((med) => med.drug && med.drug.tags && med.drug.tags.includes(ui.topicFilter))));
+  const open = cards.filter((card) => card.decision !== "dismissed" && (!ui.topicFilter || card.category === "Guideline gap" || (card.meds || []).some((med) => med.drug && med.drug.tags && med.drug.tags.includes(ui.topicFilter))));
   list.replaceChildren();
   if (!open.length) {
     list.append(el("p", { class: "help" }, "No open suggestions. Paste the lists or load an example."));
   }
+  let guideHead = false;
   for (const card of open) {
+    if (card.category === "Guideline gap" && !guideHead) {
+      guideHead = true;
+      list.append(el("h3", { class: "guide-heading", text: "Guideline gap" }));
+      list.append(el("p", { class: "help" }, "Consider-adding suggestions, not orders. High-priority safety flags stay above this group."));
+    }
     const article = el("article", { class: `suggest ${card.severity} ${card.decision === "accepted" ? "accepted" : ""}` });
     const top = el("div", { class: "actions" });
     top.append(el("span", { class: `action-pill action-${card.action}` }, card.actionLabel));
@@ -9215,7 +10248,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v18 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v19 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -9233,7 +10266,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v18 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v19 QC, December 2026."),
       ));
     }
   }
@@ -9249,6 +10282,7 @@ function ruleGroup(id) {
   if (id.startsWith("duplicate")) return "Duplication";
   if (/^(three-|commission|omission|naloxone)/.test(id)) return "Reconciliation";
   if (/^(duration|snf-|warfarin|trough|steroid|insulin|topical|range-order|prn-|pain-scale|as-directed|unparsed|abx-)/.test(id)) return "Orders and monitoring";
+  if (id.startsWith("guide-")) return "Guideline gap";
   if (/^(beers|adherence|chf-|gdmt|hepatic)/.test(id)) return "Therapy review";
   return "Therapy review";
 }
@@ -9575,8 +10609,11 @@ function paint() {
     conflict.textContent = conflicts.map((flag) => `${flag.title}. ${flag.recommendation}`).join(" ");
   }
   const cards = suggestionCards().concat(aiAsSuggestions());
+  const noteCards = $("note-guidelines") && !$("note-guidelines").checked
+    ? cards.filter((card) => card.category !== "Guideline gap")
+    : cards;
   $("md-out").textContent = formatSuggestionMd(cards);
-  $("note-out").textContent = formatSuggestionNote(result, cards);
+  $("note-out").textContent = formatSuggestionNote(result, noteCards);
   $("sum-out").textContent = formatSuggestionSummary(cards, result);
   persistForm();
 }
@@ -10087,7 +11124,7 @@ function init() {
     $(id).addEventListener("change", schedule);
   }
   $("crcl").addEventListener("input", () => { ui.crclManual = true; schedule(); });
-  document.querySelectorAll('input[name="sex"], input[name="disposition"], input[name="allergy"], #chf, #include-info').forEach((node) => {
+  document.querySelectorAll('input[name="sex"], input[name="disposition"], input[name="allergy"], #chf, #include-info, #note-guidelines').forEach((node) => {
     node.addEventListener("change", () => {
       if (node.name === "sex") applyCalculatedCrcl();
       if (node.id === "chf") {
