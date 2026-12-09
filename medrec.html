@@ -393,7 +393,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 .line-editor li { display: flex; gap: 6px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .line-editor .sig { flex: 1; padding-top: 8px; }
 .renal-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; margin-left: 6px; vertical-align: middle; }
-.renal-badge { min-height: 32px; border-radius: 999px; border: 1px solid transparent; padding: 2px 10px; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.03em; }
+.renal-badge { min-height: 44px; min-width: 44px; border-radius: 999px; border: 1px solid transparent; padding: 2px 10px; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.03em; }
 .renal-badge.red { background: var(--high-bg); color: var(--high); }
 .renal-badge.amber { background: var(--mod-bg); color: var(--mod); }
 .renal-badge.green, .renal-badge.neutral { background: #eef3f6; color: #345; }
@@ -1032,6 +1032,7 @@ const DRUGS = [
   D("semaglutide", "Semaglutide", ["ozempic", "rybelsus", "wegovy"], ["diabetes_noninsulin", "glp1"]),
   D("dulaglutide", "Dulaglutide", ["trulicity"], ["diabetes_noninsulin", "glp1"]),
   D("liraglutide", "Liraglutide", ["victoza", "saxenda"], ["diabetes_noninsulin", "glp1"]),
+  D("tirzepatide", "Tirzepatide", ["mounjaro", "zepbound"], ["diabetes_noninsulin", "glp1"]),
 
   D("insulin-glargine", "Insulin glargine", ["lantus", "basaglar", "semglee", "toujeo"], ["insulin", "basal_insulin"], { switch: "basal_insulin" }),
   D("insulin-detemir", "Insulin detemir", ["levemir"], ["insulin", "basal_insulin"], { switch: "basal_insulin" }),
@@ -1050,6 +1051,12 @@ const DRUGS = [
   D("lovastatin", "Lovastatin", ["mevacor"], ["statin", "cyp3a_statin"], { switch: "statin" }),
   D("pitavastatin", "Pitavastatin", ["livalo"], ["statin"], { switch: "statin" }),
   D("ezetimibe", "Ezetimibe", ["zetia"], ["lipid"]),
+  D("evolocumab", "Evolocumab", ["repatha"], ["pcsk9", "lipid"]),
+  D("alirocumab", "Alirocumab", ["praluent"], ["pcsk9", "lipid"]),
+  D("inclisiran", "Inclisiran", ["leqvio"], ["pcsk9", "lipid"]),
+  D("bempedoic-acid", "Bempedoic acid", ["nexletol"], ["bempedoic", "lipid"]),
+  D("bempedoic-ezetimibe", "Bempedoic acid/ezetimibe", ["nexlizet"], ["bempedoic", "lipid"]),
+  D("niacin", "Niacin", ["niaspan"], ["lipid"]),
   D("ezetimibe-simvastatin", "Ezetimibe/simvastatin", ["vytorin"], ["statin", "lipid"], { switch: "statin" }),
 
   D("amlodipine", "Amlodipine", ["norvasc"], ["ccb", "dihydropyridine"]),
@@ -1059,6 +1066,9 @@ const DRUGS = [
   D("hydralazine", "Hydralazine", ["apresoline"], ["vasodilator"]),
   D("isosorbide-mononitrate", "Isosorbide mononitrate", ["imdur"], ["nitrate"]),
   D("nitroglycerin", "Nitroglycerin", ["ntg", "nitrostat"], ["nitrate"]),
+  D("ranolazine", "Ranolazine", ["ranexa"], ["antianginal"]),
+  D("sevelamer", "Sevelamer", ["renagel", "renvela"], ["phosphate_binder"]),
+  D("calcitriol", "Calcitriol", ["rocaltrol"], ["vitamin_d"]),
   D("digoxin", "Digoxin", ["lanoxin"], ["antiarrhythmic"]),
   D("amiodarone", "Amiodarone", ["pacerone", "cordarone"], ["antiarrhythmic", "qt"]),
   D("dofetilide", "Dofetilide", ["tikosyn"], ["antiarrhythmic", "qt"]),
@@ -4156,14 +4166,50 @@ function ageBand(age) {
   return "75 or older";
 }
 
+const UNKNOWN_HINTS = [
+  ["statin", /statin|atorva|rosuva|prava|simva|lova|pitava|lipitor|crestor/i],
+  ["sglt2", /flozin|sglt|jardiance|farxiga/i],
+  ["glp", /glutide|tirzepatide|mounjaro|zepbound|ozempic|trulicity/i],
+  ["ras", /pril|sartan|entresto|arni/i],
+  ["bb", /olol|carvedilol|bisoprolol/i],
+  ["mra", /spironolactone|eplerenone|aldactone|finerenone|kerendia/i],
+  ["loop", /furosemide|lasix|bumetanide|torsemide/i],
+  ["antiplatelet", /aspirin|clopidogrel|plavix|brilinta|prasugrel|effient/i],
+  ["inhaler", /inhal|ellipta|respimat|nebul|spiriva|trelegy/i],
+];
+
+function ignorableUnknown(med) {
+  return /\b(multivitamin|multi-vitamin|\bmvi\b|vitamin|fish oil|omega-3|ensure|boost|glucerna|oxygen|\bo2\b|electrolyte|probiotic|supplement|nutrition|thiamine|folic acid|ascorbic)\b/i.test(med.raw || "");
+}
+
+function unknownHints(med) {
+  const text = med.raw || "";
+  return UNKNOWN_HINTS.filter(([, re]) => re.test(text)).map(([name]) => name);
+}
+
+function hintsForRule(ruleId) {
+  if (/statin/.test(ruleId)) return ["statin"];
+  if (/sglt|dm-organ/.test(ruleId)) return ["sglt2", "glp"];
+  if (/ras|ace|arni|htn-compelling|htn-dual/.test(ruleId)) return ["ras"];
+  if (/-bb/.test(ruleId)) return ["bb"];
+  if (/mra|finerenone/.test(ruleId)) return ["mra"];
+  if (/loop/.test(ruleId)) return ["loop"];
+  if (/antiplatelet|p2y12|antithrombotic/.test(ruleId)) return ["antiplatelet"];
+  if (/copd/.test(ruleId)) return ["inhaler"];
+  return [];
+}
+
 function pushGuide(add, spec) {
   let clarify = !!spec.clarify;
   let why = spec.why;
-  const unrecognized = guideCtx && guideCtx.unparsedCount && spec.missing !== false;
-  if (unrecognized) {
+  const wanted = hintsForRule(spec.ruleId);
+  const matched = wanted.length && guideCtx
+    ? (guideCtx.unknownLines || []).filter((line) => line.hints.some((hint) => wanted.includes(hint)))
+    : [];
+  if (matched.length && spec.missing !== false) {
     clarify = true;
-    const n = guideCtx.unparsedCount;
-    why += ` ${n} line${n === 1 ? "" : "s"} not recognized.`;
+    const n = matched.length;
+    why += ` ${n} line${n === 1 ? "" : "s"} not recognized that could be this class.`;
   }
   const recommendation = String(spec.recommendation || "").replace(/^CLARIFY\b/i, "Confirm");
   add({
@@ -4178,6 +4224,7 @@ function pushGuide(add, spec) {
     basis: spec.basis,
     brief: spec.brief || `${spec.title}. ${recommendation}`,
     hideMd: !!spec.hideMd,
+    forceMd: !!spec.forceMd,
   });
 }
 
@@ -4217,14 +4264,30 @@ function guideMention(patient, pattern) {
   return false;
 }
 
+function userStopped(patient, phrases) {
+  const stops = patient.intentionalStops || [];
+  if (!stops.length) return false;
+  const blob = phrases.join(" ").toLowerCase();
+  if (stops.includes("sglt2") && /sglt|flozin|jardiance|farxiga/.test(blob)) return true;
+  if (stops.includes("ras") && /lisinopril|entresto|arni|losartan|ace inhibitor|\barb\b/.test(blob)) return true;
+  if (stops.includes("bb") && /carvedilol|metoprolol|bisoprolol|beta blocker/.test(blob)) return true;
+  if (stops.includes("mra") && /spironolactone|eplerenone|aldactone|\bmra\b/.test(blob)) return true;
+  if (stops.includes("loop") && /furosemide|bumetanide|torsemide|\bloop\b/.test(blob)) return true;
+  if (stops.includes("statin") && /statin|atorvastatin|rosuvastatin/.test(blob)) return true;
+  return false;
+}
+
 function guideStopped(patient, pta, phrases) {
+  if (userStopped(patient, phrases)) return true;
   const raw = `${patient.monitoringNotes || ""}\n${(pta || []).map((med) => med.raw || "").join("\n")}`;
   const blob = raw
     .replace(/\b(?:was\s+)?not\s+intentionally\s+stopped\b/gi, " ")
-    .replace(/[()[\]–—-]+/g, " ");
+    .replace(/\bd\/c\b/gi, "dc")
+    .replace(/[()[\]–—:/]+/g, " ");
+  const marker = "intentionally\\s+stopped|intentional(?:ly)?\\s+stop|stopped\\s+intentionally|held\\s+for\\s+hyperk\\w*|on purpose|dc\\s+intentional";
   return phrases.some((phrase) => {
     const word = String(phrase).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const re = new RegExp(`(?:intentionally\\s+stopped|intentional(?:ly)?\\s+stop|stopped\\s+intentionally|held\\s+for\\s+hyperk\\w*)(?:\\s+\\w+){0,8}\\s+${word}\\b|\\b${word}\\b(?:\\s+\\w+){0,8}\\s+(?:intentionally\\s+stopped|intentional(?:ly)?\\s+stop|stopped\\s+intentionally|held\\s+for\\s+hyperk\\w*)`, "i");
+    const re = new RegExp(`(?:${marker})(?:\\s+\\w+){0,8}\\s+${word}\\b|\\b${word}\\b(?:\\s+\\w+){0,8}\\s+(?:${marker})`, "i");
     return re.test(blob);
   });
 }
@@ -4344,7 +4407,7 @@ function onDialysis(patient) {
 }
 
 function decompensatedLiver(patient) {
-  return patient.childPugh === "B" || patient.childPugh === "C" || guideMention(patient, "decompensated");
+  return patient.childPugh === "B" || patient.childPugh === "C" || problemOn(patient, "he") || guideMention(patient, "decompensated|ascites");
 }
 
 function pregnant(patient) {
@@ -4390,7 +4453,15 @@ function queueSglt(ctx, spec) {
 }
 
 function emitSglt(ctx) {
-  if (ctx.sgltQueued) pushGuide(ctx.add, ctx.sgltQueued);
+  const spec = ctx.sgltQueued;
+  if (!spec) return;
+  if (pregnant(ctx.patient)) {
+    spec.clarify = true;
+    spec.why += " Avoid an SGLT2 inhibitor in pregnancy.";
+    spec.recommendation = "Avoid an SGLT2 inhibitor in pregnancy.";
+    spec.title = "Avoid an SGLT2 inhibitor in pregnancy";
+  }
+  pushGuide(ctx.add, spec);
 }
 
 function addHeartFailure(ctx) {
@@ -4435,7 +4506,7 @@ function addHeartFailure(ctx) {
   const otherBb = meds.filter((med) => isSystemicBb(med) && !isEvidenceBb(med));
   const bbStopped = guideStopped(patient, ctx.pta, ["carvedilol", "metoprolol", "bisoprolol", "beta blocker"]);
   const mraOn = hasAny(meds, isHfMra);
-  const mraStopped = guideStopped(patient, ctx.pta, ["spironolactone", "eplerenone", "mra"]);
+  const mraStopped = guideStopped(patient, ctx.pta, ["spironolactone", "eplerenone", "aldactone", "mra"]);
   const loopOn = hasAny(meds, isLoop);
   const loopStopped = guideStopped(patient, ctx.pta, ["furosemide", "bumetanide", "torsemide", "loop"]);
   const present = [rasOn, evidence.length > 0, mraOn, hasAny(meds, isSglt)].filter(Boolean).length;
@@ -4447,29 +4518,29 @@ function addHeartFailure(ctx) {
     rasOn
       ? `RAS blocker present (${rasNames})${aceAndArni || arbAndArni ? ". An ACE inhibitor or ARB is still on the list with an ARNI. An ACE inhibitor needs a 36 hour washout before an ARNI" : ""}${angioedema(patient) ? ". Angioedema is in the allergy text" : ""}.`
       : rasStopped
-        ? "RAS blocker not on the discharge list (intentional stop documented)."
+        ? "RAS blocker not on the discharge list (intentionally not started)."
         : "RAS blocker missing. ARNI is preferred. An ACE inhibitor or ARB is the alternative. An ACE inhibitor needs a 36 hour washout before an ARNI.",
     evidence.length
       ? `Evidence-based beta blocker present (${evidence.join(", ")})${otherBb.length ? `. Another beta blocker is also listed (${named(otherBb, () => true).join(", ")}), and that agent is not evidence-based for HFrEF` : ""}.`
       : otherBb.length
         ? `Evidence-based beta blocker missing. ${named(otherBb, () => true).join(", ")} is on the list and is not evidence-based for HFrEF (carvedilol, metoprolol succinate, or bisoprolol).`
         : bbStopped
-          ? "Evidence-based beta blocker not on the discharge list (intentional stop documented)."
+          ? "Evidence-based beta blocker not on the discharge list (intentionally not started)."
           : "Evidence-based beta blocker missing (carvedilol, metoprolol succinate, or bisoprolol).",
     mraOn
       ? `MRA present (${named(meds, isHfMra).join(", ")})${patient.k != null && patient.k > 5 ? `. K is ${patient.k}, which is above 5.0` : ""}.`
       : mraStopped
-        ? "MRA not on the discharge list (intentional stop documented)."
+        ? "MRA not on the discharge list (intentionally not started)."
         : "MRA missing (spironolactone or eplerenone).",
     hasAny(meds, isSglt)
       ? `SGLT2 inhibitor present (${named(meds, isSglt).join(", ")}).`
       : sgltOn
-        ? "SGLT2 inhibitor not on the discharge list (intentional stop documented)."
+        ? "SGLT2 inhibitor not on the discharge list (intentionally not started)."
         : "SGLT2 inhibitor missing (dapagliflozin, empagliflozin, or sotagliflozin).",
     loopOn
       ? `Loop diuretic present (${named(meds, isLoop).join(", ")}).`
       : loopStopped
-        ? "Loop diuretic not on the discharge list (intentional stop documented)."
+        ? "Loop diuretic not on the discharge list (intentionally not started)."
         : "Loop diuretic missing.",
     "This is the 5-medicine checklist (4 pillars plus a diuretic).",
   ];
@@ -4479,6 +4550,7 @@ function addHeartFailure(ctx) {
       drug: "GDMT summary",
       title: `HFrEF GDMT summary ${present}/4`,
       why: lines.join(" "),
+      brief: lines.join(" "),
       recommendation: "Use this as a checklist for the discharging provider. It is a suggestion, not an order.",
       basis: HF_BASIS,
       clarify: false,
@@ -4721,7 +4793,7 @@ function addLipids(ctx) {
                 : bands.length
                   ? "ASCVD and the statin is not high intensity"
                   : "Clinical ASCVD and no statin on the discharge list",
-          why: `Clinical ASCVD usually means high-intensity statin therapy. ${bands.length ? `Parsed intensity: ${bands.join(", ")}.` : "No parsed statin was found."} Ezetimibe or a PCSK9 inhibitor is an add-on to discuss, not a substitute. ${unknown ? "The dose was not parsed, so intensity was not guessed." : ""} ${pregnant(patient) ? "A statin is contraindicated in pregnancy." : ""} ${older ? `Age band ${ageBand(patient.age)}: high-intensity therapy is individualized.` : ""} ${liver ? "Decompensated cirrhosis is listed, so this is not a high-intensity start." : ""}`,
+          why: `Clinical ASCVD usually means high-intensity statin therapy. ${bands.length ? `Parsed intensity: ${bands.join(", ")}.` : "No parsed statin was found."} ${meds.some((med) => hasClass(med, "pcsk9") || hasClass(med, "bempedoic") || med.drugId === "niacin" || med.drugId === "ezetimibe") ? "A lipid add-on (PCSK9 inhibitor, inclisiran, bempedoic acid, ezetimibe, or niacin) is already on the list. It does not replace high-intensity statin therapy." : "Ezetimibe, a PCSK9 inhibitor, inclisiran, or bempedoic acid is an add-on to discuss, not a substitute."} ${unknown ? "The dose was not parsed, so intensity was not guessed." : ""} ${pregnant(patient) ? "A statin is contraindicated in pregnancy." : ""} ${older ? `Age band ${ageBand(patient.age)}: high-intensity therapy is individualized.` : ""} ${liver ? "Decompensated cirrhosis is listed, so this is not a high-intensity start." : ""}`,
           recommendation: unknown || pregnant(patient) || older || liver
             ? "Confirm whether a statin should be started or continued. Do not treat this as a high-intensity order."
             : "Consider high-intensity statin therapy unless a reason is already documented. This is a suggestion, not an order.",
@@ -4754,9 +4826,11 @@ function addLipids(ctx) {
           drug: "Statin",
           title: pregnant(patient) ? "Statin is contraindicated in pregnancy" : unknown ? "Diabetes statin dose was not parsed" : "Diabetes at age 40–75 and no moderate-intensity statin",
           why: `Age band ${ageBand(patient.age)} is inside 40–75. At least moderate intensity is the usual recommendation. ${unknown ? "The dose was not parsed." : bands.length ? `Parsed intensity: ${bands.join(", ")}.` : "No statin was found."} ${pregnant(patient) ? "A statin is contraindicated in pregnancy." : ""} Ezetimibe or a PCSK9 inhibitor can be an add-on.`,
-          recommendation: unknown || pregnant(patient)
-            ? "Confirm the statin plan. A statin is contraindicated in pregnancy, and an unparsed dose is not classified."
-            : "Consider at least moderate-intensity statin therapy. This is a suggestion, not an order.",
+          recommendation: pregnant(patient)
+            ? "A statin is contraindicated in pregnancy. Do not start one."
+            : unknown
+              ? "Confirm the statin plan. The dose was not parsed, so intensity is not classified."
+              : "Consider at least moderate-intensity statin therapy. This is a suggestion, not an order.",
           basis: LIPID_BASIS,
           clarify: unknown || pregnant(patient),
         });
@@ -4777,7 +4851,7 @@ function addDiabetes(ctx, skipRas) {
   const glpOn = hasAny(meds, (med) => hasClass(med, "glp1"));
   const favorSglt = hf || ckd;
   const covered = sgltOn || (glpOn && ascvd && !favorSglt);
-  if (organ && !sgltOn && !guideStopped(patient, ctx.pta, ["sglt2", "empagliflozin", "dapagliflozin", "jardiance", "farxiga"])) {
+  if (organ && !covered && !guideStopped(patient, ctx.pta, ["sglt2", "empagliflozin", "dapagliflozin", "jardiance", "farxiga", "semaglutide", "tirzepatide"])) {
     const reasons = clarifyReasons(patient, crcl, {
       renal: true,
       renalBelow: 20,
@@ -4805,11 +4879,13 @@ function addDiabetes(ctx, skipRas) {
         drug: "SGLT2 inhibitor or GLP-1 receptor agonist",
         title: "Type 2 diabetes with ASCVD, heart failure, or CKD",
         why: `${ascvd ? "ASCVD is listed, so an SGLT2 inhibitor or a GLP-1 receptor agonist with proven benefit applies, independent of A1c. " : ""}${hf ? "Heart failure favors an SGLT2 inhibitor. " : ""}${ckd ? "CKD favors an SGLT2 inhibitor. " : ""}Examples: dapagliflozin, empagliflozin, or sotagliflozin; semaglutide, dulaglutide, or liraglutide. ${metforminLine} ${reasons.length ? `Needs clarification: ${reasons.join("; ")}.` : "No renal or pregnancy barrier was found for this suggestion."}`,
-        recommendation: reasons.length
-          ? "Confirm kidney function before an SGLT2 inhibitor or a GLP-1 receptor agonist."
-          : "Consider an SGLT2 inhibitor, a GLP-1 receptor agonist, or both when the comorbidity calls for it. This is a suggestion, not an order.",
+        recommendation: pregnant(patient)
+          ? "Avoid an SGLT2 inhibitor or a GLP-1 receptor agonist in pregnancy."
+          : reasons.length
+            ? "Confirm kidney function before an SGLT2 inhibitor or a GLP-1 receptor agonist."
+            : "Consider an SGLT2 inhibitor, a GLP-1 receptor agonist, or both when the comorbidity calls for it. This is a suggestion, not an order.",
         basis: DM_BASIS,
-        clarify: reasons.length > 0,
+        clarify: reasons.length > 0 || pregnant(patient),
       });
     }
   }
@@ -4942,26 +5018,23 @@ function addCkd(ctx, skipRas, lipidFlags) {
 
 function eventIsOld(patient) {
   const discharge = String(patient.dischargeDate || "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(discharge)) return false;
-  const end = Date.parse(`${discharge}T00:00:00Z`);
-  const text = `${patient.problems || ""} ${patient.monitoringNotes || ""}`;
+  const end = /^\d{4}-\d{2}-\d{2}$/.test(discharge) ? Date.parse(`${discharge}T00:00:00Z`) : Date.now();
+  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`;
   const months = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11 };
-  let latest = null;
-  const named = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{4})\b/ig;
+  const found = [];
+  const dated = /\b(?:pci|stent|cabg|nstemi|stemi|acs|\bmi\b|myocardial infarction)[^.\n]{0,48}?((?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?((?:19|20)\d{2})\b/ig;
   let match;
-  while ((match = named.exec(text))) {
-    const token = match[1].toLowerCase();
-    const month = months[token] != null ? months[token] : months[token.slice(0, 3)];
+  while ((match = dated.exec(text))) {
+    const monthName = (match[1] || "").trim().toLowerCase();
+    const month = monthName ? (months[monthName] != null ? months[monthName] : months[monthName.slice(0, 3)]) : 6;
     if (month == null) continue;
-    const when = Date.UTC(Number(match[2]), month, 15);
-    if (latest == null || when > latest) latest = when;
+    found.push(Date.UTC(Number(match[2]), month, 15));
   }
-  if (latest == null) {
-    const year = text.match(/\b(?:19|20)\d{2}\b/);
-    if (year) latest = Date.UTC(Number(year[0]), 6, 1);
-  }
-  if (latest == null) return false;
-  return (end - latest) / (1000 * 60 * 60 * 24 * 30.44) > 12;
+  const before = /\b((?:19|20)\d{2})\b[^.\n]{0,24}\b(?:pci|stent|cabg|nstemi|stemi|acs|\bmi\b|myocardial infarction)\b/ig;
+  while ((match = before.exec(text))) found.push(Date.UTC(Number(match[1]), 6, 1));
+  if (!found.length) return false;
+  const when = Math.max(...found);
+  return (end - when) / (1000 * 60 * 60 * 24 * 30.44) > 12;
 }
 
 function addCad(ctx, skipRas) {
@@ -4970,7 +5043,7 @@ function addCad(ctx, skipRas) {
   const recent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|cabg|recent mi|myocardial infarction)\\b");
   const dated = guideMention(patient, "\\b(?:19|20)\\d{2}\\b|\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\b");
   const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b/i.test(patient.allergiesText || "");
-  const bleedRisk = problemOn(patient, "gib") || problemOn(patient, "thrombocytopenia") || guideMention(patient, "\\bich\\b|intracranial|gastrointestinal bleed|gi bleed");
+  const bleedRisk = problemOn(patient, "gib") || problemOn(patient, "thrombocytopenia") || guideMention(patient, "\\bich\\b|intracranial hemorrhage|intracranial|gastrointestinal bleed|gi bleed");
   const oac = hasAny(meds, isAnticoagulant);
   if (!hasAny(meds, isAntiplatelet) && !guideStopped(patient, ctx.pta, ["aspirin", "antiplatelet", "clopidogrel"]) && !(oac && !bleedRisk)) {
     pushGuide(ctx.add, {
@@ -5007,7 +5080,7 @@ function addCad(ctx, skipRas) {
   const postMi = recent || guideMention(patient, "\\b(?:mi|myocardial infarction)\\b");
   if (postMi && !hasAny(meds, isSystemicBb) && !guideStopped(patient, ctx.pta, ["beta blocker", "metoprolol", "carvedilol"])) {
     const asthma = problemOn(patient, "asthma");
-    const oldNormal = oldEvent && patient.ef != null && patient.ef >= 50;
+    const oldNormal = oldEvent && patient.ef != null && patient.ef > 40;
     const reasons = clarifyReasons(patient, crcl, {
       sbp: true,
       sbpBelow: 100,
@@ -5196,7 +5269,7 @@ function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
     meds,
     crcl,
     barriers: guideBarrier(patient, crcl),
-    unparsedCount: (dc || []).filter((med) => med && (med.unparsed || !med.drug)).length,
+    unknownLines: (dc || []).filter((med) => med && (med.unparsed || !med.drug) && !ignorableUnknown(med)).map((med) => ({ raw: med.raw || "", hints: unknownHints(med) })),
     sgltQueued: null,
   };
   guideCtx = ctx;
@@ -5230,6 +5303,30 @@ function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
   const ptaAce = home.some((med) => hasClass(med, "acei"));
   const dcArni = meds.some((med) => hasClass(med, "arni"));
   const dcAce = meds.some((med) => hasClass(med, "acei"));
+  const STOP_LINES = {
+    sglt2: "SGLT2 inhibitor",
+    ras: "ACE inhibitor, ARB, or ARNI",
+    bb: "Evidence-based beta blocker",
+    mra: "MRA",
+    loop: "Loop diuretic",
+    statin: "Statin",
+  };
+  for (const key of patient.intentionalStops || []) {
+    const label = STOP_LINES[key];
+    if (!label) continue;
+    pushGuide(add, {
+      ruleId: "guide-not-started",
+      key,
+      drug: label,
+      title: "Intentionally not started",
+      why: `${label}: intentionally not started.`,
+      recommendation: "Documented as an intentional stop. No dose is suggested.",
+      basis: "The reviewer marked this class as intentionally not started.",
+      clarify: false,
+      missing: false,
+      forceMd: true,
+    });
+  }
   if (ptaAce && dcArni && !dcAce) {
     pushGuide(add, {
       ruleId: "guide-arni-washout",
@@ -5329,6 +5426,7 @@ function normPatient(p = {}) {
     chf: !!p.chf,
     dischargeDate: String(p.dischargeDate || ""),
     monitoringNotes: String(p.monitoringNotes || ""),
+    intentionalStops: Array.isArray(p.intentionalStops) ? p.intentionalStops.map(String) : [],
   };
 }
 
@@ -5452,6 +5550,8 @@ function analyze(input = {}) {
       suggestedSig: flag.suggestedSig || "",
       brief: flag.brief || "",
       hideMd: !!flag.hideMd,
+      forceMd: !!flag.forceMd,
+      stopKey: flag.stopKey || "",
       rank: flag.rank ?? 5,
     });
   }
@@ -8018,6 +8118,9 @@ function card(partial) {
     basis: partial.basis || "",
     category: partial.category || "",
     hideMd: !!partial.hideMd,
+    forceMd: !!partial.forceMd,
+    stopKey: partial.stopKey || "",
+    ruleId: partial.ruleId || "",
     inTable: partial.inTable !== false,
     manualReview: !!partial.manualReview,
     meds: partial.meds || [],
@@ -8379,7 +8482,17 @@ function buildSuggestions(result) {
   if (gdmt) {
     // Retired. The guideline summary is the checklist.
   }
-  for (const flag of result.flags || []) {
+  function stopKeyFor(ruleId) {
+  if (/sglt|dm-organ/.test(ruleId || "")) return "sglt2";
+  if (/statin/.test(ruleId || "")) return "statin";
+  if (/hf-ras|cad-ras|ckd-ras|dm-ace|htn-compelling/.test(ruleId || "")) return "ras";
+  if (/hf-bb|cad-bb/.test(ruleId || "")) return "bb";
+  if (/mra|finerenone/.test(ruleId || "")) return "mra";
+  if (/loop/.test(ruleId || "")) return "loop";
+  return "";
+}
+
+for (const flag of result.flags || []) {
     if (flag.category !== "Guideline gap") continue;
     const clarify = flag.severity !== "info";
     cards.push(card({
@@ -8392,6 +8505,9 @@ function buildSuggestions(result) {
       basis: flag.basis,
       category: "Guideline gap",
       hideMd: !!flag.hideMd,
+      forceMd: !!flag.forceMd,
+      stopKey: flag.ruleId === "guide-not-started" ? flag.key : (flag.stopKey || stopKeyFor(flag.ruleId)),
+      ruleId: flag.ruleId,
       inTable: true,
       meds: [],
     }));
@@ -8430,7 +8546,7 @@ function guidelineBanner(patient) {
   const renal = person.egfr != null ? "eGFR entered" : "kidney function see the calculator";
   const sbp = person.sbp == null ? "SBP not entered" : "SBP entered";
   const pregnancy = (person.problemIds || []).includes("pregnancy") ? "pregnancy checked" : "pregnancy not checked";
-  return `Barriers checked: ${k}; ${renal}; ${sbp}; heart rate is not a field on this form; allergies reviewed without copying free text; ${pregnancy}. If not started, document the reason (contraindication, intolerance, or deferred to outpatient). No dose is suggested.`;
+  return `Barriers checked once: ${k}; ${renal}; ${sbp}; no heart-rate field; allergies not copied; ${pregnancy}. If not started, document the reason. No dose is suggested.`;
 }
 
 function aiReleased(card) {
@@ -8555,7 +8671,8 @@ function formatSuggestionNote(result, cards) {
     lines.push(guidelineBanner(p));
     gaps.forEach((card, index) => {
       const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
-      lines.push(`${index + 1}. [${shownAction(card)}] ${card.drug}.${verified} ${plainProvider(card.reason)}`);
+      const text = plainProvider(card.reason).replace(/This is a suggestion, not an order\.?/gi, "").replace(/\s+/g, " ").trim();
+      lines.push(`${index + 1}. [${shownAction(card)}] ${text}${verified}`);
     });
   }
   lines.push("");
@@ -9061,6 +9178,7 @@ const TITLES = {
   "guide-arni-washout": "ACE inhibitor to ARNI washout",
   "guide-arni-angioedema": "ARNI after angioedema",
   "guide-comfort": "Comfort-focused care",
+  "guide-not-started": "Intentionally not started",
   "hepatic-metronidazole": "Metronidazole in severe liver disease",
   "insulin-scale": "Insulin sliding scale",
   "k-high-ksparing": "Potassium-sparing diuretic, high potassium",
@@ -9227,6 +9345,7 @@ const RULEBOOK = [
   R("guide-arni-washout", "A home ACE inhibitor was switched to an ARNI on the discharge list.", "Confirm a 36 hour washout. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-arni-angioedema", "An ARNI is on the discharge list and angioedema is in the history.", "Confirm stopping the ARNI. Do not start an ACE inhibitor.", "2022 AHA/ACC/HFSA heart failure guideline. Angioedema is a reason not to use an ACE inhibitor or an ARNI."),
   R("guide-comfort", "Hospice or comfort care is documented.", "Collapse the prevention gaps into one line.", "Comfort-focused care is not a setting for routine prevention starts."),
+  R("guide-not-started", "The reviewer marked a guideline class as intentionally not started.", "Record that the class was intentionally not started. Do not invent a dose.", "A documented intentional stop suppresses the missing-class suggestion."),
   R("guide-osteo-calcium", "An osteoporosis agent is listed without calcium and vitamin D.", "Consider calcium with vitamin D. Do not invent a dose.", "2020 AACE/ACE postmenopausal osteoporosis algorithm and the Bone Health and Osteoporosis Foundation clinician's guide."),
   R("gdmt-need-ef", "Heart-failure review and EF was not entered.", "Enter the EF.", "GDMT checks use EF under 40%."),
   R("hepatic-metronidazole", "Metronidazole every 8 hours and Child-Pugh C.", "Change 500 mg every 8 hours to every 12 hours.", "SNF reference example. Per labeling for severe hepatic impairment."),
@@ -9724,28 +9843,29 @@ function deidentifiedBody(input, result, opts = {}) {
   return lines.join("\n");
 }
 
-const TASK = [
+const TASK_LINES = [
   "You are a clinical pharmacist doing a transitions-of-care discharge reconciliation.",
   "Use only the de-identified context below. If a fact is missing, say you are unsure. Do not invent a dose.",
   "Return numbered suggestions. For each one give an action (STOP, CHANGE DOSE, CLARIFY, CONTINUE, START, HOLD, or CONSIDER), the rationale, and the source (labeling, guideline, or why you are unsure).",
-  "Also identify guideline-directed therapy gaps (HF GDMT, hypertension, lipids, diabetes, CKD, and CAD). Cite the guideline by name and year and label those items as suggestions, not orders. Do not invent a dose.",
-].join(" ");
-
-const JSON_TASK = [
+];
+const ASK_LINES = [
   "You are a clinical pharmacist doing a transitions-of-care discharge reconciliation.",
   "Use only the de-identified context below. If you are unsure, set action to CLARIFY and say so in the rationale.",
   "Reply with JSON only, an array of objects with keys drug, action, suggestedSig, severity, rationale, basis.",
   "action is one of STOP, CHANGE DOSE, CLARIFY, CONTINUE, START, HOLD, CONSIDER.",
   "severity is high, moderate, or info. suggestedSig is an empty string when you are not proposing a sig.",
-  "Also identify guideline-directed therapy gaps (HF GDMT, hypertension, lipids, diabetes, CKD, and CAD). Cite the guideline by name and year, set action to CONSIDER, leave suggestedSig empty, and label them as suggestions, not orders. Do not invent a dose.",
-].join(" ");
+];
+const GAP_ASK = "Also identify guideline-directed therapy gaps (HF GDMT, hypertension, lipids, diabetes, CKD, and CAD). Cite the guideline by name and year, set action to CONSIDER, leave suggestedSig empty, and label them as suggestions, not orders. Do not invent a dose.";
+const GAP_COPY = "Also identify guideline-directed therapy gaps (HF GDMT, hypertension, lipids, diabetes, CKD, and CAD). Cite the guideline by name and year and label those items as suggestions, not orders. Do not invent a dose.";
 
 function buildCopyPrompt(input, result, opts) {
-  return `${TASK}\n\n${deidentifiedBody(input, result, opts)}`;
+  return `${TASK_LINES.concat(GAP_COPY).join(" ")}\n\n${deidentifiedBody(input, result, opts)}`;
 }
 
 function buildAskPrompt(input, result, opts) {
-  return `${JSON_TASK}\n\n${deidentifiedBody(input, result, opts)}`;
+  const lines = ASK_LINES.slice();
+  if (!opts || opts.includeGuidelines !== false) lines.push(GAP_ASK);
+  return `${lines.join(" ")}\n\n${deidentifiedBody(input, result, opts)}`;
 }
 
 /**
@@ -9914,6 +10034,7 @@ const ui = {
   filter: "all",
   last: null,
   suggestionState: {},
+  intentionalStops: [],
   cards: [],
   aiCards: [],
   restoring: false,
@@ -10038,6 +10159,7 @@ function readPatient() {
     chf: $("chf").checked,
     dischargeDate: field("discharge"),
     monitoringNotes: $("notes").value,
+    intentionalStops: ui.intentionalStops.slice(),
   };
 }
 
@@ -10355,7 +10477,7 @@ function suggestionCards() {
   const includeLow = $("include-info") && $("include-info").checked;
   return sortSuggestionCards(ui.cards.map((card) => {
     const saved = ui.suggestionState[card.id] || {};
-    const includeDefault = card.category === "Guideline gap" ? false : (card.severity === "high" || card.severity === "moderate");
+    const includeDefault = card.forceMd ? true : card.category === "Guideline gap" ? false : (card.severity === "high" || card.severity === "moderate");
     return {
       ...card,
       decision: saved.decision || "pending",
@@ -10418,13 +10540,21 @@ function renderSuggestions() {
       paint();
     });
     if (!card.hideMd) row.append(md);
-    if (card.category === "Guideline gap") {
+    if (card.category === "Guideline gap" && card.stopKey && card.ruleId !== "guide-not-started") {
       const stopped = el("button", { type: "button", class: "btn secondary" }, "Intentionally stopped");
       stopped.addEventListener("click", () => {
-        ui.suggestionState[card.id] = { decision: "stopped", includeInMd: false };
+        if (!ui.intentionalStops.includes(card.stopKey)) ui.intentionalStops.push(card.stopKey);
         paint();
       });
       row.append(stopped);
+    }
+    if (card.ruleId === "guide-not-started" && card.stopKey) {
+      const undo = el("button", { type: "button", class: "btn secondary" }, "Undo stop");
+      undo.addEventListener("click", () => {
+        ui.intentionalStops = ui.intentionalStops.filter((key) => key !== card.stopKey);
+        paint();
+      });
+      row.append(undo);
     }
     row.append(accept, dismiss);
     article.append(row);
@@ -10509,7 +10639,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v20 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v21 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -10527,7 +10657,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v20 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v21 QC, December 2026."),
       ));
     }
   }
@@ -10553,7 +10683,7 @@ function fillAiPreview(kind) {
   const includeGuidelines = !$("note-guidelines") || $("note-guidelines").checked;
   const opts = {
     includeFreeText: $("ai-free-text") && $("ai-free-text").checked,
-    includeGuidelines: kind === "ask" ? true : includeGuidelines,
+    includeGuidelines,
   };
   const prompt = kind === "ask" ? buildAskPrompt(readInput(), result, opts) : buildCopyPrompt(readInput(), result, opts);
   $("ai-preview").value = prompt;
@@ -10911,6 +11041,7 @@ function captureForm() {
     pta: $("pta").value,
     hosp: $("hosp").value,
     dc: $("dc").value,
+    intentionalStops: ui.intentionalStops.slice(),
   };
 }
 
@@ -10954,6 +11085,7 @@ function restoreForm() {
   $("pta").value = data.pta || "";
   $("hosp").value = data.hosp || "";
   $("dc").value = data.dc || "";
+  ui.intentionalStops = Array.isArray(data.intentionalStops) ? data.intentionalStops.map(String) : [];
   ui.restoring = false;
   return true;
 }
@@ -11004,6 +11136,7 @@ function loadExample(id, silent) {
   ui.custom = [];
   ui.filter = "all";
   ui.suggestionState = {};
+  ui.intentionalStops = [];
   ui.aiCards = [];
   ui.topicFilter = "";
   builders.pta = null;
@@ -11039,6 +11172,7 @@ function clearAll() {
   ui.custom = [];
   ui.filter = "all";
   ui.suggestionState = {};
+  ui.intentionalStops = [];
   ui.aiCards = [];
   if ($("ai-preview")) $("ai-preview").value = "";
   if ($("ai-preview-wrap")) $("ai-preview-wrap").hidden = true;
