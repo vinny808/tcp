@@ -64,6 +64,17 @@ header.top {
 header.top h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
 header.top .sub { margin: 4px 0 0; color: #d6e8f2; font-size: 0.95rem; }
 .top-links { margin: 8px 0 0; }
+.layout-switch {
+  color: #fff;
+  font-weight: 750;
+  font-size: 0.95rem;
+  margin-left: 12px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .howto-link {
   color: #fff;
   font-weight: 750;
@@ -510,7 +521,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   <header class="top">
     <h1>Discharge Med Rec</h1>
     <p class="sub">Personal aid for a transitional-care pharmacy review</p>
-    <p class="top-links"><a class="howto-link" href="#howto" data-panel="howto">How to</a></p>
+    <p class="top-links"><a class="howto-link" href="#howto" data-panel="howto">How to</a> <a class="layout-switch" href="medrec-b.html">Try the new layout (B)</a></p>
     <p class="disclaimer">Decision support only. It does not replace your judgment, the chart, or the product label. Every flag says why it fired.</p>
     <p class="disclaimer privacy">Privacy: what you type stays in this browser tab until you close the tab or tap Clear patient data. It is not sent anywhere. An API key is kept for this session only, unless you choose Remember on this device. Do not paste identifiers into a consumer chat.</p>
   </header>
@@ -10604,6 +10615,210 @@ function howtoHtml() {
     </div>
     <p class="note">Checkboxes are for this tab only. Reset, or closing the tab, clears them. They are not part of the patient record, and they are not sent anywhere.</p>
     <p class="note" id="howto-sources">Sources for this page: ${esc(SRC.guide)} (11 steps, checklist, SNF and CHF boxes, Do and Don’t); ${esc(SRC.deck)} (same 11-step flow, view-only navigator, and help contacts); ${esc(SRC.cases)} (practice-case misses); ${esc(SRC.snf)} (SNF order requirements); ${esc(SRC.why)} (allergy through labs, plus vaccinations).</p>`;
+}
+
+/** UI helpers for layout B. No rule text and no doses. */
+
+function deriveHfReview({ ef, problemIds, override } = {}) {
+  const ids = problemIds || [];
+  const hfProblem = ids.includes("hf");
+  const efNum = ef === "" || ef == null ? null : Number(ef);
+  const lowEf = efNum != null && !Number.isNaN(efNum) && efNum <= 40;
+  if (override === "on") return { on: true, reason: "HF review on: turned on manually" };
+  if (override === "off") return { on: false, reason: "HF review off: turned off manually" };
+  if (lowEf) return { on: true, reason: `HF review on: EF ${efNum}%` };
+  if (hfProblem) return { on: true, reason: "HF review on: HF in problem list" };
+  return { on: false, reason: "HF review off" };
+}
+
+function bannerParts(patient = {}, crcl) {
+  const parts = [];
+  const age = patient.age === "" || patient.age == null ? "" : String(patient.age);
+  const sex = patient.sex === "f" ? "F" : patient.sex === "m" ? "M" : "";
+  if (age || sex) parts.push({ id: "who", text: `${age} ${sex}`.trim() });
+  if (patient.weightKg != null && patient.weightKg !== "") parts.push({ id: "wt", text: `${patient.weightKg} kg` });
+  if (patient.scr != null && patient.scr !== "") parts.push({ id: "scr", text: `SCr ${patient.scr}` });
+  if (crcl != null && crcl !== "") {
+    const n = Number(crcl);
+    const low = !Number.isNaN(n) && n < 30;
+    parts.push({ id: "crcl", text: low ? `CrCl ${crcl} low, C-G, actual wt` : `CrCl ${crcl}, C-G, actual wt`, alert: low });
+  }
+  if (patient.k != null && patient.k !== "") {
+    const n = Number(patient.k);
+    const high = !Number.isNaN(n) && n > 5;
+    parts.push({ id: "k", text: high ? `K ${patient.k} high` : `K ${patient.k}`, alert: high });
+  }
+  if (patient.ef != null && patient.ef !== "") {
+    const n = Number(patient.ef);
+    const low = !Number.isNaN(n) && n <= 40;
+    parts.push({ id: "ef", text: low ? `EF ${patient.ef}% low` : `EF ${patient.ef}%`, alert: low });
+  }
+  if (patient.sbp != null && patient.sbp !== "") {
+    const n = Number(patient.sbp);
+    const low = !Number.isNaN(n) && n < 100;
+    const dbp = patient.dbp != null && patient.dbp !== "" ? `/${patient.dbp}` : "";
+    parts.push({ id: "bp", text: low ? `SBP ${patient.sbp} low` : `BP ${patient.sbp}${dbp}`, alert: low });
+  }
+  parts.push({ id: "disp", text: patient.disposition === "snf" ? "SNF" : "Home" });
+  const allergy = String(patient.allergiesText || "").trim();
+  parts.push({ id: "allergy", text: allergy ? `Allergies: ${allergy}` : "Allergies: not set" });
+  return parts;
+}
+
+function allergyLocked({ nkda, classes } = {}) {
+  const chosen = !!nkda || (classes || []).length > 0;
+  return chosen ? "" : "Review is locked until you mark NKDA or choose an allergy.";
+}
+
+function statusTag(card) {
+  if (!card) return { symbol: "✓", text: "✓ CONTINUE", severity: "ok" };
+  const action = card.action || "NOTE";
+  if (card.severity === "high") return { symbol: "▲", text: `▲ ${action} · HIGH`, severity: "high" };
+  if (card.severity === "moderate") return { symbol: "■", text: `■ ${action} · MODERATE`, severity: "moderate" };
+  return { symbol: "✓", text: `✓ ${action}`, severity: "ok" };
+}
+
+function decisionPatch(choice) {
+  if (choice === "send") return { decision: "pending", includeInMd: true, chosen: true };
+  if (choice === "note") return { decision: "accepted", includeInMd: false, chosen: true };
+  if (choice === "dismiss") return { decision: "dismissed", includeInMd: false, chosen: true };
+  return null;
+}
+
+function segmentChoice(card) {
+  if (!card) return "";
+  if (card.decision === "dismissed") return "dismiss";
+  if (card.decision === "accepted" && !card.includeInMd) return "note";
+  if (card.includeInMd) return "send";
+  if (card.decision === "accepted") return "note";
+  return "";
+}
+
+function undecidedCount(cards) {
+  return (cards || []).filter((card) => card.decision !== "dismissed" && card.decision !== "stopped" && !card.chosen).length;
+}
+
+function withIncomplete(text, count) {
+  const n = Number(count) || 0;
+  if (n <= 0) return text;
+  return `Review incomplete: ${n} items undecided\n${text}`;
+}
+
+function stripIncomplete(text) {
+  return String(text || "").replace(/^Review incomplete: \d+ items undecided\n/, "");
+}
+
+function reviewKeyCommand(event) {
+  const tag = event.target && event.target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (event.target && event.target.isContentEditable)) return "";
+  const key = event.key;
+  if (key === "/") return "pta";
+  if (key === "j" || key === "J") return "next";
+  if (key === "k" || key === "K") return "prev";
+  if (key === "m" || key === "M") return "send";
+  if (key === "n" || key === "N") return "note";
+  if (key === "d" || key === "D") return "dismiss";
+  if (key === "u" || key === "U") return "undecided";
+  return "";
+}
+
+function labPrompts(meds, patient) {
+  const names = (meds || []).map((med) => `${med.raw || ""} ${med.name || ""}`.toLowerCase()).join("\n");
+  const prompts = [];
+  if (/metformin/.test(names) && (patient.egfr == null || patient.egfr === "")) prompts.push("Metformin is listed and eGFR is empty.");
+  if (/warfarin/.test(names) && (patient.inr == null || patient.inr === "")) prompts.push("Warfarin is listed and INR is empty.");
+  if (/spironolactone|eplerenone|lisinopril|losartan|sacubitril|valsartan/.test(names) && (patient.k == null || patient.k === "")) prompts.push("A potassium-sensitive medicine is listed and K is empty.");
+  return prompts;
+}
+
+function kgFromEntry(value, unit) {
+  const n = Number(value);
+  if (value === "" || Number.isNaN(n)) return "";
+  if (unit === "lb") return Math.round((n / 2.2046226218) * 10) / 10;
+  return n;
+}
+
+function displayWeight(kg, unit) {
+  if (kg === "" || kg == null) return "";
+  const n = Number(kg);
+  if (Number.isNaN(n)) return "";
+  if (unit === "lb") return String(Math.round(n * 2.2046226218 * 10) / 10);
+  return String(n);
+}
+
+/** Shared example and card state so layout A and layout B emit the same text. */
+
+
+
+function patientFromExample(example) {
+  const p = example.patient || {};
+  const problemIds = p.problemIds && p.problemIds.length ? p.problemIds.map(String) : (p.chf ? ["hf"] : []);
+  const chf = !!p.chf || problemIds.includes("hf");
+  return {
+    age: p.age ?? "",
+    sex: p.sex || "",
+    weightKg: p.weightKg ?? "",
+    scr: p.scr ?? "",
+    crclOverride: p.crclOverride != null ? p.crclOverride : "",
+    k: p.k ?? "",
+    mg: p.mg ?? "",
+    egfr: p.egfr ?? "",
+    inr: p.inr ?? "",
+    ef: p.ef ?? "",
+    sbp: p.sbp ?? "",
+    dbp: p.dbp ?? "",
+    childPugh: p.childPugh || "",
+    lfts: p.lfts || "",
+    allergiesText: p.allergiesText || "",
+    allergyClasses: p.allergyClasses || [],
+    problemIds,
+    problemOther: p.problems || "",
+    problems: mergeProblems(problemIds, p.problems || ""),
+    disposition: p.disposition || "home",
+    chf,
+    dischargeDate: p.dischargeDate || "",
+    monitoringNotes: p.monitoringNotes || "",
+    intentionalStops: [],
+  };
+}
+
+function defaultIncludeInMd(card, includeLow = false) {
+  if (card.forceMd) return true;
+  if (card.category === "Guideline gap") return false;
+  return card.severity === "high" || card.severity === "moderate" || !!includeLow;
+}
+
+function applyCardState(cards, state = {}, includeLow = false) {
+  return sortSuggestionCards((cards || []).map((card) => {
+    const saved = state[card.id] || {};
+    return {
+      ...card,
+      decision: saved.decision || "pending",
+      includeInMd: saved.includeInMd != null ? saved.includeInMd : defaultIncludeInMd(card, includeLow),
+      chosen: !!saved.chosen,
+    };
+  }));
+}
+
+function exampleBundle(example, options = {}) {
+  const patient = options.patient || patientFromExample(example);
+  const result = analyze({
+    patient,
+    ptaText: example.ptaText || "",
+    hospText: example.hospText || "",
+    dcText: example.dcText || "",
+  });
+  const cards = applyCardState(buildSuggestions(result), options.decisions || {}, !!options.includeLow);
+  const noteCards = options.includeGuidelines === false ? cards.filter((card) => card.category !== "Guideline gap") : cards;
+  return {
+    patient,
+    chf: !!patient.chf,
+    result,
+    cards,
+    md: formatSuggestionMd(cards),
+    note: formatSuggestionNote(result, noteCards),
+    summary: formatSuggestionSummary(cards, result),
+  };
 }
 
 /**
