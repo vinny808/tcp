@@ -63,6 +63,17 @@ header.top {
 }
 header.top h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
 header.top .sub { margin: 4px 0 0; color: #d6e8f2; font-size: 0.95rem; }
+.top-links { margin: 8px 0 0; }
+.howto-link {
+  color: #fff;
+  font-weight: 750;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
 .disclaimer {
   margin: 8px 0 0;
   font-size: 0.82rem;
@@ -405,6 +416,23 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 #renal-summary { margin: 8px 0; }
 #renal-summary li { margin: 6px 0; overflow-wrap: anywhere; }
 .offline { font-weight: 650; color: var(--ok); }
+.howto-step, .howto-block { border-top: 1px solid var(--line); padding: 12px 0; }
+.howto-step h3, .howto-block h3, .howto-row h3 { margin: 0 0 6px; font-size: 1.02rem; }
+.howto-num { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--blue); color: white; font-size: 0.85rem; margin-right: 6px; }
+.howto-k { font-weight: 750; margin: 8px 0 2px; }
+.howto-step ul, .howto-block ul, .howto-row p { margin: 4px 0; }
+.howto-step li, .howto-block li { margin: 3px 0; }
+.howto-app, .callout { background: var(--info-bg); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+#snf-banner { background: var(--mod-bg); }
+#howto-snf.is-current { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 10px; }
+.howto-row { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 8px 0; background: #f8fbfc; }
+.do-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.do-grid h4 { margin: 0 0 4px; }
+.howto-step code, .howto-block code { overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .do-grid { grid-template-columns: 1fr; }
+  #howto, #howto h2, #howto h3 { scroll-margin-top: 128px; }
+}
 
 @media (max-width: 980px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
@@ -453,6 +481,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   #result-panels[data-tab="discharge"] #compare,
   #result-panels[data-tab="flags"] #flags,
   #result-panels[data-tab="rules"] #rules,
+  #result-panels[data-tab="howto"] #howto,
   #result-panels[data-tab="settings"] #settings,
   #result-panels[data-tab="output"] #output { display: block; }
 }
@@ -481,12 +510,14 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   <header class="top">
     <h1>Discharge Med Rec</h1>
     <p class="sub">Personal aid for a transitional-care pharmacy review</p>
+    <p class="top-links"><a class="howto-link" href="#howto" data-panel="howto">How to</a></p>
     <p class="disclaimer">Decision support only. It does not replace your judgment, the chart, or the product label. Every flag says why it fired.</p>
     <p class="disclaimer privacy">Privacy: what you type stays in this browser tab until you close the tab or tap Clear patient data. It is not sent anywhere. An API key is kept for this session only, unless you choose Remember on this device. Do not paste identifiers into a consumer chat.</p>
   </header>
 
   <nav class="jumps no-print" aria-label="Sections">
     <button type="button" class="clear-patient" id="clear-patient">Clear patient data</button>
+    <a href="#howto" data-panel="howto">How to</a>
     <a href="#suggestions" data-panel="suggestions">Suggestions <span class="count" id="suggest-count" hidden>0</span></a>
     <a href="#context">Patient</a>
     <a href="#lists">Lists</a>
@@ -568,6 +599,10 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
             <label><input type="radio" name="disposition" value="home" checked><span>Home</span></label>
             <label><input type="radio" name="disposition" value="snf"><span>SNF</span></label>
           </div>
+        </div>
+        <div class="span-2 callout" id="snf-banner" hidden>
+          <p>SNF discharge. SNFs do not use KPHC. Nurses enter orders by hand and follow them as written.</p>
+          <button type="button" class="btn secondary" id="snf-open-howto">Open the SNF box</button>
         </div>
         <label class="checkline span-2"><input type="checkbox" id="chf"> Heart failure review (GDMT if EF is under 40%)</label>
         <label class="field span-2">Allergies
@@ -703,6 +738,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
         <button type="button" class="btn secondary" role="tab" data-panel="compare" aria-selected="false">Compare</button>
         <button type="button" class="btn secondary" role="tab" data-panel="flags" aria-selected="false">Flags</button>
         <button type="button" class="btn secondary" role="tab" data-panel="rules" aria-selected="false">Rules</button>
+        <button type="button" class="btn secondary" role="tab" data-panel="howto" aria-selected="false">How to</button>
         <button type="button" class="btn secondary" role="tab" data-panel="output" aria-selected="false">Note</button>
         <button type="button" class="btn secondary" role="tab" data-panel="settings" aria-selected="false">Settings</button>
       </div>
@@ -767,6 +803,11 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
           <input id="rule-find" type="search" autocomplete="off" placeholder="potassium, warfarin, renal">
         </label>
         <div id="rule-list"></div>
+      </section>
+
+      <section class="panel" id="howto">
+        <h2>How to: TCP med rec, step by step</h2>
+        <div id="howto-root"></div>
       </section>
 
       <section class="panel" id="settings">
@@ -10162,6 +10203,409 @@ async function askGrok({ apiKey, model, prompt, fetchImpl }) {
   return parseAiContent(content);
 }
 
+const SRC = {
+  guide: "TCP Quick Guide for OCS Pharmacists.docx",
+  deck: "TCP Training for OCS Pharmacists.pptx",
+  cases: "Practice Cases.pptx",
+  snf: "SNF Discharge Pharmacist/Provider Reference Tool.pdf",
+  why: "Medication Reconciliation How and Why.png",
+};
+
+const HOWTO_STEPS = [
+  {
+    id: "1",
+    title: "Build your worklist",
+    sources: [SRC.guide, SRC.deck],
+    do: [
+      "My Dashboards → Clinical IP Pharmacy Dashboard → your medical center → Load → TCP Transitional Care Pharmacy → Not Reviewed.",
+      "Sort by DC Order first (green = active, yellow = conditional), then TCP score high to low.",
+      "Click into the patient. The list score updates at 5 AM. The TCP Report tab shows the real-time score.",
+    ],
+    check: [
+      "A TCP score greater than 1 means the patient meets TCP 4.0 criteria. Points stack.",
+      "10 points each: anticoagulant discharge order, CHF, High TSL, Medium TSL + age 75+, SNF discharge, BPC 4118.5 (readmit ≤ 30 days + 10+ meds). 1 point: anticoagulant at admission only.",
+      "Check the Admit Med Rec column. If a pharmacist completed med rec at admission, you complete the med rec at discharge.",
+    ],
+    misses: [
+      "Personal patient lists can miss changes. Recheck the dashboard during the shift for new discharge orders.",
+      "Skip, with no documentation needed: discharged from ED/CDA, ACAH, hospice, ED observation, acute rehab, MCH/pediatrics, PACU, deceased, or transfer to another acute facility or hospital.",
+    ],
+    app: "This app does not open the KPHC dashboard. Build the worklist there, then bring one de-identified patient here.",
+  },
+  {
+    id: "2",
+    title: "Open chart and start note",
+    sources: [SRC.guide, SRC.deck],
+    do: [
+      "Progress Note → .TCPDISCHARGENOTE2026.",
+      "Scan the pulled-in START / CHANGE / CONTINUE list for a quick snapshot.",
+      "Leave the note open and fill it in as you go. Use only .TCPDISCHARGENOTE2026. If it is not in the smartphrase, it is not counted.",
+    ],
+    check: [
+      "The training deck says to enter the patient’s medical record number and open the chart in KPHC so you have the clinical information needed for reconciliation.",
+    ],
+    misses: [
+      "A personal smartphrase will not be counted.",
+      "A separate i-Vent is not needed. The TCP note covers it.",
+    ],
+    app: "Draft the note from the lists and findings already on this page. The app does not file .TCPDISCHARGENOTE2026 in KPHC.",
+    jumps: [{ label: "Note draft", panel: "output", focus: "note-out" }],
+  },
+  {
+    id: "3",
+    title: "Allergies, problems, notes",
+    sources: [SRC.guide, SRC.deck, SRC.why],
+    do: [
+      "Review allergy reaction, severity, and prior tolerance.",
+      "Each discharge med should tie to a problem.",
+      "Read consult notes (for example, cardiology), not just hospitalist notes. Specialists often say what to stop.",
+    ],
+    check: [
+      "The How and Why infographic: check and update all allergies, and consider allergies when reviewing meds. Examine medical history and current health issues.",
+      "Training example: if a patient is allergic to penicillin, review penicillin or penicillin-derivative medications before treatment starts.",
+    ],
+    misses: [
+      "Practice case: “sulfa” rash with unclear details, and TMP/SMX still prescribed. Clarify the reaction and inpatient tolerance before an alternative is chosen.",
+      "Practice case: sulfonamide antibiotics, hives and swelling, on a SNF discharge.",
+      "Training deck: cardiology said to stop carvedilol when sotalol started, and carvedilol was still on the AVS.",
+    ],
+    app: "Enter allergies and problems here. No name or medical record number.",
+    jumps: [{ label: "Patient context", panel: "", focus: "allergies" }],
+  },
+  {
+    id: "4",
+    title: "Verify the PTA list",
+    sources: [SRC.guide, SRC.deck, SRC.why],
+    do: [
+      "Discharge Navigator → *Review PTA Meds. Who reconciled it? Pharmacist, or ED MD?",
+      "Check fills: last pickup, days’ supply, outside fills, and “patient not taking.”",
+      "Unclear? Call the room (try twice) or visit the bedside or family, then use dispense reports, then message the MD if there are no recent fills. The room number and how you reach the unit are per local workflow.",
+    ],
+    check: [
+      "Collect prescriptions, OTCs, herbals, and vitamins. The infographic says to gather home, hospital/SNF, and discharge lists by speaking with the patient or family and reviewing records.",
+      "For each prescription: dose, route, frequency, duration, indication, and adherence.",
+      "Your outpatient advantage is dispense history, refill patterns, days’ supply, and adherence. Use them on every review.",
+    ],
+    misses: [
+      "Do not assume the home list is accurate. “Continued” home meds are often continued without a full review.",
+      "Practice case: an outdated printed list did not match the active profile, and the spouse said the patient “takes whatever is in the pillbox.”",
+    ],
+    app: "Type the prior-to-admission list, one medicine per line.",
+    jumps: [{ label: "PTA list", panel: "", focus: "pta" }],
+  },
+  {
+    id: "5",
+    title: "Review the discharge list",
+    sources: [SRC.guide, SRC.deck, SRC.why],
+    do: [
+      "AVS tab: new starts and changes first, then every continued med.",
+      "Med Rec Navigator is view-only. Discharge Navigator → Reconcile Orders → Click Here (Reconcile and Write Discharge Orders) → *Reconcile Orders for Discharge. No tab? Ctrl + Space.",
+      "Hospital orders (left) versus home meds (right): Continued / Changed / Not Prescribed, quantity, dates, Manual Hold, and “instructions are different.” Sort by SmartSort.",
+    ],
+    check: [
+      "The infographic says to verify active prescriptions, overdue refills, and indications, with extra attention to anticoagulants, Beers medications, insulin, opioids, immunosuppressants, and psychotropics.",
+      "Look, don’t act in the navigator: no continue, modify, hold, or discontinue buttons, no Add Orders, and no Sign.",
+    ],
+    misses: [
+      "Practice cases: prednisone “take as directed,” insulin glargine “use as directed,” furosemide “1 to 2 tablets daily PRN swelling,” and oxycodone “1–2 tabs.”",
+      "Manual Hold with no plan to resume, hold, or stop.",
+    ],
+    app: "Put hospital orders in the Hospital list and the AVS list in Discharge. This page does not sign or change KPHC orders.",
+    jumps: [
+      { label: "Hospital list", panel: "", focus: "hosp" },
+      { label: "Discharge list", panel: "", focus: "dc" },
+    ],
+  },
+  {
+    id: "6",
+    title: "Compare and find discrepancies",
+    sources: [SRC.guide, SRC.deck, SRC.why, SRC.cases],
+    do: [
+      "Use the discrepancy checklist on this page. It matches the smartphrase Medication Review drop-downs.",
+      "Compare the current list with the prior history: changes, dose, strength, frequency, route, dispense quantity, omissions, commissions, and duration.",
+    ],
+    check: [
+      "The infographic: most reconciliation errors are caught when you compare lists. Look for changes, discrepancies, omissions, commissions, incorrect doses, and therapy durations.",
+      "If an omission is clearly intentional, you do not need to call. Document it so it is not restarted later.",
+    ],
+    misses: [
+      "Practice cases: furosemide on the PTA list and missing at discharge; albuterol inhaler missing; lisinopril dose doubled or increased with no documented reason; warfarin started from apixaban with no INR plan.",
+    ],
+    app: "Suggestions and Compare use the three lists you typed. You still decide what to recommend.",
+    jumps: [
+      { label: "Suggestions", panel: "suggestions", focus: "suggestions" },
+      { label: "Compare", panel: "compare", focus: "compare" },
+    ],
+  },
+  {
+    id: "7",
+    title: "Optimize therapy",
+    sources: [SRC.guide, SRC.deck, SRC.why, SRC.cases],
+    do: [
+      "Deprescribe duplications, expired therapy, medications with no indication, and Beers medications.",
+      "HFrEF: are all 4 GDMT classes present? Check renal and hepatic dosing, adherence, and formulary.",
+    ],
+    check: [
+      "The training deck also lists therapy optimization, initiation of new drug therapies, dosage adjustments, adherence, and formulary management.",
+      "Deprescribing examples from the deck: duplications, expired medications, drug-drug interactions, therapy no longer needed for the stated indication, and ICU stress-ulcer prophylaxis.",
+    ],
+    misses: [
+      "Practice cases: ARNI, beta blocker, and MRA ordered, and no SGLT2 inhibitor despite HFrEF and diabetes. Document that as a recommendation, not an automatic change.",
+      "Practice cases: omeprazole plus famotidine, trazodone plus temazepam for sleep, diazepam plus diphenhydramine, and aspirin added after a GI bleed without a documented indication.",
+    ],
+    app: "Guideline gaps are suggestions inside Suggestions. No dose is invented. If a barrier is missing, the card asks you to confirm it.",
+    jumps: [{ label: "Guideline gaps", panel: "suggestions", focus: "suggestions" }],
+  },
+  {
+    id: "8",
+    title: "Labs and vitals",
+    sources: [SRC.guide, SRC.deck, SRC.why, SRC.cases],
+    do: [
+      "Review SCr/CrCl, K and Mg, INR, ECG/QTc, BP, glucose, and troughs.",
+      "Rx Sidebar: recent antibiotic, anticoagulant, APAP, NSAID, and electrolyte administrations, plus recent results.",
+    ],
+    check: [
+      "Training deck: renal function for renally cleared drugs; potassium for ACEi/ARB/ARNI, MRA, and supplements; INR for warfarin; blood pressure for antihypertensives and diuretics; glucose for diabetes medications; target trough and next level for vancomycin and aminoglycosides.",
+      "The How and Why infographic also says to review vaccinations: ensure they are up to date, and recommend overdue vaccines. The quick guide does not make vaccinations its own TCP step. Follow that per local workflow.",
+    ],
+    misses: [
+      "Practice cases: spironolactone plus potassium chloride with K 5.3, and the same pair with K 5.4. Cephalexin 500 mg q12h with CrCl 22 mL/min. Warfarin with no INR goal or next draw. ARNI started at BP 98/60. Metformin continued at the full dose after AKI (SCr 1.9 mg/dL from a baseline of 1.3).",
+    ],
+    app: "Enter the labs and vitals you have. Cockcroft-Gault uses the weight you type and is not an eGFR. A missing lab becomes a confirmation, not a guessed dose.",
+    jumps: [{ label: "Patient context", panel: "", focus: "scr" }],
+  },
+  {
+    id: "9",
+    title: "Communicate",
+    sources: [SRC.guide, SRC.deck, SRC.cases],
+    do: [
+      "Still admitted: message or call the discharging hospitalist. Name the drug, the issue, and your fix. The MD makes the change.",
+      "Safety issue: escalate before the patient leaves.",
+      "Already discharged, or the MD defers: put a clear recommendation in your note for the PCP or SNF MD.",
+    ],
+    check: [
+      "Before discharge, the hospitalist acts on recommendations. After discharge, the PCP or SNF MD sees them in the pharmacist note.",
+      "How your site hands off to the inpatient TCP pharmacist is per local workflow. The training deck says more direction on that partnership is still to come.",
+    ],
+    misses: [
+      "Practice case: ARNI and an ACE inhibitor ordered together. Escalate now. Recommend stopping the ACE inhibitor if the ARNI is intended, and document the transition.",
+      "Write the recommendation so someone can scan it: drug, issue, and the fix. Do not click the change in the Med Rec Navigator.",
+    ],
+    app: "Copy the provider message, then send it by the channel your site already uses. This page does not message the hospitalist.",
+    jumps: [{ label: "Provider message", panel: "output", focus: "md-out" }],
+  },
+  {
+    id: "10",
+    title: "Document",
+    sources: [SRC.guide, SRC.deck],
+    do: [
+      "Complete every smartphrase section: follow-up, disposition and criteria, labs, number of meds reviewed, review type, Medication Review drop-downs, and recommendations.",
+      "Use only .TCPDISCHARGENOTE2026.",
+    ],
+    check: [
+      "No separate i-Vent. The TCP note covers it.",
+      "A clearly intentional omission is documented so it is not restarted later.",
+    ],
+    misses: [
+      "Leaving a Medication Review drop-down blank. The checklist rows are those drop-downs.",
+      "Filing a personal smartphrase, or a separate i-Vent, instead of the TCP note.",
+    ],
+    app: "The note draft can start the recommendation text. Paste the parts you want into .TCPDISCHARGENOTE2026. Finish every smartphrase section in KPHC.",
+    jumps: [{ label: "Note draft", panel: "output", focus: "note-out" }],
+  },
+  {
+    id: "11",
+    title: "Mark as Reviewed and sign",
+    sources: [SRC.guide, SRC.deck],
+    do: [
+      "Medications activity → Mark as Reviewed. Confirm “Last Reviewed by” shows your name.",
+      "Sign the note, then go to the next patient.",
+      "“Mark as Reviewed” and “Last Reviewed by” appear at the bottom of the Medications activity.",
+    ],
+    check: [
+      "Click Mark as Reviewed every time.",
+      "The note is signed only after the smartphrase sections are complete.",
+    ],
+    misses: [
+      "Closing the chart without Mark as Reviewed. The dashboard will still show the patient as not reviewed.",
+      "Signing before a safety issue is escalated, if the patient has not left yet.",
+    ],
+    app: "Mark as Reviewed and the signature are in KPHC, not in this app.",
+  },
+];
+
+const DISCREPANCY_ROWS = [
+  ["Allergy", "Drug or class allergy with no tolerance documented.", "Confirm details. Document tolerance or an alternative."],
+  ["Dose adjustment", "Renal, hepatic, age, or weight not considered.", "A specific dose (for example, cephalexin, or enoxaparin under 50 kg)."],
+  ["Duplication", "Same drug or class twice. Multiple PRNs for bowel, sleep, or acid, with no order of use.", "One agent, or 1st line / 2nd line."],
+  ["Duration", "No start or stop dates on antibiotics, anticoagulant loading, or steroid tapers. Discharge was delayed.", "Exact end date. Recalculate remaining days."],
+  ["DDI", "Interactions and drug-disease issues (NSAID in CHF, ARNI + ACEi).", "Change therapy or add monitoring."],
+  ["Omission", "A PTA med is missing with no documentation. Manual Hold with no plan.", "Clarify resume, hold, or stop. If it is clearly intentional, document it."],
+  ["Commission", "A hospital-only drug, a drug a consultant stopped, or a completed taper.", "Remove it from the AVS."],
+  ["Unclear sig", "“As directed,” “affected area,” ranges (1–2 tabs, q6–8h), or a PRN with no indication or pain severity.", "Exact dose, site, frequency, and indication."],
+  ["Adherence", "Statins, ACEi/ARB/ARNI, and non-insulin diabetes meds.", "A 100-day supply when appropriate."],
+];
+
+function serializeHowtoDone(ids) {
+  const allowed = new Set(HOWTO_STEPS.map((step) => step.id));
+  const clean = [];
+  for (const id of ids || []) {
+    const key = String(id);
+    if (allowed.has(key) && !clean.includes(key)) clean.push(key);
+  }
+  return JSON.stringify(clean);
+}
+
+function parseHowtoDone(raw) {
+  try {
+    const parsed = JSON.parse(raw || "[]");
+    return JSON.parse(serializeHowtoDone(Array.isArray(parsed) ? parsed : []));
+  } catch (error) {
+    return [];
+  }
+}
+
+function focusHowtoTarget(doc, id) {
+  const node = doc.getElementById(id);
+  if (!node) return null;
+  const focusable = /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(node.tagName || "");
+  if (!focusable && !node.hasAttribute("tabindex")) node.setAttribute("tabindex", "-1");
+  if (typeof node.scrollIntoView === "function") node.scrollIntoView({ block: "start" });
+  node.focus();
+  return id;
+}
+
+function uncheckHowto(root) {
+  root.querySelectorAll("[data-howto-step]").forEach((node) => { node.checked = false; });
+}
+
+function esc(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function list(items) {
+  return `<ul>${items.map((item) => `<li>${esc(item).replaceAll(".TCPDISCHARGENOTE2026", "<code>.TCPDISCHARGENOTE2026</code>")}</li>`).join("")}</ul>`;
+}
+
+function howtoHtml() {
+  const steps = HOWTO_STEPS.map((step) => {
+    const jumps = (step.jumps || []).map((jump) => (
+      `<button type="button" class="btn secondary" data-howto-jump="1" data-panel="${esc(jump.panel)}" data-focus="${esc(jump.focus)}">${esc(jump.label)}</button>`
+    )).join("");
+    return `<article class="howto-step" id="howto-step-${esc(step.id)}" data-step="${esc(step.id)}">
+      <h3><span class="howto-num">${esc(step.id)}</span> ${esc(step.title)}</h3>
+      <p class="howto-k">What to do</p>
+      ${list(step.do)}
+      <p class="howto-k">What to check</p>
+      ${list(step.check)}
+      <p class="howto-k">Common misses</p>
+      ${list(step.misses)}
+      <div class="howto-app"><p class="howto-k">Do this in the app</p><p>${esc(step.app)}</p>${jumps ? `<div class="actions">${jumps}</div>` : ""}</div>
+      <label class="checkline"><input type="checkbox" data-howto-step="${esc(step.id)}"> Mark step ${esc(step.id)}, ${esc(step.title)}, done for this session</label>
+      <p class="note">Sources: ${esc(step.sources.join("; "))}.</p>
+    </article>`;
+  }).join("");
+  const rows = DISCREPANCY_ROWS.map(([check, look, recommend]) => (
+    `<article class="howto-row" data-discrepancy="${esc(check)}">
+      <h3>${esc(check)}</h3>
+      <p><strong>Look for.</strong> ${esc(look)}</p>
+      <p><strong>Recommend.</strong> ${esc(recommend)}</p>
+    </article>`
+  )).join("");
+  return `<p class="help">A guided walkthrough of a TCP discharge medication reconciliation. The steps follow the TCP Quick Guide for OCS Pharmacists, in that order. Paths and the smartphrase name are quoted from the sources. Anything the sources do not specify is marked per local workflow.</p>
+    <p id="howto-snf-now" class="callout" hidden>This discharge is to a SNF. Nurses there do not use KPHC. They enter orders by hand and follow them as written. Use the SNF box below.</p>
+    <section class="howto-block" id="howto-qualify">
+      <h3>Who qualifies, and who to skip</h3>
+      <p>TCP score greater than 1. 10 points each: anticoagulant discharge order, CHF, High TSL, Medium TSL plus age 75 or older, SNF discharge, and BPC 4118.5 (readmit within 30 days plus 10 or more meds). 1 point: anticoagulant at admission only.</p>
+      <p>Skip these. No documentation is needed: discharged from ED/CDA, ACAH, hospice, ED observation, acute rehab, MCH/pediatrics, PACU, deceased, or transfer to another acute facility or hospital.</p>
+      <p class="note">Sources: ${esc(SRC.guide)}; ${esc(SRC.deck)}.</p>
+    </section>
+    <div class="howto-steps">${steps}</div>
+    <section class="howto-block" id="howto-viewonly">
+      <h3>Med Rec Navigator is view-only</h3>
+      <p>It is built for physicians to reconcile discharge orders. Look, don’t act: no continue, modify, hold, or discontinue buttons, no Add Orders, and no Sign. Send changes to the discharging MD and document them in the TCP note.</p>
+      <p class="note">Sources: ${esc(SRC.guide)}; ${esc(SRC.deck)}.</p>
+    </section>
+    <section class="howto-block" id="howto-checklist">
+      <h3>Discrepancy checklist</h3>
+      <p>Step 6. These nine rows match the Medication Review drop-downs in <code>.TCPDISCHARGENOTE2026</code>.</p>
+      ${rows}
+      <p class="note">Sources: ${esc(SRC.guide)}; ${esc(SRC.deck)}. Practice-case examples of these rows are in ${esc(SRC.cases)}.</p>
+    </section>
+    <section class="howto-block" id="howto-snf">
+      <h3>SNF discharges</h3>
+      <p>SNFs do not use KPHC. Nurses enter orders by hand and follow them as written. Unclear or inaccurate orders can delay therapy or lead to readmission. This box stays on this page. It is also highlighted when Disposition is SNF.</p>
+      <ul>
+        <li>Start and end dates on antibiotics, anticoagulants, and steroid tapers.</li>
+        <li>Warfarin: indication, INR goal, last INR, next draw, and anticoag clinic.</li>
+        <li>Troughs: target and next draw. Avoid weekends. The reference tool says to alert the SNF MD if the trough is not within range.</li>
+        <li>Psychotropic: informed consent on the discharge file, diagnosis, behavior symptom, and a 14-day end date on PRNs.</li>
+        <li>Remove range orders, including 1–2 tablets and every 6–8 hours. For a titration, verify the most current dose. The reference tool names nortriptyline and gabapentin as examples.</li>
+        <li>Every PRN needs an indication. For pain, include the severity. The reference tool’s example is mild pain (1–3), moderate pain (4–6), severe pain (7–9).</li>
+        <li>Insulin sliding scale: do not leave “use as directed.” Write the scale in the sig. Topicals need the site, frequency, and duration.</li>
+        <li>Hepatic example from the reference tool, not a dose this app calculates: reduce metronidazole 500 mg from every 8 hours to every 12 hours for Child-Pugh class C.</li>
+        <li>The reference tool cites CMS 483.45. PRN psychotropics are limited to 14 days. PRN antipsychotics are limited to 14 days and cannot be renewed unless the practitioner evaluates the resident. Which form holds the consent is per local workflow.</li>
+      </ul>
+      <p class="note">Sources: ${esc(SRC.guide)}; ${esc(SRC.deck)}; ${esc(SRC.snf)}.</p>
+    </section>
+    <section class="howto-block" id="howto-chf">
+      <h3>CHF discharges</h3>
+      <ul>
+        <li>HFrEF (EF under 40%): ACEi/ARB/ARNI, plus a beta blocker, plus an MRA, plus an SGLT2 inhibitor.</li>
+        <li>Never an ARNI with an ACEi. Allow a 36-hour washout.</li>
+        <li>MRA plus KCl: check K and SCr, and confirm follow-up labs.</li>
+        <li>Diuretic: one clear daily dose. Not “1–2 tabs PRN.”</li>
+        <li>No NSAIDs. 100-day supplies for statins and RAS agents.</li>
+      </ul>
+      <p>Practice cases: sacubitril/valsartan started while lisinopril or losartan was continued; spironolactone plus potassium chloride with K 5.3 or 5.4; furosemide “1 to 2 tablets daily PRN swelling”; ibuprofen continued in CHF; an SGLT2 inhibitor missing when HFrEF and diabetes were both listed. Flag the SGLT2 inhibitor as a recommendation, not an automatic change. A low blood pressure, such as 98/60 at ARNI initiation, needs the provider’s intent and a monitoring plan.</p>
+      <p class="note">Sources: ${esc(SRC.guide)}; ${esc(SRC.deck)}; ${esc(SRC.cases)}.</p>
+    </section>
+    <section class="howto-block" id="howto-dodont">
+      <h3>Do and don’t</h3>
+      <div class="do-grid">
+        <div>
+          <h4>Do</h4>
+          <ul>
+            <li>Use the TCP dashboard as your source of truth.</li>
+            <li>Use only <code>.TCPDISCHARGENOTE2026</code>.</li>
+            <li>Click Mark as Reviewed every time.</li>
+            <li>Calculate end dates yourself.</li>
+            <li>Reach out when in doubt. Physicians value it.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Don’t</h4>
+          <ul>
+            <li>Click, change, or sign anything in the Med Rec Navigator. It is view-only.</li>
+            <li>Assume continued home meds are correct.</li>
+            <li>Use a personal smartphrase. It will not be counted.</li>
+            <li>File a separate i-Vent. The TCP note covers it.</li>
+            <li>Leave “as directed” orders on a SNF discharge.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">Sources: ${esc(SRC.guide)}; ${esc(SRC.deck)}.</p>
+    </section>
+    <section class="howto-block" id="howto-help">
+      <h3>Need help?</h3>
+      <ul>
+        <li>Access, local workflow, referrals, and performance: your local manager.</li>
+        <li>A clinical question on shift: your site’s inpatient pharmacist or TCP lead.</li>
+        <li>Program questions, or an excluded patient counted as a miss: Jenny Liang and Adenola Akilo. The training deck also names Leslie Sato for an excluded patient counted as a miss.</li>
+      </ul>
+      <p class="note">Sources: ${esc(SRC.guide)}; ${esc(SRC.deck)}.</p>
+    </section>
+    <div class="actions">
+      <button type="button" class="btn secondary" id="howto-reset">Reset step checkboxes</button>
+    </div>
+    <p class="note">Checkboxes are for this tab only. Reset, or closing the tab, clears them. They are not part of the patient record, and they are not sent anywhere.</p>
+    <p class="note" id="howto-sources">Sources for this page: ${esc(SRC.guide)} (11 steps, checklist, SNF and CHF boxes, Do and Don’t); ${esc(SRC.deck)} (same 11-step flow, view-only navigator, and help contacts); ${esc(SRC.cases)} (practice-case misses); ${esc(SRC.snf)} (SNF order requirements); ${esc(SRC.why)} (allergy through labs, plus vaccinations).</p>`;
+}
+
 /**
  * Page controller. The build concatenates the engine above this file.
  * Session memory only for patient data. The optional xAI key is the one value kept on the device.
@@ -10783,7 +11227,7 @@ function renderRulebook() {
   if (!host) return;
   const query = (($("rule-find") && $("rule-find").value) || "").trim().toLowerCase();
   const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v23 against labeling and the QC list. Not a substitute for the current package insert.`;
+  if (count) count.textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v24 against labeling and the QC list. Not a substitute for the current package insert.`;
   host.replaceChildren();
   const groups = new Map();
   for (const entry of rows) {
@@ -10801,7 +11245,7 @@ function renderRulebook() {
         el("p", null, el("span", { class: "k" }, "Trigger "), entry.trigger),
         el("p", null, el("span", { class: "k" }, "Action "), entry.action),
         el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-        el("p", { class: "basis" }, "Last reviewed: v23 QC, December 2026."),
+        el("p", { class: "basis" }, "Last reviewed: v24 QC, December 2026."),
       ));
     }
   }
@@ -11665,7 +12109,52 @@ function wireCopy(buttonId, preId, pick) {
   $(pick).addEventListener("click", () => selectPre(preId));
 }
 
+function syncSnfHowto() {
+  const selected = document.querySelector('input[name="disposition"]:checked');
+  const snf = !!(selected && selected.value === "snf");
+  const banner = $("snf-banner");
+  if (banner) banner.hidden = !snf;
+  const box = $("howto-snf");
+  if (box) box.classList.toggle("is-current", snf);
+  const flag = $("howto-snf-now");
+  if (flag) flag.hidden = !snf;
+}
+
+function mountHowto() {
+  const root = $("howto-root");
+  if (!root || root.dataset.mounted) return;
+  root.dataset.mounted = "1";
+  root.innerHTML = howtoHtml();
+  let saved = [];
+  try { saved = parseHowtoDone(sessionStorage.getItem("tcp-medrec-howto")); } catch (error) { saved = []; }
+  for (const id of saved) {
+    const box = root.querySelector(`[data-howto-step="${id}"]`);
+    if (box) box.checked = true;
+  }
+  root.addEventListener("click", (event) => {
+    const jump = event.target.closest("[data-howto-jump]");
+    if (!jump) return;
+    const panel = jump.getAttribute("data-panel");
+    if (panel) showResult(panel);
+    focusHowtoTarget(document, jump.getAttribute("data-focus"));
+  });
+  root.addEventListener("change", (event) => {
+    if (!event.target.matches("[data-howto-step]")) return;
+    const ids = [...root.querySelectorAll("[data-howto-step]:checked")].map((node) => node.getAttribute("data-howto-step"));
+    try { sessionStorage.setItem("tcp-medrec-howto", serializeHowtoDone(ids)); } catch (error) { /* this tab cannot store step checks */ }
+  });
+  const reset = $("howto-reset");
+  if (reset) {
+    reset.addEventListener("click", () => {
+      uncheckHowto(root);
+      try { sessionStorage.removeItem("tcp-medrec-howto"); } catch (error) { /* this tab cannot store step checks */ }
+    });
+  }
+  syncSnfHowto();
+}
+
 function init() {
+  mountHowto();
   renderProblemChecklist();
   if ($("problem-find")) $("problem-find").addEventListener("input", filterProblemChecklist);
   for (const id of ["age", "weight", "scr", "k", "mg", "egfr", "inr", "ef", "sbp", "dbp", "allergies", "problems", "notes", "pta", "hosp", "dc", "childpugh", "discharge"]) {
@@ -11679,6 +12168,7 @@ function init() {
   document.querySelectorAll('input[name="sex"], input[name="disposition"], input[name="allergy"], #chf, #include-info, #note-guidelines').forEach((node) => {
     node.addEventListener("change", () => {
       if (node.name === "sex") applyCalculatedCrcl();
+      if (node.name === "disposition") syncSnfHowto();
       if (node.id === "chf") {
         const box = document.querySelector('input[name="problem"][value="hf"]');
         if (box && box.checked !== node.checked) {
@@ -11702,9 +12192,15 @@ function init() {
   $("clear-all").addEventListener("click", clearAll);
   if ($("clear-patient")) $("clear-patient").addEventListener("click", clearAll);
   $("add-custom").addEventListener("click", addCustom);
-  document.querySelectorAll(".result-tabs button, .jumps a[data-panel]").forEach((node) => {
+  document.querySelectorAll(".result-tabs button, .jumps a[data-panel], a.howto-link").forEach((node) => {
     node.addEventListener("click", () => showResult(node.dataset.panel));
   });
+  if ($("snf-open-howto")) {
+    $("snf-open-howto").addEventListener("click", () => {
+      showResult("howto");
+      focusHowtoTarget(document, "howto-snf");
+    });
+  }
   $("ocr-text").addEventListener("input", renderOcrPreview);
   $("ocr-use").addEventListener("click", () => {
     $(ocrTarget).value = $("ocr-text").value;
@@ -11829,6 +12325,7 @@ function init() {
   });
 
   const restored = restoreForm();
+  syncSnfHowto();
   const params = new URLSearchParams(location.search);
   const example = params.get("example");
   if (!restored && (example === "pneumonia" || example === "1" || example === "case1")) loadExample("pneumonia", true);
