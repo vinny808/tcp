@@ -126,7 +126,12 @@ textarea { min-height: 88px; }
 .phone-card .k { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 8px 0 0; }
 #output textarea { margin-bottom: 12px; }
 .phone-only { display: none; }
-@media (max-width: 800px) { .phone-only { display: inline-flex; } .filters { max-height: none; } }
+@media (max-width: 800px) {
+  .phone-only { display: inline-flex; }
+  .filters { max-height: none; }
+  .type-menu { position: relative; z-index: 40; max-height: min(50dvh, calc(100dvh - 160px - env(safe-area-inset-bottom))); overflow: auto; margin-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
 .phone-review { display: none; }
 .bottom-nav { display: none; }
 .type-menu { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
@@ -199,6 +204,10 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
             </span>
           </label>
           <label class="field">SCr (mg/dL) <input id="scr" inputmode="decimal" autocomplete="off"></label>
+          <label class="field">Height (cm, optional) <input id="height-cm" inputmode="decimal" autocomplete="off" placeholder="cm"></label>
+          <label class="field">Weight for CrCl
+            <select id="weight-basis"><option value="actual">Actual</option><option value="ibw">IBW</option><option value="adj">AdjBW</option></select>
+          </label>
           <div class="field">Disposition
             <div class="seg" role="radiogroup" aria-label="Discharge disposition">
               <label><input type="radio" name="disposition" value="home" checked><span>Home</span></label>
@@ -220,6 +229,8 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
           <button type="button" class="btn secondary" id="crcl-override">Override CrCl</button>
         </div>
         <p class="note" id="crcl-note">Enter age, sex, weight, and SCr. Cockcroft-Gault uses the weight in kilograms. It is not an eGFR.</p>
+        <p class="note" id="weight-note"></p>
+        <button type="button" class="btn secondary" id="scr-convert" hidden>SCr looks like µmol/L. Divide by 88.4</button>
         <p class="note mdcalc-link"><a href="https://www.mdcalc.com/calc/43/creatinine-clearance-cockcroft-gault-equation" target="_blank" rel="noopener">Open MDCalc CrCl (needs internet)</a></p>
       </div>
       <div class="group" id="allergy-group">
@@ -468,6 +479,12 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
       <div id="howto-root"></div>
     </section>
   </dialog>
+  <div class="toast" id="action-toast" hidden role="status"><span id="action-toast-text"></span><button type="button" class="btn" id="action-toast-undo">Undo</button></div>
+  <div id="copy-picker" class="builder" hidden>
+    <p>Copy to…</p>
+    <div id="copy-choices" class="checks"></div>
+    <div class="actions"><button type="button" class="btn" id="copy-confirm">Copy</button><button type="button" class="btn ghost" id="copy-cancel">Cancel</button></div>
+  </div>
   <div class="toast" id="undo-toast" hidden role="status">
     <span>Patient data cleared.</span>
     <button type="button" class="btn" id="undo-clear">Undo</button>
@@ -575,14 +592,14 @@ const DRUGS = [
 
   D("dapagliflozin", "Dapagliflozin", ["farxiga"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
   D("empagliflozin", "Empagliflozin", ["jardiance"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
-  D("empagliflozin-metformin", "Empagliflozin/metformin", ["synjardy", "empagliflozin metformin", "empagliflozin/metformin"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
+  D("empagliflozin-metformin", "Empagliflozin/metformin", ["synjardy", "empagliflozin metformin", "empagliflozin/metformin"], ["sglt2", "diabetes_noninsulin", "metformin"], { switch: "sglt2" }),
   D("empagliflozin-linagliptin", "Empagliflozin/linagliptin", ["glyxambi"], ["sglt2", "dpp4", "diabetes_noninsulin"], { switch: "sglt2" }),
-  D("dapagliflozin-metformin", "Dapagliflozin/metformin", ["xigduo"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
+  D("dapagliflozin-metformin", "Dapagliflozin/metformin", ["xigduo", "xigduo xr"], ["sglt2", "diabetes_noninsulin", "metformin"], { switch: "sglt2" }),
   D("dapagliflozin-saxagliptin", "Dapagliflozin/saxagliptin", ["qtern"], ["sglt2", "dpp4", "diabetes_noninsulin"], { switch: "sglt2" }),
-  D("empagliflozin-linagliptin-metformin", "Empagliflozin/linagliptin/metformin", ["trijardy"], ["sglt2", "dpp4", "diabetes_noninsulin"], { switch: "sglt2" }),
+  D("empagliflozin-linagliptin-metformin", "Empagliflozin/linagliptin/metformin", ["trijardy"], ["sglt2", "dpp4", "diabetes_noninsulin", "metformin"], { switch: "sglt2" }),
   D("canagliflozin", "Canagliflozin", ["invokana"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
   D("ertugliflozin", "Ertugliflozin", ["steglatro"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
-  D("ertugliflozin-metformin", "Ertugliflozin/metformin", ["segluromet", "ertugliflozin metformin"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
+  D("ertugliflozin-metformin", "Ertugliflozin/metformin", ["segluromet", "ertugliflozin metformin"], ["sglt2", "diabetes_noninsulin", "metformin"], { switch: "sglt2" }),
   D("bexagliflozin", "Bexagliflozin", ["brenzavvy"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
   D("sotagliflozin", "Sotagliflozin", ["inpefa"], ["sglt2", "diabetes_noninsulin"], { switch: "sglt2" }),
 
@@ -597,7 +614,14 @@ const DRUGS = [
   D("triamterene", "Triamterene", ["dyrenium"], ["potassium_sparing", "diuretic"]),
   D("triamterene-hctz", "Triamterene/HCTZ", ["dyazide", "maxzide", "triamterene hydrochlorothiazide"], ["potassium_sparing", "thiazide", "diuretic"]),
 
-  D("metformin", "Metformin", ["glucophage"], ["diabetes_noninsulin"]),
+  D("metformin", "Metformin", ["glucophage"], ["diabetes_noninsulin", "metformin"]),
+  D("sitagliptin-metformin", "Sitagliptin/metformin", ["janumet", "janumet xr", "sitagliptin metformin"], ["diabetes_noninsulin", "dpp4", "metformin"]),
+  D("linagliptin-metformin", "Linagliptin/metformin", ["jentadueto", "linagliptin metformin"], ["diabetes_noninsulin", "dpp4", "metformin"]),
+  D("saxagliptin-metformin", "Saxagliptin/metformin", ["kombiglyze", "saxagliptin metformin"], ["diabetes_noninsulin", "dpp4", "metformin"]),
+  D("canagliflozin-metformin", "Canagliflozin/metformin", ["invokamet", "canagliflozin metformin"], ["sglt2", "diabetes_noninsulin", "metformin"], { switch: "sglt2" }),
+  D("glipizide-metformin", "Glipizide/metformin", ["glipizide metformin"], ["diabetes_noninsulin", "sulfonylurea", "metformin"]),
+  D("glyburide-metformin", "Glyburide/metformin", ["glucovance", "glyburide metformin"], ["diabetes_noninsulin", "sulfonylurea", "metformin", "beers"]),
+  D("pioglitazone-metformin", "Pioglitazone/metformin", ["actoplus met", "pioglitazone metformin"], ["diabetes_noninsulin", "tzd", "metformin"]),
   D("sitagliptin", "Sitagliptin", ["januvia"], ["diabetes_noninsulin", "dpp4"]),
   D("saxagliptin", "Saxagliptin", ["onglyza"], ["diabetes_noninsulin", "dpp4"]),
   D("linagliptin", "Linagliptin", ["tradjenta"], ["diabetes_noninsulin", "dpp4"]),
@@ -920,6 +944,10 @@ const DRUGS = [
   D("doxazosin", "Doxazosin", ["cardura"], ["antihypertensive"]),
   D("mirabegron", "Mirabegron", ["myrbetriq"], ["bladder"]),
   D("memantine", "Memantine", ["namenda"], ["cognitive"]),
+  D("rivastigmine", "Rivastigmine", ["exelon", "rivastigmine patch"], ["cognitive"]),
+  D("galantamine", "Galantamine", ["razadyne", "reminyl"], ["cognitive"]),
+  D("pimavanserin", "Pimavanserin", ["nuplazid"], ["antipsychotic"]),
+  D("miconazole", "Miconazole", ["monistat"], ["antifungal", "azole"]),
   D("topiramate", "Topiramate", ["topamax"], ["anticonvulsant"], { cms: "cns" }),
   D("alendronate", "Alendronate", ["fosamax"], ["bone"]),
   D("risedronate", "Risedronate", ["actonel"], ["bone"]),
@@ -1265,6 +1293,20 @@ function isWeekendIso(iso) {
  * Uses the weight as entered (actual, unless the pharmacist types ideal or adjusted).
  * Returns null when age, sex, weight, or SCr is missing. This is not an eGFR.
  */
+function bodyWeights(heightCm, actualKg, sex) {
+  const height = Number(heightCm);
+  const actual = Number(actualKg);
+  if (!(height > 0) || !(actual > 0)) return null;
+  const inches = height / 2.54;
+  const ibw = (sex === "f" ? 45.5 : 50) + 2.3 * Math.max(0, inches - 60);
+  const adj = ibw + 0.4 * (actual - ibw);
+  return {
+    ibw: Math.round(ibw * 10) / 10,
+    adj: Math.round(adj * 10) / 10,
+    obese: actual > ibw * 1.2,
+  };
+}
+
 function cockcroftGault(patient) {
   const age = num(patient && patient.age);
   const weightKg = num(patient && patient.weightKg);
@@ -1365,7 +1407,7 @@ const FREQ_RULES = [
     map: () => ({ code: "tid", range: false, text: "TID", perDay: 3 }),
   },
   {
-    re: /\b(?:qid|q\.i\.d\.?|four\s+times\s+(?:a\s+)?(?:day|daily)|4\s*times\s+(?:a\s+|per\s+)?day)\b/i,
+    re: /\b(?:qid|q\.i\.d\.?|four\s+times\s+(?:a\s+)?(?:day|daily)|4\s*times\s+(?:a\s+)?(?:day|daily)|4\s*times\s+(?:a\s+|per\s+)?day)\b/i,
     map: () => ({ code: "qid", range: false, text: "QID", perDay: 4 }),
   },
   {
@@ -1503,7 +1545,8 @@ function findFormRange(line) {
 
 function findDuration(line) {
   const out = { durationDays: null, durationDoses: null, durationText: "", untilText: "" };
-  const timed = line.match(/\b(?:for|x)\s*(\d+)\s*(day|days|week|weeks|dose|doses)\b/i)
+  const timed = line.match(/\b(?:for|x)\s*(\d+)\s*(day|days|week|weeks|dose|doses|d)\b/i)
+    || line.match(/\bx\s*(\d+)\s*d\b/i)
     || line.match(/\b(\d+)\s*-?\s*(day|days|week|weeks)\s*(?:course|supply|total)\b/i);
   if (timed) {
     let n = Number(timed[1]);
@@ -1521,6 +1564,10 @@ function findDuration(line) {
   }
   const until = line.match(/\buntil\s+([^.;\n]{3,80})/i);
   if (until) out.untilText = until[1].replace(/["']+$/g, "").trim();
+  if (!out.durationDays && (/\bx\s*1\b(?!\s*d)/i.test(line) || /\bsingle dose\b/i.test(line) || /\bonce\b(?!\s+daily)/i.test(line))) {
+    out.durationDoses = 1;
+    out.durationText = out.durationText || "1 dose";
+  }
   return out;
 }
 
@@ -1538,7 +1585,7 @@ function findPrn(line) {
 
 function findCalendar(line) {
   const start = line.match(/\b(?:start(?:ing)?|begin(?:ning)?)\s*(?:on|date)?\s*(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|today|tomorrow)\b/i);
-  const end = line.match(/\b(?:stop|end|ends|through|last\s+dose)\s*(?:on|date)?\s*(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/i);
+  const end = line.match(/\b(?:stop|end|ends|through|until|last\s+dose)\s*(?:on|date)?\s*(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/i);
   return {
     calendarStart: start ? start[1] : "",
     calendarEnd: end ? end[1] : "",
@@ -2449,7 +2496,7 @@ function impliedProblems(meds, patient = {}) {
  */
 
 
-const WARFARIN_STRONG = ["smx-tmp", "metronidazole", "fluconazole", "amiodarone", "clarithromycin"];
+const WARFARIN_STRONG = ["smx-tmp", "metronidazole", "fluconazole", "amiodarone", "clarithromycin", "voriconazole", "miconazole"];
 const WARFARIN_MODERATE = ["ciprofloxacin", "levofloxacin", "moxifloxacin", "erythromycin", "doxycycline", "azithromycin"];
 const PPI_CLOPIDOGREL = new Set(["omeprazole", "esomeprazole"]);
 
@@ -2507,7 +2554,7 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
         severity: k >= 5.5 ? "high" : "moderate",
         drug: lineLabel(med),
         title: `Clarify hold or dose reduction of ${med.label} at potassium ${k}`,
-        why: `${lineLabel(med)} can raise potassium. ${tier} This aid does not choose a new milligram dose.${dcMeds.some((item) => item.drugId === "tacrolimus" || item.drugId === "cyclosporine") ? ` ${names(dcMeds.filter((item) => item.drugId === "tacrolimus" || item.drugId === "cyclosporine"))} can also raise potassium.` : ""}`,
+        why: `${lineLabel(med)} can raise potassium. ${tier} This aid does not choose a new milligram dose.${dcMeds.some((item) => (item.drugId === "tacrolimus" || item.drugId === "cyclosporine") && item.route !== "topical" && item.route !== "ophth" && !item.topical) ? ` ${names(dcMeds.filter((item) => (item.drugId === "tacrolimus" || item.drugId === "cyclosporine") && item.route !== "topical" && item.route !== "ophth" && !item.topical))} can also raise potassium.` : ""}`,
         recommendation: "CLARIFY with the prescriber: hold, reduce, or continue with a same-day potassium plan. Do not invent a lower dose.",
         basis: "Per labeling — ACE inhibitors, ARBs, and ARNIs can cause hyperkalemia. TCP labs step: potassium is checked before a RAS agent is continued. Above 5.0 mEq/L the decision is a hold or a reduction, confirmed by the prescriber.",
       });
@@ -3090,7 +3137,7 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
 
   const k = patient.k;
   const warfarin = dcMeds.filter((med) => med.drugId === "warfarin");
-  const calcineurin = dcMeds.filter((med) => med.drugId === "tacrolimus" || med.drugId === "cyclosporine");
+  const calcineurin = dcMeds.filter((med) => (med.drugId === "tacrolimus" || med.drugId === "cyclosporine") && med.route !== "topical" && med.route !== "ophth" && med.route !== "td" && !med.topical && !/ointment|protopic|restasis|cequa|ophthalmic/i.test(med.raw || ""));
   if (k != null && k > 5 && calcineurin.length && !dcMeds.some((med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni"))) {
     add({
       ruleId: "k-high-cni",
@@ -3107,7 +3154,8 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
 
   if (warfarin.length) {
     const ptaIds = new Set((rows || []).flatMap((row) => (row.ptaList || []).map((med) => med.drugId).filter(Boolean)));
-    const fresh = dcMeds.filter((med) => hasClass(med, "antibiotic") && !ptaIds.has(med.drugId) && !WARFARIN_STRONG.includes(med.drugId));
+    const inrWatch = new Set(["voriconazole", "fluconazole", "metronidazole", "smx-tmp", "miconazole"]);
+    const fresh = dcMeds.filter((med) => (inrWatch.has(med.drugId) || (hasClass(med, "antibiotic") && !ptaIds.has(med.drugId) && !WARFARIN_STRONG.includes(med.drugId))) && med.route !== "topical" && !med.topical);
     if (fresh.length) {
       add({
         ruleId: "ddi-warfarin-inr",
@@ -3182,8 +3230,9 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
 
   for (const med of dcMeds) {
     const systemic = !/topical|ophth|otic|inh/i.test(`${med.route || ""} ${med.raw || ""}`);
-    const openSteroid = systemic && hasClass(med, "steroid") && !med.calendarEnd;
-    const openAbx = systemic && (hasClass(med, "antibiotic") || hasClass(med, "antifungal")) && !med.calendarEnd;
+    const closed = !!(med.calendarEnd || med.untilText || med.durationDays || med.durationDoses === 1);
+    const openSteroid = systemic && hasClass(med, "steroid") && !closed;
+    const openAbx = systemic && (hasClass(med, "antibiotic") || hasClass(med, "antifungal")) && !closed;
     if (!openSteroid && !openAbx) continue;
     add({
       ruleId: "course-open",
@@ -3306,6 +3355,17 @@ function lineMentions(med, pattern) {
   return pattern.test(`${med.indication || ""} ${med.raw || ""}`);
 }
 
+function mechanicalValve(patient = {}) {
+  const text = `${patient.problems || ""} ${patient.problemOther || ""}`;
+  const denied = /(?:\bno\b|\bdenies\b|\bwithout\b|\bh\/o\b)[^.\n]{0,50}mechanical|mechanical[^.\n]{0,40}\bresolved\b/i.test(text);
+  if (denied && !((patient.problemIds || []).includes("valve"))) return false;
+  const bio = /bioprosth|tissue valve|\bporcine\b|\btavr\b|\btavi\b/i.test(text);
+  const mechanical = /mechanical\s+(?:(?:aortic|mitral|heart)\s+)?valve|\bon-?\s*x\b|st\.?\s*jude|carbomedics|bileaflet|mechanical[^.\n]{0,48}\b(?:mvr|avr)\b|\b(?:mvr|avr)\b[^.\n]{0,48}mechanical/i.test(text);
+  if (bio && !mechanical) return false;
+  if (mechanical) return true;
+  return problemOn(patient, "valve") && !bio;
+}
+
 function applyProblemRules({ add, patient, pta, dc }) {
   const home = pta || [];
   const list = dc || [];
@@ -3330,7 +3390,9 @@ function applyProblemRules({ add, patient, pta, dc }) {
       drug: aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation"),
       title: aspirinOnly ? "Aspirin is not anticoagulation for atrial fibrillation" : "Atrial fibrillation without an anticoagulant",
       why: `${aspirinOnly ? `${names(antiplatelets)} is the only antithrombotic. ` : "No oral anticoagulant is on the discharge list. "}Ask for the CHA2DS2-VASc score and any documented contraindication to anticoagulation.`,
-      recommendation: "CLARIFY anticoagulation. Do not choose the drug or the dose here. Aspirin alone is not stroke prevention for AF.",
+      recommendation: mechanicalValve(patient)
+        ? "CLARIFY warfarin. Do not start apixaban or another DOAC for a mechanical valve."
+        : "CLARIFY anticoagulation. Do not choose the drug or the dose here. Aspirin alone is not stroke prevention for AF.",
       basis: "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.",
     });
   }
@@ -3399,7 +3461,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
 
   if (problemOn(patient, "parkinson")) {
     const blocked = on(list, (med) => HIGH_DOPAMINE_BLOCK.has(med.drugId));
-    const blockedModerate = on(list, (med) => med.drugId === "aripiprazole");
+    const blockedModerate = on(list, (med) => med.drugId === "aripiprazole" || med.drugId === "brexpiprazole" || med.drugId === "cariprazine");
     if (blocked.length) {
       add({
         ruleId: "problem-parkinson-block",
@@ -3422,7 +3484,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
         drug: names(blockedModerate),
         title: "Dopamine blocker in Parkinson disease",
         why: `${names(blockedModerate)} has dopamine blockade and can worsen Parkinson symptoms. The risk is lower than with strong D2 blockers, and it still needs a reason.`,
-        recommendation: "CLARIFY whether aripiprazole should stay. Do not invent a replacement dose.",
+        recommendation: "CLARIFY whether this antipsychotic should stay. Do not start it as a Parkinson treatment, and do not invent a replacement dose.",
         basis: "AAN Parkinson guideline — aripiprazole is not a preferred antipsychotic in Parkinson disease.",
       });
     }
@@ -3457,15 +3519,16 @@ function applyProblemRules({ add, patient, pta, dc }) {
   }
 
   if (problemOn(patient, "cirrhosis")) {
-    if (nsaids.length) {
+    const systemicNsaids = nsaids.filter((med) => !med.topical && med.route !== "topical" && med.route !== "td" && !(med.drugId === "aspirin" && med.strengthValue != null && med.strengthValue <= 100));
+    if (systemicNsaids.length) {
       add({
         ruleId: "problem-cirrhosis-nsaid",
-        key: nsaids.map((med) => med.drugId).sort().join("+"),
+        key: systemicNsaids.map((med) => med.drugId).sort().join("+"),
         category: "DDI",
         severity: "high",
-        drug: names(nsaids),
+        drug: names(systemicNsaids),
         title: "NSAID in cirrhosis",
-        why: `${names(nsaids)} in cirrhosis can cause renal failure and bleeding.`,
+        why: `${names(systemicNsaids)} in cirrhosis can cause renal failure and bleeding. Topical NSAIDs and aspirin 100 mg or less are not included.`,
         recommendation: "Stop the NSAID. Do not invent a substitute dose.",
         basis: "AASLD guidance — avoid NSAIDs in cirrhosis.",
       });
@@ -3779,17 +3842,26 @@ function applyProblemRules({ add, patient, pta, dc }) {
   if (problemOn(patient, "hf")) {
     const nondhp = on(list, (med) => hasClass(med, "nondhp_ccb"));
     if (nondhp.length) {
-      add({
-        ruleId: "problem-hf-nondhp",
-        key: nondhp.map((med) => med.drugId).sort().join("+"),
-        category: "DDI",
-        severity: "high",
-        drug: names(nondhp),
-        title: "Non-dihydropyridine calcium blocker in heart failure",
-        why: `${names(nondhp)} depresses contractility. The NSAID-in-heart-failure check is separate.`,
-        recommendation: "Stop the non-dihydropyridine calcium blocker. Do not invent a substitute dose.",
-        basis: "AHA/ACC heart-failure guidance — avoid diltiazem and verapamil in heart failure with reduced ejection fraction.",
-      });
+      const ef = patient.ef == null || patient.ef === "" ? null : Number(patient.ef);
+      const hfref = (ef != null && ef <= 40) || /\bhfref\b/i.test(patient.problems || "");
+      const hfpef = (ef != null && ef >= 50) || (/\bhfpef\b/i.test(patient.problems || "") && !hfref);
+      if (!hfpef) {
+        add({
+          ruleId: "problem-hf-nondhp",
+          key: nondhp.map((med) => med.drugId).sort().join("+"),
+          category: "DDI",
+          severity: hfref ? "high" : "moderate",
+          drug: names(nondhp),
+          title: "Non-dihydropyridine calcium blocker in heart failure",
+          why: hfref
+            ? `${names(nondhp)} depresses contractility in HFrEF. The NSAID-in-heart-failure check is separate.`
+            : `${names(nondhp)} is on the list and heart failure is listed without an ejection fraction. HFpEF is not an automatic stop.`,
+          recommendation: hfref
+            ? "Stop the non-dihydropyridine calcium blocker. Do not invent a substitute dose."
+            : "CLARIFY. Stop diltiazem or verapamil only when this is HFrEF. Enter the EF.",
+          basis: "AHA/ACC heart-failure guidance — avoid diltiazem and verapamil in HFrEF (EF 40% or less). HFpEF is not given this stop.",
+        });
+      }
     }
     const tzd = on(list, (med) => hasClass(med, "tzd"));
     if (tzd.length) {
@@ -3837,7 +3909,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
     });
   }
 
-  if (problemOn(patient, "valve")) {
+  if (mechanicalValve(patient)) {
     if (doacs.length) {
       add({
         ruleId: "problem-valve-doac",
@@ -5778,7 +5850,7 @@ function analyze(input = {}) {
       }
     }
 
-    if (med.drugId === "metformin") {
+    if (hasClass(med, "metformin") || med.drugId === "metformin" || /metformin/.test(med.drugId || "")) {
       const stage = ckdStage(patient);
       const stageAvoid = patient.egfr == null && stage && (stage.id === "ckd4" || stage.id === "ckd5");
       const crclAvoid = patient.egfr == null && crcl != null && crcl < 30;
@@ -5937,7 +6009,8 @@ function analyze(input = {}) {
           ruleId: "renal-doac",
           key: med.drugId,
           category: "Dose adjustment",
-          severity: "high",
+          severity: "moderate",
+          actionType: "MONITOR",
           drug: lineLabel(med),
           title: `Rivaroxaban at CrCl ${crcl} mL/min`,
           why: "Current Xarelto labeling avoids rivaroxaban only when CrCl is under 15. From 15 to under 30, VTE treatment can stay, with close bleeding monitoring. Nonvalvular AFib in this band is 15 mg daily with the evening meal.",
@@ -6824,7 +6897,8 @@ function analyze(input = {}) {
       });
     }
 
-    const timeSensitiveAbx = (hasClass(med, "antibiotic") || hasClass(med, "antifungal") || hasClass(med, "antiviral")) && !/prophylax/i.test(med.raw);
+    const courseClosed = !!(med.calendarEnd || med.untilText || med.durationDays || med.durationDoses === 1);
+    const timeSensitiveAbx = !courseClosed && (hasClass(med, "antibiotic") || hasClass(med, "antifungal") || hasClass(med, "antiviral")) && !/prophylax/i.test(med.raw);
     if (timeSensitiveAbx && !(med.calendarStart && med.calendarEnd)) {
       add({
         ruleId: "duration-abx",
@@ -7997,6 +8071,7 @@ function cleanOcrText(raw) {
 
 
 
+
 const SUGGEST_SEV = { high: 0, moderate: 1, info: 2, none: 3 };
 
 const STOP_RULES = new Set([
@@ -8375,6 +8450,17 @@ function decideRow(row, result) {
         ruleId: top.ruleId,
       });
     }
+    if (mechanicalValve(result.patient) && dc.some((med) => hasClass(med, "doac"))) {
+      return card({
+        ...base,
+        action: "CLARIFY",
+        actionLabel: "CLARIFY WITH MD",
+        reason: "Do not start a DOAC for a mechanical valve.",
+        severity: "high",
+        basis: "AHA/ACC valve guidance — a mechanical valve needs warfarin, not a DOAC.",
+        ruleId: "problem-valve-doac",
+      });
+    }
     return card({
       ...base,
       action: "START",
@@ -8546,7 +8632,7 @@ for (const flag of result.flags || []) {
   const stoppedIds = new Set();
   const stoppedNames = [];
   for (const item of cards) {
-    if (item.action !== "STOP" && item.action !== "HOLD") continue;
+    if (item.action !== "STOP" && item.action !== "HOLD" && item.action !== "CLARIFY") continue;
     for (const med of item.meds || []) if (med.drugId) stoppedIds.add(med.drugId);
     if (item.drug) stoppedNames.push(String(item.drug).toLowerCase());
     item.reason = stripSupply(item.reason);
@@ -8573,6 +8659,15 @@ for (const flag of result.flags || []) {
       return true;
     });
   }
+  const seenCards = new Set();
+  const uniqueCards = [];
+  for (const item of cards) {
+    const key = `${item.action}|${item.ruleId}|${String(item.drug || "").toLowerCase().replace(/\s+/g, "")}`;
+    if (seenCards.has(key)) continue;
+    seenCards.add(key);
+    uniqueCards.push(item);
+  }
+  cards.splice(0, cards.length, ...uniqueCards);
   const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
   cards.sort((a, b) => (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
     || sevRank(a.severity) - sevRank(b.severity)
@@ -8909,11 +9004,12 @@ function composeMedLine({ label, strength, route, frequency, prn, indication, st
 /**
  * Keyboard decisions for the medication suggestion list.
  * The first ArrowDown highlights the first item. Arrows clamp.
- * Enter selects only a highlighted item. Tab selects the highlight,
- * or the first item when the list is open and nothing is highlighted.
+ * Enter with a highlight selects it. Enter with none selects Add as typed.
+ * Tab selects the highlight, an exact drug name, or the only as-typed option.
+ * Shift+Tab closes the list and lets focus move backward.
  */
 
-function typeaheadKey({ key, open, active, count } = {}) {
+function typeaheadKey({ key, shift, open, active, count } = {}) {
   const here = Number.isInteger(active) ? active : -1;
   const total = count > 0 ? count : 0;
   if (!open || total < 1) return { prevent: false, active: here, action: "none", index: -1 };
@@ -8926,16 +9022,36 @@ function typeaheadKey({ key, open, active, count } = {}) {
     return { prevent: true, active: next, action: "paint", index: next };
   }
   if (key === "Enter") {
-    if (here < 0) return { prevent: true, active: here, action: "none", index: -1 };
+    if (here < 0) return { prevent: true, active: here, action: "enter-typed", index: -1 };
     return { prevent: true, active: -1, action: "select", index: here };
   }
-  if (key === "Tab") {
-    return { prevent: true, active: -1, action: "select-tab", index: here < 0 ? 0 : here };
-  }
-  if (key === "Escape") {
-    return { prevent: true, active: -1, action: "close", index: -1 };
-  }
+  if (key === "Tab" && shift) return { prevent: false, active: -1, action: "close", index: -1 };
+  if (key === "Tab") return { prevent: false, active: here, action: "tab-smart", index: here };
+  if (key === "Escape") return { prevent: true, active: -1, action: "close", index: -1 };
   return { prevent: false, active: here, action: "none", index: -1 };
+}
+
+/** Which open suggestion Tab should pick. -1 keeps the typed text and closes the list. */
+function typeaheadTabIndex(items, { active = -1, query = "", labelOf } = {}) {
+  const list = items || [];
+  if (active >= 0 && active < list.length) return active;
+  const q = String(query || "").trim().toLowerCase();
+  const exact = list.findIndex((item) => {
+    if (!item || item.type === "typed") return false;
+    const shown = String(labelOf ? labelOf(item) : "").trim().toLowerCase();
+    const drug = item.drug && item.drug.label ? item.drug.label.toLowerCase() : "";
+    return (shown && shown === q) || (drug && drug === q);
+  });
+  if (exact >= 0) return exact;
+  if (list.length === 1 && list[0] && list[0].type === "typed") return 0;
+  return -1;
+}
+
+function withTypedOption(query, hits) {
+  const text = String(query || "").trim();
+  const list = (hits || []).slice();
+  if (text.length >= 2) list.push({ type: "typed", label: text });
+  return list;
 }
 
 function bindTypeahead(input, menu, hooks) {
@@ -8962,8 +9078,12 @@ function bindTypeahead(input, menu, hooks) {
       button.setAttribute("aria-selected", selected ? "true" : "false");
       button.textContent = hooks.label(item);
       button.addEventListener("mousedown", (event) => event.preventDefault());
-      button.addEventListener("mouseenter", () => {
-        if (active === index) return;
+      button.addEventListener("mousemove", (event) => {
+        const box = menu;
+        const prev = box._pointer || null;
+        const moved = prev && (prev.x !== event.clientX || prev.y !== event.clientY);
+        box._pointer = { x: event.clientX, y: event.clientY };
+        if (!moved || active === index) return;
         active = index;
         paint();
       });
@@ -8997,7 +9117,26 @@ function bindTypeahead(input, menu, hooks) {
   if (menu.id) input.setAttribute("aria-controls", menu.id);
   input.addEventListener("input", () => { active = -1; paint(); });
   input.addEventListener("keydown", (event) => {
-    const decision = typeaheadKey({ key: event.key, open: !menu.hidden && items.length > 0, active, count: items.length });
+    const decision = typeaheadKey({ key: event.key, shift: event.shiftKey, open: !menu.hidden && items.length > 0, active, count: items.length });
+    if (decision.action === "close") {
+      close();
+      return;
+    }
+    if (decision.action === "tab-smart") {
+      const index = typeaheadTabIndex(items, { active: decision.index, query: input.value, labelOf: hooks.label });
+      if (index >= 0) {
+        event.preventDefault();
+        pick(index, true);
+      } else close();
+      return;
+    }
+    if (decision.action === "enter-typed") {
+      event.preventDefault();
+      const typed = items.findIndex((item) => item.type === "typed");
+      if (typed >= 0) pick(typed, false);
+      else if (hooks.onFeedback) hooks.onFeedback("No match yet. Type 2 letters or pick a suggestion.");
+      return;
+    }
     if (!decision.prevent && decision.action === "none") return;
     if (decision.prevent) event.preventDefault();
     if (decision.action === "paint") {
@@ -9005,10 +9144,6 @@ function bindTypeahead(input, menu, hooks) {
       paint();
     } else if (decision.action === "select") {
       pick(decision.index, false);
-    } else if (decision.action === "select-tab") {
-      pick(decision.index, true);
-    } else if (decision.action === "close") {
-      close();
     }
   });
 }
@@ -10840,11 +10975,17 @@ function labPrompts(meds, patient) {
   return prompts;
 }
 
-function kgFromEntry(value, unit) {
+function kgExact(value, unit) {
   const n = Number(value);
-  if (value === "" || Number.isNaN(n)) return "";
-  if (unit === "lb") return Math.round((n / 2.2046226218) * 10) / 10;
+  if (value === "" || Number.isNaN(n)) return null;
+  if (unit === "lb") return n / 2.2046226218;
   return n;
+}
+
+function kgFromEntry(value, unit) {
+  const exact = kgExact(value, unit);
+  if (exact == null) return "";
+  return Math.round(exact * 10) / 10;
 }
 
 function displayWeight(kg, unit) {
@@ -10852,7 +10993,7 @@ function displayWeight(kg, unit) {
   const n = Number(kg);
   if (Number.isNaN(n)) return "";
   if (unit === "lb") return String(Math.round(n * 2.2046226218 * 10) / 10);
-  return String(n);
+  return String(Math.round(n * 10) / 10);
 }
 
 /** Shared example and card state so layout A and layout B emit the same text. */
@@ -10948,6 +11089,7 @@ const ui = {
   phoneIndex: 0,
   focusRow: 0,
   scanTarget: "dc",
+  weightKgExact: null,
   sortMode: "risk",
   actionFilter: "",
   riskFilter: "",
@@ -11022,7 +11164,7 @@ function readPatient() {
   const ids = problemIds();
   const hf = deriveHfReview({ ef: $("ef").value, problemIds: ids, problems: $("problems").value, override: ui.hfOverride });
   const calc = cockcroftGault({ age: $("age").value, sex: checkedSex(), weightKg: kg, scr: $("scr").value });
-  const crcl = ui.crclManual ? $("crcl").value : (calc ? String(calc.rounded) : "");
+  const crcl = $("crcl").value;
   return {
     age: $("age").value,
     sex: checkedSex(),
@@ -11061,9 +11203,20 @@ function setLines(id, lines) {
   $(id).value = lines.join("\n");
 }
 
+function dosingWeightKg(actual, sex) {
+  const basis = $("weight-basis") ? $("weight-basis").value : "actual";
+  const built = bodyWeights($("height-cm") && $("height-cm").value, actual, sex);
+  if (!built || basis === "actual") return actual;
+  if (basis === "ibw") return built.ibw;
+  return built.adj;
+}
+
 function applyCalculatedCrcl() {
   if (ui.crclManual) return;
-  const kg = kgFromEntry($("weight") && $("weight").value, ui.weightUnit);
+  const scr = Number($("scr").value);
+  if (scr > 20) { $("crcl").value = ""; return; }
+  const actual = kgFromEntry($("weight") && $("weight").value, ui.weightUnit);
+  const kg = dosingWeightKg(actual, checkedSex());
   const calc = cockcroftGault({ age: $("age").value, sex: checkedSex(), weightKg: kg, scr: $("scr").value });
   $("crcl").value = calc ? String(calc.rounded) : "";
 }
@@ -11079,7 +11232,20 @@ function syncCrclNote(patient) {
   else if (typed && calc) bits.push("Checks use that calculated value until you edit the box.");
   if (Number(patient.weightKg) > 140) bits.push("If the weight is in pounds, convert it (pounds ÷ 2.2).");
   bits.push("This is not an eGFR. The weight is used as you typed it.");
+  const age = Number(patient.age);
+  const scr = Number($("scr").value);
+  const actual = Number(patient.weightKg);
+  const built = bodyWeights($("height-cm") && $("height-cm").value, actual, patient.sex);
+  if (built) bits.push(`IBW ${built.ibw} kg. AdjBW ${built.adj} kg.`);
+  if (built && built.obese) bits.push("Actual weight is over 120% of IBW. AdjBW is the usual choice for Cockcroft-Gault in obesity.");
+  if (calc && calc.rounded > 150) bits.push("CrCl over about 150 is unusually high. Confirm the inputs.");
+  if (age > 0 && age < 18) bits.push("Cockcroft-Gault is not validated under age 18. Use a pediatric method.");
+  if (scr > 20) bits.push("SCr over 20 looks like µmol/L, not mg/dL. It was not used for the renal checks.");
   $("crcl-note").textContent = bits.join(" ");
+  const weightNote = $("weight-note");
+  if (weightNote) weightNote.textContent = built ? `IBW ${built.ibw} kg. AdjBW ${built.adj} kg.` : "";
+  const convert = $("scr-convert");
+  if (convert) convert.hidden = !(scr > 20);
 }
 
 function renderBanner(patient) {
@@ -11207,7 +11373,7 @@ function renderLines(listId) {
     else if (med && !med.drugId) li.append(el("span", { class: "tag moderate" }, "Not in drug table"));
     const edit = el("button", { type: "button", class: "icon-btn", "aria-label": `Edit ${line}` }, "✎");
     const remove = el("button", { type: "button", class: "icon-btn", "aria-label": `Remove ${line}` }, "×");
-    const copy = el("button", { type: "button", class: "btn secondary", "aria-label": `Copy ${line} to the other lists` }, "Copy to…");
+    const copy = el("button", { type: "button", class: "btn secondary", "aria-label": `Copy to… ${line}` }, "Copy to…");
     edit.addEventListener("click", () => openBuilder(listId, line, index, med));
     copy.addEventListener("click", () => copyLineToOtherLists(listId, line));
     remove.addEventListener("click", () => {
@@ -11230,11 +11396,15 @@ function renderLines(listId) {
   host.append(listTargetRow(builder, listId, () => renderLines(listId)));
   const add = el("button", { type: "button", class: "btn" }, builder.editIndex == null ? "Add to list" : "Update line");
   add.addEventListener("click", () => {
-    const line = composeMedLine(builder);
+    const line = builder.rawLine || composeMedLine(builder);
     const lists = { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") };
     if (builder.editIndex != null && builder.editIndex >= 0 && builder.editIndex < lists[listId].length) lists[listId][builder.editIndex] = line;
-    const merged = addLineToLists(lists, line, builder.targets && builder.targets.length ? builder.targets : [listId]);
+    const targets = builder.targets && builder.targets.length ? builder.targets : [listId];
+    const before = { pta: lists.pta.slice(), hosp: lists.hosp.slice(), dc: lists.dc.slice() };
+    const merged = addLineToLists(lists, line, targets);
+    const skipped = targets.filter((id) => before[id].some((item) => item.trim().toLowerCase() === line.trim().toLowerCase()));
     for (const id of LIST_IDS) setLines(id, merged[id]);
+    if (skipped.length) showActionToast(`Skipped: already on ${skipped.map((id) => LIST_LABELS[id]).join(", ")}`);
     ui.builder[listId] = null;
     paint();
   });
@@ -11314,6 +11484,7 @@ function startBuilder(listId, spec) {
     prn: false,
     indication: "",
     editIndex: spec.editIndex == null ? null : spec.editIndex,
+    rawLine: spec.rawLine || "",
     targets: (spec.targets && spec.targets.length) ? spec.targets.slice() : [listId],
   };
   renderLines(listId);
@@ -11333,7 +11504,7 @@ function listTargetRow(spec, listId, rerender) {
     wrap.append(button);
   }
   const allOn = LIST_IDS.every((id) => (spec.targets || []).includes(id));
-  const all = el("button", { type: "button", class: allOn ? "btn" : "btn secondary", "aria-pressed": allOn ? "true" : "false", "aria-label": "Add to all three lists" }, allOn ? "✓ All 3" : "All 3");
+  const all = el("button", { type: "button", class: allOn ? "btn" : "btn secondary", "aria-pressed": allOn ? "true" : "false", "aria-label": allOn ? "✓ All 3 lists" : "All 3 lists" }, allOn ? "✓ All 3" : "All 3");
   all.addEventListener("click", () => {
     spec.targets = allOn ? [listId] : LIST_IDS.slice();
     rerender();
@@ -11342,10 +11513,30 @@ function listTargetRow(spec, listId, rerender) {
   return wrap;
 }
 
+function showActionToast(message, undo) {
+  const toast = $("action-toast");
+  const text = $("action-toast-text");
+  if (!toast || !text) return;
+  text.textContent = message;
+  toast.hidden = false;
+  toast._undo = undo || null;
+}
+
+function openCopyPicker(listId, line) {
+  const picker = $("copy-picker");
+  const choices = $("copy-choices");
+  if (!picker || !choices) return;
+  choices.replaceChildren();
+  for (const id of copyTargets(listId)) {
+    const box = el("input", { type: "checkbox", value: id, checked: "checked" });
+    choices.append(el("label", {}, box, document.createTextNode(` ${LIST_LABELS[id]}`)));
+  }
+  picker.hidden = false;
+  picker.dataset.line = line;
+}
+
 function copyLineToOtherLists(listId, line) {
-  const merged = addLineToLists({ pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") }, line, copyTargets(listId));
-  for (const id of LIST_IDS) setLines(id, merged[id]);
-  paint();
+  openCopyPicker(listId, line);
 }
 
 function openBuilder(listId, line, index, med) {
@@ -11369,13 +11560,21 @@ function wireFind(listId) {
   const input = $("find-" + listId);
   const menu = $("menu-" + listId);
   bindTypeahead(input, menu, {
-    getItems(value) { return searchDrugs(value, 8); },
-    label(hit) { return hit.drug.label; },
+    getItems(value) { return withTypedOption(value, searchDrugs(value, 8)); },
+    label(hit) { return hit.type === "typed" ? `Add "${hit.label}" as typed` : hit.drug.label; },
     onSelect(hit) {
-      startBuilder(listId, { label: hit.drug.label, drugId: hit.drug.id, route: "PO", frequency: "daily", editIndex: null });
+      if (hit.type === "typed") {
+        const targets = (ui.builder[listId] && ui.builder[listId].targets) || [listId];
+        const lists = { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") };
+        const next = addLineToLists(lists, hit.label, targets);
+        for (const id of LIST_IDS) setLines(id, next[id]);
+        startBuilder(listId, { label: hit.label, rawLine: hit.label, route: "", frequency: "", editIndex: null, targets });
+        paint();
+      } else startBuilder(listId, { label: hit.drug.label, drugId: hit.drug.id, route: "PO", frequency: "daily", editIndex: null });
       const host = $("build-" + listId);
       if (host) host.scrollIntoView({ block: "nearest" });
     },
+    onFeedback(message) { showActionToast(message); },
     focusNext() { focusBuilder(listId); },
   });
 }
@@ -11946,7 +12145,7 @@ function init() {
   if ($("howto-top")) $("howto-top").addEventListener("click", openHowto);
   $("rule-find").addEventListener("input", renderRules);
   $("clear-all").addEventListener("click", () => {
-    if (!window.confirm("Erase the lists, problems, and flags saved in this tab? This cannot be undone.")) return;
+    if (!window.confirm("Erase the lists, problems, and flags saved in this tab? You can undo this.")) return;
     clearPatient();
   });
   $("undo-clear").addEventListener("click", () => {
@@ -11955,11 +12154,12 @@ function init() {
     paint();
   });
   $("weight-unit").addEventListener("click", () => {
-    const kg = kgFromEntry($("weight").value, ui.weightUnit);
+    const exact = ui.weightKgExact == null ? kgExact($("weight").value, ui.weightUnit) : ui.weightKgExact;
+    ui.weightKgExact = exact;
     ui.weightUnit = ui.weightUnit === "kg" ? "lb" : "kg";
     $("weight-unit").textContent = ui.weightUnit;
     $("weight-unit").setAttribute("aria-pressed", ui.weightUnit === "lb" ? "true" : "false");
-    $("weight").value = displayWeight(kg, ui.weightUnit);
+    $("weight").value = exact == null ? "" : displayWeight(exact, ui.weightUnit);
     paint();
   });
   $("crcl-override").addEventListener("click", () => {
@@ -11969,6 +12169,28 @@ function init() {
   $("use-calc").addEventListener("click", () => {
     ui.crclManual = false;
     applyCalculatedCrcl();
+    paint();
+  });
+  if ($("scr-convert")) $("scr-convert").addEventListener("click", () => { $("scr").value = String(Math.round(Number($("scr").value) / 88.4 * 100) / 100); ui.crclManual = false; paint(); });
+  if ($("height-cm")) $("height-cm").addEventListener("input", paint);
+  if ($("weight-basis")) $("weight-basis").addEventListener("change", () => { ui.crclManual = false; applyCalculatedCrcl(); paint(); });
+  if ($("copy-confirm")) $("copy-confirm").addEventListener("click", () => {
+    const picker = $("copy-picker");
+    const line = picker.dataset.line;
+    const chosen = [...picker.querySelectorAll("input:checked")].map((node) => node.value);
+    const before = { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") };
+    const next = addLineToLists(before, line, chosen);
+    const skipped = chosen.filter((id) => before[id].some((item) => item.trim().toLowerCase() === String(line).trim().toLowerCase()));
+    for (const id of LIST_IDS) setLines(id, next[id]);
+    picker.hidden = true;
+    showActionToast(skipped.length ? `Skipped: already on ${skipped.map((id) => LIST_LABELS[id]).join(", ")}` : `Copied to ${chosen.map((id) => LIST_LABELS[id]).join(", ")}`, () => { for (const id of LIST_IDS) setLines(id, before[id]); });
+    paint();
+  });
+  if ($("copy-cancel")) $("copy-cancel").addEventListener("click", () => { $("copy-picker").hidden = true; });
+  if ($("action-toast-undo")) $("action-toast-undo").addEventListener("click", () => {
+    const toast = $("action-toast");
+    if (toast && toast._undo) toast._undo();
+    if (toast) toast.hidden = true;
     paint();
   });
   $("crcl").addEventListener("input", () => { ui.crclManual = true; paint(); });
@@ -11999,7 +12221,10 @@ function init() {
   });
   $("problem-find").addEventListener("input", () => { $("problem-groups").replaceChildren(); renderProblems(); });
   for (const id of ["age", "weight", "scr", "bp", "k", "mg", "egfr", "inr", "ef", "problems", "notes", "discharge"]) {
-    $(id).addEventListener("input", paint);
+    $(id).addEventListener("input", () => {
+      if (id === "weight") ui.weightKgExact = kgExact($("weight").value, ui.weightUnit);
+      paint();
+    });
   }
   $("allergies").addEventListener("input", () => {
     const text = $("allergies").value.trim();
