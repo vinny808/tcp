@@ -344,9 +344,9 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="ob"] .grow > div:nth-child(4) { word-break: normal; overflow-wrap: normal; hyphens: none; }
 [data-design="ob"] .grow .action-tag { white-space: nowrap; max-width: 100%; }
 [data-design="ob"] .grow .tl-line { flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; width: 100%; max-width: 100%; }
-[data-design="ob"] .tl-spark { flex: 1 1 auto; max-width: 100%; flex-wrap: nowrap; white-space: nowrap; }
+[data-design="ob"] .tl-spark { display: inline-flex; flex-direction: column; align-items: flex-start; flex: 0 0 auto; max-width: 100%; flex-wrap: nowrap; white-space: normal; overflow: visible; }
 [data-design="ob"] .grow .tl-line > .action-tag,
-[data-design="ob"] .grow .tl-line > .gap-tag { flex: 1 1 100%; }
+[data-design="ob"] .grow .tl-line > .gap-tag { flex: 0 0 auto; width: auto; max-width: 100%; }
 [data-design="ob"] .grow > div:last-child { min-width: 0; overflow: hidden; }
 [data-design="ob"] .tl-status { display: inline; flex: none; width: auto; max-width: none; white-space: nowrap; overflow: visible; overflow-wrap: normal; line-height: 1.2; }
 [data-design="ob"] .grow.head { color: var(--muted); background: #f6f9fb; }
@@ -517,9 +517,9 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="sg"] .qi b { font-size: 18px; font-weight: 800; }
 [data-design="sg"] .qi small { display: block; color: var(--muted); font-weight: 600; }
 [data-design="sg"] .qi.cur { background: var(--blue-s); }
-[data-design="sg"] .focus { padding: 26px 36px 0; display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
+[data-design="sg"] .focus { padding: 10px 36px 0; display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
 [data-design="sg"] .focus-body { flex: none; min-height: 0; overflow: visible; padding-bottom: 7.5rem; }
-[data-design="sg"] .focus h1 { font-size: 60px; line-height: 1; font-weight: 900; margin: 8px 0; letter-spacing: -0.02em; }
+[data-design="sg"] .focus h1 { font-size: 60px; line-height: 1; font-weight: 900; margin: 0; letter-spacing: -0.02em; }
 [data-design="sg"] .focus .sig { font-size: 24px; font-weight: 700; }
 [data-design="sg"] .focus .why,
 [data-design="sg"] .phone-card .detail,
@@ -528,14 +528,20 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="sg"] .phone-card .issue-read {
   font-size: 18px; font-weight: 600; line-height: 1.5; overflow: visible; max-height: none;
 }
-[data-design="sg"] .chain { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: center; margin: 14px 0; }
+[data-design="sg"] .chain { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: center; margin: 4px 0; }
 [data-design="sg"] .chain .box { border: 2px solid var(--ink); padding: 10px 12px; }
 [data-design="sg"] .chain b { display: block; font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
 [data-design="sg"] .chain span { font-size: 18px; font-weight: 800; }
 [data-design="sg"] .decs3 { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: auto -36px 0; padding: 12px 36px 16px; position: sticky; bottom: 0; z-index: 4; background: var(--paper); border-top: 2px solid var(--ink); }
 [data-design="sg"] .decs3 .acting { margin: 0; }
 [data-design="sg"] .decs3 .dec { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; border: 0; background: transparent; }
+[data-design="sg"] .decs3:has(.confirm-line) { padding-top: 6px; padding-bottom: 6px; gap: 0; }
+[data-design="sg"] .decs3 .confirm-line { width: 100%; max-width: 100%; margin: 0; background: var(--paper); min-height: 0; }
+[data-design="sg"] .filters { position: relative; }
+[data-design="sg"] #dismissed-wrap { position: absolute; right: 0; bottom: 0; z-index: 3; margin: 0; background: var(--paper); }
 [data-design="sg"] .focus .decs3 button, [data-design="sg"] .phone-card .dec button { flex: 1 1 11rem; min-width: min(100%, 11rem); max-width: 100%; min-height: 64px; border: 3px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 18px; white-space: normal; overflow: visible; }
+[data-design="sg"] .decs3 .confirm-line button { flex: 0 0 auto; min-width: 0; min-height: 32px; height: 32px; max-height: 32px; padding: 0 12px; font-size: 16px; }
+[data-design="sg"] .dec.next-issue { margin-top: 8px; }
 [data-design="sg"] .issue-title { margin: 16px 0 4px; font-size: 16px; font-weight: 800; }
 [data-design="sg"] .issue-read .why { margin: 0 0 12px; }
 [data-design="sg"] .decs3 button[data-choice="send"] { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
@@ -825,7 +831,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 @media (max-width: 800px) {
   [data-design="sg"] .chrome { min-height: 44px; }
   [data-design="sg"] #banner { padding: 4px 8px; }
-  [data-design="sg"] #meter-boxes { display: none; }
+  [data-design="sg"] #meter-boxes { display: flex; width: 100%; }
   [data-design="sg"] #review-meter { flex-direction: row; align-items: center; min-height: 0; }
   [data-design="sg"] .filters { flex-wrap: nowrap; overflow-x: auto; }
 }
@@ -842,6 +848,10 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 .keys-pop p { margin: 0; min-height: 28px; font-weight: 650; }
 button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 800; }
 [data-design="sg"] .filters { position: relative; }
+@media (max-width: 1440px) {
+  [data-design="sg"] .keys-full { display: none; }
+  [data-design="sg"] .keys-short { display: inline-flex; align-items: center; }
+}
 @media (max-width: 1366px) {
   [data-design="sg"] .filters { flex-wrap: wrap; overflow: visible; }
   [data-design="sg"] .filters .seg, [data-design="sg"] .filters .seg label { overflow: visible; white-space: nowrap; }
@@ -850,8 +860,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] .keys-short { display: inline-flex; align-items: center; }
 }
 @media (max-width: 800px) {
-  [data-design="sg"] .banner, [data-design="sg"] #banner { display: flex; flex-wrap: nowrap; overflow-x: auto; height: auto; }
-  [data-design="sg"] .filters { flex-wrap: nowrap; overflow: visible; gap: 2px; padding-left: 4px; padding-right: 4px; }
+  [data-design="sg"] .banner, [data-design="sg"] #banner { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; height: auto; max-height: 44px; }
+  [data-design="sg"] .filters { flex-wrap: wrap; overflow-x: hidden; max-width: 100%; min-width: 0; gap: 2px; padding-left: 4px; padding-right: 4px; }
   [data-design="sg"] .filters .seg label { padding: 0 2px; font-size: 12px; }
   [data-design="sg"] .sort-pick { min-width: 0; font-size: 0; gap: 0; }
   [data-design="sg"] #sort-mode { min-width: 6rem; width: 6rem; font-size: 13px; }
@@ -864,7 +874,11 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] .phone-card .issue-read .why { margin-bottom: 0; padding-bottom: 12px; }
   [data-design="sg"] #phone-review .detail { min-width: 0; max-width: 100%; }
   [data-design="sg"] #phone-review .gap-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  [data-design="sg"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); }
+  [data-design="sg"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); flex-direction: row; gap: 0; }
+  [data-design="sg"] .phone-card .decs3:has(.confirm-line) { flex-direction: column; align-items: stretch; }
+  [data-design="sg"] .phone-card .decs3 .confirm-line { width: 100%; }
+  [data-design="sg"] .phone-card .decs3 .dec { flex-wrap: nowrap; gap: 4px; }
+  [data-design="sg"] .phone-card .decs3 button { flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; max-height: 44px; padding: 0 4px; font-size: 12px; }
 }
 @media (max-width: 360px) {
   [data-design="sg"] #sort-mode { min-width: 6.5rem; width: 6.5rem; max-width: none; font-size: 12px; text-overflow: clip; }
@@ -2771,23 +2785,61 @@ function parseLine(rawLine) {
   return med;
 }
 
+function stripEntryPrefix(line) {
+  return String(line || "").trim()
+    .replace(/^[•·]\s*/, "")
+    .replace(/^[-*]\s+/, "")
+    .replace(/^\d+[.)]\s+/, "")
+    .trim();
+}
+
+function looksLikeNewDrug(segment) {
+  const text = String(segment || "").trim();
+  if (!/^[A-Za-z]/.test(text)) return false;
+  if (/^(hold|then|for|with|if|and|or|but|to|as|on|at|per|after|before|until|while|when|take|takes|give)\b/i.test(text)) return false;
+  if (lookupInText(text)) return true;
+  return /\d+(?:\.\d+)?(?:\s*\/\s*\d+)?\s*(?:mg|mcg|g|ml|units?|meq|%)\b/i.test(text)
+    || /\b(?:po|by mouth|iv|im|subq|subcut|subcutaneous|sq|topical)\b/i.test(text);
+}
+
+/** Split a comma list of drugs without breaking 1,000 or 5,325. */
+function splitCommaDrugs(line) {
+  const parts = [];
+  let start = 0;
+  const text = String(line || "");
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] !== ",") continue;
+    const prev = text[i - 1] || "";
+    const next = text[i + 1] || "";
+    if (/\d/.test(prev) && /\d/.test(next)) continue;
+    const immediate = text.slice(i + 1).trim().split(",")[0];
+    if (!looksLikeNewDrug(immediate)) continue;
+    const piece = text.slice(start, i).trim();
+    if (piece) parts.push(piece);
+    start = i + 1;
+  }
+  const tail = text.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
 function splitMedText(text) {
   const normalized = cleanQuotes(text).replace(/\r\n?/g, "\n");
   const lines = [];
-  for (let line of normalized.split("\n")) {
+  const push = (piece) => {
+    const clean = stripEntryPrefix(piece);
+    if (clean) lines.push(clean);
+  };
+  for (let line of normalized.split(/\n|\t/)) {
     line = line.trim();
     if (!line) continue;
-    if (line.includes("•") || line.includes("·")) {
-      for (const part of line.split(/\s*[•·]\s*/)) {
-        if (part.trim()) lines.push(part.trim());
-      }
-      continue;
-    }
-    const pieces = line.split(/\s*;\s*/);
-    if (pieces.length > 1 && pieces.filter((p) => lookupInText(p)).length >= 2) {
-      lines.push(...pieces);
-    } else {
-      lines.push(line);
+    const bullets = line.includes("•") || line.includes("·") ? line.split(/\s*[•·]\s*/) : [line];
+    for (const bullet of bullets) {
+      const trimmed = bullet.trim();
+      if (!trimmed) continue;
+      const pieces = trimmed.split(/\s*;\s*/);
+      const chunks = pieces.length > 1 && pieces.filter((part) => lookupInText(part)).length >= 2 ? pieces : [trimmed];
+      for (const chunk of chunks) splitCommaDrugs(chunk).forEach(push);
     }
   }
   return lines;
@@ -2884,7 +2936,7 @@ function compareTwo(pta, dc) {
       status,
       ptaList: [p.m],
       dcList: [d.m],
-      summary: status === "continued" ? lineLabel(d.m) : `${lineLabel(p.m)} → ${lineLabel(d.m)}`,
+      summary: status === "continued" || lineLabel(p.m) === lineLabel(d.m) ? lineLabel(d.m) : `${lineLabel(p.m)} → ${lineLabel(d.m)}`,
       diffs,
     }));
   }
@@ -2901,7 +2953,7 @@ function compareTwo(pta, dc) {
       status,
       ptaList: [p.m],
       dcList: [d.m],
-      summary: status === "continued" ? lineLabel(d.m) : `${lineLabel(p.m)} → ${lineLabel(d.m)}`,
+      summary: status === "continued" || lineLabel(p.m) === lineLabel(d.m) ? lineLabel(d.m) : `${lineLabel(p.m)} → ${lineLabel(d.m)}`,
       diffs,
     }));
   }
@@ -2926,7 +2978,7 @@ function compareTwo(pta, dc) {
       status: "switched",
       ptaList,
       dcList,
-      summary: `${listLabel(ptaList)} → ${listLabel(dcList)}`,
+      summary: listLabel(ptaList) === listLabel(dcList) ? listLabel(dcList) : `${listLabel(ptaList)} → ${listLabel(dcList)}`,
       diffs: ["class"],
     }));
   }
@@ -6619,9 +6671,6 @@ function physiologicHydrocortisone(med) {
 
 function hasExplicitTaper(med) {
   const raw = med.raw || "";
-  const namedPack = /\b(medrol|methylprednisolone|dosepak)\b/i.test(raw);
-  const pack = /\b(?:medrol\s*)?dose\s*paks?\b|\bdose\s*packs?\b|\bmedrol\s*(?:pak|pack)\b|\bmedrol\s+dose\s+pack\b/i.test(raw);
-  if (pack && namedPack && !(med.frequencyCode === "daily" && med.strengthValue)) return true;
   const steps = raw.match(/\d+(?:\.\d+)?\s*mg\s*x\s*\d+\s*d\b/gi) || [];
   if (steps.length >= 2) return true;
   const doses = raw.match(/\d+(?:\.\d+)?\s*mg/gi) || [];
@@ -7064,11 +7113,11 @@ function analyze(input = {}) {
       const crclAvoid = patient.egfr == null && crcl != null && crcl < 30;
       const egfrAvoid = patient.egfr != null && patient.egfr < 30;
       if (egfrAvoid || crclAvoid || stageAvoid) {
-        const crclBasis = crclAvoid ? `based on CrCl ${crcl} mL/min (eGFR not entered)` : "";
+        const crclBasis = crclAvoid ? `CrCl ${crcl} mL/min is in the contraindicated range (eGFR not entered; based on CrCl)` : "";
         const whyBit = egfrAvoid
           ? `eGFR ${egfrPhrase()} mL/min/1.73 m²`
           : crclAvoid
-            ? crclBasis
+            ? `CrCl ${crcl} mL/min`
             : `${stage.label} is on the problem list and no eGFR was typed`;
         add({
           ruleId: "renal-metformin",
@@ -7076,11 +7125,13 @@ function analyze(input = {}) {
           category: "Dose adjustment",
           severity: "high",
           drug: lineLabel(med),
-          title: `Stop metformin: ${whyBit} is in the contraindicated range`,
-          why: `${lineLabel(med)} and ${whyBit}. Labeling contraindicates metformin when eGFR is under 30. A CrCl under 30, or CKD stage 4 or 5 when no eGFR was typed, is treated the same way here.`,
+          title: crclAvoid ? `Stop metformin: ${crclBasis}` : `Stop metformin: ${whyBit} is in the contraindicated range`,
+          why: crclAvoid
+            ? `${lineLabel(med)}. Stop metformin: ${crclBasis}. Labeling contraindicates metformin when eGFR is under 30. A CrCl under 30, when eGFR was not entered, is treated the same way here.`
+            : `${lineLabel(med)} and ${whyBit}. Labeling contraindicates metformin when eGFR is under 30. A CrCl under 30, or CKD stage 4 or 5 when no eGFR was typed, is treated the same way here.`,
           recommendation: "Stop metformin. Do not wait for a typed eGFR when CrCl is under 30 or CKD stage 4 or 5 is already listed.",
           basis: crclAvoid
-            ? `Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m². This stop is ${crclBasis}.`
+            ? `Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m². ${crclBasis}.`
             : "Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m². This review also stops it at CrCl < 30 or at CKD stage 4–5 when eGFR was not entered.",
           rank: 1,
         });
@@ -7097,17 +7148,17 @@ function analyze(input = {}) {
           basis: "Per labeling — do not initiate metformin when eGFR is 30–45, reassess benefit if it falls below 45, and stop it when eGFR is under 30.",
         });
       } else if (patient.egfr == null && crcl != null && crcl < 45) {
-        const crclBasis = `based on CrCl ${crcl} mL/min (eGFR not entered)`;
+        const crclBasis = `Metformin at CrCl ${crcl} mL/min (eGFR not entered; based on CrCl)`;
         add({
           ruleId: "renal-metformin",
           key: med.drugId,
           category: "Dose adjustment",
           severity: "moderate",
           drug: lineLabel(med),
-          title: `Metformin at CrCl ${crcl} mL/min, ${crclBasis}`,
-          why: `${lineLabel(med)}, ${crclBasis}. Labeling says not to start metformin in this band and to reassess benefit and risk if it is already in use. Consider a dose reduction per the label.`,
+          title: crclBasis,
+          why: `${lineLabel(med)}. ${crclBasis}. Labeling says not to start metformin in this band and to reassess benefit and risk if it is already in use. Consider a dose reduction per the label.`,
           recommendation: "CLARIFY. Do not initiate metformin at CrCl 30–45 when eGFR was not entered. If it is already prescribed, reassess benefit and risk and consider a dose reduction per the label.",
-          basis: `Per labeling — do not initiate metformin when eGFR is 30–45, reassess benefit if it falls below 45, and stop it when eGFR is under 30. This card is ${crclBasis}.`,
+          basis: `Per labeling — do not initiate metformin when eGFR is 30–45, reassess benefit if it falls below 45, and stop it when eGFR is under 30. ${crclBasis}.`,
         });
       } else if (crcl == null && !stageAvoid) {
         add({
@@ -8671,6 +8722,11 @@ function allergyKeys(entry) {
   const primary = allergenKey(entry);
   if (primary) keys.add(primary);
   primary.split(",").map((part) => part.trim()).filter(Boolean).forEach((part) => keys.add(part));
+  for (const id of allergyIdsFromText(entry)) {
+    keys.add(id);
+    const label = ALLERGY_LABELS[id];
+    if (label) keys.add(label.toLowerCase());
+  }
   return keys;
 }
 
@@ -8806,7 +8862,9 @@ function bulletFlags(flags) {
   if (!flags.length) return "None identified.";
   return flags.map((f) => {
     const head = f.drug ? `${f.drug}: ${f.title}` : f.title;
-    return `- ${head} — ${f.why} Recommend: ${f.recommendation}${f.basis ? ` Basis: ${f.basis}` : ""}`;
+    const why = /[.!?]$/.test(String(f.why || "").trim()) ? f.why.trim() : `${String(f.why || "").trim()}.`;
+    const recommendation = /[.!?]$/.test(String(f.recommendation || "").trim()) ? f.recommendation.trim() : `${String(f.recommendation || "").trim()}.`;
+    return `- ${head} — ${why} Recommend: ${recommendation}${f.basis ? ` Basis: ${f.basis}` : ""}`;
   }).join("\n");
 }
 
@@ -10008,7 +10066,11 @@ for (const flag of result.flags || []) {
     if (flag.ruleId === "course-open") {
       const host = cards.find((item) => (item.meds || []).some((med) => med.drugId && med.drugId === flag.key) || String(item.drug || "").toLowerCase().includes(String(flag.drug || "").toLowerCase()));
       if (host) {
-        if (!/no end date/i.test(host.reason || "")) host.reason = `${host.reason} ${flag.title}.`.trim();
+        if (!/no end date/i.test(host.reason || "")) {
+          const prior = String(host.reason || "").trim().replace(/[.!?]+$/, "");
+          const next = String(flag.title || "").trim().replace(/[.!?]+$/, "");
+          host.reason = `${prior}. ${next}.`.trim();
+        }
         continue;
       }
     }
@@ -10233,7 +10295,9 @@ function formatSuggestionNote(result, cards) {
   safety.forEach((card, index) => {
     const dose = card.suggestedSig ? ` Suggested sig: ${card.suggestedSig}.` : "";
     const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
-    lines.push(`${index + 1}. [${shownAction(card)}] ${card.drug}.${verified} ${plainProvider(card.reason)}${dose}`);
+    const reason = plainProvider(card.reason).trim();
+    const sentence = /[.!?]$/.test(reason) ? reason : `${reason}.`;
+    lines.push(`${index + 1}. [${shownAction(card)}] ${card.drug}.${verified} ${sentence}${dose}`);
     if (card.basis) lines.push(`   Basis: ${plainProvider(card.basis)}`);
   });
   if (gaps.length) {
@@ -10256,6 +10320,7 @@ function formatSuggestionNote(result, cards) {
  * Prefix matches rank ahead of substring matches. Matching is case-insensitive
  * across generic names, brand names, and other aliases.
  */
+
 
 const COMMON_STRENGTHS = {
   apixaban: ["2.5 mg", "5 mg"],
@@ -10374,11 +10439,17 @@ function normalizeMedLine(line) {
   return String(line || "").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-/** One pasted blob can hold several drugs, one per line or separated by semicolons. */
+/** One pasted blob can hold several drugs, one per line, semicolon, tab, bullet, or comma. */
 function medEntryParts(text) {
-  return String(text || "")
-    .split(/\r?\n|;+/)
+  const rough = String(text || "")
+    .split(/\r?\n|;+|\t+|\s*[•·]\s*/)
     .map((line) => line.trim().replace(/[ \t]+/g, " "))
+    .filter(Boolean);
+  const parts = [];
+  for (const line of rough) parts.push(...splitCommaDrugs(line));
+  const cleaned = parts.length ? parts : splitMedText(text);
+  return cleaned
+    .map((line) => line.trim().replace(/^[•·]\s*/, "").replace(/^[-*]\s+/, "").replace(/^\d+[.)]\s+/, "").replace(/[ \t]+/g, " ").trim())
     .filter(Boolean);
 }
 
@@ -12753,7 +12824,7 @@ function timelineModel(ptaList, hospList, dcList, showHospital = true) {
   if (!home.present && columns.slice(1).some((column) => column.present)) columns[0].state = "new";
   const dischargeColumn = columns[columns.length - 1];
   const sameDrug = home.name && discharge.name && home.name.toLowerCase() === discharge.name.toLowerCase();
-  if (discharge.stopped) dischargeColumn.state = "stopped";
+  if (discharge.stopped || (!discharge.present && home.present)) dischargeColumn.state = "stopped";
   else if (sameDrug && home.dose && discharge.dose && home.dose !== discharge.dose && discharge.present) {
     dischargeColumn.state = discharge.dose > home.dose ? "up" : "down";
   }
@@ -12781,6 +12852,8 @@ function clipTrigger(text) {
 function drugName(card, row) {
   const raw = (row && (row.label || row.name || row.summary)) || (card && card.drug) || "";
   const cut = String(raw).split(/\s+\d/)[0].replace(/\s+/g, " ").trim();
+  const sides = cut.split(/\s*→\s*/);
+  if (sides.length === 2 && sides[0].toLowerCase() === sides[1].toLowerCase()) return sides[0];
   return cut || String(raw).trim() || "Medication";
 }
 
@@ -12895,7 +12968,7 @@ function timelineDots(row, hosp) {
     };
     if (column.state === "up" || column.state === "down") {
       circle(3, { fill: "none", stroke: "currentColor", "stroke-width": "2" });
-      circle(column.state === "down" ? 1.1 : 1.4, { fill: "currentColor" });
+      circle(1.15, { fill: "currentColor" });
     } else if (column.state === "stopped") {
       circle(3.3, { fill: "currentColor" });
       const cross = document.createElementNS(ns, "path");
@@ -13099,13 +13172,27 @@ function issueRationale(issue) {
   return why;
 }
 
+function trimTitleFact(title, rationale) {
+  const headingText = String(title || "").replace(/\s+/g, " ").trim();
+  const why = String(rationale || "").replace(/\s+/g, " ").trim();
+  if (!headingText || !why) return headingText;
+  const first = why.split(/(?<=\.)\s/)[0];
+  if (first && first.length > 8 && headingText.toLowerCase().includes(first.toLowerCase())) {
+    return headingText.replace(new RegExp(first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "").replace(/^[\s:–—-]+|[\s:–—-]+$/g, "").trim();
+  }
+  if (why.toLowerCase().includes(headingText.toLowerCase())) return "";
+  return headingText;
+}
+
 function issueReadout(issue, heading) {
   const block = el("div", { class: "issue-read" });
-  const title = issue.chosen || issue.decision === "dismissed" ? `Decided. ${issue.reason || ""}` : (issue.reason || "");
+  const confirming = ui.cardConfirm && issue && issue.id === ui.cardConfirm.id;
+  const title = !confirming && (issue.chosen || issue.decision === "dismissed") ? `Decided. ${issue.reason || ""}` : (issue.reason || "");
   const rationale = issue.chosen || issue.decision === "dismissed" ? "" : issueRationale(issue);
   const head = String(heading || "").replace(/\s+/g, " ").trim();
   const repeated = head && title && (title === head || head.startsWith(title) || title.startsWith(head));
-  if (rationale && !repeated) block.append(el("p", { class: "issue-title", text: title }));
+  const shownTitle = trimTitleFact(title, rationale);
+  if (shownTitle && rationale && !repeated) block.append(el("p", { class: "issue-title", text: shownTitle }));
   if (rationale) block.append(reasonLine(rationale, issue.basis, "why", issue.drug));
   else if (!repeated) block.append(reasonLine(title, issue.basis, "why", issue.drug));
   else if (issue.basis) block.append(reasonLine("", issue.basis, "why", issue.drug));
@@ -13133,8 +13220,8 @@ function paintSignal(entries, selected, hosp) {
     const line = el("div", { class: "tl-line" });
     const spark = rowSparkline(entry, hosp);
     if (spark) line.append(spark);
-    else if (top.category === "Guideline gap" || entry.kind === "card") line.append(top.category === "Guideline gap" ? gapTag(top) : el("small", { text: triggerText(top) }));
-    else line.append(el("small", { text: `${VERB_WORD[model.kind] || "Review"}: ${triggerText(top)}` }));
+    if (top.category === "Guideline gap" || entry.kind === "card") line.append(top.category === "Guideline gap" ? gapTag(top) : el("small", { class: "q-trigger", text: triggerText(top) }));
+    else line.append(el("small", { class: "q-trigger", text: `${VERB_WORD[model.kind] || "Review"}: ${triggerText(top)}` }));
     body.append(line);
     option.append(body);
     const state = entry.issues.every((card) => card.chosen || card.decision === "dismissed") ? "Sent" : (on ? "Now" : "");
@@ -13167,12 +13254,18 @@ function paintSignal(entries, selected, hosp) {
       body.append(chain);
     }
     const heading = (title.textContent || "").replace(/\s+/g, " ").trim();
-    for (const issue of selected.issues) {
-      body.append(issueReadout(issue, gapItem ? heading : ""));
-    }
-    const decisions = el("div", { class: "decs3" });
     const activeSignal = selected.issues.find((card) => !card.chosen && card.decision !== "dismissed") || selected.issues[0];
-    if (activeSignal) decisions.append(decisionButtons(activeSignal));
+    const confirmingThis = ui.cardConfirm && selected.issues.some((card) => card.id === ui.cardConfirm.id);
+    for (const issue of selected.issues) body.append(issueReadout(issue, gapItem ? heading : ""));
+    const decisions = el("div", { class: "decs3" });
+    if (confirmingThis && activeSignal && activeSignal.id !== ui.cardConfirm.id) {
+      const nextButtons = decisionButtons(activeSignal);
+      nextButtons.classList.add("next-issue");
+      decisions.append(nextButtons);
+    } else if (activeSignal) decisions.append(decisionButtons(activeSignal));
+    const confirmCard = (ui.cards || []).find((item) => ui.cardConfirm && item.id === ui.cardConfirm.id);
+    const reasons = confirmCard && dismissReasonRow(confirmCard);
+    if (reasons) decisions.append(reasons);
     body.append(el("p", { class: "hint" }, "J/K move · M send · N note only · D dismiss · U next · Z undo"));
     focus.append(body, decisions);
   }
@@ -13359,6 +13452,8 @@ function paintPhoneCard(entries, selected, hosp, total) {
       block.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }));
       block.append(reasonLine(card.reason || "", card.basis, "detail", card.drug));
       block.append(decisionButtons(card));
+      const reasons = dismissReasonRow(card);
+      if (reasons) block.append(reasons);
       open.append(block);
     }
     const toggle = el("button", { type: "button", class: "btn secondary", "aria-expanded": ui.gapsCollapsed ? "false" : "true" }, ui.gapsCollapsed ? "Show gaps in therapy" : "Hide gaps in therapy");
@@ -13379,7 +13474,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
     prev.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.max(0, index - 1); paint(); });
     next.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.min(entries.length - 1, index + 1); paint(); });
     nav.append(prev, next);
-    phone.append(el("p", { class: "phone-count", text: `Med ${index + 1} of ${total || entries.length}` }), cardBox, nav);
+    phone.append(el("p", { class: "phone-count", text: `Med ${index + 1} of ${ui.entryCount || total || entries.length}` }), cardBox, nav);
     phoneListButton(`List (${ui.entryLeft != null ? ui.entryLeft : entries.length} meds left)`);
     return;
   }
@@ -13406,9 +13501,17 @@ function paintPhoneCard(entries, selected, hosp, total) {
     block.append(issueReadout(issue));
     phoneBody.append(block);
   }
+  const confirmingPhone = ui.cardConfirm && entry.issues.some((card) => card.id === ui.cardConfirm.id);
   card.append(phoneBody);
   const decisions = el("div", { class: "decs3" });
-  if (activePhone) decisions.append(decisionButtons(activePhone));
+  if (confirmingPhone && activePhone && activePhone.id !== ui.cardConfirm.id) {
+    const nextButtons = decisionButtons(activePhone);
+    nextButtons.classList.add("next-issue");
+    decisions.append(nextButtons);
+  } else if (activePhone) decisions.append(decisionButtons(activePhone));
+  const confirmCard = (ui.cards || []).find((item) => ui.cardConfirm && item.id === ui.cardConfirm.id);
+  const reasons = confirmCard && dismissReasonRow(confirmCard);
+  if (reasons) decisions.append(reasons);
   card.append(decisions);
   const nav = el("div", { class: "actions" });
   const undecidedMeds = entries.filter((entry) => entry.kind !== "gaps" && entry.issues.some((card) => !card.chosen && card.decision !== "dismissed")).length;
@@ -13419,7 +13522,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
   prev.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.max(0, index - 1); paint(); });
   next.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.min(entries.length - 1, index + 1); paint(); });
   nav.append(prev, next);
-  phone.append(el("p", { class: "phone-count", text: `Med ${index + 1} of ${total || entries.length}` }), card, nav);
+  phone.append(el("p", { class: "phone-count", text: `Med ${index + 1} of ${ui.entryCount || total || entries.length}` }), card, nav);
   phoneListButton(`List (${ui.entryLeft != null ? ui.entryLeft : undecidedMeds} meds left)`);
   const sheetCount = $("med-sheet-count");
   if (sheetCount) sheetCount.textContent = currentDesign() === "qw" ? `Medications · ${ui.entryLeft != null ? ui.entryLeft : undecidedMeds} left · Risk first` : `${ui.entryLeft != null ? ui.entryLeft : undecidedMeds} left`;
@@ -14757,7 +14860,8 @@ function confirmChoiceLabel(choice) {
 
 function cardConfirmLine(card) {
   const line = el("div", { class: "dec confirm-line", role: "status", "aria-live": "polite" });
-  line.append(document.createTextNode(`${confirmChoiceLabel(ui.cardConfirm && ui.cardConfirm.choice)} · `));
+  const drug = String((card && card.drug) || "Medication").split(/\s+\d/)[0].trim() || "Medication";
+  line.append(document.createTextNode(`${drug} · ${confirmChoiceLabel(ui.cardConfirm && ui.cardConfirm.choice)} · `));
   const undo = el("button", { type: "button", class: "btn", "data-inline-undo": card.id }, "Undo");
   undo.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -14768,25 +14872,63 @@ function cardConfirmLine(card) {
   return line;
 }
 
+function padForActionBar() {
+  const bar = [...document.querySelectorAll(".focus .decs3, #phone-review .phone-card .decs3")].find((node) => shownControl(node));
+  if (!bar) return;
+  const host = bar.closest(".focus, .phone-card");
+  const scroller = host && host.querySelector(".focus-body, .phone-body");
+  if (!scroller || !shownControl(scroller)) return;
+  scroller.style.paddingBottom = `${Math.ceil(bar.getBoundingClientRect().height) + 12}px`;
+  scroller.querySelectorAll(".bar-spacer").forEach((node) => node.remove());
+  const barTop = bar.getBoundingClientRect().top;
+  const limit = window.innerHeight + 56;
+  const covered = [...scroller.querySelectorAll("a.source-link, button")]
+    .filter((node) => !node.closest(".confirm-line") && !node.disabled && node.getClientRects().length)
+    .map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { node, cy: rect.top + rect.height / 2 };
+    })
+    .filter((item) => item.cy > barTop - 6 && item.cy < limit)
+    .sort((a, b) => a.cy - b.cy);
+  if (!covered.length) return;
+  const spacer = document.createElement("div");
+  spacer.className = "bar-spacer";
+  spacer.style.height = `${Math.ceil(limit - covered[0].cy + 16)}px`;
+  const block = covered[0].node.closest(".issue-read, .checks, .dec") || covered[0].node;
+  block.before(spacer);
+}
+
 function ensureCardConfirm() {
-  if (!ui.cardConfirm || [...document.querySelectorAll("[data-inline-undo]")].some((node) => shownControl(node) && node.getClientRects().length)) return;
+  if (!ui.cardConfirm) return;
+  const visibleUndo = () => [...document.querySelectorAll("[data-inline-undo]")].find((node) => shownControl(node) && node.getClientRects().length);
+  if (currentDesign() === "sg") {
+    const bar = [...document.querySelectorAll(".focus .decs3, #phone-review .phone-card .decs3")].find((node) => shownControl(node));
+    if (bar) {
+      document.querySelectorAll(".confirm-line").forEach((node) => { if (!bar.contains(node)) node.remove(); });
+      const card = (ui.cards || []).find((item) => item.id === ui.cardConfirm.id);
+      const ownsBar = [...bar.querySelectorAll("button[data-card]")].some((node) => node.dataset.card === ui.cardConfirm.id);
+      if (ownsBar) {
+        [...bar.children].forEach((child) => {
+          if (!child.querySelector("[data-inline-undo]") && !child.hasAttribute("data-inline-undo")) child.remove();
+        });
+      }
+      if (card && !bar.querySelector("[data-inline-undo]")) bar.prepend(cardConfirmLine(card));
+      return;
+    }
+    const phoneCard = [...document.querySelectorAll("#phone-review .phone-card")].find((node) => shownControl(node));
+    if (phoneCard) {
+      if (!phoneCard.querySelector("[data-inline-undo]")) {
+        const card = (ui.cards || []).find((item) => item.id === ui.cardConfirm.id);
+        if (card) phoneCard.prepend(cardConfirmLine(card));
+      }
+      return;
+    }
+  }
+  if (visibleUndo()) return;
   const card = (ui.cards || []).find((item) => item.id === ui.cardConfirm.id);
   if (!card) return;
-  const line = cardConfirmLine(card);
-  const decisions = document.querySelector(".focus .decs3");
-  if (decisions && shownControl(decisions)) {
-    decisions.parentElement.insertBefore(line, decisions);
-    return;
-  }
-  const phone = document.querySelector("#phone-review .phone-card");
-  if (phone && shownControl(phone)) {
-    const sticky = phone.querySelector(".decs3, .actions");
-    if (sticky) phone.insertBefore(line, sticky);
-    else phone.append(line);
-    return;
-  }
   const detail = [...document.querySelectorAll("#compare .detail")].find((node) => shownControl(node));
-  if (detail) detail.prepend(line);
+  if (detail) detail.prepend(cardConfirmLine(card));
 }
 
 function attachCardUndo(card, previous, choice) {
@@ -14833,29 +14975,35 @@ function attachCardUndo(card, previous, choice) {
   }, UNDO_MS);
 }
 
+function dismissReasonRow(card) {
+  const saved = (ui.decisions && ui.decisions[card.id]) || {};
+  if (!ui.cardConfirm || ui.cardConfirm.id !== card.id || saved.decision !== "dismissed" || saved.reason) return null;
+  const reasons = el("div", { class: "checks" });
+  for (const reason of ["Duplicate", "Intentional", "Other"]) {
+    const button = el("button", { type: "button", class: "btn secondary" }, reason);
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      ui.closedCards = keepRowOpen(ui.closedCards, card.id);
+      ui.decisions[card.id] = { ...decisionPatch("dismiss"), reason };
+      armNextFocus(card.id);
+      if (reason === "Intentional" && card.stopKey && !ui.intentionalStops.includes(card.stopKey)) ui.intentionalStops.push(card.stopKey);
+      ui.stickyCard = card.id;
+      ui.stickyChoice = "";
+      if (event.target.closest && event.target.closest("#phone-review")) ui.phoneHold = true;
+      paint();
+      focusAfterDecision(card.id, "dismiss");
+    });
+    reasons.append(button);
+  }
+  return reasons;
+}
+
 function decisionButtons(card) {
   if (ui.cardConfirm && ui.cardConfirm.id === card.id) {
     const line = cardConfirmLine(card);
-    const saved = (ui.decisions && ui.decisions[card.id]) || {};
-    if (saved.decision === "dismissed" && !saved.reason) {
-      const reasons = el("div", { class: "checks" });
-      for (const reason of ["Duplicate", "Intentional", "Other"]) {
-        const button = el("button", { type: "button", class: "btn secondary" }, reason);
-        button.addEventListener("click", (event) => {
-          event.stopPropagation();
-          ui.closedCards = keepRowOpen(ui.closedCards, card.id);
-          ui.decisions[card.id] = { ...decisionPatch("dismiss"), reason };
-          armNextFocus(card.id);
-          if (reason === "Intentional" && card.stopKey && !ui.intentionalStops.includes(card.stopKey)) ui.intentionalStops.push(card.stopKey);
-          ui.stickyCard = card.id;
-          ui.stickyChoice = "";
-          if (event.target.closest && event.target.closest("#phone-review")) ui.phoneHold = true;
-          paint();
-          focusAfterDecision(card.id, "dismiss");
-        });
-        reasons.append(button);
-      }
-      line.append(reasons);
+    if (currentDesign() !== "sg") {
+      const reasons = dismissReasonRow(card);
+      if (reasons) line.append(reasons);
     }
     return line;
   }
@@ -14888,7 +15036,7 @@ function decisionButtons(card) {
     });
     wrap.append(button);
   }
-  if (current === "dismiss") {
+  if (current === "dismiss" && dismissNeedsReason(card)) {
     const reasons = el("div", { class: "checks" });
     for (const reason of ["Duplicate", "Intentional", "Other"]) {
       const button = el("button", { type: "button", class: "btn secondary" }, reason);
@@ -15326,8 +15474,8 @@ function renderReview(result, cards) {
     const segDone = $("seg-done");
     const phoneTabs = window.matchMedia("(max-width: 800px)").matches;
     const filtersButton = $("open-filters");
-    if (filtersButton) filtersButton.textContent = phoneTabs ? "Filter" : "Filters";
-    if (segOpen) segOpen.textContent = phoneTabs ? `Open ${openMeds}` : `Needs decision ${openMeds} meds`;
+    if (filtersButton) filtersButton.textContent = "Filters";
+    if (segOpen) segOpen.textContent = `Needs decision · ${openMeds} meds`;
     if (segAll) segAll.textContent = phoneTabs ? `All ${meds}` : `All ${meds} meds`;
     if (segDone) segDone.textContent = phoneTabs ? `Done ${doneMeds}` : `Done ${doneMeds} meds`;
   }
@@ -15354,6 +15502,7 @@ function renderReview(result, cards) {
   }
   ui.justDecided = "";
   ensureCardConfirm();
+  padForActionBar();
   if (ui.focusGapToggle) {
     ui.focusGapToggle = false;
     const phone = window.matchMedia("(max-width: 800px)").matches;
@@ -15964,20 +16113,15 @@ function init() {
   $("allergies").addEventListener("input", () => {
     const text = $("allergies").value.trim();
     const notice = $("allergy-notice");
-    if ($("allergy-nkda").checked && realAllergyNoted()) {
+    if ($("allergy-nkda").checked && text && !/^nkda$/i.test(text)) {
       $("allergy-nkda").checked = false;
       if (notice) {
         notice.hidden = false;
-        notice.textContent = "NKDA was cleared because an allergy is listed.";
+        notice.textContent = realAllergyNoted()
+          ? "NKDA was cleared because an allergy is listed."
+          : "NKDA was cleared because allergy text was entered. Review stays locked until you mark NKDA or choose an allergy.";
       }
-    } else if ($("allergy-nkda").checked && text && !/^nkda$/i.test(text)) {
-      $("allergy-nkda").checked = false;
-      if (notice) {
-        notice.hidden = false;
-        notice.textContent = "NKDA was cleared because allergy text was entered. Review stays locked until you mark NKDA or choose an allergy.";
-      }
-    } else if (notice && realAllergyNoted()) notice.hidden = true;
-    else if (notice && !realAllergyNoted()) notice.hidden = true;
+    } else if (notice && !text) notice.hidden = true;
     const lock = $("review-lock");
     if (lock) {
       const reason = allergyLocked(allergyState());
