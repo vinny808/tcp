@@ -911,6 +911,13 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
 }
 
 </style>
+<style id="edu-footer-style">
+.edu-footer { font-size: 12px; line-height: 1.45; color: var(--muted, #4b5b66); text-align: center; padding: 10px 12px 6px; }
+.edu-footer details > summary { display: inline; cursor: pointer; text-decoration: underline; padding: 6px 4px; }
+.edu-footer details[open] > summary { display: inline; }
+.edu-footer .edu-full { max-width: 720px; margin: 8px auto 0; text-align: left; }
+@media print { .edu-footer { display: none; } }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1358,6 +1365,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
     <button type="button" class="btn" id="undo-clear">Undo</button>
   </div>
   <p class="note" id="offline-state"></p>
+<footer class="edu-footer" id="edu-footer">For educational use only — not medical advice. <details><summary>Disclaimer</summary><p class="edu-full">For educational use only. TCP MedRec is a study and reference aid. It is not medical advice and does not replace professional clinical judgment, prescriber orders, or your institution's policies and references. Verify all information independently before acting on it. Provided "as is" without warranties of any kind; the author accepts no liability for errors, omissions, or outcomes arising from its use. Do not enter patient-identifying information. Not affiliated with or endorsed by any employer or health system.</p></details></footer>
 </div>
 <button type="button" class="back-top no-print" id="back-top" hidden aria-label="Back to top" title="Back to top"><span aria-hidden="true">↑</span></button>
 <script>
