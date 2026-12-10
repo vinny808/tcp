@@ -1,12 +1,20 @@
-/* One offline shell for both layouts.
+/* One shared worker for every layout.
+   A single cache is the simplest offline setup: the switcher is a plain link,
+   Quiet Ward, Signal, Night Shift, and the cheat sheets are precached.
+   medrec.html and index.html are small redirects to Signal and keep the query and hash.
+   A request that misses the cache falls back to Signal. Separate workers
+   would fight over the same page and could leave a linked layout uncached.
    Caches the app files only. Does not cache medication lists, form posts, or patient text.
    Cross-origin pages, including the MDCalc CrCl link, are not intercepted or cached.
-   Old layout-B caches (tcp-medrec-b-*) are deleted on activate. */
-const CACHE = "tcp-medrec-v35-1";
+   Old layout-B caches (tcp-medrec-b-*) and older tcp-medrec-v* caches are deleted on activate. */
+const CACHE = "tcp-medrec-v37";
 const ASSETS = [
   "./",
+  "./index.html",
   "./medrec.html",
+  "./medrec-a.html",
   "./medrec-b.html",
+  "./medrec-c.html",
   "./cheatsheets.html",
   "./manifest.webmanifest",
   "./manifest-b.webmanifest",
@@ -40,7 +48,11 @@ self.addEventListener("fetch", (event) => {
     try {
       return await fetch(request);
     } catch (error) {
-      const fallbackName = /medrec-b\.html/.test(url.pathname) ? "./medrec-b.html" : "./medrec-b.html";
+      const fallbackName = /medrec-a\.html/.test(url.pathname) ? "./medrec-a.html"
+        : /medrec-c\.html/.test(url.pathname) ? "./medrec-c.html"
+        : /medrec-b\.html/.test(url.pathname) ? "./medrec-b.html"
+        : /cheatsheets\.html/.test(url.pathname) ? "./cheatsheets.html"
+        : "./medrec-b.html";
       const fallback = await caches.match(fallbackName);
       if (fallback) return fallback;
       throw error;

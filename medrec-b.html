@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-design="sg">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -32,6 +32,8 @@
   --ok: #0c5a40;
   --ok-bg: #e5f6ef;
   --radius: 12px;
+  --on-accent: #fff;
+  --on-ok: #fff;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -46,7 +48,28 @@ button { cursor: pointer; }
 .wrap { width: 100%; max-width: 1280px; margin: 0 auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 .top { background: var(--blue); color: #fff; padding: 10px 12px; }
-.top-row { display: flex; align-items: center; gap: 10px; }
+.top-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.design-switch { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
+.verb-icon { display: inline-flex; width: 24px; height: 24px; flex: none; }
+.verb-icon svg { width: 24px; height: 24px; }
+.action-tag { display: inline-flex; align-items: center; gap: 4px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filter-chip { min-height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--blue-s); color: var(--blue-d); font-weight: 700; padding: 0 12px; }
+.meter { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.meter-bar { flex: 1; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+#meter-fill { display: block; height: 100%; width: 0; background: var(--blue); }
+.empty-state, .all-decided, .coach { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 8px 0; }
+.review-item.is-deciding { animation: decide-press 400ms ease; }
+@keyframes decide-press { from { transform: scale(0.96); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .review-item.is-deciding { animation: decide-fade 150ms linear; }
+}
+@keyframes decide-fade { from { opacity: 0.55; } to { opacity: 1; } }
+#filters-sheet { border: 1px solid var(--line); border-radius: 16px; padding: 12px; max-width: min(640px, calc(100vw - 24px)); }
+#filters-sheet .checks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+@media (max-width: 800px) {
+  #filters-sheet { width: 100%; max-width: 100%; margin-bottom: 0; border-radius: 16px 16px 0 0; }
+}
 .top h1 { margin: 0; font-size: 1.2rem; flex: 1; }
 .layout-switch, .menu-btn { min-height: 44px; min-width: 44px; }
 .layout-switch { color: #fff; font-weight: 750; }
@@ -54,31 +77,31 @@ button { cursor: pointer; }
 .one-line { margin: 6px 0 0; font-size: 0.9rem; }
 .top details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .top details p { margin: 0 0 8px; }
-.banner { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
-.banner button { min-height: 44px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 0 12px; font-weight: 700; white-space: nowrap; }
+.banner { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.banner button { min-height: 44px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 0 12px; font-weight: 700; white-space: nowrap; }
 .banner button.alert { background: var(--high-bg); color: var(--high); border-color: #e4b8bf; }
-.steps { display: flex; background: #fff; border-bottom: 1px solid var(--line); }
-.step { flex: 1; min-height: 44px; border: 0; background: #fff; color: var(--muted); font-weight: 700; border-bottom: 3px solid transparent; }
+.steps { display: flex; background: var(--paper); border-bottom: 1px solid var(--line); }
+.step { flex: 1; min-height: 44px; border: 0; background: var(--paper); color: var(--ink); font-weight: 700; border-bottom: 3px solid transparent; }
 .step.on { color: var(--blue-d); border-color: var(--blue); }
 .step .n { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--line); margin-right: 6px; }
-.step.done .n { background: var(--ok); color: #fff; }
+.step.done .n { background: var(--ok); color: var(--on-ok); }
 .lock, .guard { background: var(--mod-bg); color: var(--mod); font-weight: 700; padding: 8px 12px; }
 .panel { padding: 12px; }
-.group, .rail, .phone-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 8px 0; }
+.group, .rail, .phone-card { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 8px 0; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
-input, select, textarea { min-height: 44px; width: 100%; border: 1px solid #b7c6d1; border-radius: 10px; padding: 8px 10px; background: #fff; font-size: 16px; }
+input, select, textarea { min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--paper); color: var(--ink); font-size: 16px; }
 input[type="checkbox"], input[type="radio"] { width: 20px; min-width: 20px; height: 20px; padding: 0; }
 textarea { min-height: 88px; }
-.seg { display: flex; border: 1px solid #b7c6d1; border-radius: 10px; overflow: hidden; min-height: 44px; }
-.seg label { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 700; }
-.seg label:has(input:checked) { background: var(--blue); color: #fff; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-height: 44px; background: var(--paper); }
+.seg label { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 700; color: var(--ink); background: var(--paper); }
+.seg label:has(input:checked) { background: var(--blue); color: var(--on-accent); }
 .checks { display: flex; flex-wrap: wrap; gap: 6px; }
-.checks label, .checkline { min-height: 44px; max-width: 100%; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-weight: 650; }
-.btn, .icon-btn { min-height: 44px; min-width: 44px; border-radius: 10px; border: 1px solid var(--blue); background: var(--blue); color: #fff; font-weight: 700; padding: 8px 12px; }
-.btn.secondary, .icon-btn { background: #fff; color: var(--blue-d); }
-.btn.ghost { background: #fff; color: var(--muted); border-color: var(--line); }
-.btn.danger { background: #fff; color: var(--high); border-color: #e4b8bf; }
+.checks label, .checkline { min-height: 44px; max-width: 100%; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 650; }
+.btn, .icon-btn { min-height: 44px; min-width: 44px; border-radius: 10px; border: 1px solid var(--blue); background: var(--blue); color: var(--on-accent); font-weight: 700; padding: 8px 12px; }
+.btn.secondary, .icon-btn { background: var(--paper); color: var(--blue-d); }
+.btn.ghost { background: var(--paper); color: var(--ink); border-color: var(--line); }
+.btn.danger { background: var(--paper); color: var(--high); border-color: var(--line); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .note, .help { color: var(--muted); font-size: 0.9rem; }
 .crcl-chip, .hf-reason { font-weight: 800; }
@@ -98,21 +121,21 @@ textarea { min-height: 88px; }
 .review-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; align-items: start; }
 .rail { position: sticky; top: 60px; }
 .grid { display: block; }
-.grow { display: grid; grid-template-columns: minmax(88px, 140px) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 180px); border-bottom: 1px solid var(--line); background: #fff; overflow-wrap: anywhere; }
+.grow { display: grid; grid-template-columns: minmax(88px, 120px) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(240px, 1.5fr); border-bottom: 1px solid var(--line); background: var(--paper); overflow-wrap: anywhere; }
 .grow > div { padding: 8px; min-width: 0; }
-.grow.head { font-size: 12.5px; font-weight: 800; color: var(--muted); background: #f6f9fb; }
-.detail { background: #fbfcfd; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.grow.head { font-size: 12.5px; font-weight: 800; color: var(--ink); background: var(--bg); }
+.detail { background: var(--paper); color: var(--ink); padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .dec { display: flex; flex-wrap: wrap; min-width: 0; max-width: 100%; border: 1.5px solid var(--blue); border-radius: 10px; overflow: visible; }
 .dec .checks { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; }
-.dec button { flex: 1 1 7.5rem; min-width: 0; min-height: 44px; border: 0; border-right: 1px solid var(--blue); border-bottom: 1px solid var(--blue); background: #fff; color: var(--blue-d); font-weight: 700; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; padding: 8px; }
+.dec button { flex: 1 1 auto; min-width: 8.75rem; min-height: 44px; border: 0; border-right: 1px solid var(--blue); border-bottom: 1px solid var(--blue); background: var(--paper); color: var(--blue-d); font-weight: 700; white-space: nowrap; overflow: visible; line-height: 1.2; padding: 8px 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .dec button:last-child { border-right: 0; }
-.dec button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.dec button[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
 .review-item { min-width: 0; }
 .risk-row { display: flex; flex-wrap: wrap; gap: 4px; }
-.risk { border-radius: 999px; border: 1.5px solid; background: #fff; min-height: 28px; padding: 2px 8px; font-weight: 700; }
-.risk.red { color: #8e1b2c; border-color: #8e1b2c; }
-.risk.amber { color: #8a4b08; border-color: #8a4b08; }
-.risk.neutral { color: #3d5563; border-color: #8aa0ad; }
+.risk { border-radius: 999px; border: 1.5px solid; background: var(--paper); color: var(--ink); min-height: 28px; padding: 2px 8px; font-weight: 700; }
+.risk.red { color: var(--high); border-color: var(--high); }
+.risk.amber { color: var(--mod); border-color: var(--mod); }
+.risk.neutral { color: var(--muted); border-color: var(--line); }
 .risk-pop { display: block; font-size: 12.5px; margin: 4px 0; }
 .action-tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 6px; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
 .action-tag.stop { background: #8e1b2c; }
@@ -136,16 +159,16 @@ textarea { min-height: 88px; }
 }
 .phone-review { display: none; }
 .bottom-nav { display: none; }
-.type-menu { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
-.type-menu button { width: 100%; text-align: left; min-height: 44px; background: #fff; color: var(--ink); border: 0; border-bottom: 1px solid var(--line); }
-.type-menu button:active, .type-menu button[aria-pressed="true"], .type-menu button[aria-selected="true"] { background: var(--blue); color: #fff; }
+.type-menu { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.type-menu button { width: 100%; text-align: left; min-height: 44px; background: var(--paper); color: var(--ink); border: 0; border-bottom: 1px solid var(--line); }
+.type-menu button:active, .type-menu button[aria-pressed="true"], .type-menu button[aria-selected="true"] { background: var(--blue); color: var(--on-accent); }
 .builder .k { margin: 8px 0 4px; font-size: 0.82rem; font-weight: 800; color: var(--muted); }
-.builder .btn[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue-d); box-shadow: inset 0 -3px 0 #06364d; }
+.builder .btn[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); border-color: var(--blue-d); }
 .lines .btn, .line-editor .btn { min-height: 44px; }
 dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, calc(100% - 24px)); }
 .guide-group { margin: 12px 0; border-top: 3px solid var(--blue); padding-top: 8px; scroll-margin-top: 120px; }
 .guide-group h3 { margin: 0 0 8px; }
-.copy-dialog { border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-width: min(320px, calc(100vw - 24px)); background: #fff; }
+.copy-dialog { border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-width: min(320px, calc(100vw - 24px)); background: var(--paper); color: var(--ink); }
 .copy-dialog::backdrop { background: rgba(16, 42, 67, 0.12); }
 .back-top {
   position: fixed;
@@ -168,18 +191,184 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 .lab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lab-chips button { min-height: 44px; }
 @media (max-width: 800px) {
+  .keys { display: none; }
   .steps, .rail, .grid { display: none; }
   .phone-review { display: block; }
   .lists, .fields, .review-layout { grid-template-columns: 1fr; }
   .back-top { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
-  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid var(--line); z-index: 25; }
-  .bottom-nav button { min-height: 44px; border: 0; background: #fff; font-weight: 750; color: var(--muted); }
+  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--paper); border-top: 1px solid var(--line); z-index: 25; }
+  .bottom-nav button { min-height: 44px; border: 0; background: var(--paper); font-weight: 750; color: var(--ink); }
   .bottom-nav button.on { color: var(--blue-d); }
   .banner { flex-wrap: nowrap; }
 }
 @media (min-width: 801px) {
   body { padding-bottom: 16px; }
 }
+
+/* Quiet Ward: calm paper, colour only on the severity bar. Dark uses the Night Shift palette. */
+[data-design="qw"] {
+  --bg: #F7F6F2;
+  --paper: #FFFFFF;
+  --ink: #17252E;
+  --muted: #4B5D69;
+  --line: #D9DDDD;
+  --blue: #0E5A78;
+  --blue-d: #0E5A78;
+  --blue-s: #E3F0F5;
+  --high: #9B1C2E;
+  --high-bg: #FBEAEC;
+  --mod: #7A4306;
+  --mod-bg: #FDF1DC;
+  --ok: #0B5D43;
+  --ok-bg: #E5F3EC;
+  --radius: 12px;
+}
+[data-design="qw"][data-theme="dark"] {
+  --bg: #10181D;
+  --paper: #18232A;
+  --ink: #EAF1F4;
+  --muted: #A6B7C1;
+  --line: #2D3C45;
+  --blue: #7CCBF2;
+  --blue-d: #7CCBF2;
+  --blue-s: #17323F;
+  --high: #FF9AA6;
+  --high-bg: #33191F;
+  --mod: #FFC27A;
+  --mod-bg: #33260F;
+  --ok: #7FD9B2;
+  --ok-bg: #12301F;
+  --on-accent: #04202F;
+  --on-ok: #04202F;
+}
+[data-design="qw"] .top { background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); }
+[data-design="qw"] .layout-switch, [data-design="qw"] .menu-btn { color: var(--blue-d); }
+[data-design="qw"] .review-item { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--high); border-radius: 10px; margin: 8px 0; overflow: hidden; }
+[data-design="qw"] .review-item.sev-moderate { border-left-color: var(--mod); }
+[data-design="qw"] .review-item.sev-done { border-left-color: var(--ok); }
+
+/* Signal: a scoreboard. Thick rules, square corners, one heavy header. */
+[data-design="sg"] {
+  --bg: #FFFFFF;
+  --paper: #FFFFFF;
+  --ink: #0B0B0F;
+  --muted: #3F4652;
+  --line: #0B0B0F;
+  --blue: #0A3FC9;
+  --blue-d: #0A3FC9;
+  --blue-s: #E6ECFD;
+  --high: #B00020;
+  --high-bg: #FFE5E8;
+  --mod: #7A4306;
+  --mod-bg: #FFE9B8;
+  --ok: #0B5D43;
+  --ok-bg: #D8F3E5;
+  --radius: 0px;
+}
+[data-design="sg"][data-theme="dark"] {
+  --bg: #0B0B0F;
+  --paper: #15151B;
+  --ink: #FFFFFF;
+  --muted: #C2C8D2;
+  --line: #FFFFFF;
+  --blue: #8FB0FF;
+  --blue-d: #8FB0FF;
+  --blue-s: #14203F;
+  --high: #FF8A97;
+  --high-bg: #3A1219;
+  --mod: #FFC27A;
+  --mod-bg: #3A2A08;
+  --ok: #7FD9B2;
+  --ok-bg: #10301F;
+  --on-accent: #04202F;
+  --on-ok: #04202F;
+}
+[data-design="sg"] .top { background: #0B0B0F; color: #fff; }
+[data-design="sg"][data-theme="dark"] .top { background: #000; border-bottom: 3px solid #fff; }
+[data-design="sg"] .action-tag, [data-design="sg"] .tag { text-transform: uppercase; font-weight: 900; letter-spacing: 0.04em; border-radius: 0; }
+[data-design="sg"] .review-item, [data-design="sg"] .phone-card, [data-design="sg"] .btn, [data-design="sg"] .seg { border-radius: 0; }
+[data-design="sg"] .review-item { border: 3px solid var(--ink); margin: 8px 0; }
+[data-design="sg"] .review-item.sev-high { border-left: 10px solid var(--high); }
+[data-design="sg"] .review-item.sev-moderate { border-left: 10px solid var(--mod); }
+[data-design="sg"] .review-item.sev-done { border-left: 10px solid var(--ok); }
+[data-design="sg"] .meter-bar { height: 14px; border: 2px solid var(--ink); border-radius: 0; }
+[data-design="sg"] #meter-fill { background: var(--ink); }
+
+/* Night Shift Console: dark first, dense, doses in monospace. */
+[data-design="nc"] {
+  --bg: #0E1318;
+  --paper: #151C23;
+  --ink: #E6EDF3;
+  --muted: #9FB0BD;
+  --line: #26323C;
+  --blue: #5CC8FF;
+  --blue-d: #5CC8FF;
+  --blue-s: #10303F;
+  --high: #FF8A97;
+  --high-bg: #331A20;
+  --mod: #FFC27A;
+  --mod-bg: #33260F;
+  --ok: #7FD9B2;
+  --ok-bg: #12301F;
+  --radius: 4px;
+  --on-accent: #04202F;
+  --on-ok: #04202F;
+  color-scheme: dark;
+}
+[data-design="nc"][data-theme="light"] {
+  --bg: #EEF1F4;
+  --paper: #FFFFFF;
+  --ink: #121A21;
+  --muted: #4A5966;
+  --line: #C9D1D8;
+  --blue: #0A5C8A;
+  --blue-d: #0A5C8A;
+  --blue-s: #DCEBF4;
+  --high: #9B1C2E;
+  --high-bg: #FBEAEC;
+  --mod: #7A4306;
+  --mod-bg: #FDF1DC;
+  --ok: #0B5D43;
+  --ok-bg: #E5F3EC;
+  --on-accent: #fff;
+  --on-ok: #fff;
+  color-scheme: light;
+}
+[data-design="nc"] .sig, [data-design="nc"] .grow, [data-design="nc"] .phone-card .k + p { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+[data-design="nc"] .top { background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); }
+[data-design="nc"] .layout-switch { color: var(--blue-d); }
+[data-design="nc"] .review-item { border-bottom: 1px solid var(--line); border-left: 3px solid var(--high); }
+[data-design="nc"] .review-item.sev-moderate { border-left-color: var(--mod); }
+[data-design="nc"] .review-item.sev-done { border-left-color: var(--ok); }
+[data-design="nc"] .btn,
+[data-design="nc"] .seg label:has(input:checked) { background: var(--blue); color: var(--on-accent); }
+[data-design="nc"][data-theme="light"] .btn,
+[data-design="nc"][data-theme="light"] .seg label:has(input:checked) { color: var(--on-accent); }
+[data-design="nc"] .btn.secondary, [data-design="nc"] .btn.ghost { background: var(--paper); color: var(--ink); border-color: var(--line); }
+[data-design="nc"] input, [data-design="nc"] select, [data-design="nc"] textarea { background: var(--bg); color: var(--ink); border-color: var(--line); }
+[data-design="nc"] .checks label, [data-design="nc"] .checkline,
+[data-design="qw"][data-theme="dark"] .checks label, [data-design="qw"][data-theme="dark"] .checkline,
+[data-design="sg"][data-theme="dark"] .checks label, [data-design="sg"][data-theme="dark"] .checkline {
+  background: var(--paper); color: var(--ink); border-color: var(--line);
+}
+
+[data-design="nc"] .steps, [data-design="nc"] .step, [data-design="nc"] .banner, [data-design="nc"] .banner button,
+[data-design="nc"] .group, [data-design="nc"] .rail, [data-design="nc"] .phone-card, [data-design="nc"] .bottom-nav, [data-design="nc"] .bottom-nav button,
+[data-design="qw"][data-theme="dark"] .steps, [data-design="qw"][data-theme="dark"] .step, [data-design="qw"][data-theme="dark"] .banner,
+[data-design="qw"][data-theme="dark"] .group, [data-design="qw"][data-theme="dark"] .rail, [data-design="qw"][data-theme="dark"] .phone-card,
+[data-design="qw"][data-theme="dark"] .bottom-nav, [data-design="qw"][data-theme="dark"] .bottom-nav button,
+[data-design="sg"][data-theme="dark"] .steps, [data-design="sg"][data-theme="dark"] .step, [data-design="sg"][data-theme="dark"] .banner,
+[data-design="sg"][data-theme="dark"] .group, [data-design="sg"][data-theme="dark"] .rail, [data-design="sg"][data-theme="dark"] .phone-card,
+[data-design="sg"][data-theme="dark"] .bottom-nav, [data-design="sg"][data-theme="dark"] .bottom-nav button {
+  background: var(--paper);
+  color: var(--ink);
+}
+[data-design="qw"][data-theme="dark"] .btn,
+[data-design="sg"][data-theme="dark"] .btn { color: #04202F; }
+[data-design="qw"][data-theme="dark"] .btn.secondary,
+[data-design="qw"][data-theme="dark"] .btn.ghost,
+[data-design="sg"][data-theme="dark"] .btn.secondary,
+[data-design="sg"][data-theme="dark"] .btn.ghost { background: var(--paper); color: var(--ink); border-color: var(--line); }
 
 </style>
 </head>
@@ -188,12 +377,16 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   <header class="top">
     <div class="top-row">
       <h1>Discharge Med Rec</h1>
-      <a class="layout-switch" href="medrec.html" aria-describedby="sunset-a-switch">Classic layout (A)</a>
       <button type="button" class="btn ghost menu-btn" id="howto-top">How to</button>
       <a class="layout-switch" href="cheatsheets.html">Cheat sheets</a>
+      <button type="button" class="btn ghost menu-btn" id="theme-toggle" aria-pressed="false">Theme</button>
       <button type="button" class="btn ghost menu-btn" id="tools-open" aria-haspopup="dialog" aria-controls="tools">Tools</button>
     </div>
-    <p class="sunset-a" id="sunset-a-switch">Classic layout A is sunset and no longer being updated. Rule and drug updates go into the new layout.</p>
+    <nav class="design-switch" aria-label="Layouts">
+      <a class="layout-switch" data-design-link="qw" href="medrec-a.html">Quiet Ward</a>
+      <a class="layout-switch" data-design-link="sg" href="medrec-b.html">Signal</a>
+      <a class="layout-switch" data-design-link="nc" href="medrec-c.html">Night Shift Console</a>
+    </nav>
     <p class="one-line" id="limit-line">Decision support only. It does not replace your judgment, the chart, or the product label.</p>
     <details id="privacy-details">
       <summary>Privacy and limits</summary>
@@ -368,6 +561,36 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
     </section>
     <section class="panel" id="review" data-step-panel="review">
       <h2 class="sr-only">Review</h2>
+      <div class="coach" id="coach" hidden>
+        <p><b>1. Patient.</b> Age, sex, weight, and labs.</p>
+        <p><b>2. Lists.</b> Prior to admission, hospital, and discharge.</p>
+        <p><b>3. Review.</b> Decide each flag, then copy the note.</p>
+        <button type="button" class="btn" id="coach-skip">Skip tour</button>
+      </div>
+      <section class="empty-state" id="empty-review" hidden>
+        <h2>No patient loaded</h2>
+        <ol>
+          <li>Patient</li>
+          <li>Lists</li>
+          <li>Review</li>
+        </ol>
+        <div class="actions">
+          <button type="button" class="btn" id="empty-start">Start a patient</button>
+          <button type="button" class="btn secondary" id="empty-example">Try a fictional example</button>
+        </div>
+      </section>
+      <div class="meter" id="review-meter">
+        <span id="meter-text">0 of 0 decided</span>
+        <div class="meter-bar" id="meter-bar" role="progressbar" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0" aria-label="Flags decided"><span id="meter-fill"></span></div>
+      </div>
+      <section class="all-decided" id="all-decided" hidden>
+        <h2 id="all-decided-title">All flags decided</h2>
+        <p id="all-decided-split"></p>
+        <div class="actions">
+          <button type="button" class="btn" id="decided-copy-md">Copy message to prescriber</button>
+          <button type="button" class="btn secondary" id="decided-copy-note">Copy note</button>
+        </div>
+      </section>
       <div class="review-layout">
         <div>
           <div class="filters">
@@ -376,13 +599,10 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
               <label><input type="radio" name="rowfilter" value="all"><span>All</span></label>
               <label><input type="radio" name="rowfilter" value="done"><span>Done</span></label>
             </div>
-            <p class="keys" id="keys-hint">Keys: J/K move, M send, N note only, D dismiss, U next undecided, / prior-to-admission list</p>
-            <div class="checks" id="sort-row" role="group" aria-label="Sort"></div>
-            <div class="checks" id="action-filters" role="group" aria-label="Action filter"></div>
-            <div class="checks" id="risk-filters" role="group" aria-label="Drug risk filter"></div>
-            <div class="checks" id="category-filters" role="group" aria-label="Flag category"></div>
+            <button type="button" class="btn secondary" id="open-filters" aria-haspopup="dialog" aria-controls="filters-sheet" aria-expanded="false">Filters</button>
+            <div class="filter-chips" id="filter-chips"></div>
             <button type="button" class="btn ghost" id="open-legend">Legend</button>
-            <button type="button" class="btn secondary phone-only" id="open-filters">Filter</button>
+            <p class="keys" id="keys-hint">Keys: J/K move, M send, N note only, D dismiss, U next undecided, Z undo, / prior-to-admission list</p>
             <details id="dismissed-wrap" hidden><summary>Dismissed</summary><div id="dismissed-list"></div></details>
           </div>
           <div class="grid" id="compare" role="region" aria-label="Reconciliation"></div>
@@ -451,7 +671,11 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
     <button type="button" class="btn" id="legend-close">Close</button>
   </dialog>
   <dialog id="filters-sheet" aria-label="Filters">
-    <p>The same Show, Sort, Action, and Drug risk controls are in Review. Risk first puts STOP, then HOLD, then dose changes, then CLARIFY, then MONITOR.</p>
+    <p>Risk first puts STOP, then HOLD, then dose changes, then CLARIFY, then MONITOR.</p>
+    <div class="checks" id="sort-row" role="group" aria-label="Sort"></div>
+    <div class="checks" id="action-filters" role="group" aria-label="Action filter"></div>
+    <div class="checks" id="risk-filters" role="group" aria-label="Drug risk filter"></div>
+    <div class="checks" id="category-filters" role="group" aria-label="Flag category"></div>
     <button type="button" class="btn" id="filters-close">Close</button>
   </dialog>
   <dialog id="tools" aria-label="Tools">
@@ -468,6 +692,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
     </label>
     <p class="note" id="hf-menu-reason"></p>
     <div class="actions">
+      <button type="button" class="btn secondary" id="replay-tour">Replay tour</button>
       <button type="button" class="btn secondary" id="open-rules">Rules and sources</button>
       <button type="button" class="btn secondary" id="open-settings">Settings</button>
       <button type="button" class="btn secondary" id="open-dates">End-date calculator</button>
@@ -1354,7 +1579,7 @@ function cockcroftGault(patient) {
 }
 
 /** Note under the CrCl box. A creatinine over 20 is not reported as a clearance. */
-function crclNoteParts({ calc, sex, typed, manual, weightKg, heightCm, age, scr } = {}) {
+function crclNoteParts({ calc, sex, typed, manual, weightKg, heightCm, age, scr, weightLabel, underIbw } = {}) {
   const scrHigh = Number(scr) > 20;
   const bits = [];
   if (scrHigh) bits.push("SCr over 20 looks like µmol/L, not mg/dL. It was not used for the renal checks.");
@@ -1364,7 +1589,12 @@ function crclNoteParts({ calc, sex, typed, manual, weightKg, heightCm, age, scr 
   if (!scrHigh && manual && typed) bits.push(`Checks are using ${typed} mL/min because that box was edited.`);
   else if (!scrHigh && typed && calc) bits.push("Checks use that calculated value until you edit the box.");
   if (Number(weightKg) > 140) bits.push("If the weight is in pounds, convert it (pounds ÷ 2.2).");
-  bits.push("This is not an eGFR. The weight is used as you typed it.");
+  const weightUsed = weightLabel || "actual";
+  if (underIbw) bits.push("This is not an eGFR. IBW was chosen, but actual weight is under IBW, so checks use actual weight.");
+  else bits.push(`This is not an eGFR. Checks use ${weightUsed} weight.`);
+  if (weightUsed === "actual" && !underIbw) bits.push("The weight is used as you typed it.");
+  const cm = Number(heightCm);
+  if (heightCm !== "" && heightCm != null && !Number.isNaN(cm) && cm > 0 && (cm < 120 || cm > 230)) bits.push("Height is outside about 120–230 cm. Check the entry before using ideal body weight.");
   const built = bodyWeights(heightCm, weightKg, sex);
   if (built) bits.push(`IBW ${built.ibw} kg. AdjBW ${built.adj} kg.`);
   if (built && built.obese) bits.push("Actual weight is over 120% of IBW. AdjBW is the usual choice for Cockcroft-Gault in obesity.");
@@ -1539,7 +1769,7 @@ const FREQ_RULES = [
     map: () => ({ code: "tiw", range: false, text: "3 times weekly", perDay: 3 / 7 }),
   },
   {
-    re: /\b(?:twice|two|2)\s+times\s+(?:a\s+)?week(?:ly)?\b/i,
+    re: /\b(?:twice|two|2)\s+(?:times\s+)?(?:a\s+)?week(?:ly)?\b/i,
     map: () => ({ code: "biw", range: false, text: "twice weekly", perDay: 2 / 7 }),
   },
   {
@@ -1561,20 +1791,42 @@ const FREQ_RULES = [
     map: (m) => ({ code: "days", range: false, text: `every ${m[1]} days`, perDay: 1 / Number(m[1]) }),
   },
   {
-    re: /\bmonthly\b/i,
-    map: () => ({ code: "monthly", range: false, text: "monthly", perDay: 1 / 30 }),
-  },
-  {
     re: /\b(?:yearly|annually)\b/i,
     map: () => ({ code: "yearly", range: false, text: "yearly", perDay: 1 / 365 }),
+  },
+  {
+    re: /\b(?:q\s*)?(mwf|tth)\b/i,
+    map: (m) => {
+      const n = m[1].toLowerCase() === "tth" ? 2 : 3;
+      return { code: "weekdays", range: false, text: m[1].toUpperCase(), perDay: n / 7 };
+    },
+  },
+  {
+    re: /\b(\d+)\s*x\s*\/\s*weeks?\b/i,
+    map: (m) => {
+      const n = Number(m[1]);
+      return { code: n <= 1 ? "weekly" : "weekdays", range: false, text: `${n}x/week`, perDay: n / 7 };
+    },
+  },
+  {
+    re: /\b(?:every|q)\s+(mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i,
+    map: (m) => ({ code: "weekly", range: false, text: `every ${m[1]}`, perDay: 1 / 7 }),
   },
   {
     re: /\b(?:once\s+weekly|q\s*week|weekly|every\s+week)\b/i,
     map: () => ({ code: "weekly", range: false, text: "weekly", perDay: 1 / 7 }),
   },
   {
-    re: /\b(?:once\s+daily|q\.?d\.?|qday|q\s*24\s*h(?:ou?rs?)?|q24h|daily|every\s+day|each\s+day|a\s+day)\b/i,
+    re: /\b(?:once\s+daily|q\.?d\.?|qday|q\s*day|q\s*24\s*h(?:ou?rs?)?|q24h|daily|every\s+day|each\s+day|a\s+day)\b/i,
     map: () => ({ code: "daily", range: false, text: "daily", perDay: 1 }),
+  },
+  {
+    re: /\b(?:monthly|q\s*months?)\b/i,
+    map: () => ({ code: "monthly", range: false, text: "monthly", perDay: 1 / 30 }),
+  },
+  {
+    re: /\b(?:stat|now)\b|\bonce\b(?!\s+daily)/i,
+    map: (m) => ({ code: "once", range: false, text: m[0].toLowerCase(), perDay: null }),
   },
 ];
 
@@ -1679,7 +1931,8 @@ function findFormRange(line) {
 
 function findDuration(line) {
   const out = { durationDays: null, durationDoses: null, durationText: "", untilText: "" };
-  let timed = line.match(/\b(?:for|x)\s*(\d+)\s+(?:more\s+)?(day|days|week|weeks|dose|doses|d)\b/i)
+  let timed = line.match(/\b(\d+)\s+more\s+(day|days|week|weeks)\b/i)
+    || line.match(/\b(?:for|x)\s*(\d+)\s+(?:more\s+)?(day|days|week|weeks|dose|doses|d)\b/i)
     || line.match(/\b(?:for|x)\s*(\d+)\s*(day|days|week|weeks|dose|doses|d)\b/i)
     || line.match(/\bx\s*(\d+)\s*d\b/i)
     || line.match(/(?<!every\s)\b(\d+)\s*(day|days|d)\b/i)
@@ -1795,7 +2048,9 @@ function parseLine(rawLine) {
   const calendar = findCalendar(stripped);
   const asDirected = /\b(as directed|use as directed|per (?:md|physician|provider)|u\.?d\.?)\b/i.test(stripped);
   const held = /\b(on hold|held|hold)\b/i.test(stripped);
-  const taper = /\b(taper|dose pack|medrol pack|burst)\b/i.test(stripped);
+  const stepTaper = (stripped.match(/\d+(?:\.\d+)?\s*mg\s*x\s*\d+\s*d\b/gi) || []).length >= 2;
+  const dosePack = /\b(?:medrol\s*)?dosepaks?\b|\bdose\s*pak\b|\bmedrol\s*(?:pak|pack)\b/i.test(stripped);
+  const taper = /\b(taper|dose pack|medrol pack|burst)\b/i.test(stripped) || stepTaper || dosePack;
   const affectedArea = /affected area/i.test(stripped);
   const slidingScale = /\b(sliding scale|ssi|correctional insulin|per scale)\b/i.test(stripped);
   const topical = route === "topical" || /\b(cream|ointment|lotion|gel|topical)\b/i.test(stripped);
@@ -1818,10 +2073,10 @@ function parseLine(rawLine) {
     ...strength,
     formRange,
     route,
-    frequencyCode: frequency.code,
-    frequencyText: frequency.text,
+    frequencyCode: dosePack && !frequency.code ? "pack" : frequency.code,
+    frequencyText: dosePack && !frequency.code ? "dose pack" : frequency.text,
     frequencyRange: !!frequency.range,
-    dosesPerDay: frequency.perDay,
+    dosesPerDay: dosePack && !frequency.code ? null : frequency.perDay,
     prn: prn.prn,
     indication: prn.indication,
     ...duration,
@@ -3143,8 +3398,9 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
 function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
   for (const med of dcMeds.filter((item) => item.drugId === "methotrexate")) {
     const onceDaily = ["daily", "qam", "qpm"].includes(med.frequencyCode);
+    const weeklySplit = /\bq\s*12\s*h/i.test(med.raw || "") && /\bx\s*3\s*doses?\b/i.test(med.raw || "") && /\bweekly\b/i.test(med.raw || "");
     const tooOften = med.dosesPerDay != null && med.dosesPerDay > 1 / 7 && med.frequencyCode !== "weekly" && med.frequencyCode !== "months" && med.frequencyCode !== "weeks" && med.frequencyCode !== "monthly" && med.frequencyCode !== "yearly";
-    if (onceDaily || tooOften) {
+    if (!weeklySplit && (onceDaily || tooOften)) {
       const folate = dcMeds.some((item) => item.drugId === "folic-acid");
       add({
         ruleId: "mtx-daily",
@@ -3298,7 +3554,7 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
 
   if (warfarin.length) {
     const ptaIds = new Set((rows || []).flatMap((row) => (row.ptaList || []).map((med) => med.drugId).filter(Boolean)));
-    const inrWatch = new Set(["voriconazole", "fluconazole", "metronidazole", "smx-tmp", "miconazole", "ketoconazole"]);
+    const inrWatch = new Set(["voriconazole", "fluconazole", "metronidazole", "smx-tmp", "miconazole", "ketoconazole", "itraconazole", "posaconazole"]);
     const fresh = dcMeds.filter((med) => (inrWatch.has(med.drugId) || (hasClass(med, "antibiotic") && !ptaIds.has(med.drugId) && !WARFARIN_STRONG.includes(med.drugId))) && med.route !== "topical" && !med.topical);
     if (fresh.length) {
       const azole = fresh.every((med) => hasClass(med, "azole"));
@@ -3381,8 +3637,15 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
     const closed = !!(med.calendarEnd || med.untilText || med.durationDays || med.durationDoses === 1 || taper);
     const ptaSame = (rows || []).flatMap((row) => row.ptaList || []).find((item) => item.drugId && item.drugId === med.drugId && item.strengthValue != null && item.strengthValue === med.strengthValue);
     const onceADay = ["daily", "qam", "qpm"].includes(med.frequencyCode) || med.dosesPerDay === 1;
+    const splitMg = String(med.raw || "").match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+    const listedMg = [...String(med.raw || "").matchAll(/(\d+(?:\.\d+)?)\s*mg/gi)].map((hit) => Number(hit[1]));
+    const hydroDaily = splitMg ? Number(splitMg[1]) + Number(splitMg[2])
+      : listedMg.length >= 2 ? listedMg.reduce((sum, value) => sum + value, 0)
+      : med.strengthValue == null ? null
+      : med.strengthValue * (med.dosesPerDay > 0 ? med.dosesPerDay : 1);
     const maintenanceDose = (med.drugId === "prednisone" && med.strengthValue != null && med.strengthValue <= 10 && onceADay)
-      || med.drugId === "hydrocortisone" || med.drugId === "fludrocortisone"
+      || (med.drugId === "hydrocortisone" && hydroDaily != null && hydroDaily <= 30)
+      || med.drugId === "fludrocortisone"
       || (med.drugId === "dexamethasone" && med.strengthValue != null && med.strengthValue <= 2 && onceADay)
       || (med.drugId === "methylprednisolone" && med.strengthValue != null && med.strengthValue <= 8 && onceADay);
     const chronicSteroid = hasClass(med, "steroid") && (maintenanceDose || !!ptaSame || /adrenal|chronic|long-?term|maintenance|physiologic/i.test(`${med.raw} ${med.indication}`));
@@ -5652,9 +5915,25 @@ function apixabanCriteria(patient) {
   return reasons;
 }
 
+function physiologicHydrocortisone(med) {
+  if (!med || med.drugId !== "hydrocortisone") return false;
+  const raw = med.raw || "";
+  const split = raw.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+  if (split) return Number(split[1]) + Number(split[2]) <= 30;
+  const listed = [...raw.matchAll(/(\d+(?:\.\d+)?)\s*mg/gi)].map((hit) => Number(hit[1]));
+  if (listed.length >= 2) return listed.reduce((sum, value) => sum + value, 0) <= 30;
+  if (med.strengthValue == null) return false;
+  const per = med.dosesPerDay > 0 ? med.dosesPerDay : 1;
+  return med.strengthValue * per <= 30;
+}
+
 function hasExplicitTaper(med) {
-  const doses = med.raw.match(/\d+(?:\.\d+)?\s*mg/gi) || [];
-  return doses.length >= 2 && /\bthen\b|day\s*\d/i.test(med.raw);
+  const raw = med.raw || "";
+  if (/\b(?:medrol\s*)?dosepaks?\b|\bdose\s*pak\b|\bmedrol\s*(?:pak|pack)\b/i.test(raw)) return true;
+  const steps = raw.match(/\d+(?:\.\d+)?\s*mg\s*x\s*\d+\s*d\b/gi) || [];
+  if (steps.length >= 2) return true;
+  const doses = raw.match(/\d+(?:\.\d+)?\s*mg/gi) || [];
+  return doses.length >= 2 && /\bthen\b|day\s*\d/i.test(raw);
 }
 
 function infectionWords(text) {
@@ -6936,7 +7215,7 @@ function analyze(input = {}) {
     }
 
     const steroidTaper = hasClass(med, "steroid") && (med.taper || med.asDirected || (med.strengthValue != null && med.strengthValue >= 20 && !med.durationDays && isScheduledDaily(med)));
-    if (steroidTaper && !hasExplicitTaper(med)) {
+    if (steroidTaper && !hasExplicitTaper(med) && !physiologicHydrocortisone(med)) {
       rangeHandled.add(med);
       add({
         ruleId: "steroid-taper",
@@ -8857,6 +9136,8 @@ for (const flag of result.flags || []) {
       }
     }
     if (cards.some((item) => item.ruleId === flag.ruleId && item.drug === (flag.drug || flag.title))) continue;
+    const flagKey = flag.key || "";
+    if (cards.some((item) => item.ruleId === flag.ruleId && flagKey && String(item.id).includes(`|extra|${flag.ruleId}|${flagKey}`))) continue;
     cards.push(card({
       id: `flag|${flag.ruleId}|${flag.key || flag.drug}`,
       drug: flag.drug || flag.title,
@@ -9035,7 +9316,11 @@ function formatSuggestionSummary(cards, result) {
     lines.push(heading);
     if (!group.length) lines.push("- None");
     else {
+      const seenLine = new Set();
       for (const card of group) {
+        const lineKey = plainProvider(card.reason).replace(/\s+/g, " ").trim().toLowerCase();
+        if (seenLine.has(lineKey)) continue;
+        seenLine.add(lineKey);
         const extra = card.suggestedSig ? ` Suggested: ${card.suggestedSig}.` : "";
         const state = card.decision === "accepted" ? "" : " (suggested)";
         const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
@@ -11207,9 +11492,10 @@ function bannerParts(patient = {}, crcl) {
     const low = !Number.isNaN(n) && n < 30;
     const calc = patient.calc && patient.calc.rounded;
     const override = calc != null && patient.crclOverride != null && patient.crclOverride !== "" && Number(patient.crclOverride) !== Number(calc);
+    const weightName = patient.weightUsed || "actual";
     const text = override
-      ? `CrCl ${crcl}${low ? " ▲ low" : ""} . override (calc ${calc})`
-      : (low ? `CrCl ${crcl} low, C-G, actual wt` : `CrCl ${crcl}, C-G, actual wt`);
+      ? `CrCl ${crcl}${low ? " ▲ low" : ""} . override (calc ${calc}), C-G, ${weightName} wt`
+      : (low ? `CrCl ${crcl} low, C-G, ${weightName} wt` : `CrCl ${crcl}, C-G, ${weightName} wt`);
     parts.push({ id: "crcl", text, alert: low || override });
   } else {
     parts.push({ id: "crcl", text: "CrCl ◆ not set", alert: true });
@@ -11282,6 +11568,25 @@ function quietContinued(rows, cards) {
   return (rows || []).filter((row) => row.status === "continued" && cardsForRow(row, cards).length === 0);
 }
 
+/** Cards that have a decision control. Quiet continued rows are not in this list. */
+function decisionCards(rows, cards) {
+  const seen = new Set();
+  const list = [];
+  const add = (card) => {
+    if (!card || seen.has(card.id)) return;
+    seen.add(card.id);
+    list.push(card);
+  };
+  for (const row of rows || []) {
+    for (const card of stableRowIssues(row, cards)) add(card);
+  }
+  for (const card of cards || []) {
+    if (card.category === "Guideline gap") add(card);
+    else if (card.action !== "CONTINUE") add(card);
+  }
+  return list;
+}
+
 function undecidedCount(cards) {
   return (cards || []).filter((card) => card.decision !== "dismissed" && card.decision !== "stopped" && !card.chosen).length;
 }
@@ -11289,12 +11594,62 @@ function undecidedCount(cards) {
 function withIncomplete(text, count) {
   const n = Number(count) || 0;
   if (n <= 0) return text;
-  return `Review incomplete: ${n} items undecided\n${text}`;
+  const word = n === 1 ? "item" : "items";
+  return `Review incomplete: ${n} ${word} undecided\n${text}`;
 }
 
 function stripIncomplete(text) {
-  return String(text || "").replace(/^Review incomplete: \d+ items undecided\n/, "");
+  return String(text || "").replace(/^Review incomplete: \d+ items? undecided\n/, "");
 }
+
+/** Issues stay in id order so a decision does not move the buttons. */
+function stableRowIssues(row, cards) {
+  return cardsForRow(row, cards).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
+}
+
+/** The row headline is the highest-risk issue, whether or not it is already decided. */
+function headlineIssue(issues) {
+  const rank = { high: 0, moderate: 1, info: 2, none: 3 };
+  const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
+  return (issues || []).slice().sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3)
+    || (actionOrder[a.action] ?? 9) - (actionOrder[b.action] ?? 9)
+    || String(a.id).localeCompare(String(b.id)))[0] || null;
+}
+
+/** Phone cards are built from visibleRows() items, which are { row, index, rank }. */
+function phoneLists(slide) {
+  const item = slide && slide.item;
+  if (item && item.row) {
+    return {
+      pta: item.row.ptaList || [],
+      hosp: item.row.hospList || [],
+      dc: item.row.dcList || [],
+      drugOnly: false,
+      drug: "",
+    };
+  }
+  const card = slide && slide.card;
+  return {
+    pta: [],
+    hosp: [],
+    dc: [],
+    drugOnly: true,
+    drug: (card && card.drug) || (item && item.summary) || "",
+  };
+}
+
+/** Chips for filters that are not the default Risk-first view. */
+function activeFilterChips(state = {}) {
+  const chips = [];
+  const sortLabels = { action: "Action", list: "List order", risk: "Risk first" };
+  if (state.sortMode && state.sortMode !== "risk") chips.push({ id: "sort", label: `Sort: ${sortLabels[state.sortMode] || state.sortMode}` });
+  if (state.actionFilter) chips.push({ id: "action", label: `Action: ${state.actionFilter}` });
+  if (state.riskFilter) chips.push({ id: "risk", label: `Risk: ${state.riskFilter}` });
+  if (state.categoryFilter) chips.push({ id: "category", label: `Category: ${state.categoryFilter}` });
+  return chips;
+}
+
+const UNDO_MS = 6000;
 
 function reviewKeyCommand(event) {
   const tag = event.target && event.target.tagName;
@@ -11307,6 +11662,7 @@ function reviewKeyCommand(event) {
   if (key === "n" || key === "N") return "note";
   if (key === "d" || key === "D") return "dismiss";
   if (key === "u" || key === "U") return "undecided";
+  if (key === "z" || key === "Z") return "undo";
   return "";
 }
 
@@ -11487,12 +11843,31 @@ const ui = {
   categoryFilter: "",
   builder: {},
   undo: null,
+  justDecided: "",
   labsOpen: false,
   result: null,
   cards: [],
 };
 
 function $(id) { return document.getElementById(id); }
+
+function savedTheme() {
+  const stored = localStorage.getItem("tcp-medrec-theme");
+  if (stored === "dark" || stored === "light") return stored;
+  const design = document.documentElement.dataset.design || "sg";
+  if (design === "nc") return "dark";
+  if (design === "qw" && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+  return "light";
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+  const button = $("theme-toggle");
+  if (!button) return;
+  const dark = theme === "dark";
+  button.setAttribute("aria-pressed", dark ? "true" : "false");
+  button.textContent = dark ? "Theme: Night" : "Theme: Day";
+}
 function el(tag, attrs, ...kids) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {
@@ -11552,14 +11927,17 @@ function parseBp(text) {
 function readPatient() {
   const bp = parseBp($("bp") && $("bp").value);
   const kg = kgFromEntry($("weight") && $("weight").value, ui.weightUnit);
+  const choice = weightChoice(kg, checkedSex());
   const ids = problemIds();
   const hf = deriveHfReview({ ef: $("ef").value, problemIds: ids, problems: $("problems").value, override: ui.hfOverride });
-  const calc = cockcroftGault({ age: $("age").value, sex: checkedSex(), weightKg: kg, scr: $("scr").value });
+  const calc = cockcroftGault({ age: $("age").value, sex: checkedSex(), weightKg: choice.kg, scr: $("scr").value });
   const crcl = $("crcl").value;
   return {
     age: $("age").value,
     sex: checkedSex(),
     weightKg: kg,
+    weightUsed: choice.used,
+    underIbw: choice.underIbw,
     scr: $("scr").value,
     crclOverride: crcl,
     k: $("k").value,
@@ -11594,12 +11972,13 @@ function setLines(id, lines) {
   $(id).value = lines.join("\n");
 }
 
-function dosingWeightKg(actual, sex) {
+function weightChoice(actual, sex) {
   const basis = $("weight-basis") ? $("weight-basis").value : "actual";
   const built = bodyWeights($("height-cm") && $("height-cm").value, actual, sex);
-  if (!built || basis === "actual") return actual;
-  if (basis === "ibw") return built.ibw;
-  return built.adj;
+  if (!built || basis === "actual" || actual === "" || actual == null) return { kg: actual, used: "actual", underIbw: false };
+  if (basis === "ibw" && Number(actual) < built.ibw) return { kg: actual, used: "actual", underIbw: true };
+  if (basis === "ibw") return { kg: built.ibw, used: "IBW", underIbw: false };
+  return { kg: built.adj, used: "AdjBW", underIbw: false };
 }
 
 function applyCalculatedCrcl() {
@@ -11607,8 +11986,8 @@ function applyCalculatedCrcl() {
   const scr = Number($("scr").value);
   if (scr > 20) { $("crcl").value = ""; return; }
   const actual = kgFromEntry($("weight") && $("weight").value, ui.weightUnit);
-  const kg = dosingWeightKg(actual, checkedSex());
-  const calc = cockcroftGault({ age: $("age").value, sex: checkedSex(), weightKg: kg, scr: $("scr").value });
+  const choice = weightChoice(actual, checkedSex());
+  const calc = cockcroftGault({ age: $("age").value, sex: checkedSex(), weightKg: choice.kg, scr: $("scr").value });
   $("crcl").value = calc ? String(calc.rounded) : "";
 }
 
@@ -11620,6 +11999,8 @@ function syncCrclNote(patient) {
     typed: $("crcl").value.trim(),
     manual: ui.crclManual,
     weightKg: patient.weightKg,
+    weightLabel: patient.weightUsed,
+    underIbw: patient.underIbw,
     heightCm: $("height-cm") && $("height-cm").value,
     age: patient.age,
     scr,
@@ -11736,9 +12117,40 @@ function riskRow(items) {
   return row.childElementCount ? row : null;
 }
 
+const VERB_PATHS = {
+  stop: '<circle cx="12" cy="12" r="9"/><path d="M8.8 8.8l6.4 6.4M15.2 8.8l-6.4 6.4"/>',
+  hold: '<path d="M9 6v12M15 6v12"/>',
+  dose: '<path d="M12 4.5v14M5.8 12.6l6.2 6.2 6.2-6.2"/>',
+  clarify: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.8.4-1.2 1-1.2 1.8"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/>',
+  interaction: '<path d="M5 8h13l-3.2-3.2M19 16H6l3.2 3.2"/>',
+  duplicate: '<rect x="8" y="8" width="10" height="10" rx="1"/><path d="M6 16V6h10"/>',
+  allergy: '<path d="M12 4l2 6h6l-5 4 2 6-5-4-5 4 2-6-5-4h6z"/>',
+  start: '<path d="M12 5v14M5 12h14"/>',
+  monitor: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+  continue: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  send: '<path d="M4 12l16-7-6 15-2.6-6.2z"/>',
+  note: '<path d="M6 4h9l4 4v12H6z"/><path d="M9 12h7M9 16h5"/>',
+  dismiss: '<path d="M6 6l12 12M18 6L6 18"/>',
+};
+
+function verbIcon(name) {
+  const span = el("span", { class: "verb-icon", "aria-hidden": "true" });
+  span.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${VERB_PATHS[name] || VERB_PATHS.clarify}</svg>`;
+  return span;
+}
+
+function severityWords(card) {
+  if (!card) return "✓ Continue";
+  if (card.severity === "high") return "▲ High";
+  if (card.severity === "moderate") return "■ Moderate";
+  return "✓ Info";
+}
+
 function actionTag(card) {
   const model = actionTagModel(card);
-  return el("span", { class: `action-tag ${model.kind}` }, model.text);
+  const node = el("span", { class: `action-tag ${model.kind}` });
+  node.append(verbIcon(model.kind), document.createTextNode(` ${model.text}`));
+  return node;
 }
 
 function renderLines(listId) {
@@ -11909,6 +12321,13 @@ function showActionToast(message, undo) {
   toast.hidden = false;
   toast._undo = undo || null;
   if (undoButton) undoButton.hidden = !undo;
+  clearTimeout(showActionToast.timer);
+  if (undo) {
+    showActionToast.timer = setTimeout(() => {
+      toast.hidden = true;
+      toast._undo = null;
+    }, UNDO_MS);
+  }
 }
 
 function openCopyPicker(listId, line) {
@@ -12016,21 +12435,33 @@ function focusAfterDecision(cardId, choice) {
 }
 
 function decisionButtons(card) {
-  const wrap = el("div", { class: "dec", role: "group", "aria-label": `Decision for ${card.drug}` });
+  const issueName = card.reason || card.actionLabel || card.action || "issue";
+  const wrap = el("div", { class: "dec", role: "group", "aria-label": `Decision for ${card.drug}: ${issueName}` });
   const current = segmentChoice(card);
   for (const [choice, label] of [["send", "Send to prescriber"], ["note", "Note only"], ["dismiss", "Dismiss"]]) {
     const on = current === choice;
-    const button = el("button", { type: "button", "aria-pressed": on ? "true" : "false" }, `${on ? "✓ " : ""}${label}`);
+    const button = el("button", { type: "button", "aria-pressed": on ? "true" : "false" });
+    button.append(verbIcon(choice), document.createTextNode(`${on ? " ✓ " : " "}${label}`));
     button.dataset.choice = choice;
     button.dataset.card = card.id;
     button.addEventListener("click", (event) => {
       event.stopPropagation();
+      const previous = ui.decisions[card.id] ? { ...ui.decisions[card.id] } : null;
       ui.closedCards = keepRowOpen(ui.closedCards, card.id);
       ui.stickyCard = card.id;
       ui.stickyChoice = choice;
+      ui.justDecided = card.id;
       ui.decisions[card.id] = decisionPatch(choice);
+      const said = { send: "sent to prescriber", note: "noted only", dismiss: "dismissed" };
+      const next = (ui.cards || []).map((item) => item.id === card.id ? { ...item, ...decisionPatch(choice) } : item);
+      const decided = next.length - undecidedCount(next);
       paint();
       focusAfterDecision(card.id, choice);
+      showActionToast(`${card.drug} ${said[choice]}. ${decided} of ${next.length} decided.`, () => {
+        if (previous) ui.decisions[card.id] = previous;
+        else delete ui.decisions[card.id];
+        paint();
+      });
     });
     wrap.append(button);
   }
@@ -12043,7 +12474,9 @@ function decisionButtons(card) {
         ui.closedCards = keepRowOpen(ui.closedCards, card.id);
         ui.decisions[card.id] = { ...decisionPatch("dismiss"), reason };
         if (reason === "Intentional" && card.stopKey && !ui.intentionalStops.includes(card.stopKey)) ui.intentionalStops.push(card.stopKey);
+        ui.stickyCard = card.id;
         paint();
+        focusAfterDecision(card.id, "dismiss");
       });
       reasons.append(button);
     }
@@ -12109,6 +12542,24 @@ function renderFilterBars(result, cards) {
     });
     actionHost.append(chip);
   }
+  const chips = activeFilterChips(ui);
+  const filterButton = $("open-filters");
+  if (filterButton) filterButton.textContent = chips.length ? `Filters (${chips.length})` : "Filters";
+  const chipHost = $("filter-chips");
+  if (chipHost) {
+    chipHost.replaceChildren();
+    for (const chip of chips) {
+      const button = el("button", { type: "button", class: "filter-chip" }, `${chip.label} ×`);
+      button.addEventListener("click", () => {
+        if (chip.id === "sort") ui.sortMode = "risk";
+        if (chip.id === "action") ui.actionFilter = "";
+        if (chip.id === "risk") ui.riskFilter = "";
+        if (chip.id === "category") ui.categoryFilter = "";
+        paint();
+      });
+      chipHost.append(button);
+    }
+  }
 }
 
 function rowPassesFilters(item, cards, result) {
@@ -12169,28 +12620,29 @@ function renderReview(result, cards) {
   if (!hosp) head.children[2].hidden = true;
   host.append(head);
   const shown = rest.filter((item) => {
-    const mine = cardsForRow(item.row, cards);
+    const mine = stableRowIssues(item.row, cards);
     const open = mine.some((card) => !card.chosen && card.decision !== "dismissed") || (!mine.length && item.rank < 5);
     if (ui.rowFilter === "done") return mine.length && mine.every((card) => card.chosen || card.decision === "dismissed");
-    if (ui.rowFilter === "open" && !open && (mine[0] || {}).id !== ui.stickyCard) return false;
+    if (ui.rowFilter === "open" && !open && !mine.some((card) => card.id === ui.stickyCard)) return false;
     return rowPassesFilters(item, cards, result);
   });
   const visibleGaps = gaps.filter((card) => gapCardVisible(card, { rowFilter: ui.rowFilter, actionFilter: ui.actionFilter, categoryFilter: ui.categoryFilter }) || (ui.rowFilter === "open" && card.id === ui.stickyCard));
   const rowUrgent = (item) => {
-    const top = cardsForRow(item.row, cards)[0];
+    const top = headlineIssue(stableRowIssues(item.row, cards));
     return !!(top && (top.severity === "high" || top.action === "STOP"));
   };
   const gapAt = gapPlaceIndex(shown, rowUrgent);
   shown.forEach((item, index) => {
     if (index === gapAt && visibleGaps.length) host.append(guideBlock(visibleGaps));
-    const mine = cardsForRow(item.row, cards);
-    const top = mine[0];
+    const mine = stableRowIssues(item.row, cards);
+    const top = headlineIssue(mine);
     const tag = statusTag(top);
-    const wrap = el("div", { class: "review-item" });
+    const sevClass = top && (top.chosen || top.decision === "dismissed") ? "sev-done" : top && top.severity === "moderate" ? "sev-moderate" : top && top.severity === "high" ? "sev-high" : "";
+    const wrap = el("div", { class: `review-item ${sevClass}${ui.justDecided === (top && top.id) ? " is-deciding" : ""}` });
     const row = el("div", { class: "grow flag-row", tabindex: "0" });
     if (index === 0) row.id = "first-flag";
     if (top) row.dataset.card = top.id;
-    const status = el("div", {}, el("span", { class: `tag ${tag.severity === "high" ? "high" : tag.severity === "moderate" ? "moderate" : "ok"}` }, tag.text));
+    const status = el("div", {}, el("span", { class: `tag ${tag.severity === "high" ? "high" : tag.severity === "moderate" ? "moderate" : "ok"}` }, severityWords(top)));
     const pta = el("div", { text: medText(item.row.ptaList) });
     const hospital = el("div", { text: hosp ? medText(item.row.hospList) : "" });
     if (!hosp) hospital.hidden = true;
@@ -12200,7 +12652,7 @@ function renderReview(result, cards) {
     const meds = (item.row.dcList || []).concat(item.row.ptaList || []);
     const marks = riskRow(riskItems(meds, result, true));
     if (marks) flag.append(marks);
-    flag.append(el("div", { text: top ? top.reason || top.drug : item.row.status }));
+    if (!top) flag.append(el("div", { text: item.row.status }));
     if (mine.length > 1) flag.append(el("p", { class: "more-issues" }, `+${mine.length - 1} more issue${mine.length === 2 ? "" : "s"}`));
     row.append(status, pta, hospital, dc, flag);
     wrap.append(row);
@@ -12224,6 +12676,19 @@ function renderReview(result, cards) {
     host.append(wrap);
   });
   if (gapAt >= shown.length && visibleGaps.length) host.append(guideBlock(visibleGaps));
+  const orphans = cards.filter((card) => card.category !== "Guideline gap" && card.action !== "CONTINUE" && !shown.some((item) => stableRowIssues(item.row, cards).some((issue) => issue.id === card.id)));
+  if (orphans.length) {
+    const box = el("section", { class: "orphan-issues", id: "orphan-issues" });
+    box.append(el("h3", { text: "Other issues" }));
+    for (const card of orphans) {
+      const block = el("div", { class: "detail" });
+      block.append(el("p", { text: `${card.drug}` }), el("p", { text: card.reason || "" }));
+      if (card.basis) block.append(el("p", { class: "basis" }, `Basis: ${card.basis}`));
+      block.append(decisionButtons(card));
+      box.append(block);
+    }
+    host.append(box);
+  }
   if (continued.length) {
     const line = el("button", { type: "button", class: "btn ghost", id: "continued-toggle" }, `${continued.length} continued, no flags`);
     let open = false;
@@ -12240,11 +12705,12 @@ function renderReview(result, cards) {
   const urgentDeck = [];
   const routineDeck = [];
   for (const item of shown) {
-    const mine = cardsForRow(item.row, cards);
-    if (!mine.length) continue;
+    const mine = stableRowIssues(item.row, cards);
+    const headIssue = headlineIssue(mine);
+    if (!mine.length || !headIssue) continue;
     mine.forEach((card) => placed.add(card.id));
-    const slide = { kind: "row", item, card: mine[0], issues: mine };
-    if (mine[0].severity === "high" || mine[0].action === "STOP") urgentDeck.push(slide);
+    const slide = { kind: "row", item, card: headIssue, issues: mine };
+    if (headIssue.severity === "high" || headIssue.action === "STOP") urgentDeck.push(slide);
     else routineDeck.push(slide);
   }
   for (const card of cards) {
@@ -12276,7 +12742,7 @@ function renderReview(result, cards) {
       open.hidden = !!ui.gapsCollapsed;
       for (const card of slide.gaps) {
         const block = el("div", { class: "detail" });
-        block.append(el("p", { text: `${statusTag(card).text} ${card.drug}` }), el("p", { text: card.reason || "" }));
+        block.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }), el("p", { text: card.reason || "" }));
         if (card.basis) block.append(el("p", { class: "basis" }, `Basis: ${card.basis}`));
         block.append(decisionButtons(card));
         open.append(block);
@@ -12294,13 +12760,18 @@ function renderReview(result, cards) {
       const card = slide.card;
       const item = slide.item;
       cardBox.append(actionTag(card));
-      cardBox.append(el("p", { class: `tag ${card.severity === "high" ? "high" : "moderate"}` }, statusTag(card).text));
+      cardBox.append(el("p", { class: `tag ${card.severity === "high" ? "high" : "moderate"}` }, severityWords(card)));
       cardBox.append(el("h3", { text: card.drug }));
-      const phoneMarks = riskRow(riskItems((item.dcList || []).concat(item.ptaList || []), result, true));
-      if (phoneMarks) cardBox.append(phoneMarks);
-      cardBox.append(el("p", { class: "k" }, "Prior to admission"), el("p", { text: medText(item.ptaList) }));
-      if (hosp) cardBox.append(el("p", { class: "k" }, "Hospital"), el("p", { text: medText(item.hospList) }));
-      cardBox.append(el("p", { class: "k" }, "Discharge"), el("p", { text: medText(item.dcList) }));
+      const lists = phoneLists(slide);
+      if (lists.drugOnly) {
+        cardBox.append(el("p", { text: lists.drug || card.drug }));
+      } else {
+        const phoneMarks = riskRow(riskItems((lists.dc || []).concat(lists.pta || []), result, true));
+        if (phoneMarks) cardBox.append(phoneMarks);
+        cardBox.append(el("p", { class: "k" }, "Prior to admission"), el("p", { text: medText(lists.pta) }));
+        if (hosp) cardBox.append(el("p", { class: "k" }, "Hospital"), el("p", { text: medText(lists.hosp) }));
+        cardBox.append(el("p", { class: "k" }, "Discharge"), el("p", { text: medText(lists.dc) }));
+      }
       const issues = slide.issues && slide.issues.length ? slide.issues : [card];
       if (issues.length > 1) cardBox.append(el("p", { class: "more-issues" }, `+${issues.length - 1} more issue${issues.length === 2 ? "" : "s"}`));
       for (const issue of issues) {
@@ -12319,10 +12790,13 @@ function renderReview(result, cards) {
     nav.append(prev, next);
     phone.append(el("p", { text: `Row ${ui.phoneIndex + 1} of ${deck.length}` }), cardBox, nav);
   }
-  const undecided = undecidedCount(cards);
+  const counted = decisionCards(rows, cards);
+  const undecided = undecidedCount(counted);
   const banner = $("undecided-banner");
   banner.hidden = undecided === 0;
-  banner.textContent = undecided ? `${undecided} items still need a decision. The message and note will say review incomplete until they are resolved.` : "";
+  const itemWord = undecided === 1 ? "item" : "items";
+  const needWord = undecided === 1 ? "needs" : "need";
+  banner.textContent = undecided ? `${undecided} ${itemWord} still ${needWord} a decision. The message and note will say review incomplete until they are resolved.` : "";
   const noteBanner = $("note-undecided");
   noteBanner.hidden = undecided === 0;
   noteBanner.textContent = banner.textContent;
@@ -12331,6 +12805,33 @@ function renderReview(result, cards) {
   review.lastChild && review.querySelector(".n");
   const mark = review.querySelector(".n");
   if (mark) mark.textContent = undecided ? String(undecided) : "✓";
+  const meterText = $("meter-text");
+  const meterBar = $("meter-bar");
+  const meterFill = $("meter-fill");
+  const total = counted.length;
+  const decided = total - undecided;
+  if (meterText) meterText.textContent = `${decided} of ${total} decided`;
+  if (meterBar) {
+    meterBar.setAttribute("aria-valuenow", String(decided));
+    meterBar.setAttribute("aria-valuemax", String(total));
+  }
+  if (meterFill) meterFill.style.width = total ? `${Math.round((decided / total) * 100)}%` : "0%";
+  const empty = $("empty-review");
+  const noLists = !linesOf("pta").length && !linesOf("hosp").length && !linesOf("dc").length;
+  if (empty) empty.hidden = !noLists;
+  const donePanel = $("all-decided");
+  if (donePanel) {
+    const finished = total > 0 && undecided === 0;
+    donePanel.hidden = !finished;
+    if (finished) {
+      const sent = counted.filter((card) => segmentChoice(card) === "send").length;
+      const noted = counted.filter((card) => segmentChoice(card) === "note").length;
+      const dismissed = counted.filter((card) => segmentChoice(card) === "dismiss").length;
+      $("all-decided-title").textContent = `All ${total} flags decided`;
+      $("all-decided-split").textContent = `${sent} sent, ${noted} note only, ${dismissed} dismissed`;
+    }
+  }
+  ui.justDecided = "";
   if (ui.focusGapToggle) {
     ui.focusGapToggle = false;
     const phone = window.matchMedia("(max-width: 800px)").matches;
@@ -12347,7 +12848,7 @@ function guideBlock(gapCards) {
   body.hidden = !!ui.gapsCollapsed;
   for (const card of gapCards) {
     const article = el("article", { class: "detail" });
-    article.append(el("p", { text: `${statusTag(card).text} ${card.drug}` }), el("p", { text: card.reason || "" }));
+    article.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }), el("p", { text: card.reason || "" }));
     if (card.basis) article.append(el("p", { class: "basis" }, `Basis: ${card.basis}`));
     article.append(decisionButtons(card));
     body.append(article);
@@ -12364,7 +12865,7 @@ function guideBlock(gapCards) {
 
 function outputs(result, cards) {
   const noteCards = ui.includeGuidelines ? cards : cards.filter((card) => card.category !== "Guideline gap");
-  const n = undecidedCount(cards);
+  const n = undecidedCount(decisionCards(result.rows, cards));
   return {
     md: withIncomplete(formatSuggestionMd(cards), n),
     note: withIncomplete(formatSuggestionNote(result, noteCards), n),
@@ -12380,7 +12881,8 @@ function paint() {
   const calc = patient.calc;
   const used = patient.crclOverride;
   const scrHigh = Number(patient.scr) > 20;
-  $("crcl-chip").textContent = scrHigh ? "CrCl ◆ not set" : (used ? `CrCl ${used} mL/min, C-G, actual wt` : (calc ? `CrCl ${calc.rounded} mL/min, C-G, actual wt` : "CrCl needs age, sex, weight, and SCr"));
+  const weightName = patient.weightUsed || "actual";
+  $("crcl-chip").textContent = scrHigh ? "CrCl ◆ not set" : (used ? `CrCl ${used} mL/min, C-G, ${weightName} wt` : (calc ? `CrCl ${calc.rounded} mL/min, C-G, ${weightName} wt` : "CrCl needs age, sex, weight, and SCr"));
   syncCrclNote(patient);
   const snf = patient.disposition === "snf";
   if ($("snf-banner")) $("snf-banner").hidden = !snf;
@@ -12761,8 +13263,38 @@ function init() {
   });
   if ($("open-legend")) $("open-legend").addEventListener("click", () => $("legend").showModal());
   if ($("legend-close")) $("legend-close").addEventListener("click", () => $("legend").close());
-  if ($("open-filters")) $("open-filters").addEventListener("click", () => $("filters-sheet").showModal());
-  if ($("filters-close")) $("filters-close").addEventListener("click", () => $("filters-sheet").close());
+  if ($("open-filters")) $("open-filters").addEventListener("click", () => {
+    const sheet = $("filters-sheet");
+    if (sheet && typeof sheet.showModal === "function" && !sheet.open) sheet.showModal();
+    $("open-filters").setAttribute("aria-expanded", "true");
+  });
+  if ($("filters-close")) $("filters-close").addEventListener("click", () => {
+    $("filters-sheet").close();
+    $("open-filters").setAttribute("aria-expanded", "false");
+  });
+  if ($("empty-start")) $("empty-start").addEventListener("click", () => showStep("patient"));
+  if ($("empty-example")) $("empty-example").addEventListener("click", () => loadExample("pneumonia"));
+  if ($("decided-copy-md")) $("decided-copy-md").addEventListener("click", () => { const button = $("rail-copy-md"); if (button) button.click(); });
+  if ($("decided-copy-note")) $("decided-copy-note").addEventListener("click", () => { const button = $("rail-copy-note"); if (button) button.click(); });
+  if ($("coach-skip")) $("coach-skip").addEventListener("click", () => {
+    localStorage.setItem("tcp-medrec-tour-seen", "1");
+    $("coach").hidden = true;
+  });
+  if ($("replay-tour")) $("replay-tour").addEventListener("click", () => {
+    localStorage.removeItem("tcp-medrec-tour-seen");
+    $("coach").hidden = false;
+    if ($("tools") && $("tools").open) $("tools").close();
+  });
+  applyTheme(savedTheme());
+  if ($("theme-toggle")) $("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("tcp-medrec-theme", next);
+    applyTheme(next);
+  });
+  document.querySelectorAll("[data-design-link]").forEach((link) => {
+    if (link.dataset.designLink === (document.documentElement.dataset.design || "sg")) link.setAttribute("aria-current", "page");
+  });
+  if ($("coach") && localStorage.getItem("tcp-medrec-tour-seen") !== "1") $("coach").hidden = false;
   function deviceKey() {
     try { return sessionStorage.getItem("tcp-medrec-xai-key") || localStorage.getItem("tcp-medrec-xai-key") || ""; } catch (error) { return ""; }
   }
@@ -12825,15 +13357,22 @@ function init() {
   document.addEventListener("keydown", (event) => {
     const command = reviewKeyCommand(event);
     if (!command) return;
+    if (command === "undo") {
+      event.preventDefault();
+      const toast = $("action-toast");
+      if (toast && toast._undo) toast._undo();
+      return;
+    }
     if (command === "pta") { event.preventDefault(); showStep("lists"); $("find-pta").focus(); return; }
     if (command === "next") { event.preventDefault(); moveRow(1); return; }
     if (command === "prev") { event.preventDefault(); moveRow(-1); return; }
+    const phoneKeys = window.matchMedia("(max-width: 800px)").matches;
     const row = document.activeElement && document.activeElement.classList.contains("flag-row") ? document.activeElement : document.querySelectorAll(".flag-row")[ui.focusRow];
-    if (!row) return;
-    const detail = row.nextElementSibling;
+    const detail = row && row.nextElementSibling;
+    const host = phoneKeys ? document.getElementById("phone-review") : detail;
     const choice = command === "send" ? "send" : command === "note" ? "note" : command === "dismiss" ? "dismiss" : "";
-    if (choice && detail) {
-      const button = [...detail.querySelectorAll(".dec button")].find((node) => node.textContent.toLowerCase().includes(choice === "send" ? "send" : choice === "note" ? "note" : "dismiss"));
+    if (choice && host) {
+      const button = [...host.querySelectorAll(`.dec button[data-choice="${choice}"]`)].find((node) => node.getAttribute("aria-pressed") !== "true");
       if (button) { event.preventDefault(); button.click(); }
     }
     if (command === "undecided") {
