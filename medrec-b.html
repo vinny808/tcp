@@ -599,6 +599,50 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] .coach-r3, [data-design="sg"] .coach-r3, [data-design="nc"] .coach-r3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
 [data-design="qw"] .coach-r3 p, [data-design="sg"] .coach-r3 p, [data-design="nc"] .coach-r3 p { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0; }
 
+#qw-sidebar { display: none; }
+[data-design="qw"] #qw-sidebar {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px;
+  border: 1.5px solid var(--blue); background: var(--paper); color: var(--blue-d); font-weight: 700;
+}
+[data-design="qw"] #qw-sidebar[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
+@media (max-width: 1099px) {
+  [data-design="qw"] #qw-sidebar { display: none !important; }
+}
+[data-design="qw"] .qw-sw { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: start; border-top: 1px solid var(--line); }
+[data-design="qw"] .side { background: var(--paper); border-right: 1px solid var(--line); }
+[data-design="qw"] .sh { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+[data-design="qw"] .sh .h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; margin-bottom: 9px; }
+[data-design="qw"] .sh .h span { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+[data-design="qw"] .side .seg { display: flex; }
+[data-design="qw"] .side .seg button { flex: 1; min-height: 36px; border: 0; background: transparent; color: var(--muted); font-weight: 700; border-radius: 7px; }
+[data-design="qw"] .side .seg button[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
+[data-design="qw"] .li { display: block; width: 100%; text-align: left; padding: 11px 14px 11px 10px; border: 0; border-bottom: 1px solid var(--line); border-left: 5px solid var(--high); background: var(--paper); color: var(--ink); }
+[data-design="qw"] .li.mod { border-left-color: var(--mod); }
+[data-design="qw"] .li.fin { border-left-color: var(--ok); }
+[data-design="qw"] .li.sel { background: var(--blue-s); box-shadow: inset 0 0 0 2px var(--blue); }
+[data-design="qw"] .li .t { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+[data-design="qw"] .li .t b { font-size: 16px; }
+[data-design="qw"] .li .n2 { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+[data-design="qw"] .li .st { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+[data-design="qw"] .li.fin .st { color: var(--ok); }
+[data-design="qw"] .li .more { font-size: 12px; color: var(--muted); font-weight: 700; }
+[data-design="qw"] .qw-detail { padding: 22px 26px 20px; }
+[data-design="qw"] .qw-detail h2 { font-size: 30px; line-height: 1.1; margin: 8px 0 2px; }
+[data-design="qw"] .qw-detail .sig { font-size: 17px; color: var(--muted); margin-bottom: 12px; }
+[data-design="qw"] .strip { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 0 0 14px; }
+[data-design="qw"] .strip > div { padding: 9px 12px; border-right: 1px solid var(--line); background: var(--bg); }
+[data-design="qw"] .strip > div:last-child { border-right: 0; }
+[data-design="qw"] .strip b { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+[data-design="qw"] .qw-detail .issue { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+[data-design="qw"] .qw-detail .issue .dec { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 10px; border: 0; }
+[data-design="qw"] .qw-detail .issue .dec button { min-height: 52px; border: 1.5px solid var(--blue); border-radius: 9px; background: var(--paper); color: var(--blue-d); font-weight: 700; }
+[data-design="qw"] .qw-detail .issue .dec button[data-choice="send"] { background: var(--blue); color: var(--on-accent); }
+[data-design="qw"] #med-sheet { width: min(640px, 100%); border-radius: 16px; }
+@media (max-width: 800px) {
+  [data-design="qw"] #med-sheet { width: 100%; max-width: 100%; height: 80%; margin-bottom: 0; margin-top: auto; border-radius: 20px 20px 0 0; }
+  [data-design="qw"] .listbtn { border-radius: 999px; border: 1.5px solid var(--blue); color: var(--blue-d); background: var(--paper); min-height: 44px; font-weight: 700; }
+}
+
 @media (max-width: 800px) {
   [data-design="qw"] .chrome, [data-design="sg"] .chrome, [data-design="nc"] .chrome { height: auto; flex-wrap: wrap; position: sticky; }
   [data-design="qw"] .steps, [data-design="sg"] .steps, [data-design="nc"] .steps { display: none; }
@@ -839,6 +883,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
         <div id="meter-boxes" hidden></div>
         <div class="meter-bar" id="meter-bar" role="progressbar" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0" aria-label="Flags decided"><span id="meter-fill"></span></div>
         <span id="meter-legend" hidden></span>
+        <button type="button" id="qw-sidebar" aria-pressed="true">Sidebar</button>
       </div>
       <section class="all-decided" id="all-decided" hidden>
         <div class="ring" aria-hidden="true">✓</div>
@@ -930,6 +975,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
     <button type="button" class="btn" id="legend-close">Close</button>
   </dialog>
   <dialog id="med-sheet" aria-label="Medications">
+    <p id="med-sheet-count"></p>
     <div id="med-sheet-list"></div>
     <button type="button" class="btn" id="med-sheet-close">Close</button>
   </dialog>
@@ -12148,7 +12194,7 @@ function paintQuiet(entries, selected, hosp) {
       selectEntry(entry.key);
     });
     const topGrid = el("div", { class: "rtop" });
-    const left = el("div", {}, el("h4", { text: top.drug || "" }), el("div", { class: "sig" }, columnText(entry.item.row.dcList) || columnText(entry.item.row.ptaList) || top.drug || ""));
+    const left = el("div", {}, el("h3", { text: top.drug || "" }), el("div", { class: "sig" }, columnText(entry.item.row.dcList) || columnText(entry.item.row.ptaList) || top.drug || ""));
     left.append(miniColumns(entry.item, hosp));
     const mid = el("div");
     const line = el("div");
@@ -12431,7 +12477,9 @@ function paintPhoneCard(entries, selected, hosp) {
     card.append(block);
   }
   const nav = el("div", { class: "actions" });
-  const list = el("button", { type: "button", class: "btn secondary" }, `List (${entries.length})`);
+  const undecidedMeds = entries.filter((entry) => entry.kind !== "gaps" && entry.issues.some((card) => !card.chosen && card.decision !== "dismissed")).length;
+  const listLabel = currentDesign() === "qw" ? `List (${undecidedMeds} left)` : `List (${entries.length})`;
+  const list = el("button", { type: "button", class: currentDesign() === "qw" ? "btn secondary listbtn" : "btn secondary", id: "open-med-list" }, listLabel);
   list.addEventListener("click", () => { const sheet = $("med-sheet"); if (sheet) sheet.showModal(); });
   const prev = el("button", { type: "button", class: "btn secondary" }, "Previous");
   const next = el("button", { type: "button", class: "btn secondary" }, "Next");
@@ -12441,6 +12489,8 @@ function paintPhoneCard(entries, selected, hosp) {
   next.addEventListener("click", () => { ui.phoneHold = true; ui.phoneIndex = Math.min(entries.length - 1, index + 1); paint(); });
   nav.append(list, prev, next);
   phone.append(el("p", { text: `Flag ${index + 1} of ${entries.length}` }), card, nav);
+  const sheetCount = $("med-sheet-count");
+  if (sheetCount) sheetCount.textContent = currentDesign() === "qw" ? `${undecidedMeds} left` : "";
   const sheetList = $("med-sheet-list");
   if (sheetList) {
     sheetList.replaceChildren();
@@ -12462,7 +12512,9 @@ function renderRound3Review(result, cards) {
   if (host) host.hidden = false;
   if (design === "nc") paintNight(entries, selected);
   else if (design === "sg") paintSignal(entries, selected, hosp);
+  else if (qwSidebarOn()) paintQuietSide(entries, selected, hosp);
   else paintQuiet(entries, selected, hosp);
+  syncQwSidebarButton();
   if (continued.length && host) {
     const line = el("button", { type: "button", class: "btn ghost", id: "continued-toggle" }, `${continued.length} continued, no flags`);
     const box = el("div", { hidden: "hidden" });
@@ -12501,8 +12553,126 @@ function paintSignalBoxes(counted, selected) {
   if (legend) legend.textContent = `${left} to go. Red = high, amber = moderate. Each box is one flag.`;
 }
 
+function qwWide() {
+  return window.matchMedia("(min-width: 1100px)").matches;
+}
+
+function qwSidebarWanted() {
+  try {
+    const stored = localStorage.getItem("tcp-medrec-qw-sidebar");
+    if (stored === "off") return false;
+    if (stored === "on") return true;
+  } catch (error) { /* storage can be blocked */ }
+  return true;
+}
+
+function qwSidebarOn() {
+  return currentDesign() === "qw" && qwWide() && qwSidebarWanted();
+}
+
+function setQwSidebar(on) {
+  try { localStorage.setItem("tcp-medrec-qw-sidebar", on ? "on" : "off"); } catch (error) { /* keep the choice for this paint */ }
+  ui.qwSidebar = on;
+  paint();
+}
+
+function syncQwSidebarButton() {
+  const button = $("qw-sidebar");
+  if (!button) return;
+  const on = qwSidebarOn();
+  button.setAttribute("aria-pressed", on ? "true" : "false");
+}
+
+function quietState(issues) {
+  const open = issues.some((card) => !card.chosen && card.decision !== "dismissed");
+  if (open) return "Needs decision";
+  if (issues.some((card) => segmentChoice(card) === "send")) return "Sent";
+  if (issues.some((card) => segmentChoice(card) === "note")) return "Note";
+  if (issues.some((card) => segmentChoice(card) === "dismiss")) return "Dismissed";
+  return "Done";
+}
+
+function quietListTag(card) {
+  const model = actionTagModel(card);
+  const node = el("span", { class: `action-tag ac ${model.kind}` });
+  node.append(verbIcon(model.kind), el("b", { text: VERB_WORD[model.kind] || model.text }));
+  return node;
+}
+
+function paintQuietSide(entries, selected, hosp) {
+  const host = $("compare");
+  host.replaceChildren();
+  const wrap = el("div", { class: "qw-sw" });
+  const side = el("aside", { class: "side sides", id: "qw-med-list", "aria-label": "Medications to review" });
+  const left = entries.filter((entry) => entry.issues.some((card) => !card.chosen && card.decision !== "dismissed")).length;
+  const head = el("div", { class: "sh" });
+  head.append(el("div", { class: "h" }, el("b", { text: "Medications" }), el("span", { id: "qw-left", text: `${left} left` })));
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Which medications to list" });
+  for (const [value, label] of [["open", "Needs decision"], ["done", "Done"]]) {
+    const button = el("button", { type: "button", "aria-pressed": ui.rowFilter === value ? "true" : "false" }, label);
+    button.addEventListener("click", () => {
+      ui.rowFilter = value;
+      const radio = document.querySelector(`input[name="rowfilter"][value="${value}"]`);
+      if (radio) radio.checked = true;
+      paint();
+    });
+    seg.append(button);
+  }
+  head.append(seg);
+  side.append(head);
+  const list = el("div", { role: "listbox", "aria-label": "Medications" });
+  for (const entry of entries) {
+    const top = headlineIssue(entry.issues) || entry.issues[0];
+    const on = entry === selected;
+    const option = el("button", { type: "button", class: `li ${sevClass(top, entry.issues)}${on ? " sel" : ""}`, role: "option" });
+    option.dataset.key = entry.key;
+    option.setAttribute("aria-selected", on ? "true" : "false");
+    const title = el("div", { class: "t" }, el("b", { text: top.drug || "Flag" }), el("span", { class: "st", text: quietState(entry.issues) }));
+    const tags = el("div", { class: "n2" });
+    tags.append(quietListTag(top));
+    const marks = riskItems((entry.item.row.dcList || []).concat(entry.item.row.ptaList || []), ui.result, true).slice(0, 2);
+    const symbol = { red: "▲", amber: "◆", neutral: "✓" };
+    for (const item of marks) tags.append(el("span", { class: `risk ${item.tone}` }, `${symbol[item.tone] || "◆"} ${item.label}`));
+    if (entry.issues.length > 1) tags.append(el("span", { class: "more", text: `+${entry.issues.length - 1}` }));
+    option.append(title, tags);
+    option.addEventListener("click", () => selectEntry(entry.key));
+    list.append(option);
+  }
+  side.append(list);
+  const detail = el("section", { class: "qw-detail", id: "med-detail" });
+  if (selected) {
+    const top = selected.issues.find((card) => !card.chosen && card.decision !== "dismissed") || selected.issues[0];
+    const index = entries.indexOf(selected) + 1;
+    detail.append(el("div", { class: "k", text: `Flag ${index} of ${entries.length} · ${sevWord(top)}` }));
+    detail.append(el("h2", { text: top.drug || "" }));
+    detail.append(el("div", { class: "sig", text: columnText(selected.item.row.dcList) || columnText(selected.item.row.ptaList) || "" }));
+    const line = el("div", { class: "tr" });
+    line.append(richTag(top), el("span", { class: "sev", text: sevWord(top) }));
+    const allMarks = riskRow(riskItems((selected.item.row.dcList || []).concat(selected.item.row.ptaList || []), ui.result, true));
+    if (allMarks) line.append(allMarks);
+    detail.append(line);
+    const strip = el("div", { class: "strip" });
+    for (const [label, value] of [["Home", columnText(selected.item.row.ptaList)], ["Hospital", hosp ? columnText(selected.item.row.hospList) : ""], ["Discharge", columnText(selected.item.row.dcList)]]) {
+      if (!value && label === "Hospital" && !hosp) continue;
+      strip.append(el("div", {}, el("b", { text: label }), el("span", { text: value || "—" })));
+    }
+    detail.append(strip);
+    for (const issue of selected.issues) {
+      const block = el("div", { class: "issue" });
+      block.append(el("p", { class: "detail", text: issue.reason || "" }));
+      block.append(el("p", {}, el("b", { text: "Suggested sig: " }), document.createTextNode(issue.suggestion || issue.suggestedSig || issue.reason || "")));
+      if (issue.basis) block.append(el("p", { class: "basis", text: `Basis: ${issue.basis}` }));
+      block.append(decisionButtons(issue));
+      detail.append(block);
+    }
+  }
+  wrap.append(side, detail);
+  host.append(wrap);
+  syncQwSidebarButton();
+}
+
 function moveSelection(delta) {
-  const options = [...document.querySelectorAll("#med-list [role=option], #nc-rows .tr, #compare .r3-row")];
+  const options = [...document.querySelectorAll("#qw-med-list [role=option], #med-list [role=option], #nc-rows .tr, #compare .r3-row")];
   if (!options.length) return;
   const index = options.findIndex((node) => node.getAttribute("aria-selected") === "true" || node.classList.contains("sel"));
   const next = options[Math.max(0, Math.min(options.length - 1, (index < 0 ? 0 : index) + delta))];
@@ -12690,8 +12860,13 @@ function applyTheme(theme) {
   button.disabled = design === "ob";
   button.setAttribute("aria-pressed", dark ? "true" : "false");
   button.setAttribute("aria-label", "Theme");
-  if (design === "ob") button.textContent = "Theme: Day";
-  else button.textContent = dark ? "Light" : "Dark";
+  if (design === "ob") {
+    button.textContent = "Theme: Day";
+    button.setAttribute("aria-label", "Theme: Day");
+  } else {
+    button.textContent = "Theme";
+    button.setAttribute("aria-label", "Theme");
+  }
 }
 function el(tag, attrs, ...kids) {
   const node = document.createElement(tag);
@@ -14129,6 +14304,11 @@ function init() {
   if ($("empty-example")) $("empty-example").addEventListener("click", () => loadExample("pneumonia"));
   if ($("decided-copy-md")) $("decided-copy-md").addEventListener("click", () => { const button = $("rail-copy-md"); if (button) button.click(); });
   if ($("decided-copy-note")) $("decided-copy-note").addEventListener("click", () => { const button = $("rail-copy-note"); if (button) button.click(); });
+  if ($("qw-sidebar")) $("qw-sidebar").addEventListener("click", () => {
+    if (qwWide()) setQwSidebar(!qwSidebarWanted());
+  });
+  const qwWidth = window.matchMedia("(min-width: 1100px)");
+  if (qwWidth.addEventListener) qwWidth.addEventListener("change", () => { if ((document.documentElement.dataset.design || "") === "qw") paint(); });
   if ($("coach-example")) $("coach-example").addEventListener("click", () => loadExample("pneumonia"));
   if ($("back-review")) $("back-review").addEventListener("click", () => { ui.rowFilter = "all"; const radio = document.querySelector('input[name="rowfilter"][value="all"]'); if (radio) radio.checked = true; paint(); });
   if ($("med-sheet-close")) $("med-sheet-close").addEventListener("click", () => { const sheet = $("med-sheet"); if (sheet) sheet.close(); });
@@ -14217,6 +14397,16 @@ function init() {
     if (!typing && designNow === "nc" && (event.key === "f" || event.key === "F")) {
       const first = document.querySelector("#facets input");
       if (first) { event.preventDefault(); first.focus(); return; }
+    }
+    if (!typing && designNow === "qw" && event.key === "\\") {
+      event.preventDefault();
+      if (qwWide()) setQwSidebar(!qwSidebarWanted());
+      return;
+    }
+    if (!typing && designNow === "qw" && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      moveSelection(event.key === "ArrowDown" ? 1 : -1);
+      return;
     }
     if (!typing && designNow === "nc" && (event.key === "x" || event.key === "X")) {
       event.preventDefault();
