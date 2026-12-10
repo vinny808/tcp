@@ -1,8 +1,9 @@
 /* Offline shell for layout B only.
    Does not cache layout A and does not delete layout A's cache. */
-const CACHE = "tcp-medrec-b-v1.1";
+const CACHE = "tcp-medrec-b-v1.2";
 const ASSETS = [
   "./medrec-b.html",
+  "./cheatsheets.html",
   "./manifest-b.webmanifest",
   "./icon-180.png",
   "./icon-192.png",

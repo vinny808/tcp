@@ -46,7 +46,8 @@ button { cursor: pointer; }
 .wrap { width: 100%; max-width: 1280px; margin: 0 auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 .top { background: var(--blue); color: #fff; padding: 10px 12px; }
-.top-row { display: flex; align-items: center; gap: 10px; }
+.top-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .top h1 { margin: 0; font-size: 1.2rem; flex: 1; }
 .layout-switch, .menu-btn { min-height: 44px; min-width: 44px; }
 .layout-switch { color: #fff; font-weight: 750; }
@@ -135,6 +136,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
       <h1>Discharge Med Rec</h1>
       <a class="layout-switch" href="medrec.html">Classic layout (A)</a>
       <button type="button" class="btn ghost menu-btn" id="howto-top" aria-haspopup="dialog" aria-controls="tools">How to</button>
+      <a class="btn ghost menu-btn" id="cheatsheets-top" href="cheatsheets.html">Cheat sheets</a>
       <button type="button" class="btn ghost menu-btn" id="tools-open" aria-haspopup="dialog" aria-controls="tools">Tools</button>
     </div>
     <p class="one-line" id="limit-line">Decision support only. It does not replace your judgment, the chart, or the product label.</p>
@@ -364,6 +366,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
       <button type="button" class="btn secondary" id="open-settings">Settings</button>
       <button type="button" class="btn secondary" id="open-dates">End-date calculator</button>
       <button type="button" class="btn secondary" id="open-howto">How to</button>
+      <a class="btn secondary" id="open-cheatsheets" href="cheatsheets.html">Cheat sheets</a>
       <button type="button" class="btn danger" id="clear-all">Clear patient data</button>
     </div>
     <section id="rules" hidden>

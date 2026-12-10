@@ -1,10 +1,11 @@
 /* Offline shell for Discharge Med Rec.
    Caches the app files only. Do not add the medication list, form posts, or any patient text.
    Cross-origin pages, including the MDCalc CrCl link, are not intercepted or cached. */
-const CACHE = "tcp-medrec-v25";
+const CACHE = "tcp-medrec-v25.1";
 const ASSETS = [
   "./",
   "./medrec.html",
+  "./cheatsheets.html",
   "./manifest.webmanifest",
   "./icon-180.png",
   "./icon-192.png",
