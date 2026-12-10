@@ -738,6 +738,31 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 @media (max-width: 800px) {
   [data-design="sg"] #meter-legend { flex-basis: 100%; }
 }
+@media (min-width: 801px) {
+  [data-design="sg"] .banner { flex-wrap: wrap; height: auto; overflow: visible; align-items: flex-start; }
+  [data-design="sg"] #review-meter { flex: 1 0 100%; width: auto; margin: 4px 0 0; }
+  [data-design="sg"] .sg-main { max-height: none; }
+  [data-design="sg"] .focus { display: flex; flex-direction: column; overflow: hidden; padding: 12px 24px 16px; }
+  [data-design="sg"] .focus h1 { font-size: 36px; }
+  [data-design="sg"] .focus .why { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  [data-design="sg"] .focus .decs3, [data-design="sg"] #continued-toggle { flex: 0 0 auto; }
+}
+@media (min-width: 801px) and (max-height: 800px) {
+  [data-design="sg"] .banner { padding: 4px 8px; }
+  [data-design="sg"] .focus { padding: 6px 16px 8px; }
+  [data-design="sg"] .focus h1 { font-size: 28px; margin: 2px 0; }
+  [data-design="sg"] .focus .sig { font-size: 16px; }
+  [data-design="sg"] .chain { margin: 6px 0; }
+  [data-design="sg"] .chain .box { padding: 4px 8px; }
+  [data-design="sg"] .filters .seg label { min-height: 32px; }
+}
+@media (max-width: 800px) {
+  [data-design="sg"] .chrome, [data-design="ob"] .chrome,
+  [data-design="sg"] .chrome .top, [data-design="ob"] .chrome .top { height: auto; overflow: visible; }
+  [data-design="sg"] .chrome .top-row, [data-design="ob"] .chrome .top-row { flex-wrap: wrap; overflow: visible; width: 100%; max-width: 100%; }
+  [data-design="sg"] .filters, [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
+  [data-design="ob"] .tool-ic { display: inline-block; }
+}
 
 </style>
 </head>
@@ -996,7 +1021,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
       </div>
       <section class="all-decided" id="all-decided" hidden>
         <div class="ring" aria-hidden="true">✓</div>
-        <h2 id="all-decided-title">All flags decided</h2>
+        <h2 id="all-decided-title" tabindex="-1">All flags decided</h2>
         <p id="all-decided-split"></p>
         <div class="actions">
           <button type="button" class="btn" id="decided-copy-md">Copy message to prescriber</button>
@@ -8368,6 +8393,51 @@ function addThreeWay(add, ctx) {
 
 
 
+const ALLERGY_LABELS = {
+  penicillin: "Penicillin",
+  cephalosporin: "Cephalosporin",
+  sulfonamide_abx: "Sulfonamide antibiotic",
+  sulfa_vague: "Sulfa, unspecified",
+  nsaid: "NSAID",
+  aspirin: "Aspirin",
+  opioid: "Opioid",
+  acei: "ACE inhibitor",
+  quinolone: "Quinolone",
+  macrolide: "Macrolide",
+  tetracycline: "Tetracycline",
+  vancomycin: "Vancomycin",
+  clindamycin: "Clindamycin",
+  codeine: "Codeine",
+  morphine: "Morphine",
+  contrast: "Iodinated contrast",
+  latex: "Latex",
+  anticonvulsant: "Anticonvulsant",
+  statin: "Statin",
+  heparin: "Heparin",
+  anesthetic: "Local anesthetic",
+  trimethoprim: "Trimethoprim",
+};
+
+function allergyListText(patient = {}, options = {}) {
+  const includeNotes = options.includeNotes !== false;
+  const classes = Array.isArray(patient.allergyClasses) ? patient.allergyClasses : [];
+  const dropOpioid = classes.includes("opioid") && (classes.includes("codeine") || classes.includes("morphine"));
+  const names = classes.filter((id) => !(dropOpioid && id === "opioid")).map((id) => ALLERGY_LABELS[id] || id);
+  const other = String(patient.allergyOther || "").split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const noteSource = patient.allergyNotes != null ? patient.allergyNotes : patient.allergiesText;
+  const notes = includeNotes
+    ? String(noteSource || "").split(/\n+/).map((line) => line.trim()).filter((line) => line && !other.includes(line) && !/^nkda$/i.test(line))
+    : [];
+  const onlyNkda = !names.length && !other.length && !notes.length && (/^nkda$/i.test(String(noteSource || "").trim()) || patient.nkda);
+  if (onlyNkda) return "NKDA";
+  return [...names, ...other, ...notes].join(", ");
+}
+
+function allergyNoteLine(patient = {}) {
+  const text = allergyListText(patient, { includeNotes: false });
+  return text ? `Allergies: ${text}` : "Allergies not documented";
+}
+
 function heartFailureNoteLine(result) {
   const patient = (result && result.patient) || {};
   if (patient.hfGapReview === false) return "Heart failure: no";
@@ -9865,6 +9935,7 @@ function formatSuggestionNote(result, cards) {
   lines.push("Edit this into the discharge note. This aid does not file the note or mark the patient reviewed.");
   lines.push("");
   lines.push(`Disposition: ${p.disposition === "snf" ? "SNF" : "Home"}`);
+  lines.push(allergyNoteLine(p));
   lines.push(heartFailureNoteLine(result));
   const problems = p.problemDisplay || displayProblems(p.problems);
   if (problems) lines.push(`Problems: ${problems.replace(/\s*\n\s*/g, "; ")}`);
@@ -10626,7 +10697,7 @@ function riskFirst(cards) {
 const GUIDELINE_LINKS = [
   { id: "hf-2022", re: /2022 AHA\/ACC\/HFSA|AHA\/ACC heart-failure/i, short: "AHA/ACC 2022", label: "2022 AHA/ACC/HFSA guideline for the management of heart failure", url: "https://doi.org/10.1161/CIR.0000000000001063" },
   { id: "hf-2024", re: /2024 ACC expert consensus decision pathway for HFrEF/i, short: "ACC 2024", label: "2024 ACC expert consensus decision pathway for HFrEF", url: "https://doi.org/10.1016/j.jacc.2023.12.024" },
-  { id: "htn-2025", re: /2025 AHA\/ACC guideline for high blood pressure/i, short: "AHA/ACC HTN", label: "2025 AHA/ACC guideline for high blood pressure", url: "https://professional.heart.org/en/guidelines-and-statements" },
+  { id: "htn-2025", re: /2025 AHA\/ACC guideline for high blood pressure/i, short: "AHA/ACC HTN", label: "2025 AHA/ACC guideline for high blood pressure", url: "https://doi.org/10.1161/CIR.0000000000001356" },
   { id: "lipid-2018", re: /2018 AHA\/ACC\/multisociety cholesterol/i, short: "AHA/ACC 2018", label: "2018 AHA/ACC/multisociety cholesterol guideline", url: "https://doi.org/10.1161/CIR.0000000000000625" },
   { id: "nonstatin-2022", re: /2022 ACC expert consensus decision pathway on nonstatin/i, short: "ACC 2022", label: "2022 ACC expert consensus decision pathway on nonstatin therapies", url: "https://doi.org/10.1016/j.jacc.2022.07.006" },
   { id: "ada", re: /ADA Standards of Care/i, short: "ADA", label: "ADA Standards of Care in Diabetes", url: "https://professional.diabetes.org/standards-of-care" },
@@ -10646,11 +10717,16 @@ const GUIDELINE_LINKS = [
   { id: "label", re: /Per labeling/i, short: "FDA label", label: "FDA prescribing information on DailyMed", url: "https://dailymed.nlm.nih.gov/dailymed/" },
 ];
 
-function citeSources(text) {
+const DAILYMED_SEARCH = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=";
+
+function citeSources(text, drug) {
   const value = String(text || "");
   const found = [];
   for (const item of GUIDELINE_LINKS) {
-    if (item.re.test(value)) found.push({ id: item.id, short: item.short, label: item.label, url: item.url });
+    if (!item.re.test(value)) continue;
+    const name = String(drug || "").trim();
+    const url = item.id === "label" && name ? DAILYMED_SEARCH + encodeURIComponent(name) : item.url;
+    found.push({ id: item.id, short: item.short, label: item.label, url });
   }
   return found;
 }
@@ -12085,7 +12161,7 @@ function bannerParts(patient = {}, crcl) {
     parts.push({ id: "bp", text: low ? `SBP ${patient.sbp} low` : `BP ${patient.sbp}${dbp}`, alert: low });
   }
   parts.push({ id: "disp", text: patient.disposition === "snf" ? "SNF" : "Home" });
-  const allergy = String(patient.allergiesText || "").trim();
+  const allergy = allergyListText(patient);
   parts.push({ id: "allergy", text: allergy ? `Allergies: ${allergy}` : "Allergies: not set" });
   return parts;
 }
@@ -12401,6 +12477,12 @@ function reviewEntries(result, cards, options = {}) {
   return { entries, continued, hosp };
 }
 
+function dismissNeedsReason(card) {
+  if (!card || ui.stickyCard !== card.id || ui.stickyChoice !== "dismiss") return false;
+  const saved = (ui.decisions && ui.decisions[card.id]) || {};
+  return !saved.reason;
+}
+
 function chooseEntry(entries) {
   const current = entries.find((entry) => entry.key === ui.selectedKey);
   const open = (entry) => entry.issues.some((card) => !card.chosen && card.decision !== "dismissed");
@@ -12465,7 +12547,7 @@ function paintQuiet(entries, selected, hosp) {
     if (on) {
       const exp = el("div", { class: "exp", id: "med-detail" });
       exp.append(el("p", {}, el("b", { text: "Suggested sig: " }), document.createTextNode(top.suggestion || top.reason || "")));
-      exp.append(reasonLine(top.reason || "", top.basis, "detail"));
+      exp.append(reasonLine(top.reason || "", top.basis, "detail", top.drug));
       row.append(exp);
     }
     host.append(row);
@@ -12517,7 +12599,7 @@ function paintSignal(entries, selected, hosp) {
     if (!hosp) chain.children[2].hidden = true;
     focus.append(chain);
     for (const issue of selected.issues) {
-      const why = reasonLine(issue.chosen || issue.decision === "dismissed" ? `Decided. ${issue.reason || ""}` : (issue.reason || ""), issue.basis, "why detail");
+      const why = reasonLine(issue.chosen || issue.decision === "dismissed" ? `Decided. ${issue.reason || ""}` : (issue.reason || ""), issue.basis, "why detail", issue.drug);
       focus.append(why);
     }
     const decisions = el("div", { class: "decs3" });
@@ -12662,7 +12744,7 @@ function paintNight(entries, selected) {
   if (selected) {
     const top = selected.issues.find((card) => !card.chosen && card.decision !== "dismissed") || selected.issues[0];
     const insp = el("section", { class: "insp", id: "med-detail" });
-    const why = el("div", {}, el("p", { class: "k", text: `Why · ${top.drug || ""}` }), reasonLine(top.reason || "", top.basis, "detail"));
+    const why = el("div", {}, el("p", { class: "k", text: `Why · ${top.drug || ""}` }), reasonLine(top.reason || "", top.basis, "detail", top.drug));
     const sig = el("div", {}, el("p", { class: "k", text: "Suggested sig" }), el("p", { class: "mono", text: top.suggestion || top.reason || "" }));
     const decision = el("div", {}, el("p", { class: "k", text: "Decision" }));
     const active = selected.issues.find((card) => !card.chosen && card.decision !== "dismissed") || selected.issues[0];
@@ -12710,7 +12792,7 @@ function paintPhoneCard(entries, selected, hosp) {
     for (const card of entry.issues) {
       const block = el("div", { class: "detail" });
       block.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }));
-      block.append(reasonLine(card.reason || "", card.basis, "detail"));
+      block.append(reasonLine(card.reason || "", card.basis, "detail", card.drug));
       block.append(decisionButtons(card));
       open.append(block);
     }
@@ -12746,11 +12828,11 @@ function paintPhoneCard(entries, selected, hosp) {
     lists.append(el("div", {}, el("b", { text: label }), el("span", { text: value || "—" })));
   }
   card.append(lists);
-  const waiting = entry.issues.find((card) => card.id === ui.stickyCard && ui.stickyChoice === "dismiss" && !card.reason);
+  const waiting = entry.issues.find((card) => dismissNeedsReason(card));
   const activePhone = waiting || entry.issues.find((card) => !card.chosen && card.decision !== "dismissed") || entry.issues[0];
   for (const issue of entry.issues) {
     const block = el("div", { class: "issue detail" });
-    block.append(reasonLine(issue.reason || "", issue.basis, "detail"));
+    block.append(reasonLine(issue.reason || "", issue.basis, "detail", issue.drug));
     if (issue === activePhone) block.append(decisionButtons(issue));
     card.append(block);
   }
@@ -12806,6 +12888,13 @@ function renderRound3Review(result, cards) {
   }
   ui.entryCount = entries.length;
   ui.entryLeft = entries.filter((entry) => entry.issues.some((card) => !card.chosen && card.decision !== "dismissed")).length;
+  if (ui.focusCard) {
+    const hit = entries.find((entry) => (entry.issues || []).some((card) => card.id === ui.focusCard));
+    if (hit) {
+      ui.selectedKey = hit.key;
+      ui.pinSelection = true;
+    }
+  }
   const selected = chooseEntry(entries);
   if (selected) ui.selectedKey = selected.key;
   if (design === "qw" && selected) {
@@ -12826,18 +12915,29 @@ function renderRound3Review(result, cards) {
     const box = el("div", { hidden: "hidden" });
     line.addEventListener("click", () => { box.hidden = !box.hidden; });
     for (const item of continued) box.append(el("p", { text: medText(item.row.dcList) || item.row.summary }));
-    host.append(line, box);
+    const queue = design === "sg" ? host.querySelector("#med-list") : null;
+    (queue || host).append(line, box);
   }
   const phonePack = reviewEntries(result, cards, { keepDecided: true });
   const phoneEntries = phonePack.entries.filter((entry) => !entry.issues.every((card) => card.category === "Guideline gap"));
   const gaps = (cards || []).filter((card) => card.category === "Guideline gap" && card.decision !== "dismissed");
   if (gaps.length && ui.rowFilter !== "done") phoneEntries.splice(Math.min(1, phoneEntries.length), 0, { kind: "gaps", key: "gaps", issues: gaps, item: { row: {} } });
-  if (ui.stickyCard && ui.stickyChoice === "dismiss") {
-    const held = phoneEntries.findIndex((entry) => (entry.issues || []).some((card) => card.id === ui.stickyCard && !card.reason));
+  const entryOpen = (entry) => (entry.issues || []).some((card) => (!card.chosen && card.decision !== "dismissed") || dismissNeedsReason(card));
+  if (ui.focusCard) {
+    const held = phoneEntries.findIndex((entry) => (entry.issues || []).some((card) => card.id === ui.focusCard));
     if (held >= 0) ui.phoneIndex = held;
-  } else if (!ui.phoneHold) {
+    ui.focusCard = "";
+  } else if (ui.stickyCard && ui.stickyChoice === "dismiss") {
+    const held = phoneEntries.findIndex((entry) => (entry.issues || []).some((card) => dismissNeedsReason(card)));
+    if (held >= 0) ui.phoneIndex = held;
+  } else if (ui.phoneHold && entryOpen(phoneEntries[ui.phoneIndex])) {
+    /* stay on this medication until its issues are decided */
+  } else {
     const at = phoneEntries.findIndex((entry) => entry.key === (selected && selected.key));
-    if (at >= 0) ui.phoneIndex = at;
+    const openAt = phoneEntries.findIndex(entryOpen);
+    if (at >= 0 && entryOpen(phoneEntries[at])) ui.phoneIndex = at;
+    else if (openAt >= 0) ui.phoneIndex = openAt;
+    else if (at >= 0) ui.phoneIndex = at;
   }
   ui.phoneHold = false;
   if (ui.phoneIndex >= phoneEntries.length) ui.phoneIndex = Math.max(0, phoneEntries.length - 1);
@@ -13037,7 +13137,7 @@ function paintQuietSide(entries, selected, hosp) {
       const block = el("div", { class: "issue" });
       block.append(el("p", { class: "detail", text: issue.reason || "" }));
       block.append(el("p", {}, el("b", { text: "Suggested sig: " }), document.createTextNode(issue.suggestion || issue.suggestedSig || issue.reason || "")));
-      appendSourceLinks(block.querySelector("p") || block, issue.basis);
+      appendSourceLinks(block.querySelector("p") || block, issue.basis, issue.drug);
       if (issue === activeSide) block.append(decisionButtons(issue));
       detail.append(block);
     }
@@ -13053,7 +13153,7 @@ function paintObSidebar(host, entries) {
   side.append(el("div", { class: "sh" }, el("div", { class: "h" }, el("b", { text: "Medications" }), el("span", { text: `${left} left` }))));
   for (const entry of entries) {
     const top = headlineIssue(entry.issues) || entry.issues[0];
-    const option = el("button", { type: "button", class: `li ${sevClass(top, entry.issues)}`, role: "option" });
+    const option = el("button", { type: "button", class: `li ${sevClass(top, entry.issues)}` });
     option.dataset.key = entry.key;
     option.dataset.state = rowState(entry.issues);
     option.append(el("b", { text: top.drug || "Flag" }), el("span", { class: "st", text: quietState(entry.issues) }));
@@ -13103,7 +13203,9 @@ function scrollLive(key) {
 }
 
 function moveSelection(delta) {
-  const options = [...document.querySelectorAll("#qw-med-list [role=option], #med-list [role=option], #nc-rows .tr, #compare .r3-row, #compare .flag-row")].filter((node) => shownControl(node));
+  const selector = "#med-list [role=option], #compare .r3-row, #compare .flag-row";
+  let options = [...document.querySelectorAll(selector)].filter((node) => shownControl(node));
+  if (!options.length) options = [...document.querySelectorAll("#med-list [role=option]")];
   if (!options.length) return;
   const index = options.findIndex((node) => node.getAttribute("aria-selected") === "true" || node.classList.contains("sel") || node.classList.contains("cur"));
   const next = options[Math.max(0, Math.min(options.length - 1, (index < 0 ? 0 : index) + delta))];
@@ -13376,6 +13478,9 @@ function readPatient() {
     childPugh: $("childpugh").value,
     lfts: $("lfts").value,
     allergiesText: [$("allergies").value, $("allergy-other") && $("allergy-other").value].map((item) => String(item || "").trim()).filter(Boolean).join("\n"),
+    allergyNotes: $("allergies").value,
+    allergyOther: $("allergy-other") ? $("allergy-other").value : "",
+    nkda: allergyState().nkda,
     allergyClasses: allergyState().classes,
     problemIds: ids,
     problemOther: $("problems").value,
@@ -13599,8 +13704,8 @@ function linkMark() {
   return icon;
 }
 
-function appendSourceLinks(node, basis) {
-  const sources = citeSources(basis || "");
+function appendSourceLinks(node, basis, drug) {
+  const sources = citeSources(basis || "", drug);
   if (!node || !sources.length) return;
   sources.forEach((source, index) => {
     node.append(document.createTextNode(index ? " · " : " "));
@@ -13617,10 +13722,10 @@ function appendSourceLinks(node, basis) {
   });
 }
 
-function reasonLine(text, basis, className) {
+function reasonLine(text, basis, className, drug) {
   const line = el("p", { class: className || "detail" });
   line.append(document.createTextNode(text || ""));
-  appendSourceLinks(line, basis);
+  appendSourceLinks(line, basis, drug);
   return line;
 }
 
@@ -13791,20 +13896,29 @@ function listTargetRow(spec, listId, rerender) {
   return wrap;
 }
 
+function clearActionToast() {
+  const toast = $("action-toast");
+  const text = $("action-toast-text");
+  clearTimeout(showActionToast.timer);
+  if (text) text.textContent = "";
+  if (!toast) return;
+  toast.hidden = true;
+  toast._undo = null;
+}
+
 function showActionToast(message, undo) {
   const toast = $("action-toast");
   const text = $("action-toast-text");
   const undoButton = $("action-toast-undo");
   if (!toast || !text) return;
+  clearTimeout(showActionToast.timer);
   text.textContent = message;
   toast.hidden = false;
   toast._undo = undo || null;
   if (undoButton) undoButton.hidden = !undo;
-  clearTimeout(showActionToast.timer);
   if (undo) {
     showActionToast.timer = setTimeout(() => {
-      toast.hidden = true;
-      toast._undo = null;
+      if (toast._undo === undo) clearActionToast();
     }, UNDO_MS);
   }
 }
@@ -13904,24 +14018,51 @@ function shownControl(node) {
   return true;
 }
 
+function focusNode(node) {
+  if (!node || !node.isConnected || !shownControl(node)) return false;
+  if (node.tabIndex < 0) node.tabIndex = -1;
+  node.focus({ preventScroll: true });
+  return document.activeElement === node;
+}
+
 function focusDecision(cardId, choice) {
   const safe = window.CSS && CSS.escape ? CSS.escape(cardId) : cardId;
-  const buttons = [...document.querySelectorAll(`.dec button[data-card="${safe}"]`)].filter(shownControl);
+  const phone = window.matchMedia("(max-width: 800px)").matches;
+  const root = phone && $("phone-review") ? $("phone-review") : document;
+  const buttons = [...root.querySelectorAll(`.dec button[data-card="${safe}"]`)].filter(shownControl);
   const button = (choice && buttons.find((node) => node.dataset.choice === choice)) || buttons.find((node) => node.getAttribute("aria-pressed") !== "true") || buttons[0];
-  if (button) button.focus({ preventScroll: true });
+  if (focusNode(button)) return;
+  const heading = root.querySelector("#phone-flag h3, .focus h1, .issue h3");
+  focusNode(heading);
 }
 
 function focusAfterDecision(cardId, choice) {
   const safe = window.CSS && CSS.escape ? CSS.escape(cardId) : cardId;
   const place = () => {
+    const panel = $("all-decided");
+    if (panel && !panel.hidden) {
+      const heading = $("all-decided-title");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        if (document.activeElement === heading) return;
+      }
+    }
     const phone = window.matchMedia("(max-width: 800px)").matches;
     const root = phone && $("phone-review") ? $("phone-review") : document;
     const same = [...root.querySelectorAll(`.dec button[data-card="${safe}"][data-choice="${choice}"]`)].filter(shownControl);
-    if (same[0]) { same[0].focus({ preventScroll: true }); return; }
+    if (focusNode(same[0])) return;
     const groups = [...root.querySelectorAll(".dec")].filter((group) => shownControl(group.querySelector("button")));
     const open = groups.find((group) => [...group.querySelectorAll("button[data-choice]")].some((button) => button.getAttribute("aria-pressed") !== "true" && shownControl(button)));
     const next = (open || groups[0]) && [...(open || groups[0]).querySelectorAll("button")].find(shownControl);
-    if (next) next.focus({ preventScroll: true });
+    if (focusNode(next)) return;
+    const heading = $("all-decided-title");
+    const primary = $("decided-copy-md");
+    if (heading && !($("all-decided") && $("all-decided").hidden)) {
+      heading.tabIndex = -1;
+      if (focusNode(heading)) return;
+    }
+    focusNode(primary);
   };
   place();
   setTimeout(place, 0);
@@ -13953,8 +14094,13 @@ function decisionButtons(card) {
       focusAfterDecision(card.id, choice);
       const issue = clipTrigger(card.reason || card.actionLabel || "");
       showActionToast(`${card.drug}: ${said[choice]}${issue ? ` — ${issue}` : ""}`, () => {
+        clearActionToast();
         if (previous) ui.decisions[card.id] = previous;
         else delete ui.decisions[card.id];
+        ui.focusCard = card.id;
+        ui.stickyCard = "";
+        ui.stickyChoice = "";
+        ui.phoneHold = true;
         paint();
         focusDecision(card.id, previous ? segmentChoice(previous) : "");
       });
@@ -14191,7 +14337,7 @@ function renderReview(result, cards) {
       wrap.append(detail);
       wrap.addEventListener("click", (event) => {
         if (event.target.closest(".dec, button, a, input")) return;
-        ui.focusRow = [...document.querySelectorAll(".flag-row")].indexOf(row);
+        ui.focusRow = visibleFlagRows().indexOf(row);
         row.focus({ preventScroll: true });
         ui.closedCards = toggleRowOpen(ui.closedCards, top.id);
         paint();
@@ -14377,6 +14523,11 @@ function renderReview(result, cards) {
       const dismissed = counted.filter((card) => segmentChoice(card) === "dismiss").length;
       $("all-decided-title").textContent = `All ${total} flags decided`;
       $("all-decided-split").textContent = `${sent} sent to prescriber, ${noted} note only, ${dismissed} dismissed. The message and note are ready.`;
+      if (ui.justDecided) {
+        const heading = $("all-decided-title");
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
     }
   }
   ui.justDecided = "";
@@ -14398,7 +14549,11 @@ function guideBlock(gapCards) {
     const article = el("article", { class: "detail flag-row" });
     article.dataset.card = card.id;
     article.tabIndex = 0;
-    article.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }), reasonLine(card.reason || "", card.basis, "detail"));
+    article.addEventListener("pointerdown", () => {
+      const rows = visibleFlagRows();
+      ui.focusRow = Math.max(0, rows.indexOf(article));
+    });
+    article.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }), reasonLine(card.reason || "", card.basis, "detail", card.drug));
     article.append(decisionButtons(card));
     body.append(article);
   }
@@ -14767,12 +14922,18 @@ async function runScan(file) {
   }
 }
 
+function visibleFlagRows() {
+  return [...document.querySelectorAll(".flag-row")].filter((node) => shownControl(node));
+}
+
 function moveRow(delta) {
   ui.stickyCard = "";
   ui.stickyChoice = "";
-  const rows = [...document.querySelectorAll(".flag-row")];
+  const rows = visibleFlagRows();
   if (!rows.length) return;
-  ui.focusRow = Math.max(0, Math.min(rows.length - 1, ui.focusRow + delta));
+  const current = rows.indexOf(document.activeElement);
+  const start = current >= 0 ? current : ui.focusRow;
+  ui.focusRow = Math.max(0, Math.min(rows.length - 1, start + delta));
   rows[ui.focusRow].focus();
 }
 
@@ -15114,7 +15275,9 @@ function init() {
     if (command === "undo") {
       event.preventDefault();
       const toast = $("action-toast");
-      if (toast && toast._undo) toast._undo();
+      const undo = toast && toast._undo;
+      clearActionToast();
+      if (undo) undo();
       return;
     }
     if (command === "pta") { event.preventDefault(); showStep("lists"); $("find-pta").focus(); return; }
