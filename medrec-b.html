@@ -4650,35 +4650,11 @@ function applyProblemRules({ add, patient, pta, dc }) {
     if (guideCad(patient) || problemOn(patient, "pad")) parts.push("vascular disease (1)");
     const score = parts.reduce((sum, part) => sum + Number(part.match(/\((\d)\)$/)[1]), 0);
     const nonSex = score - (female ? 1 : 0);
-    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|\\bgi bleed\\w*|\\bgib\\b|gastrointestinal (?:bleed\\w*|hemorrhage)|major bleed\\w*|\\bbrbpr\\b|bright red blood per rectum|\\bhematemesis\\b|coffee[- ]ground (?:emesis|vomit\\w*)|\\b(?:gi|upper gi|lower gi|gastrointestinal|upper gastrointestinal|lower gastrointestinal) (?:bleed\\w*|hemorrhage)|\\b(?:d/?c(?:\\'?d)?|dc(?:\\'?d)?)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:d/?c(?:\\'?d)?|dc\\'?d)\\b|\\bmelena\\b|h(?:a)?ematochezia|\\brectal bleed\\w*|\\b[ul]gib\\b|(?:upper|lower) gastrointestinal bleed\\w*|\\b(?:off|taken off|came off|coming off)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\bno longer (?:on|taking)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:dc|d/c|stopped|held|discontinued|withdrawn)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|warfarin|dabigatran|pradaxa|edoxaban|savaysa|coumadin|jantoven)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:held|on hold|stopped|discontinued)|\\bheld by (?:cardiology|gi|gastroenterology|hematology|the team|neurology)\\b");
+    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|\\bgi bleed\\w*|\\bgib\\b|gastrointestinal (?:bleed\\w*|hemorrhage)|major bleed\\w*|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|warfarin|dabigatran|edoxaban)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:held|on hold|stopped|discontinued)|\\bheld by (?:cardiology|gi|gastroenterology|hematology|the team|neurology)\\b");
     const scoreText = `CHA2DS2-VASc from the entered fields is ${score}${parts.length ? ` (${parts.join(", ")})` : ""}.`;
     const drug = aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation");
     const basis = "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.";
-    const afText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-    const acDrug = "(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)";
-    const procWord = "(?:procedure|surgery|operation|colonoscopy|endoscopy|egd|dental|extraction|biopsy|ablation|cardioversion|cath\\w*|pci|pre-?op\\w*|peri-?op\\w*|peri-?procedural)";
-    const stopWord = "(?:held|hold|on hold|stopped|discontinued|d/?c'?d?|dc'?d|off|paused|interrupt\\w*)";
-    const periHold = new RegExp(`\\b${stopWord}\\b[^.;\\n]{0,40}\\b${procWord}\\b|\\b${procWord}\\b[^.;\\n]{0,40}\\b${stopWord}\\b|\\b(?:restart|resume)\\w*\\b`, "i").test(afText);
-    const reasonGiven = /\b(?:per|by)\s+(?:gi|gastroenterology|cardiology|hematology|neurology|the team)\b|\b(?:bleed\w*|hemorrhage|melena|contraindicat\w*|watchman|laao)\b/i.test(afText);
-    const bareHold = new RegExp(`\\b(?:held|hold)\\s+(?:the\\s+)?${acDrug}\\b|\\b${acDrug}\\s+(?:is\\s+|was\\s+)?(?:held|on hold)\\b`, "i").test(afText) && !reasonGiven && !/\bheld by\b/i.test(afText);
-    const bareNoLonger = new RegExp(`\\bno longer (?:on|taking)\\s+(?:the\\s+)?${acDrug}\\b`, "i").test(afText) && !reasonGiven;
-    const remoteResolvedBleed = /\b(?:rectal bleed\w*|melena|h(?:a)?ematochezia|gi bleed\w*|gib|brbpr|[ul]gib)\b[^.;\n]{0,25}\b(?:19|20)\d{2}\b[^.;\n]{0,20}\bresolved\b|\b(?:19|20)\d{2}\b[^.;\n]{0,25}\b(?:rectal bleed\w*|melena|gi bleed\w*)\b[^.;\n]{0,20}\bresolved\b/i.test(afText)
-      && !/\b(?:melena|h(?:a)?ematochezia|brbpr)\b(?![^.;\n]{0,25}\b(?:19|20)\d{2}\b)/i.test(afText.replace(/\b(?:19|20)\d{2}\b[^.;\n]{0,20}\bresolved\b/gi, ""));
-    const holdKind = periHold ? "procedure" : (bareHold || bareNoLonger) ? "reason" : "";
-    const ciEffective = (ciText && !remoteResolvedBleed && !holdKind) || problemOn(patient, "gib");
-    if (holdKind && !valve && !problemOn(patient, "gib")) {
-      add({
-        ruleId: "problem-af-anticoag-hold",
-        key: "af-hold",
-        category: "Optimization",
-        severity: "moderate",
-        drug,
-        title: holdKind === "procedure" ? "Atrial fibrillation: anticoagulant hold documented; confirm the restart plan" : "Atrial fibrillation: anticoagulant stopped or not listed; confirm the reason",
-        why: `No oral anticoagulant is on the discharge list, and the chart notes a hold or stop ${holdKind === "procedure" ? "around a procedure" : "without a stated reason"}. This is not treated as a contraindication. ${scoreText}`,
-        recommendation: holdKind === "procedure" ? "CLARIFY the restart plan and timing for anticoagulation. Do not choose the drug or the dose here." : "CLARIFY why anticoagulation is not on the list and whether it should be restarted. Do not choose the drug or the dose here.",
-        basis,
-      });
-    } else if (ciEffective && !valve) {
+    if ((ciText || problemOn(patient, "gib")) && !valve) {
       add({
         ruleId: "problem-af-anticoag-ci",
         key: "af",
@@ -5159,7 +5135,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
   const hfrefByEf = hfEf != null && !Number.isNaN(hfEf) && hfEf <= 40;
   const hfrefNamed = /\bhfref\b/i.test(hfText);
   const hfpefNamed = /\bhfpef\b|preserved ejection fraction/i.test(hfText);
-  if (!hfResolvedOnly(patient) && (problemOn(patient, "hf") || hfrefByEf || hfrefNamed || hfpefNamed)) {
+  if (problemOn(patient, "hf") || hfrefByEf || hfrefNamed || hfpefNamed) {
     const nondhp = on(list, (med) => hasClass(med, "nondhp_ccb") && !med.topical && !["topical", "pr", "td", "ophth", "otic"].includes(med.route) && !/ointment|rectal|per rectum/i.test(med.raw || ""));
     if (nondhp.length) {
       const ef = hfEf;
@@ -5584,7 +5560,6 @@ function hasAscvd(patient) {
 }
 
 function hasHf(patient) {
-  if (hfResolvedOnly(patient)) return false;
   if (patient.hfGapReview === false) return false;
   return problemOn(patient, "hf") || !!patient.chf;
 }
@@ -5651,7 +5626,7 @@ function aceAllergy(patient) {
 }
 
 function guideCad(patient) {
-  return problemOn(patient, "cad") || (patient.problemIds || []).includes("acs") || guideMention(patient, "\\b(?:nstemi|stemi|acs|stent|pci|cabg|des|drug-eluting|myocardial infarction|\\bmi\\b)\\b");
+  return problemOn(patient, "cad") || (patient.problemIds || []).includes("acs") || guideMention(patient, "\\b(?:nstemi|stemi|acs|stent|pci|cabg|myocardial infarction|\\bmi\\b)\\b");
 }
 
 function angioedema(patient) {
@@ -5966,9 +5941,8 @@ function albuminuriaState(patient) {
     let seg = text.slice(match.index + match[0].length).split("\n")[0].slice(0, 70);
     seg = seg.replace(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d{2}\b/gi, " ")
       .replace(/\b\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?\b/g, " ")
-      .replace(/\b\d{1,2}[\/-](?:19|20)\d{2}\b/g, " ")
       .replace(/\b(?:19|20)\d{2}\b(?!\s*(?:mg|mcg|ug))/g, " ");
-    const pick = /(\d+(?:\.\d+)?)\s*(?:mg\s*\/\s*g|mcg\s*\/\s*mg|mg\s*\/\s*mmol)/i.exec(seg) || /\b(?:was|=|:|is|of|at)\s*(?:\w+\s+)?(\d+(?:\.\d+)?)/i.exec(seg) || /(\d+(?:\.\d+)?)/.exec(seg);
+    const pick = /\b(?:was|=|:|is|of|at)\s*(?:\w+\s+)?(\d+(?:\.\d+)?)/i.exec(seg) || /(\d+(?:\.\d+)?)/.exec(seg);
     if (pick) value = Number(pick[1]);
   }
   if (value != null && Number.isFinite(value)) return value >= 30 ? "yes" : "no";
@@ -6352,7 +6326,7 @@ function yearStatus(year, now) {
 function eventTiming(patient) {
   const now = nowMs();
   const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`;
-  if (!/\b(?:pci|stent|cabg|nstemi|stemi|acs|des|drug-eluting|\bmi\b|myocardial infarction)\b/i.test(text)) return "none";
+  if (!/\b(?:pci|stent|cabg|nstemi|stemi|acs|\bmi\b|myocardial infarction)\b/i.test(text)) return "none";
   const found = [];
   const add = (when, kind) => {
     if (Number.isFinite(when)) found.push({ months: monthsBetween(when, now), kind });
@@ -6417,9 +6391,8 @@ function addCad(ctx, skipRas) {
   const typedEvent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|des|drug-eluting|recent mi|myocardial infarction|mi)\\b");
   const timing = typedEvent || acsBox ? eventTiming(patient) : "none";
   const indexEvent = typedEvent && /\b(?:acute|this admission|current admission|index|presenting with|admitted with|new|recent|s\/p (?:urgent|emergent))\b[^.\n]{0,40}\b(?:acs|nstemi|stemi|stent|pci|mi|myocardial infarction)\b|\b(?:acs|nstemi|stemi|stent|pci|mi|myocardial infarction)\b[^.\n]{0,30}\b(?:this admission|this hospitali[sz]ation|during this stay)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`) && timing !== "old";
-  const boxContradicts = acsBox && timing === "old";
-  const recentConfirmed = (acsBox && !boxContradicts) || (typedEvent && timing === "recent") || indexEvent;
-  const dateUnknown = (!acsBox && typedEvent && timing !== "recent" && timing !== "old") || boxContradicts;
+  const recentConfirmed = acsBox || (typedEvent && timing === "recent") || indexEvent;
+  const dateUnknown = !acsBox && typedEvent && timing !== "recent" && timing !== "old";
   const cadOn = problemOn(patient, "cad") || acsBox;
   const lowEf = cadOn && patient.ef != null && patient.ef <= 40;
   const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b/i.test(patient.allergiesText || "");
@@ -6440,21 +6413,16 @@ function addCad(ctx, skipRas) {
       clarify: !!(bleedRisk || asaAllergy),
     });
   }
-  const p2y12Held = meds.some((med) => isP2y12(med) && (med.held || /\b(?:held|hold|on hold)\b/i.test(med.raw || "")));
-  const noP2y12 = (!hasAny(meds, isP2y12) || p2y12Held) && !guideStopped(patient, ctx.pta, ["clopidogrel", "ticagrelor", "prasugrel"]);
+  const noP2y12 = !hasAny(meds, isP2y12) && !guideStopped(patient, ctx.pta, ["clopidogrel", "ticagrelor", "prasugrel"]);
   if (recentConfirmed && noP2y12) {
     pushGuide(ctx.add, {
       ruleId: "guide-cad-p2y12",
       drug: "P2Y12 inhibitor",
-      title: p2y12Held ? "Recent ACS or stent: the P2Y12 inhibitor is marked held" : oac ? "Recent ACS or stent on an anticoagulant: confirm the antithrombotic plan" : "Recent ACS or stent and no P2Y12 inhibitor",
-      why: p2y12Held
-        ? "An ACS, MI, PCI, or stent within 12 months is recorded and the P2Y12 inhibitor on the discharge list is marked held. Confirm whether it should be restarted and for how long."
-        : oac
+      title: oac ? "Recent ACS or stent on an anticoagulant: confirm the antithrombotic plan" : "Recent ACS or stent and no P2Y12 inhibitor",
+      why: oac
         ? "An ACS, MI, PCI, or stent within 12 months is recorded and an oral anticoagulant is on the list. After PCI the usual plan is the anticoagulant plus a P2Y12 inhibitor (clopidogrel) for a limited time, not triple therapy. Confirm the intended antithrombotic plan. Do not add a third agent from this card."
         : `${acsBox ? "The ACS/MI/PCI/stent within 12 months box is checked." : "A dated ACS, MI, PCI, or stent within 12 months is typed."} A P2Y12 inhibitor is usual for up to 12 months after ACS or a stent, on top of aspirin. Examples: clopidogrel, ticagrelor, or prasugrel.`,
-      recommendation: p2y12Held
-        ? "CLARIFY whether the held P2Y12 inhibitor should be restarted. This is a suggestion, not an order."
-        : oac
+      recommendation: oac
         ? "CLARIFY the antithrombotic plan with the anticoagulant. Do not add a third agent from this card."
         : "CLARIFY whether a P2Y12 inhibitor is intended and for how long. This is a suggestion, not an order.",
       basis: CAD_BASIS,
@@ -6464,10 +6432,8 @@ function addCad(ctx, skipRas) {
     pushGuide(ctx.add, {
       ruleId: "guide-cad-p2y12",
       drug: "P2Y12 inhibitor",
-      title: boxContradicts ? "ACS box is checked, but the typed event date is more than 12 months ago" : timing === "future" ? "ACS or stent date is in the future" : "Confirm the date of the ACS, MI, PCI, or stent",
-      why: boxContradicts
-        ? "The ACS/MI/PCI/stent within 12 months box is checked, but the typed text gives an event date more than 12 months ago. Confirm which is right. A P2Y12 inhibitor and a post-MI beta blocker matter only within 12 months of the event."
-        : timing === "future"
+      title: timing === "future" ? "ACS or stent date is in the future" : "Confirm the date of the ACS, MI, PCI, or stent",
+      why: timing === "future"
         ? "The event date is in the future. Confirm it."
         : "The problem text names an ACS, MI, PCI, or stent without a date, or only a year. A P2Y12 inhibitor matters only within 12 months of the event. Confirm the date.",
       recommendation: "Confirm the date of the event. This card does not suggest a P2Y12 inhibitor until the event is shown to be within 12 months.",
@@ -6487,17 +6453,10 @@ function addCad(ctx, skipRas) {
         ...(asthma ? ["asthma is listed"] : []),
         ...(brady ? ["bradycardia or heart block is noted"] : []),
         ...(bbAllergy ? ["a beta-blocker allergy or angioedema is recorded"] : []),
-        ...(guideMention(patient, "\\bshock\\b|cardiogenic shock|\\bpressors?\\b|vasopressors?|\\bnorepinephrine\\b|\\blevophed\\b") ? ["shock or vasopressors are noted; a beta blocker is avoided in acute decompensated heart failure with shock"] : []),
-        ...(guideMention(patient, "cocaine") ? ["cocaine-associated MI is noted; beta blockers can worsen coronary vasospasm"] : []),
       ],
     });
-    const bbBarriers = [
-      ...(guideMention(patient, "\\bshock\\b|cardiogenic shock|\\bpressors?\\b|vasopressors?|\\bnorepinephrine\\b|\\blevophed\\b") ? ["shock or vasopressors are noted"] : []),
-      ...(guideMention(patient, "cocaine") ? ["cocaine-associated MI is noted"] : []),
-    ];
     pushGuide(ctx.add, {
       ruleId: "guide-cad-bb",
-      brief: bbBarriers.length ? `${recentConfirmed ? "Recent MI or ACS and no beta blocker on the discharge list" : "CAD with EF 40% or less and no beta blocker on the discharge list"}. Needs clarification: ${bbBarriers.join("; ")}. Confirm before a beta blocker.` : undefined,
       drug: "Beta blocker",
       title: recentConfirmed ? "Recent MI or ACS and no beta blocker on the discharge list" : "CAD with EF 40% or less and no beta blocker on the discharge list",
       why: `${recentConfirmed ? "A beta blocker is usual after a recent MI or ACS, especially when EF is 40% or less." : "A beta blocker is usual for CAD with reduced EF."} ${patient.ef != null ? `EF is ${patient.ef}%. ` : ""}${asthma ? "Asthma is listed, so this is a clarification. " : ""}${reasons.length ? `Needs clarification: ${reasons.join("; ")}.` : "No pressure barrier was found."} Examples: metoprolol succinate, carvedilol, or bisoprolol.`,
@@ -6904,7 +6863,7 @@ function statedDuration(med) {
 }
 
 function clearAntiplateletReason(patient, meds) {
-  if (problemOn(patient, "cad") || (patient.problemIds || []).includes("acs") || problemOn(patient, "stroke") || problemOn(patient, "pad")) return true;
+  if (problemOn(patient, "cad") || problemOn(patient, "stroke") || problemOn(patient, "pad")) return true;
   const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
   return /\b(?:stent|stents|pci|cabg|acs|nstemi|stemi|myocardial infarction|\bmi\b|des|bms|tavr|tavi|carotid|cea|endarterectomy|tia)\b/i.test(text);
 }
@@ -7393,8 +7352,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
     const moud = list.filter((med) => hasClass(med, "moud"));
     const rescue = list.some((med) => med.drugId === "naloxone" || med.drugId === "nalmefene");
     const moudTyped = /\b(?:methadone|buprenorphine|suboxone|zubsolv|sublocade|brixadi|vivitrol|naltrexone|otp|opioid treatment program|moud|mat)\b/i.test(allText);
-    const oudRemission = /\b(?:opioid use disorder|oud)\b[^\n]{0,40}\b(?:in (?:sustained |early |stable )?remission|remission|remitted)\b|\bremission\b[^\n]{0,30}\b(?:opioid use disorder|oud)\b/i.test(allText);
-    if (!moud.length && !moudTyped && !oudRemission) {
+    if (!moud.length && !moudTyped) {
       addFlag(add, {
         ruleId: "oud-moud",
         key: "moud",
@@ -7558,23 +7516,7 @@ function isHfref(patient) {
   return hfrefFromText(`${patient.problems || ""} ${patient.monitoringNotes || ""}`);
 }
 
-function hfResolvedOnly(patient) {
-  if (!patient) return false;
-  if ((patient.problemIds || []).includes("hf") || patient.chf) return false;
-  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const hfWord = "(?:heart failure|chf|hf|hfref|hfpef)";
-  // only "h/o|history of heart failure ... resolved" or "resolved heart failure"; "resolved" must not modify edema/congestion/symptoms
-  const notModifier = "(?!\\s+(?:\\w+\\s+){0,2}(?:edema|oedema|congestion|symptoms?|swelling|sob|dyspnea|crackles|fluid)\\b)";
-  const hist = new RegExp(`\\b(?:h\\/o|hx of|history of)\\s+(?:\\w+\\s+){0,2}${hfWord}\\b[^.;\\n]{0,30}\\b(?:resolved|resolution)\\b${notModifier}`, "i");
-  const before = new RegExp(`\\b(?:resolved|resolution of)\\s+(?:\\w+\\s+){0,1}${hfWord}\\b`, "i");
-  if (!(hist.test(text) || before.test(text))) return false;
-  // a later active-HF word overrides the resolved wording
-  if (/\b(?:exacerbation|recurrent|recurrence|acute|new|now|decompensat\w*|readmi\w*)\b/i.test(text)) return false;
-  return true;
-}
-
 function hasChf(patient) {
-  if (hfResolvedOnly(patient)) return false;
   if (patient.chf) return true;
   return /\b(chf|hfref|hfpef|hfmref|heart failure)\b/i.test(patient.problems || "");
 }
@@ -10451,1176 +10393,6 @@ const EXAMPLES = {
       "Furosemide 40 mg PO daily",
     ].join("\n"),
   },
-  "tc-hiv-no-art": {
-    id: "tc-hiv-no-art",
-    signalOnly: true,
-    title: "Test case: HIV, no ART at discharge: expect ART gap (high)",
-    blurb: "Fictional test case (H1). HIV, no ART at discharge: expect ART gap (high)",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["hiv"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: [].join("\n"),
-  },
-  "tc-hiv-incomplete": {
-    id: "tc-hiv-incomplete",
-    signalOnly: true,
-    title: "Test case: HIV, Truvada alone (or Trizivir / Sunlenca alone): expect incomplete-regimen flag",
-    blurb: "Fictional test case (H2,H8,N18). HIV, Truvada alone (or Trizivir / Sunlenca alone): expect incomplete-regimen flag",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["hiv"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Truvada 1 tab daily"].join("\n"),
-  },
-  "tc-hiv-complete": {
-    id: "tc-hiv-complete",
-    signalOnly: true,
-    title: "Test case: HIV, complete ART (Epzicom + Tivicay): expect no ART gap",
-    blurb: "Fictional test case (H3,H4,H5,H7). HIV, complete ART (Epzicom + Tivicay): expect no ART gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["hiv"],
-      problems: "CD4 520",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Epzicom 1 tab daily", "Tivicay 50 mg daily"].join("\n"),
-  },
-  "tc-prep": {
-    id: "tc-prep",
-    signalOnly: true,
-    title: "Test case: PrEP with Apretude, no HIV: expect no ART gap",
-    blurb: "Fictional test case (H6). PrEP with Apretude, no HIV: expect no ART gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: [],
-      problems: "on PrEP",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Apretude 600 mg IM every 2 months"].join("\n"),
-  },
-  "tc-hiv-switch": {
-    id: "tc-hiv-switch",
-    signalOnly: true,
-    title: "Test case: HIV, home Triumeq changed to Dovato at discharge (planned switch): expect 'changed', not 'missing'",
-    blurb: "Fictional test case (H9,N19). HIV, home Triumeq changed to Dovato at discharge (planned switch): expect 'changed', not 'missing'",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["hiv"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: ["Triumeq 1 tab daily"].join("\n"),
-    dcText: ["Dovato 1 tab daily"].join("\n"),
-  },
-  "tc-hiv-declined": {
-    id: "tc-hiv-declined",
-    signalOnly: true,
-    title: "Test case: HIV, 'ART declined by patient': expect ART gap allowed but not high",
-    blurb: "Fictional test case (H10). HIV, 'ART declined by patient': expect ART gap allowed but not high",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["hiv"],
-      problems: "ART declined by patient",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: [].join("\n"),
-  },
-  "tc-hiv-pjp": {
-    id: "tc-hiv-pjp",
-    signalOnly: true,
-    title: "Test case: HIV, CD4 80, Biktarvy, no PJP prophylaxis: expect PJP prophylaxis gap",
-    blurb: "Fictional test case (H11). HIV, CD4 80, Biktarvy, no PJP prophylaxis: expect PJP prophylaxis gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["hiv"],
-      problems: "CD4 80",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Biktarvy 1 tab daily"].join("\n"),
-  },
-  "tc-hiv-dropped": {
-    id: "tc-hiv-dropped",
-    signalOnly: true,
-    title: "Test case: HIV, home Biktarvy dropped, none at discharge: expect ART missing (high)",
-    blurb: "Fictional test case (N20). HIV, home Biktarvy dropped, none at discharge: expect ART missing (high)",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["hiv"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: ["Biktarvy 1 tab daily"].join("\n"),
-    dcText: ["lisinopril 10 mg daily"].join("\n"),
-  },
-  "tc-dm1-pump-note": {
-    id: "tc-dm1-pump-note",
-    signalOnly: true,
-    title: "Test case: type 1 diabetes, pump mentioned in notes: expect insulin-plan confirm (not high)",
-    blurb: "Fictional test case (D1,D3). type 1 diabetes, pump mentioned in notes: expect insulin-plan confirm (not high)",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["dm1"],
-      problems: "insulin pump",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["lisinopril 10 mg daily"].join("\n"),
-  },
-  "tc-dm1-pump-dc": {
-    id: "tc-dm1-pump-dc",
-    signalOnly: true,
-    title: "Test case: type 1 diabetes, insulin pump on discharge list: expect no insulin gap",
-    blurb: "Fictional test case (D2,D4). type 1 diabetes, insulin pump on discharge list: expect no insulin gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["dm1"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["insulin lispro via pump"].join("\n"),
-  },
-  "tc-vte-treated": {
-    id: "tc-vte-treated",
-    signalOnly: true,
-    title: "Test case: VTE (acute DVT) on warfarin: expect no 'no anticoagulant' flag",
-    blurb: "Fictional test case (V1,V2). VTE (acute DVT) on warfarin: expect no 'no anticoagulant' flag",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["vte"],
-      problems: "acute DVT",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["warfarin 5 mg daily"].join("\n"),
-  },
-  "tc-vte-none": {
-    id: "tc-vte-none",
-    signalOnly: true,
-    title: "Test case: VTE checked, no anticoagulant: expect VTE no-anticoagulant flag",
-    blurb: "Fictional test case (V3). VTE checked, no anticoagulant: expect VTE no-anticoagulant flag",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["vte"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["atorvastatin 20 mg daily"].join("\n"),
-  },
-  "tc-asthma-ics": {
-    id: "tc-asthma-ics",
-    signalOnly: true,
-    title: "Test case: asthma on Breo Ellipta (ICS-containing): expect no GINA gap",
-    blurb: "Fictional test case (A1,A2,A3). asthma on Breo Ellipta (ICS-containing): expect no GINA gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["asthma"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Breo Ellipta 1 puff daily"].join("\n"),
-  },
-  "tc-asthma-none": {
-    id: "tc-asthma-none",
-    signalOnly: true,
-    title: "Test case: asthma, no inhalers: expect GINA no-ICS flag",
-    blurb: "Fictional test case (A4). asthma, no inhalers: expect GINA no-ICS flag",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["asthma"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["lisinopril 10 mg daily"].join("\n"),
-  },
-  "tc-oud-moud": {
-    id: "tc-oud-moud",
-    signalOnly: true,
-    title: "Test case: OUD on Sublocade with naloxone: expect no 'no MOUD' flag",
-    blurb: "Fictional test case (O1,O2,O3). OUD on Sublocade with naloxone: expect no 'no MOUD' flag",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["oud"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Sublocade 300 mg monthly", "naloxone 4 mg nasal prn"].join("\n"),
-  },
-  "tc-oud-none": {
-    id: "tc-oud-none",
-    signalOnly: true,
-    title: "Test case: OUD, no MOUD, no naloxone: expect MOUD and naloxone flags",
-    blurb: "Fictional test case (O4). OUD, no MOUD, no naloxone: expect MOUD and naloxone flags",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["oud"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["lisinopril 10 mg daily"].join("\n"),
-  },
-  "tc-af-low": {
-    id: "tc-af-low",
-    signalOnly: true,
-    title: "Test case: AF, 60M, HTN only (CHA2DS2-VASc 1), no anticoagulant: expect moderate, not high",
-    blurb: "Fictional test case (F1). AF, 60M, HTN only (CHA2DS2-VASc 1), no anticoagulant: expect moderate, not high",
-    patient: {
-      age: 60,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["afib", "htn"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["amlodipine 5 mg daily"].join("\n"),
-  },
-  "tc-af-bleed": {
-    id: "tc-af-bleed",
-    signalOnly: true,
-    title: "Test case: AF, 78M, 'h/o GI bleed, anticoagulation held by cardiology': expect moderate confirm, not high",
-    blurb: "Fictional test case (F2,F3,N14,N15,V1,V2,V4,V5). AF, 78M, 'h/o GI bleed, anticoagulation held by cardiology': expect moderate confirm, not high",
-    patient: {
-      age: 78,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["afib", "htn", "dm2"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "h/o GI bleed, anticoagulation held by cardiology",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["metoprolol succinate 50 mg daily"].join("\n"),
-  },
-  "tc-af-high": {
-    id: "tc-af-high",
-    signalOnly: true,
-    title: "Test case: AF, 80F, HTN + DM (score 5), no anticoagulant: expect high",
-    blurb: "Fictional test case (F4). AF, 80F, HTN + DM (score 5), no anticoagulant: expect high",
-    patient: {
-      age: 80,
-      sex: "f",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["afib", "htn", "dm2"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["metoprolol succinate 50 mg daily"].join("\n"),
-  },
-  "tc-af-neg": {
-    id: "tc-af-neg",
-    signalOnly: true,
-    title: "Test case (negative control): AF, 'denies melena, hematochezia': expect high",
-    blurb: "Fictional test case (V6,V7,V8). AF, 'denies melena, hematochezia': expect high",
-    patient: {
-      age: 80,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["afib", "htn"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "denies melena, hematochezia",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["metoprolol succinate 50 mg daily"].join("\n"),
-  },
-  "tc-af-brbpr": {
-    id: "tc-af-brbpr",
-    signalOnly: true,
-    title: "Test case: AF, 'BRBPR' / 'bright red blood per rectum': expect moderate confirm, not high",
-    blurb: "Fictional test case (V3,V9). AF, 'BRBPR' / 'bright red blood per rectum': expect moderate confirm, not high",
-    patient: {
-      age: 76,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["afib"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "BRBPR",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["metoprolol succinate 50 mg daily"].join("\n"),
-  },
-  "tc-af-dc": {
-    id: "tc-af-dc",
-    signalOnly: true,
-    title: "Test case: AF, 'Xarelto D/C by GI': expect moderate confirm, not high",
-    blurb: "Fictional test case (V10). AF, 'Xarelto D/C by GI': expect moderate confirm, not high",
-    patient: {
-      age: 80,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["afib", "htn"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "Xarelto D/C by GI",
-    },
-    ptaText: ["Xarelto 20 mg daily"].join("\n"),
-    dcText: ["metoprolol succinate 50 mg daily"].join("\n"),
-  },
-  "tc-pad-compass": {
-    id: "tc-pad-compass",
-    signalOnly: true,
-    title: "Test case: PAD on rivaroxaban 2.5 bid + aspirin: expect no antiplatelet gap",
-    blurb: "Fictional test case (P1). PAD on rivaroxaban 2.5 bid + aspirin: expect no antiplatelet gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["pad"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Xarelto 2.5 mg bid", "aspirin 81 mg daily", "atorvastatin 80 mg daily"].join("\n"),
-  },
-  "tc-pad-none": {
-    id: "tc-pad-none",
-    signalOnly: true,
-    title: "Test case: PAD, no antithrombotic: expect antiplatelet gap",
-    blurb: "Fictional test case (P2). PAD, no antithrombotic: expect antiplatelet gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["pad"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["atorvastatin 80 mg daily"].join("\n"),
-  },
-  "tc-ckd-uacr-low": {
-    id: "tc-ckd-uacr-low",
-    signalOnly: true,
-    title: "Test case: CKD 3a, UACR 12, no diabetes: expect no SGLT2 flag",
-    blurb: "Fictional test case (K1). CKD 3a, UACR 12, no diabetes: expect no SGLT2 flag",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: 50,
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["ckd3a"],
-      problems: "UACR 12",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["atorvastatin 20 mg daily"].join("\n"),
-  },
-  "tc-ckd-sglt2": {
-    id: "tc-ckd-sglt2",
-    signalOnly: true,
-    title: "Test case: CKD 3b, UACR unknown, no diabetes: expect SGLT2 consider/clarify",
-    blurb: "Fictional test case (K2). CKD 3b, UACR unknown, no diabetes: expect SGLT2 consider/clarify",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: 38,
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["ckd3b"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["atorvastatin 20 mg daily"].join("\n"),
-  },
-  "tc-ckd-ras-clarify": {
-    id: "tc-ckd-ras-clarify",
-    signalOnly: true,
-    title: "Test case: CKD + diabetes + HTN, UACR 12, amlodipine: expect ACEi/ARB CLARIFY (moderate)",
-    blurb: "Fictional test case (K3). CKD + diabetes + HTN, UACR 12, amlodipine: expect ACEi/ARB CLARIFY (moderate)",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: 50,
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["ckd", "dm2", "htn"],
-      problems: "UACR 12",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["amlodipine 5 mg daily", "Jardiance 10 mg daily", "atorvastatin 40 mg daily"].join("\n"),
-  },
-  "tc-ras-merged": {
-    id: "tc-ras-merged",
-    signalOnly: true,
-    title: "Test case: CKD + diabetes + HTN, UACR 300: expect 1 merged ACEi/ARB card + 1 finerenone card",
-    blurb: "Fictional test case (N16,V11). CKD + diabetes + HTN, UACR 300: expect 1 merged ACEi/ARB card + 1 finerenone card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: 50,
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["ckd", "dm2", "htn"],
-      problems: "UACR 300",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["amlodipine 5 mg daily", "Jardiance 10 mg daily", "atorvastatin 40 mg daily"].join("\n"),
-  },
-  "tc-ras-normal-uacr": {
-    id: "tc-ras-normal-uacr",
-    signalOnly: true,
-    title: "Test case: CKD + diabetes + HTN, urine albumin/creatinine ratio 8 mg/g: expect no ACEi/ARB or finerenone consider",
-    blurb: "Fictional test case (N17). CKD + diabetes + HTN, urine albumin/creatinine ratio 8 mg/g: expect no ACEi/ARB or finerenone consider",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: 50,
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["ckd", "dm2", "htn"],
-      problems: "urine albumin/creatinine ratio 8 mg/g",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["amlodipine 5 mg daily", "Jardiance 10 mg daily", "atorvastatin 40 mg daily"].join("\n"),
-  },
-  "tc-cad-stable": {
-    id: "tc-cad-stable",
-    signalOnly: true,
-    title: "Test case: stable CAD on aspirin + atorvastatin: expect no P2Y12, no post-MI beta-blocker card",
-    blurb: "Fictional test case (C1,C2,C3,C6,N1). stable CAD on aspirin + atorvastatin: expect no P2Y12, no post-MI beta-blocker card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["cad"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "atorvastatin 80 mg daily", "nitroglycerin 0.4 mg SL prn"].join("\n"),
-  },
-  "tc-cad-old": {
-    id: "tc-cad-old",
-    signalOnly: true,
-    title: "Test case: 'CAD s/p stent 2015' / 'MI 2019' / 'PCI 2024' (old event): expect no P2Y12 card",
-    blurb: "Fictional test case (C4,C7,N4,N12). 'CAD s/p stent 2015' / 'MI 2019' / 'PCI 2024' (old event): expect no P2Y12 card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: [],
-      problems: "CAD s/p stent 2015",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "atorvastatin 80 mg daily"].join("\n"),
-  },
-  "tc-cad-recent": {
-    id: "tc-cad-recent",
-    signalOnly: true,
-    title: "Test case: 'NSTEMI s/p PCI 10/2026', aspirin only: expect P2Y12 card (moderate)",
-    blurb: "Fictional test case (C5,N3,N11). 'NSTEMI s/p PCI 10/2026', aspirin only: expect P2Y12 card (moderate)",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: [],
-      problems: "NSTEMI s/p PCI 10/2026",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "atorvastatin 80 mg daily"].join("\n"),
-  },
-  "tc-acs-box": {
-    id: "tc-acs-box",
-    signalOnly: true,
-    title: "Test case: recent ACS box checked, aspirin only: expect P2Y12 moderate + beta-blocker card",
-    blurb: "Fictional test case (N2,V19). recent ACS box checked, aspirin only: expect P2Y12 moderate + beta-blocker card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["acs"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "atorvastatin 80 mg daily", "nitroglycerin 0.4 mg SL prn"].join("\n"),
-  },
-  "tc-mi-undated": {
-    id: "tc-mi-undated",
-    signalOnly: true,
-    title: "Test case: 'history of MI', no date: expect P2Y12 info card (confirm date)",
-    blurb: "Fictional test case (N5). 'history of MI', no date: expect P2Y12 info card (confirm date)",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: [],
-      problems: "history of MI",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "atorvastatin 80 mg daily", "nitroglycerin 0.4 mg SL prn"].join("\n"),
-  },
-  "tc-cabg": {
-    id: "tc-cabg",
-    signalOnly: true,
-    title: "Test case: 'CABG 9/2026' only: expect no P2Y12 card",
-    blurb: "Fictional test case (N6). 'CABG 9/2026' only: expect no P2Y12 card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: [],
-      problems: "CABG 9/2026",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "atorvastatin 80 mg daily", "nitroglycerin 0.4 mg SL prn"].join("\n"),
-  },
-  "tc-pci-oac": {
-    id: "tc-pci-oac",
-    signalOnly: true,
-    title: "Test case: recent PCI 11/2026 on apixaban + aspirin: expect P2Y12 confirm, not high",
-    blurb: "Fictional test case (N7). recent PCI 11/2026 on apixaban + aspirin: expect P2Y12 confirm, not high",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["afib"],
-      problems: "PCI 11/2026",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Eliquis 5 mg bid", "aspirin 81 mg daily", "atorvastatin 80 mg daily", "nitroglycerin 0.4 mg SL prn"].join("\n"),
-  },
-  "tc-postmi-hfref": {
-    id: "tc-postmi-hfref",
-    signalOnly: true,
-    title: "Test case: post-MI (recent box) + HFrEF EF 30, no beta blocker: expect 1 merged beta-blocker card",
-    blurb: "Fictional test case (N8,V12,V13). post-MI (recent box) + HFrEF EF 30, no beta blocker: expect 1 merged beta-blocker card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: 30,
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["acs", "hf"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "clopidogrel 75 mg daily", "atorvastatin 80 mg daily", "Entresto 24/26 mg bid", "spironolactone 25 mg daily", "Jardiance 10 mg daily"].join("\n"),
-  },
-  "tc-cad-sapt": {
-    id: "tc-cad-sapt",
-    signalOnly: true,
-    title: "Test case: stable CAD, no antiplatelet: expect single-antiplatelet gap",
-    blurb: "Fictional test case (N9). stable CAD, no antiplatelet: expect single-antiplatelet gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["cad"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["atorvastatin 80 mg daily"].join("\n"),
-  },
-  "tc-cad-clopi": {
-    id: "tc-cad-clopi",
-    signalOnly: true,
-    title: "Test case: stable CAD, clopidogrel monotherapy, aspirin allergy: expect no antiplatelet gap",
-    blurb: "Fictional test case (N10). stable CAD, clopidogrel monotherapy, aspirin allergy: expect no antiplatelet gap",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "aspirin (hives)",
-      allergyClasses: [],
-      problemIds: ["cad"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["clopidogrel 75 mg daily", "atorvastatin 80 mg daily"].join("\n"),
-  },
-  "tc-cad-ef": {
-    id: "tc-cad-ef",
-    signalOnly: true,
-    title: "Test case: stable CAD + EF 35, no beta blocker: expect beta-blocker card (CAD + reduced EF)",
-    blurb: "Fictional test case (N13). stable CAD + EF 35, no beta blocker: expect beta-blocker card (CAD + reduced EF)",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: 35,
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["cad"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "atorvastatin 80 mg daily", "nitroglycerin 0.4 mg SL prn"].join("\n"),
-  },
-  "tc-hfref-alone": {
-    id: "tc-hfref-alone",
-    signalOnly: true,
-    title: "Test case: HFrEF EF 30 alone, no beta blocker: expect beta-blocker card present",
-    blurb: "Fictional test case (V14). HFrEF EF 30 alone, no beta blocker: expect beta-blocker card present",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: 30,
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["hf"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["Entresto 24/26 mg bid", "spironolactone 25 mg daily", "Jardiance 10 mg daily"].join("\n"),
-  },
-  "tc-htn-none": {
-    id: "tc-htn-none",
-    signalOnly: true,
-    title: "Test case: HTN alone, no antihypertensive: expect 'no antihypertensive' card (moderate); no compelling ACEi/ARB card",
-    blurb: "Fictional test case (V15). HTN alone, no antihypertensive: expect 'no antihypertensive' card (moderate); no compelling ACEi/ARB card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["htn"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: [].join("\n"),
-  },
-  "tc-htn-amlodipine": {
-    id: "tc-htn-amlodipine",
-    signalOnly: true,
-    title: "Test case: HTN alone on amlodipine: expect no compelling ACEi/ARB card",
-    blurb: "Fictional test case (V16). HTN alone on amlodipine: expect no compelling ACEi/ARB card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["htn"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["amlodipine 5 mg daily"].join("\n"),
-  },
-  "tc-dm-htn-uacr-unknown": {
-    id: "tc-dm-htn-uacr-unknown",
-    signalOnly: true,
-    title: "Test case: diabetes + HTN, UACR unknown, amlodipine: expect 1 ACEi/ARB card (clarify: check UACR)",
-    blurb: "Fictional test case (V17). diabetes + HTN, UACR unknown, amlodipine: expect 1 ACEi/ARB card (clarify: check UACR)",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: "",
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["dm2", "htn"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["amlodipine 5 mg daily", "atorvastatin 40 mg daily"].join("\n"),
-  },
-  "tc-cad-htn-hfref": {
-    id: "tc-cad-htn-hfref",
-    signalOnly: true,
-    title: "Test case: stable CAD + HTN + HFrEF EF 35: expect 1 RAS card and 1 beta-blocker card",
-    blurb: "Fictional test case (V18). stable CAD + HTN + HFrEF EF 35: expect 1 RAS card and 1 beta-blocker card",
-    patient: {
-      age: 62,
-      sex: "m",
-      weightKg: 80,
-      scr: 1.0,
-      k: 4.2,
-      egfr: "",
-      ef: 35,
-      sbp: 128,
-      dbp: 76,
-      allergiesText: "NKDA",
-      allergyClasses: [],
-      problemIds: ["cad", "htn", "hf"],
-      problems: "",
-      disposition: "home",
-      dischargeDate: "2026-12-08",
-      monitoringNotes: "",
-    },
-    ptaText: [].join("\n"),
-    dcText: ["aspirin 81 mg daily", "atorvastatin 80 mg daily", "furosemide 40 mg daily"].join("\n"),
-  },
 };
 
 
@@ -12321,80 +11093,6 @@ for (const flag of result.flags || []) {
       meds: [],
     }));
   }
-  // v61: merge duplicate guideline cards (ACEi/ARB consider cards; HF beta blocker + post-MI beta blocker)
-  const MERGE_GROUPS = [
-    { key: "ras", ids: ["guide-htn-compelling", "guide-dm-ace", "guide-ckd-ras", "guide-cad-ras"] },
-    { key: "bb", ids: ["guide-hf-bb", "guide-cad-bb"] },
-  ];
-  const SEV_RANK = { high: 3, moderate: 2, info: 1 };
-  const sentencesOf = (text) => String(text || "").split(/(?<=\.)\s+(?=[A-Z])/).map((t) => t.trim()).filter(Boolean);
-  const pat = result.patient || {};
-  const albYes = typeof albuminuriaState === "function" && albuminuriaState(pat) === "yes";
-  const onId = (id) => typeof problemOn === "function" && problemOn(pat, id);
-  const dmOn = onId("dm2") || onId("dm1") || /\bdiabet/i.test(`${pat.problems || ""}`);
-  const ckdOn = (typeof hasCkd === "function" && hasCkd(pat)) || onId("ckd");
-  const htnOn = onId("htn");
-  const reasonFor = (group, item) => {
-    const flag = (result.flags || []).find((f) => f.ruleId === item.ruleId);
-    const title = String((flag && flag.title) || sentencesOf(item.reason)[0] || "").replace(/\.$/, "");
-    if (group.key === "bb") {
-      if (item.ruleId === "guide-hf-bb") return /not an evidence-based agent/i.test(title) ? "HFrEF beta blocker is not an evidence-based agent" : "HFrEF with no evidence-based beta blocker";
-      if (/EF 40% or less/i.test(title)) return "CAD with EF 40% or less and no beta blocker";
-      return "recent MI or ACS with no beta blocker";
-    }
-    if (item.ruleId === "guide-dm-ace") return "diabetes with albuminuria";
-    if (item.ruleId === "guide-ckd-ras") return albYes ? "CKD with albuminuria" : "CKD with diabetes (albuminuria not documented; check UACR)";
-    if (item.ruleId === "guide-htn-compelling") {
-      if (ckdOn) return "HTN with CKD";
-      if (dmOn) return "HTN with diabetes";
-      if (albYes) return "HTN with albuminuria";
-      return "HTN with a compelling indication";
-    }
-    if (item.ruleId === "guide-cad-ras") return "CAD with a reason for an ACE inhibitor or ARB";
-    return title;
-  };
-  for (const group of MERGE_GROUPS) {
-    const members = cards.filter((item) => item.category === "Guideline gap" && group.ids.includes(item.ruleId));
-    if (members.length < 2) continue;
-    const keep = members[0];
-    const others = members.slice(1);
-    const top = members.reduce((best, item) => ((SEV_RANK[item.severity] || 0) > (SEV_RANK[best.severity] || 0) ? item : best), members[0]);
-    if (top !== keep) {
-      keep.severity = top.severity;
-      if (top.action !== keep.action) { keep.action = top.action; keep.actionLabel = top.actionLabel; }
-    }
-    const tails = [];
-    const bases = [];
-    for (const item of members) {
-      const parts = sentencesOf(item.reason);
-      for (const tail of parts.slice(1)) if (!tails.includes(tail)) tails.push(tail);
-      for (const b of String(item.basis || "").replace(/\s*A suggestion, not an order\.\s*$/i, "").split(/(?<=\.)\s+(?=[A-Z0-9])/).map((t) => t.trim()).filter(Boolean)) if (!bases.includes(b)) bases.push(b);
-    }
-    const clarifyTail = tails.find((t) => /^(?:CLARIFY|Confirm)\b/i.test(t));
-    const tail = clarifyTail || tails.find((t) => /^Consider\b/i.test(t)) || tails[0] || "";
-    const detail = [];
-    const memberWhy = (item) => {
-      const flag = (result.flags || []).find((f) => f.ruleId === item.ruleId);
-      return String((flag && flag.why) || "");
-    };
-    for (const item of members) {
-      const m = /Needs clarification: (.*?)\.(?=\s|$)/.exec(memberWhy(item).replace(/(shock or vasopressors are noted); /,"$1, ").replace(/(cocaine-associated MI is noted); /,"$1, "));
-      if (m) for (const part of m[1].split("; ")) if (!detail.includes(part)) detail.push(part);
-    }
-    const reasons = [];
-    for (const item of members) { const r = reasonFor(group, item); if (r && !reasons.includes(r)) reasons.push(r); }
-    const headline = group.key === "bb" ? "No beta blocker on the discharge list" : "No ACE inhibitor or ARB on the discharge list";
-    const extras = [];
-    if (group.key === "ras" && members.some((m) => m.ruleId === "guide-ckd-ras")) extras.push("An ACE inhibitor or ARB should be titrated as tolerated. This card does not pick the dose.");
-    if (group.key === "bb" && members.some((m) => /carvedilol is nonselective/.test(memberWhy(m)))) extras.push("Examples: bisoprolol or metoprolol succinate (carvedilol is nonselective).");
-    keep.reason = [`${headline}.`, `Reasons: ${reasons.join("; ")}.`, ...(detail.length ? [`Needs clarification: ${detail.join("; ")}.`] : []), ...extras, ...(tail ? [tail] : [])].join(" ");
-    keep.basis = bases.join(" ") + " A suggestion, not an order.";
-    keep.mergedRuleIds = members.map((item) => item.ruleId);
-    for (const item of others) {
-      const at = cards.indexOf(item);
-      if (at >= 0) cards.splice(at, 1);
-    }
-  }
   const standalone = ["ddi-ach-chei", "switch-doac-crcl", "arni-sbp", "valve-aspirin", "course-open", "ddi-warfarin-inr", "dose-metoclopramide"];
   for (const flag of result.flags || []) {
     const wanted = flag.actionType === "MONITOR" || standalone.includes(flag.ruleId);
@@ -12431,7 +11129,7 @@ for (const flag of result.flags || []) {
     "hhs-art-booster-statin", "hhs-art-booster-steroid", "hhs-art-booster-doac", "hhs-art-booster-amiodarone", "hhs-art-booster-sildenafil",
     "cdc-prep-missing", "cdc-prep-tdf-crcl", "chest-vte-apixaban-leadin", "chest-vte-apixaban-phase", "chest-vte-rivaroxaban-phase",
     "chest-vte-duration", "chest-vte-no-anticoag", "chest-doac-antiplatelet", "gina-laba-no-ics", "stopp-thiazide-gout", "stopp-theophylline",
-    "dm1-insulin-missing", "label-cilostazol-hf", "problem-af-anticoag", "problem-af-anticoag-ci", "problem-af-anticoag-hold",
+    "dm1-insulin-missing", "label-cilostazol-hf", "problem-af-anticoag", "problem-af-anticoag-ci",
   ]);
   for (const flag of result.flags || []) {
     if (!OWN_CARD.has(flag.ruleId) || flag.severity === "info" || flag.severity === "none") continue;
@@ -18492,7 +17190,6 @@ function moveRow(delta) {
 function init() {
   renderProblems();
   for (const [id, title] of Object.entries(EXAMPLES)) {
-    if (title.signalOnly && document.documentElement.getAttribute("data-design") === "ob") continue;
     $("load-example").append(el("option", { value: id }, title.title || id));
   }
   document.querySelectorAll("[data-step]").forEach((node) => node.addEventListener("click", () => showStep(node.getAttribute("data-step"))));
