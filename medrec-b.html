@@ -4650,7 +4650,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
     if (guideCad(patient) || problemOn(patient, "pad")) parts.push("vascular disease (1)");
     const score = parts.reduce((sum, part) => sum + Number(part.match(/\((\d)\)$/)[1]), 0);
     const nonSex = score - (female ? 1 : 0);
-    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|\\bgi bleed\\w*|\\bgib\\b|gastrointestinal (?:bleed\\w*|hemorrhage)|major bleed\\w*|\\bmelena\\b|h(?:a)?ematochezia|\\brectal bleed\\w*|\\b[ul]gib\\b|(?:upper|lower) gastrointestinal bleed\\w*|\\b(?:off|taken off|came off|coming off)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\bno longer (?:on|taking)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:dc|d/c|stopped|held|discontinued|withdrawn)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|warfarin|dabigatran|pradaxa|edoxaban|savaysa|coumadin|jantoven)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:held|on hold|stopped|discontinued)|\\bheld by (?:cardiology|gi|gastroenterology|hematology|the team|neurology)\\b");
+    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|\\bgi bleed\\w*|\\bgib\\b|gastrointestinal (?:bleed\\w*|hemorrhage)|major bleed\\w*|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|warfarin|dabigatran|edoxaban)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:held|on hold|stopped|discontinued)|\\bheld by (?:cardiology|gi|gastroenterology|hematology|the team|neurology)\\b");
     const scoreText = `CHA2DS2-VASc from the entered fields is ${score}${parts.length ? ` (${parts.join(", ")})` : ""}.`;
     const drug = aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation");
     const basis = "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.";
@@ -5135,7 +5135,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
   const hfrefByEf = hfEf != null && !Number.isNaN(hfEf) && hfEf <= 40;
   const hfrefNamed = /\bhfref\b/i.test(hfText);
   const hfpefNamed = /\bhfpef\b|preserved ejection fraction/i.test(hfText);
-  if (!hfResolvedOnly(patient) && (problemOn(patient, "hf") || hfrefByEf || hfrefNamed || hfpefNamed)) {
+  if (problemOn(patient, "hf") || hfrefByEf || hfrefNamed || hfpefNamed) {
     const nondhp = on(list, (med) => hasClass(med, "nondhp_ccb") && !med.topical && !["topical", "pr", "td", "ophth", "otic"].includes(med.route) && !/ointment|rectal|per rectum/i.test(med.raw || ""));
     if (nondhp.length) {
       const ef = hfEf;
@@ -5560,7 +5560,6 @@ function hasAscvd(patient) {
 }
 
 function hasHf(patient) {
-  if (hfResolvedOnly(patient)) return false;
   if (patient.hfGapReview === false) return false;
   return problemOn(patient, "hf") || !!patient.chf;
 }
@@ -5627,7 +5626,7 @@ function aceAllergy(patient) {
 }
 
 function guideCad(patient) {
-  return problemOn(patient, "cad") || (patient.problemIds || []).includes("acs") || guideMention(patient, "\\b(?:nstemi|stemi|acs|stent|pci|cabg|des|drug-eluting|myocardial infarction|\\bmi\\b)\\b");
+  return problemOn(patient, "cad") || (patient.problemIds || []).includes("acs") || guideMention(patient, "\\b(?:nstemi|stemi|acs|stent|pci|cabg|myocardial infarction|\\bmi\\b)\\b");
 }
 
 function angioedema(patient) {
@@ -5942,9 +5941,8 @@ function albuminuriaState(patient) {
     let seg = text.slice(match.index + match[0].length).split("\n")[0].slice(0, 70);
     seg = seg.replace(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d{2}\b/gi, " ")
       .replace(/\b\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?\b/g, " ")
-      .replace(/\b\d{1,2}[\/-](?:19|20)\d{2}\b/g, " ")
       .replace(/\b(?:19|20)\d{2}\b(?!\s*(?:mg|mcg|ug))/g, " ");
-    const pick = /(\d+(?:\.\d+)?)\s*(?:mg\s*\/\s*g|mcg\s*\/\s*mg|mg\s*\/\s*mmol)/i.exec(seg) || /\b(?:was|=|:|is|of|at)\s*(?:\w+\s+)?(\d+(?:\.\d+)?)/i.exec(seg) || /(\d+(?:\.\d+)?)/.exec(seg);
+    const pick = /\b(?:was|=|:|is|of|at)\s*(?:\w+\s+)?(\d+(?:\.\d+)?)/i.exec(seg) || /(\d+(?:\.\d+)?)/.exec(seg);
     if (pick) value = Number(pick[1]);
   }
   if (value != null && Number.isFinite(value)) return value >= 30 ? "yes" : "no";
@@ -6328,7 +6326,7 @@ function yearStatus(year, now) {
 function eventTiming(patient) {
   const now = nowMs();
   const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`;
-  if (!/\b(?:pci|stent|cabg|nstemi|stemi|acs|des|drug-eluting|\bmi\b|myocardial infarction)\b/i.test(text)) return "none";
+  if (!/\b(?:pci|stent|cabg|nstemi|stemi|acs|\bmi\b|myocardial infarction)\b/i.test(text)) return "none";
   const found = [];
   const add = (when, kind) => {
     if (Number.isFinite(when)) found.push({ months: monthsBetween(when, now), kind });
@@ -6393,9 +6391,8 @@ function addCad(ctx, skipRas) {
   const typedEvent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|des|drug-eluting|recent mi|myocardial infarction|mi)\\b");
   const timing = typedEvent || acsBox ? eventTiming(patient) : "none";
   const indexEvent = typedEvent && /\b(?:acute|this admission|current admission|index|presenting with|admitted with|new|recent|s\/p (?:urgent|emergent))\b[^.\n]{0,40}\b(?:acs|nstemi|stemi|stent|pci|mi|myocardial infarction)\b|\b(?:acs|nstemi|stemi|stent|pci|mi|myocardial infarction)\b[^.\n]{0,30}\b(?:this admission|this hospitali[sz]ation|during this stay)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`) && timing !== "old";
-  const boxContradicts = acsBox && timing === "old";
-  const recentConfirmed = (acsBox && !boxContradicts) || (typedEvent && timing === "recent") || indexEvent;
-  const dateUnknown = (!acsBox && typedEvent && timing !== "recent" && timing !== "old") || boxContradicts;
+  const recentConfirmed = acsBox || (typedEvent && timing === "recent") || indexEvent;
+  const dateUnknown = !acsBox && typedEvent && timing !== "recent" && timing !== "old";
   const cadOn = problemOn(patient, "cad") || acsBox;
   const lowEf = cadOn && patient.ef != null && patient.ef <= 40;
   const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b/i.test(patient.allergiesText || "");
@@ -6416,21 +6413,16 @@ function addCad(ctx, skipRas) {
       clarify: !!(bleedRisk || asaAllergy),
     });
   }
-  const p2y12Held = meds.some((med) => isP2y12(med) && (med.held || /\b(?:held|hold|on hold)\b/i.test(med.raw || "")));
-  const noP2y12 = (!hasAny(meds, isP2y12) || p2y12Held) && !guideStopped(patient, ctx.pta, ["clopidogrel", "ticagrelor", "prasugrel"]);
+  const noP2y12 = !hasAny(meds, isP2y12) && !guideStopped(patient, ctx.pta, ["clopidogrel", "ticagrelor", "prasugrel"]);
   if (recentConfirmed && noP2y12) {
     pushGuide(ctx.add, {
       ruleId: "guide-cad-p2y12",
       drug: "P2Y12 inhibitor",
-      title: p2y12Held ? "Recent ACS or stent: the P2Y12 inhibitor is marked held" : oac ? "Recent ACS or stent on an anticoagulant: confirm the antithrombotic plan" : "Recent ACS or stent and no P2Y12 inhibitor",
-      why: p2y12Held
-        ? "An ACS, MI, PCI, or stent within 12 months is recorded and the P2Y12 inhibitor on the discharge list is marked held. Confirm whether it should be restarted and for how long."
-        : oac
+      title: oac ? "Recent ACS or stent on an anticoagulant: confirm the antithrombotic plan" : "Recent ACS or stent and no P2Y12 inhibitor",
+      why: oac
         ? "An ACS, MI, PCI, or stent within 12 months is recorded and an oral anticoagulant is on the list. After PCI the usual plan is the anticoagulant plus a P2Y12 inhibitor (clopidogrel) for a limited time, not triple therapy. Confirm the intended antithrombotic plan. Do not add a third agent from this card."
         : `${acsBox ? "The ACS/MI/PCI/stent within 12 months box is checked." : "A dated ACS, MI, PCI, or stent within 12 months is typed."} A P2Y12 inhibitor is usual for up to 12 months after ACS or a stent, on top of aspirin. Examples: clopidogrel, ticagrelor, or prasugrel.`,
-      recommendation: p2y12Held
-        ? "CLARIFY whether the held P2Y12 inhibitor should be restarted. This is a suggestion, not an order."
-        : oac
+      recommendation: oac
         ? "CLARIFY the antithrombotic plan with the anticoagulant. Do not add a third agent from this card."
         : "CLARIFY whether a P2Y12 inhibitor is intended and for how long. This is a suggestion, not an order.",
       basis: CAD_BASIS,
@@ -6440,10 +6432,8 @@ function addCad(ctx, skipRas) {
     pushGuide(ctx.add, {
       ruleId: "guide-cad-p2y12",
       drug: "P2Y12 inhibitor",
-      title: boxContradicts ? "ACS box is checked, but the typed event date is more than 12 months ago" : timing === "future" ? "ACS or stent date is in the future" : "Confirm the date of the ACS, MI, PCI, or stent",
-      why: boxContradicts
-        ? "The ACS/MI/PCI/stent within 12 months box is checked, but the typed text gives an event date more than 12 months ago. Confirm which is right. A P2Y12 inhibitor and a post-MI beta blocker matter only within 12 months of the event."
-        : timing === "future"
+      title: timing === "future" ? "ACS or stent date is in the future" : "Confirm the date of the ACS, MI, PCI, or stent",
+      why: timing === "future"
         ? "The event date is in the future. Confirm it."
         : "The problem text names an ACS, MI, PCI, or stent without a date, or only a year. A P2Y12 inhibitor matters only within 12 months of the event. Confirm the date.",
       recommendation: "Confirm the date of the event. This card does not suggest a P2Y12 inhibitor until the event is shown to be within 12 months.",
@@ -6463,17 +6453,10 @@ function addCad(ctx, skipRas) {
         ...(asthma ? ["asthma is listed"] : []),
         ...(brady ? ["bradycardia or heart block is noted"] : []),
         ...(bbAllergy ? ["a beta-blocker allergy or angioedema is recorded"] : []),
-        ...(guideMention(patient, "\\bshock\\b|cardiogenic shock|\\bpressors?\\b|vasopressors?|\\bnorepinephrine\\b|\\blevophed\\b") ? ["shock or vasopressors are noted; a beta blocker is avoided in acute decompensated heart failure with shock"] : []),
-        ...(guideMention(patient, "cocaine") ? ["cocaine-associated MI is noted; beta blockers can worsen coronary vasospasm"] : []),
       ],
     });
-    const bbBarriers = [
-      ...(guideMention(patient, "\\bshock\\b|cardiogenic shock|\\bpressors?\\b|vasopressors?|\\bnorepinephrine\\b|\\blevophed\\b") ? ["shock or vasopressors are noted"] : []),
-      ...(guideMention(patient, "cocaine") ? ["cocaine-associated MI is noted"] : []),
-    ];
     pushGuide(ctx.add, {
       ruleId: "guide-cad-bb",
-      brief: bbBarriers.length ? `${recentConfirmed ? "Recent MI or ACS and no beta blocker on the discharge list" : "CAD with EF 40% or less and no beta blocker on the discharge list"}. Needs clarification: ${bbBarriers.join("; ")}. Confirm before a beta blocker.` : undefined,
       drug: "Beta blocker",
       title: recentConfirmed ? "Recent MI or ACS and no beta blocker on the discharge list" : "CAD with EF 40% or less and no beta blocker on the discharge list",
       why: `${recentConfirmed ? "A beta blocker is usual after a recent MI or ACS, especially when EF is 40% or less." : "A beta blocker is usual for CAD with reduced EF."} ${patient.ef != null ? `EF is ${patient.ef}%. ` : ""}${asthma ? "Asthma is listed, so this is a clarification. " : ""}${reasons.length ? `Needs clarification: ${reasons.join("; ")}.` : "No pressure barrier was found."} Examples: metoprolol succinate, carvedilol, or bisoprolol.`,
@@ -6880,7 +6863,7 @@ function statedDuration(med) {
 }
 
 function clearAntiplateletReason(patient, meds) {
-  if (problemOn(patient, "cad") || (patient.problemIds || []).includes("acs") || problemOn(patient, "stroke") || problemOn(patient, "pad")) return true;
+  if (problemOn(patient, "cad") || problemOn(patient, "stroke") || problemOn(patient, "pad")) return true;
   const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
   return /\b(?:stent|stents|pci|cabg|acs|nstemi|stemi|myocardial infarction|\bmi\b|des|bms|tavr|tavi|carotid|cea|endarterectomy|tia)\b/i.test(text);
 }
@@ -7369,8 +7352,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
     const moud = list.filter((med) => hasClass(med, "moud"));
     const rescue = list.some((med) => med.drugId === "naloxone" || med.drugId === "nalmefene");
     const moudTyped = /\b(?:methadone|buprenorphine|suboxone|zubsolv|sublocade|brixadi|vivitrol|naltrexone|otp|opioid treatment program|moud|mat)\b/i.test(allText);
-    const oudRemission = /\b(?:opioid use disorder|oud)\b[^\n]{0,40}\b(?:in (?:sustained |early |stable )?remission|remission|remitted)\b|\bremission\b[^\n]{0,30}\b(?:opioid use disorder|oud)\b/i.test(allText);
-    if (!moud.length && !moudTyped && !oudRemission) {
+    if (!moud.length && !moudTyped) {
       addFlag(add, {
         ruleId: "oud-moud",
         key: "moud",
@@ -7534,17 +7516,7 @@ function isHfref(patient) {
   return hfrefFromText(`${patient.problems || ""} ${patient.monitoringNotes || ""}`);
 }
 
-function hfResolvedOnly(patient) {
-  if (!patient) return false;
-  if ((patient.problemIds || []).includes("hf") || patient.chf) return false;
-  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const hfWord = "(?:heart failure|chf|hf|hfref|hfpef)";
-  const resolved = new RegExp(`\\b(?:h\\/o|hx of|history of|prior|remote)\\b[^.\\n]{0,30}\\b${hfWord}\\b[^.\\n]{0,30}\\b(?:resolved|resolution)\\b|\\b${hfWord}\\b[^.\\n]{0,30}\\b(?:resolved|resolution)\\b|\\b(?:resolved|resolution of)\\s+(?:\w+\s+){0,2}${hfWord}\\b`, "i");
-  return resolved.test(text);
-}
-
 function hasChf(patient) {
-  if (hfResolvedOnly(patient)) return false;
   if (patient.chf) return true;
   return /\b(chf|hfref|hfpef|hfmref|heart failure)\b/i.test(patient.problems || "");
 }
@@ -11120,51 +11092,6 @@ for (const flag of result.flags || []) {
       inTable: true,
       meds: [],
     }));
-  }
-  // v61: merge duplicate guideline cards (ACEi/ARB consider cards; HF beta blocker + post-MI beta blocker)
-  const MERGE_GROUPS = [
-    { key: "ras", ids: ["guide-htn-compelling", "guide-dm-ace", "guide-ckd-ras", "guide-cad-ras"] },
-    { key: "bb", ids: ["guide-hf-bb", "guide-cad-bb"] },
-  ];
-  const SEV_RANK = { high: 3, moderate: 2, info: 1 };
-  const sentencesOf = (text) => String(text || "").split(/(?<=\.)\s+(?=[A-Z])/).map((t) => t.trim()).filter(Boolean);
-  for (const group of MERGE_GROUPS) {
-    const members = cards.filter((item) => item.category === "Guideline gap" && group.ids.includes(item.ruleId));
-    if (members.length < 2) continue;
-    const keep = members[0];
-    const others = members.slice(1);
-    const top = members.reduce((best, item) => ((SEV_RANK[item.severity] || 0) > (SEV_RANK[best.severity] || 0) ? item : best), members[0]);
-    if (top !== keep) {
-      keep.severity = top.severity;
-      if (top.action !== keep.action) { keep.action = top.action; keep.actionLabel = top.actionLabel; }
-    }
-    const reasons = [];
-    const tails = [];
-    const bases = [];
-    for (const item of members) {
-      const parts = sentencesOf(item.reason);
-      if (parts.length && !reasons.includes(parts[0])) reasons.push(parts[0]);
-      for (const tail of parts.slice(1)) if (!tails.includes(tail)) tails.push(tail);
-      for (const b of String(item.basis || "").replace(/\s*A suggestion, not an order\.\s*$/i, "").split(/(?<=\.)\s+(?=[A-Z0-9])/).map((t) => t.trim()).filter(Boolean)) if (!bases.includes(b)) bases.push(b);
-    }
-    const clarifyTail = tails.find((t) => /^(?:CLARIFY|Confirm)\b/i.test(t));
-    const tail = clarifyTail || tails.find((t) => /^Consider\b/i.test(t)) || tails[0] || "";
-    const detail = [];
-    const memberWhy = (item) => {
-      const flag = (result.flags || []).find((f) => f.ruleId === item.ruleId);
-      return String((flag && flag.why) || "");
-    };
-    for (const item of members) {
-      const m = /Needs clarification: (.*?)\.(?=\s|$)/.exec(memberWhy(item).replace(/(shock or vasopressors are noted); /,"$1, ").replace(/(cocaine-associated MI is noted); /,"$1, "));
-      if (m) for (const part of m[1].split("; ")) if (!detail.includes(part)) detail.push(part);
-    }
-    keep.reason = [...reasons, ...(detail.length ? [`Needs clarification: ${detail.join("; ")}.`] : []), ...(tail ? [tail] : [])].join(" ");
-    keep.basis = bases.join(" ") + " A suggestion, not an order.";
-    keep.mergedRuleIds = members.map((item) => item.ruleId);
-    for (const item of others) {
-      const at = cards.indexOf(item);
-      if (at >= 0) cards.splice(at, 1);
-    }
   }
   const standalone = ["ddi-ach-chei", "switch-doac-crcl", "arni-sbp", "valve-aspirin", "course-open", "ddi-warfarin-inr", "dose-metoclopramide"];
   for (const flag of result.flags || []) {
