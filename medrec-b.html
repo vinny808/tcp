@@ -83,7 +83,8 @@ button { cursor: pointer; }
 .steps { display: flex; background: var(--paper); border-bottom: 1px solid var(--line); }
 .step { flex: 1; min-height: 44px; border: 0; background: var(--paper); color: var(--ink); font-weight: 700; border-bottom: 3px solid transparent; }
 .step.on { color: var(--blue-d); border-color: var(--blue); }
-.step .n { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--line); margin-right: 6px; }
+.step .n { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--ink); color: var(--paper); margin-right: 6px; }
+.step.on .n { background: var(--blue); color: var(--on-accent); }
 .step.done .n { background: var(--ok); color: var(--on-ok); }
 .lock, .guard { background: var(--mod-bg); color: var(--mod); font-weight: 700; padding: 8px 12px; }
 .panel { padding: 12px; }
