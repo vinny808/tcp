@@ -1,13 +1,14 @@
-/* One shared worker for every layout.
+/* One shared worker for Signal and Original B.
    A single cache is the simplest offline setup: the switcher is a plain link,
-   Quiet Ward, Signal, Night Shift, Original B, and the cheat sheets are precached.
+   Signal, Original B, and the cheat sheets are precached.
+   medrec-a.html and medrec-c.html are small redirect stubs, kept so old bookmarks work offline.
    medrec.html and index.html are small redirects to Signal and keep the query and hash.
    A request that misses the cache falls back to Signal. Separate workers
    would fight over the same page and could leave a linked layout uncached.
    Caches the app files only. Does not cache medication lists, form posts, or patient text.
    Cross-origin pages, including the MDCalc CrCl link, are not intercepted or cached.
    Old layout-B caches (tcp-medrec-b-*) and older tcp-medrec-v* caches are deleted on activate. */
-const CACHE = "tcp-medrec-v42";
+const CACHE = "tcp-medrec-v44";
 const ASSETS = [
   "./",
   "./index.html",
