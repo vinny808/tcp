@@ -2,7 +2,7 @@
   "name": "Discharge Med Rec",
   "short_name": "TCP MedRec",
   "description": "Offline discharge medication reconciliation aid. Patient text is not saved.",
-  "start_url": "./medrec.html",
+  "start_url": "./medrec-b.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#e7eef3",
