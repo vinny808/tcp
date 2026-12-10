@@ -50,6 +50,7 @@ button { cursor: pointer; }
 .top h1 { margin: 0; font-size: 1.2rem; flex: 1; }
 .layout-switch, .menu-btn { min-height: 44px; min-width: 44px; }
 .layout-switch { color: #fff; font-weight: 750; }
+.sunset-a { margin: 8px 0 0; background: var(--mod-bg); color: var(--mod); border-radius: 10px; padding: 8px 12px; font-weight: 700; line-height: 1.35; }
 .one-line { margin: 6px 0 0; font-size: 0.9rem; }
 .top details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .top details p { margin: 0 0 8px; }
@@ -187,11 +188,12 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   <header class="top">
     <div class="top-row">
       <h1>Discharge Med Rec</h1>
-      <a class="layout-switch" href="medrec.html">Classic layout (A)</a>
+      <a class="layout-switch" href="medrec.html" aria-describedby="sunset-a-switch">Classic layout (A)</a>
       <button type="button" class="btn ghost menu-btn" id="howto-top">How to</button>
       <a class="layout-switch" href="cheatsheets.html">Cheat sheets</a>
       <button type="button" class="btn ghost menu-btn" id="tools-open" aria-haspopup="dialog" aria-controls="tools">Tools</button>
     </div>
+    <p class="sunset-a" id="sunset-a-switch">Classic layout A is sunset and no longer being updated. Rule and drug updates go into the new layout.</p>
     <p class="one-line" id="limit-line">Decision support only. It does not replace your judgment, the chart, or the product label.</p>
     <details id="privacy-details">
       <summary>Privacy and limits</summary>
@@ -982,6 +984,7 @@ const DRUGS = [
   D("ibandronate", "Ibandronate", ["boniva"], ["bone"]),
   D("zoledronic-acid", "Zoledronic acid", ["reclast", "zometa"], ["bone"]),
   D("denosumab", "Denosumab", ["prolia"], ["bone"]),
+  D("medroxyprogesterone", "Medroxyprogesterone", ["depo-provera", "provera"], ["hormone"]),
   D("raloxifene", "Raloxifene", ["evista"], ["bone"]),
   D("teriparatide", "Teriparatide", ["forteo"], ["bone"]),
   D("abaloparatide", "Abaloparatide", ["tymlos"], ["bone"]),
@@ -1365,6 +1368,7 @@ function crclNoteParts({ calc, sex, typed, manual, weightKg, heightCm, age, scr 
   const built = bodyWeights(heightCm, weightKg, sex);
   if (built) bits.push(`IBW ${built.ibw} kg. AdjBW ${built.adj} kg.`);
   if (built && built.obese) bits.push("Actual weight is over 120% of IBW. AdjBW is the usual choice for Cockcroft-Gault in obesity.");
+  else if (!built && Number(weightKg) > 100) bits.push("Add a height to check ideal and adjusted body weight. That check turns on when weight is over about 100 kg.");
   if (!scrHigh && calc && calc.rounded > 150) bits.push("CrCl over about 150 is unusually high. Confirm the inputs.");
   const years = Number(age);
   if (years > 0 && years < 18) bits.push("Cockcroft-Gault is not validated under age 18. Use a pediatric method.");
@@ -1531,6 +1535,40 @@ const FREQ_RULES = [
     map: () => ({ code: "pc", range: false, text: "PC", perDay: 3 }),
   },
   {
+    re: /\b(?:three|3)\s+times\s+(?:a\s+)?week(?:ly)?\b/i,
+    map: () => ({ code: "tiw", range: false, text: "3 times weekly", perDay: 3 / 7 }),
+  },
+  {
+    re: /\b(?:twice|two|2)\s+times\s+(?:a\s+)?week(?:ly)?\b/i,
+    map: () => ({ code: "biw", range: false, text: "twice weekly", perDay: 2 / 7 }),
+  },
+  {
+    re: /\b(?:q\s*(\d+)\s*(?:months?|mos?)|every\s+(\d+)\s+months?)\b/i,
+    map: (m) => {
+      const n = Number(m[1] || m[2]);
+      return { code: "months", range: false, text: `every ${n} months`, perDay: 1 / (n * 30) };
+    },
+  },
+  {
+    re: /\b(?:q\s*(\d+)\s*(?:weeks?|wks?)|every\s+(\d+)\s+weeks?)\b/i,
+    map: (m) => {
+      const n = Number(m[1] || m[2]);
+      return { code: "weeks", range: false, text: `every ${n} weeks`, perDay: 1 / (n * 7) };
+    },
+  },
+  {
+    re: /\bevery\s+(\d+)\s+days?\b/i,
+    map: (m) => ({ code: "days", range: false, text: `every ${m[1]} days`, perDay: 1 / Number(m[1]) }),
+  },
+  {
+    re: /\bmonthly\b/i,
+    map: () => ({ code: "monthly", range: false, text: "monthly", perDay: 1 / 30 }),
+  },
+  {
+    re: /\b(?:yearly|annually)\b/i,
+    map: () => ({ code: "yearly", range: false, text: "yearly", perDay: 1 / 365 }),
+  },
+  {
     re: /\b(?:once\s+weekly|q\s*week|weekly|every\s+week)\b/i,
     map: () => ({ code: "weekly", range: false, text: "weekly", perDay: 1 / 7 }),
   },
@@ -1641,7 +1679,8 @@ function findFormRange(line) {
 
 function findDuration(line) {
   const out = { durationDays: null, durationDoses: null, durationText: "", untilText: "" };
-  let timed = line.match(/\b(?:for|x)\s*(\d+)\s*(day|days|week|weeks|dose|doses|d)\b/i)
+  let timed = line.match(/\b(?:for|x)\s*(\d+)\s+(?:more\s+)?(day|days|week|weeks|dose|doses|d)\b/i)
+    || line.match(/\b(?:for|x)\s*(\d+)\s*(day|days|week|weeks|dose|doses|d)\b/i)
     || line.match(/\bx\s*(\d+)\s*d\b/i)
     || line.match(/(?<!every\s)\b(\d+)\s*(day|days|d)\b/i)
     || line.match(/\b(\d+)\s*-?\s*(day|days|week|weeks)\s*(?:course|supply|total)\b/i)
@@ -1660,6 +1699,11 @@ function findDuration(line) {
       out.durationDays = n;
       out.durationText = `${n} day${n === 1 ? "" : "s"}`;
     }
+  }
+  const ofTotal = line.match(/\bday\s+\d+\s+of\s+(\d+)\b/i);
+  if (ofTotal) {
+    out.durationDays = Number(ofTotal[1]);
+    out.durationText = `day of ${ofTotal[1]}`;
   }
   const until = line.match(/\buntil\s+([^.;\n]{3,80})/i);
   if (until) out.untilText = until[1].replace(/["']+$/g, "").trim();
@@ -3098,8 +3142,9 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
 
 function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
   for (const med of dcMeds.filter((item) => item.drugId === "methotrexate")) {
-    const daily = ["daily", "qam", "qpm", "bid", "tid", "qid", "biw", "tiw"].includes(med.frequencyCode) && med.frequencyCode !== "weekly";
-    if (daily) {
+    const onceDaily = ["daily", "qam", "qpm"].includes(med.frequencyCode);
+    const tooOften = med.dosesPerDay != null && med.dosesPerDay > 1 / 7 && med.frequencyCode !== "weekly" && med.frequencyCode !== "months" && med.frequencyCode !== "weeks" && med.frequencyCode !== "monthly" && med.frequencyCode !== "yearly";
+    if (onceDaily || tooOften) {
       const folate = dcMeds.some((item) => item.drugId === "folic-acid");
       add({
         ruleId: "mtx-daily",
@@ -3107,8 +3152,8 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
         category: "Dose adjustment",
         severity: "high",
         drug: lineLabel(med),
-        title: "Oral methotrexate is written daily",
-        why: `${lineLabel(med)} is scheduled ${med.frequencyText || med.frequencyCode || "more often than weekly"}. Oral methotrexate for rheumatology or dermatology is weekly, not daily, twice a week, or three times a week. ${folate ? "Folic acid is on the list." : "Folic acid is not on the list."}`,
+        title: onceDaily ? "Oral methotrexate is written daily" : "Oral methotrexate more than once weekly: verify (usually once weekly)",
+        why: `${lineLabel(med)} is scheduled ${med.frequencyText || med.frequencyCode || "more often than weekly"}. Oral methotrexate for rheumatology or dermatology is usually once weekly. ${folate ? "Folic acid is on the list." : "Folic acid is not on the list."}`,
         recommendation: "CLARIFY that the dose is weekly, name the weekday, and add folic acid unless this is a protocol that omits it. Do not invent the weekly milligrams.",
         basis: "Per labeling — oral methotrexate for non-oncology use is once weekly. Daily dosing causes serious toxicity. Folic acid is usual supplementation. Oncology protocols are the exception and must be explicit.",
       });
@@ -3256,6 +3301,9 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
     const inrWatch = new Set(["voriconazole", "fluconazole", "metronidazole", "smx-tmp", "miconazole", "ketoconazole"]);
     const fresh = dcMeds.filter((med) => (inrWatch.has(med.drugId) || (hasClass(med, "antibiotic") && !ptaIds.has(med.drugId) && !WARFARIN_STRONG.includes(med.drugId))) && med.route !== "topical" && !med.topical);
     if (fresh.length) {
+      const azole = fresh.every((med) => hasClass(med, "azole"));
+      const antibiotic = fresh.every((med) => hasClass(med, "antibiotic"));
+      const kind = azole ? "azole antifungal" : antibiotic ? "antibiotic" : "interacting drug";
       add({
         ruleId: "ddi-warfarin-inr",
         key: fresh.map((med) => med.drugId).sort().join("+"),
@@ -3263,10 +3311,10 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
         actionType: "MONITOR",
         severity: "moderate",
         drug: `${warfarin.map((med) => med.label).join(", ")} + ${fresh.map((med) => med.label).join(", ")}`,
-        title: "Check the INR after a new antibiotic",
-        why: `${names(warfarin)} is combined with ${names(fresh)}, which was not on the home list. Sulfamethoxazole/trimethoprim, metronidazole, fluconazole, amiodarone, and clarithromycin stay on the stronger interaction check.`,
-        recommendation: "MONITOR the INR within a few days of the new antibiotic. Do not pick a new warfarin dose from this aid.",
-        basis: "Any new antibiotic can move the INR. The named strong interactors remain a separate, higher-severity check.",
+        title: `Check the INR after a new interacting drug (${kind})`,
+        why: `${names(warfarin)} is combined with ${names(fresh)}. ${kind === "azole antifungal" ? "An azole antifungal can move the INR." : kind === "antibiotic" ? "A new antibiotic can move the INR." : "This interacting drug can move the INR."} Sulfamethoxazole/trimethoprim, metronidazole, fluconazole, amiodarone, and clarithromycin stay on the stronger interaction check.`,
+        recommendation: `MONITOR the INR within a few days of the new ${kind}. Do not pick a new warfarin dose from this aid.`,
+        basis: "A new interacting drug can move the INR. The named strong interactors remain a separate, higher-severity check.",
       });
     }
   }
@@ -3329,9 +3377,15 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
 
   for (const med of dcMeds) {
     const systemic = !/topical|ophth|otic|inh/i.test(`${med.route || ""} ${med.raw || ""}`);
-    const closed = !!(med.calendarEnd || med.untilText || med.durationDays || med.durationDoses === 1);
+    const taper = !!(med.taper || /\btaper\b/i.test(med.raw || ""));
+    const closed = !!(med.calendarEnd || med.untilText || med.durationDays || med.durationDoses === 1 || taper);
     const ptaSame = (rows || []).flatMap((row) => row.ptaList || []).find((item) => item.drugId && item.drugId === med.drugId && item.strengthValue != null && item.strengthValue === med.strengthValue);
-    const chronicSteroid = hasClass(med, "steroid") && /prednisone|hydrocortisone|fludrocortisone/i.test(`${med.drugId} ${med.label}`) && (/adrenal|chronic|long-?term|maintenance|physiologic/i.test(`${med.raw} ${med.indication}`) || !!ptaSame);
+    const onceADay = ["daily", "qam", "qpm"].includes(med.frequencyCode) || med.dosesPerDay === 1;
+    const maintenanceDose = (med.drugId === "prednisone" && med.strengthValue != null && med.strengthValue <= 10 && onceADay)
+      || med.drugId === "hydrocortisone" || med.drugId === "fludrocortisone"
+      || (med.drugId === "dexamethasone" && med.strengthValue != null && med.strengthValue <= 2 && onceADay)
+      || (med.drugId === "methylprednisolone" && med.strengthValue != null && med.strengthValue <= 8 && onceADay);
+    const chronicSteroid = hasClass(med, "steroid") && (maintenanceDose || !!ptaSame || /adrenal|chronic|long-?term|maintenance|physiologic/i.test(`${med.raw} ${med.indication}`));
     const prophylaxis = /prophylax|\bppx\b/i.test(`${med.raw} ${med.indication}`) || (!!ptaSame && !ptaSame.durationDays && !(ptaSame.durationDoses > 1));
     const openSteroid = systemic && hasClass(med, "steroid") && !closed && !chronicSteroid;
     const openAbx = systemic && (hasClass(med, "antibiotic") || hasClass(med, "antifungal")) && !closed && !prophylaxis;
@@ -7152,7 +7206,9 @@ function analyze(input = {}) {
       }
     }
 
-    if (!med.unparsed && med.strengthValue != null && !med.frequencyCode && !med.asDirected && /\bq\s*\d|\bevery\s+\d|\bbiw\b|\btiw\b|\bhs\b|\bac\b|\bpc\b|times\s+(?:a|per)\s+day/i.test(med.raw)) {
+    const oneTime = med.durationDoses === 1 || /\bx\s*1\b(?!\s*d)|\bsingle dose\b|\bonce\b(?!\s+daily)/i.test(med.raw);
+    const supply = /\b(spacers?|holding chambers?|nebulizers?|lancets?|test strips?|glucometers?|syringes?|pen needles?|needles?|wheelchairs?|walkers?|canes?|cpap|bipap|oxygen|cannulas?|dressings?|gauze|gloves|wipes|sharps|dexcom|libre|sensors?|pump supplies|inhaler devices?)\b/i.test(med.raw);
+    if (!med.unparsed && med.strengthValue != null && !med.frequencyCode && !med.asDirected && !med.prn && !med.held && !med.slidingScale && !oneTime && !supply) {
       add({
         ruleId: "freq-unparsed",
         key: med.drugId || med.label,
@@ -7160,9 +7216,9 @@ function analyze(input = {}) {
         severity: "moderate",
         drug: lineLabel(med),
         title: "Frequency not recognized: check dose math",
-        why: `${lineLabel(med)} has a strength, and the frequency could not be turned into doses per day.`,
+        why: `${lineLabel(med)} has a strength, and no frequency could be read for the dose math.`,
         recommendation: "CLARIFY the frequency before using this line for a daily dose.",
-        basis: "A daily-dose check needs a frequency the parser recognizes. An unrecognized frequency is not guessed.",
+        basis: "A daily-dose check needs a frequency the parser recognizes. A missing frequency is not guessed.",
       });
     }
 
@@ -8293,6 +8349,7 @@ function card(partial) {
     inTable: partial.inTable !== false,
     manualReview: !!partial.manualReview,
     meds: partial.meds || [],
+    secondary: !!partial.secondary,
   };
 }
 
@@ -8527,6 +8584,20 @@ function decideRow(row, result) {
 
   if (row.status === "new") {
     if (unlisted) {
+      const freq = related.find((flag) => flag.ruleId === "freq-unparsed");
+      if (freq) {
+        return card({
+          ...base,
+          action: "CLARIFY",
+          actionLabel: "CLARIFY WITH MD",
+          reason: freq.title,
+          severity: "moderate",
+          basis: freq.basis,
+          ruleId: freq.ruleId,
+          inTable: false,
+          manualReview: true,
+        });
+      }
       return card({
         ...base,
         action: "CLARIFY",
@@ -8596,6 +8667,20 @@ function decideRow(row, result) {
   }
 
   if (unlisted) {
+    const freq = related.find((flag) => flag.ruleId === "freq-unparsed");
+    if (freq) {
+      return card({
+        ...base,
+        action: "CLARIFY",
+        actionLabel: "CLARIFY WITH MD",
+        reason: freq.title,
+        severity: "moderate",
+        basis: freq.basis,
+        ruleId: freq.ruleId,
+        inTable: false,
+        manualReview: true,
+      });
+    }
     return card({
       ...base,
       action: "CLARIFY",
@@ -8645,13 +8730,45 @@ function decideRow(row, result) {
   });
 }
 
+function extraIssueCards(row, result, primary) {
+  if (!primary) return [];
+  const used = new Set(primary.ruleId ? [primary.ruleId] : []);
+  const extras = [];
+  for (const flag of result.flags || []) {
+    if (!flag || !flag.ruleId || used.has(flag.ruleId)) continue;
+    if (flag.category === "Guideline gap" || flag.severity === "info" || flag.severity === "none") continue;
+    if (flag.ruleId === "adherence-100" || flag.ruleId === "course-open") continue;
+    if (!touches(flag, row)) continue;
+    if (primary.reason && flag.title && String(primary.reason).includes(flag.title)) continue;
+    used.add(flag.ruleId);
+    const monitor = flag.actionType === "MONITOR";
+    extras.push(card({
+      id: `${primary.id}|extra|${flag.ruleId}|${flag.key || ""}`,
+      drug: primary.drug,
+      action: monitor ? "MONITOR" : "CLARIFY",
+      actionLabel: monitor ? "MONITOR" : "CLARIFY WITH MD",
+      reason: flag.title,
+      severity: flag.severity || "moderate",
+      basis: flag.basis,
+      ruleId: flag.ruleId,
+      meds: primary.meds,
+      inTable: primary.inTable,
+      manualReview: primary.manualReview,
+      secondary: true,
+    }));
+  }
+  return extras;
+}
+
 function buildSuggestions(result) {
   const cards = [];
   for (const row of result.rows || []) {
     if (row.status === "inpatient") continue;
     if (row.status === "unparsed" && !(row.ptaList || []).length && !(row.hospList || []).length && !(row.dcList || []).length) continue;
     const item = decideRow(row, result);
-    if (item) cards.push(item);
+    if (!item) continue;
+    cards.push(item);
+    cards.push(...extraIssueCards(row, result, item));
   }
   const bridge = (result.flags || []).find((flag) => flag.ruleId === "bridge-anticoagulant");
   const doacOverlap = (result.flags || []).find((flag) => flag.ruleId === "ddi-doac-parenteral");
@@ -8804,6 +8921,7 @@ for (const flag of result.flags || []) {
   cards.splice(0, cards.length, ...withoutRivaPair);
   const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
   cards.sort((a, b) => (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
+    || (a.secondary ? 1 : 0) - (b.secondary ? 1 : 0)
     || sevRank(a.severity) - sevRank(b.severity)
     || (actionOrder[a.action] ?? 9) - (actionOrder[b.action] ?? 9)
     || a.drug.localeCompare(b.drug));
@@ -9927,7 +10045,7 @@ const RULEBOOK = [
   R("allergy-sulfa-nonabx", "Loop, thiazide, or other non-antibiotic sulfonamide with a sulfa allergy on the list.", "Note it. Do not auto-stop a loop diuretic for a sulfa-antibiotic allergy.", "Cross-reactivity is not assumed. TCP checklist asks for the reaction."),
   R("allergy-sulfa-vague", "Sulfonamide antibiotic ordered and the sulfa allergy is not specific.", "CLARIFY the reaction before the antibiotic continues.", "TCP checklist: unspecified sulfa allergy."),
   R("apap-max", "Scheduled acetaminophen above 3 g or 4 g a day, depending on the risk factors encoded.", "Lower the daily total.", "Per labeling — acetaminophen maximum daily dose."),
-  R("freq-unparsed", "A strength is present and the frequency text does not map to doses per day.", "CLARIFY the frequency before dose math.", "An unrecognized frequency is not guessed."),
+  R("freq-unparsed", "A scheduled medicine has a strength and no frequency the parser can read.", "CLARIFY the frequency before dose math.", "A missing frequency is not guessed. One-time doses, PRN without an interval, and supplies are excluded."),
   R("apixaban-dose", "Apixaban 5 mg with two of age ≥ 80, weight ≤ 60 kg, SCr ≥ 1.5 for atrial fibrillation.", "CHANGE to 2.5 mg BID when two criteria are met.", "Per labeling — apixaban dose reduction uses two of three criteria, not CrCl alone."),
   R("as-directed", "Order says as directed or use as directed.", "Rewrite a complete sig.", "TCP unclear-sig check. SNF orders cannot say as directed."),
   R("beers", "Beers high-risk medicine and age 65 or older.", "CLARIFY deprescribing.", "AGS Beers Criteria. TCP optimize step."),
@@ -11879,6 +11997,24 @@ function visibleRows(rows, cards) {
   return { rest, continued };
 }
 
+function shownControl(node) {
+  if (!node || !node.isConnected || node.closest("[hidden]")) return false;
+  const style = getComputedStyle(node);
+  return style.display !== "none" && style.visibility !== "hidden";
+}
+
+function focusAfterDecision(cardId, choice) {
+  const phone = window.matchMedia("(max-width: 800px)").matches;
+  const safe = window.CSS && CSS.escape ? CSS.escape(cardId) : cardId;
+  setTimeout(() => {
+    const scope = phone ? $("phone-review") : document;
+    const again = scope && scope.querySelector(`.dec button[data-choice="${choice}"][data-card="${safe}"]`);
+    if (shownControl(again)) { again.focus(); return; }
+    const next = phone && $("phone-review") && [...$("phone-review").querySelectorAll("button, a, input, [tabindex='0']")].find(shownControl);
+    if (next) next.focus();
+  }, 0);
+}
+
 function decisionButtons(card) {
   const wrap = el("div", { class: "dec", role: "group", "aria-label": `Decision for ${card.drug}` });
   const current = segmentChoice(card);
@@ -11894,8 +12030,7 @@ function decisionButtons(card) {
       ui.stickyChoice = choice;
       ui.decisions[card.id] = decisionPatch(choice);
       paint();
-      const again = document.querySelector(`.dec button[data-choice="${choice}"][data-card="${card.id}"]`);
-      if (again) again.focus();
+      focusAfterDecision(card.id, choice);
     });
     wrap.append(button);
   }
@@ -12040,7 +12175,7 @@ function renderReview(result, cards) {
     if (ui.rowFilter === "open" && !open && (mine[0] || {}).id !== ui.stickyCard) return false;
     return rowPassesFilters(item, cards, result);
   });
-  const visibleGaps = gaps.filter((card) => gapCardVisible(card, { rowFilter: ui.rowFilter, actionFilter: ui.actionFilter, categoryFilter: ui.categoryFilter }));
+  const visibleGaps = gaps.filter((card) => gapCardVisible(card, { rowFilter: ui.rowFilter, actionFilter: ui.actionFilter, categoryFilter: ui.categoryFilter }) || (ui.rowFilter === "open" && card.id === ui.stickyCard));
   const rowUrgent = (item) => {
     const top = cardsForRow(item.row, cards)[0];
     return !!(top && (top.severity === "high" || top.action === "STOP"));
@@ -12066,14 +12201,19 @@ function renderReview(result, cards) {
     const marks = riskRow(riskItems(meds, result, true));
     if (marks) flag.append(marks);
     flag.append(el("div", { text: top ? top.reason || top.drug : item.row.status }));
+    if (mine.length > 1) flag.append(el("p", { class: "more-issues" }, `+${mine.length - 1} more issue${mine.length === 2 ? "" : "s"}`));
     row.append(status, pta, hospital, dc, flag);
     wrap.append(row);
     if (top) {
       const detail = el("div", { class: "detail" });
       detail.hidden = ui.closedCards.has(top.id);
-      detail.append(el("p", { text: top.reason || "" }));
-      if (top.basis) detail.append(el("p", { class: "basis" }, `Basis: ${top.basis}`));
-      detail.append(decisionButtons(top));
+      for (const issue of mine) {
+        const block = el("div", { class: "issue" });
+        block.append(el("p", { text: issue.reason || issue.drug || "" }));
+        if (issue.basis) block.append(el("p", { class: "basis" }, `Basis: ${issue.basis}`));
+        block.append(decisionButtons(issue));
+        detail.append(block);
+      }
       wrap.append(detail);
       wrap.addEventListener("click", (event) => {
         if (event.target.closest(".dec, button, a, input")) return;
@@ -12103,7 +12243,7 @@ function renderReview(result, cards) {
     const mine = cardsForRow(item.row, cards);
     if (!mine.length) continue;
     mine.forEach((card) => placed.add(card.id));
-    const slide = { kind: "row", item, card: mine[0] };
+    const slide = { kind: "row", item, card: mine[0], issues: mine };
     if (mine[0].severity === "high" || mine[0].action === "STOP") urgentDeck.push(slide);
     else routineDeck.push(slide);
   }
@@ -12142,7 +12282,13 @@ function renderReview(result, cards) {
         open.append(block);
       }
       const toggle = el("button", { type: "button", class: "btn secondary", "aria-expanded": ui.gapsCollapsed ? "false" : "true" }, ui.gapsCollapsed ? "Show guideline gaps" : "Hide guideline gaps");
-      toggle.addEventListener("click", (event) => { event.stopPropagation(); ui.gapsCollapsed = !ui.gapsCollapsed; paint(); });
+      toggle.dataset.gapToggle = "1";
+      toggle.addEventListener("click", (event) => {
+        event.stopPropagation();
+        ui.gapsCollapsed = !ui.gapsCollapsed;
+        ui.focusGapToggle = true;
+        paint();
+      });
       cardBox.append(toggle, open);
     } else {
       const card = slide.card;
@@ -12155,9 +12301,15 @@ function renderReview(result, cards) {
       cardBox.append(el("p", { class: "k" }, "Prior to admission"), el("p", { text: medText(item.ptaList) }));
       if (hosp) cardBox.append(el("p", { class: "k" }, "Hospital"), el("p", { text: medText(item.hospList) }));
       cardBox.append(el("p", { class: "k" }, "Discharge"), el("p", { text: medText(item.dcList) }));
-      cardBox.append(el("p", { text: card.reason || "" }));
-      if (card.basis) cardBox.append(el("p", { class: "basis" }, `Basis: ${card.basis}`));
-      cardBox.append(decisionButtons(card));
+      const issues = slide.issues && slide.issues.length ? slide.issues : [card];
+      if (issues.length > 1) cardBox.append(el("p", { class: "more-issues" }, `+${issues.length - 1} more issue${issues.length === 2 ? "" : "s"}`));
+      for (const issue of issues) {
+        const block = el("div", { class: "issue" });
+        block.append(el("p", { text: issue.reason || "" }));
+        if (issue.basis) block.append(el("p", { class: "basis" }, `Basis: ${issue.basis}`));
+        block.append(decisionButtons(issue));
+        cardBox.append(block);
+      }
     }
     const nav = el("div", { class: "actions" });
     const prev = el("button", { type: "button", class: "btn secondary" }, "Previous");
@@ -12179,6 +12331,12 @@ function renderReview(result, cards) {
   review.lastChild && review.querySelector(".n");
   const mark = review.querySelector(".n");
   if (mark) mark.textContent = undecided ? String(undecided) : "✓";
+  if (ui.focusGapToggle) {
+    ui.focusGapToggle = false;
+    const phone = window.matchMedia("(max-width: 800px)").matches;
+    const toggle = phone ? document.querySelector("#phone-review [data-gap-toggle]") : $("gap-toggle");
+    setTimeout(() => { if (toggle && toggle.isConnected) toggle.focus(); }, 0);
+  }
 }
 
 function guideBlock(gapCards) {
@@ -12194,7 +12352,12 @@ function guideBlock(gapCards) {
     article.append(decisionButtons(card));
     body.append(article);
   }
-  toggle.addEventListener("click", (event) => { event.stopPropagation(); ui.gapsCollapsed = !ui.gapsCollapsed; paint(); });
+  toggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    ui.gapsCollapsed = !ui.gapsCollapsed;
+    ui.focusGapToggle = true;
+    paint();
+  });
   section.append(toggle, body);
   return section;
 }
