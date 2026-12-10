@@ -131,7 +131,7 @@ textarea { min-height: 88px; }
 .bottom-nav { display: none; }
 .type-menu { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
 .type-menu button { width: 100%; text-align: left; min-height: 44px; background: #fff; color: var(--ink); border: 0; border-bottom: 1px solid var(--line); }
-.type-menu button:active, .type-menu button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.type-menu button:active, .type-menu button[aria-pressed="true"], .type-menu button[aria-selected="true"] { background: var(--blue); color: #fff; }
 .builder .k { margin: 8px 0 4px; font-size: 0.82rem; font-weight: 800; color: var(--muted); }
 .builder .btn[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue-d); box-shadow: inset 0 -3px 0 #06364d; }
 .lines .btn, .line-editor .btn { min-height: 44px; }
@@ -291,35 +291,35 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
           <div class="col-head"><h3>Prior to admission</h3><button type="button" class="icon-btn" id="scan-pta" aria-label="Scan a photo into the prior-to-admission list"><span aria-hidden="true">📷</span></button></div>
           <p class="note" id="count-pta"></p>
           <ul class="lines" id="lines-pta"></ul>
-          <label class="field">Add drug, type 2 letters <input id="find-pta" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="Add drug, type 2 letters"></label>
+          <label class="field">Add drug, type 2 letters <input id="find-pta" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-pta" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Add drug, type 2 letters"></label>
           <ul class="type-menu" id="menu-pta" role="listbox" hidden></ul>
           <div class="builder" id="build-pta" hidden></div>
-          <textarea id="pta" hidden aria-label="Prior to admission list"></textarea>
+          <textarea id="pta" hidden aria-label="Prior to admission list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
         </div>
         <div>
           <div class="col-head"><h3>Hospital</h3><button type="button" class="icon-btn" id="scan-hosp" aria-label="Scan a photo into the hospital list"><span aria-hidden="true">📷</span></button></div>
           <p class="note" id="count-hosp"></p>
           <ul class="lines" id="lines-hosp"></ul>
-          <label class="field">Add drug, type 2 letters <input id="find-hosp" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="Add drug, type 2 letters"></label>
+          <label class="field">Add drug, type 2 letters <input id="find-hosp" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-hosp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Add drug, type 2 letters"></label>
           <ul class="type-menu" id="menu-hosp" role="listbox" hidden></ul>
           <div class="builder" id="build-hosp" hidden></div>
-          <textarea id="hosp" hidden aria-label="Hospital list"></textarea>
+          <textarea id="hosp" hidden aria-label="Hospital list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
         </div>
         <div>
           <div class="col-head"><h3>Discharge</h3><button type="button" class="icon-btn" id="scan-dc" aria-label="Scan a photo into the discharge list"><span aria-hidden="true">📷</span></button></div>
           <p class="note" id="count-dc"></p>
           <ul class="lines" id="lines-dc"></ul>
-          <label class="field">Add drug, type 2 letters <input id="find-dc" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" placeholder="Add drug, type 2 letters"></label>
+          <label class="field">Add drug, type 2 letters <input id="find-dc" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-dc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Add drug, type 2 letters"></label>
           <ul class="type-menu" id="menu-dc" role="listbox" hidden></ul>
           <div class="builder" id="build-dc" hidden></div>
-          <textarea id="dc" hidden aria-label="Discharge list"></textarea>
+          <textarea id="dc" hidden aria-label="Discharge list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
         </div>
       </div>
       <input id="scan-file" type="file" accept="image/*" capture="environment" hidden>
       <section class="panel" id="ocr-panel" hidden>
         <h3>Review scanned text</h3>
         <p id="ocr-status" role="status"></p>
-        <textarea id="ocr-text" rows="6" aria-label="Scanned text"></textarea>
+        <textarea id="ocr-text" rows="6" aria-label="Scanned text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
         <div class="actions">
           <button type="button" class="btn" id="ocr-use" disabled>Use this list</button>
           <button type="button" class="btn ghost" id="ocr-cancel">Cancel</button>
@@ -8907,6 +8907,113 @@ function composeMedLine({ label, strength, route, frequency, prn, indication, st
 }
 
 /**
+ * Keyboard decisions for the medication suggestion list.
+ * The first ArrowDown highlights the first item. Arrows clamp.
+ * Enter selects only a highlighted item. Tab selects the highlight,
+ * or the first item when the list is open and nothing is highlighted.
+ */
+
+function typeaheadKey({ key, open, active, count } = {}) {
+  const here = Number.isInteger(active) ? active : -1;
+  const total = count > 0 ? count : 0;
+  if (!open || total < 1) return { prevent: false, active: here, action: "none", index: -1 };
+  if (key === "ArrowDown") {
+    const next = here < 0 ? 0 : Math.min(total - 1, here + 1);
+    return { prevent: true, active: next, action: "paint", index: next };
+  }
+  if (key === "ArrowUp") {
+    const next = here <= 0 ? 0 : here - 1;
+    return { prevent: true, active: next, action: "paint", index: next };
+  }
+  if (key === "Enter") {
+    if (here < 0) return { prevent: true, active: here, action: "none", index: -1 };
+    return { prevent: true, active: -1, action: "select", index: here };
+  }
+  if (key === "Tab") {
+    return { prevent: true, active: -1, action: "select-tab", index: here < 0 ? 0 : here };
+  }
+  if (key === "Escape") {
+    return { prevent: true, active: -1, action: "close", index: -1 };
+  }
+  return { prevent: false, active: here, action: "none", index: -1 };
+}
+
+function bindTypeahead(input, menu, hooks) {
+  let items = [];
+  let active = -1;
+  function setExpanded(open) {
+    input.setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open || active < 0) input.removeAttribute("aria-activedescendant");
+  }
+  function paint() {
+    items = hooks.getItems(input.value) || [];
+    if (active >= items.length) active = items.length ? items.length - 1 : -1;
+    menu.replaceChildren();
+    const open = items.length > 0;
+    menu.hidden = !open;
+    setExpanded(open);
+    items.forEach((item, index) => {
+      const id = `${input.id}-opt-${index}`;
+      const selected = index === active;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = id;
+      button.setAttribute("role", "option");
+      button.setAttribute("aria-selected", selected ? "true" : "false");
+      button.textContent = hooks.label(item);
+      button.addEventListener("mousedown", (event) => event.preventDefault());
+      button.addEventListener("mouseenter", () => {
+        if (active === index) return;
+        active = index;
+        paint();
+      });
+      button.addEventListener("click", () => pick(index, false));
+      const li = document.createElement("li");
+      li.setAttribute("role", "presentation");
+      li.append(button);
+      menu.append(li);
+    });
+    if (open && active >= 0) input.setAttribute("aria-activedescendant", `${input.id}-opt-${active}`);
+    else input.removeAttribute("aria-activedescendant");
+    const selected = menu.querySelector("[aria-selected='true']");
+    if (selected && selected.scrollIntoView) selected.scrollIntoView({ block: "nearest" });
+  }
+  function close() {
+    active = -1;
+    items = [];
+    menu.replaceChildren();
+    menu.hidden = true;
+    setExpanded(false);
+  }
+  function pick(index, moveFocus) {
+    const item = items[index];
+    close();
+    input.value = "";
+    if (item) hooks.onSelect(item);
+    if (moveFocus && hooks.focusNext) hooks.focusNext();
+  }
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-expanded", "false");
+  if (menu.id) input.setAttribute("aria-controls", menu.id);
+  input.addEventListener("input", () => { active = -1; paint(); });
+  input.addEventListener("keydown", (event) => {
+    const decision = typeaheadKey({ key: event.key, open: !menu.hidden && items.length > 0, active, count: items.length });
+    if (!decision.prevent && decision.action === "none") return;
+    if (decision.prevent) event.preventDefault();
+    if (decision.action === "paint") {
+      active = decision.active;
+      paint();
+    } else if (decision.action === "select") {
+      pick(decision.index, false);
+    } else if (decision.action === "select-tab") {
+      pick(decision.index, true);
+    } else if (decision.action === "close") {
+      close();
+    }
+  });
+}
+
+/**
  * Renal badge for every renally cleared drug on a line.
  * Full dose rules can come back red or green. Drugs without a full rule
  * stay amber: renally cleared, check the dose manually.
@@ -11252,28 +11359,24 @@ function openBuilder(listId, line, index, med) {
   });
 }
 
+function focusBuilder(listId) {
+  const host = $("build-" + listId);
+  const target = host && host.querySelector("[aria-label='Strength'] button, [aria-label='Frequency'] button, button, input");
+  if (target) target.focus();
+}
+
 function wireFind(listId) {
   const input = $("find-" + listId);
   const menu = $("menu-" + listId);
-  input.addEventListener("input", () => {
-    const hits = searchDrugs(input.value, 8);
-    menu.replaceChildren();
-    menu.hidden = !hits.length;
-    input.setAttribute("aria-expanded", hits.length ? "true" : "false");
-    hits.forEach((hit) => {
-      const button = el("button", { type: "button", "aria-pressed": "false" }, hit.drug.label);
-      button.addEventListener("mousedown", (event) => event.preventDefault());
-      button.addEventListener("pointerdown", () => button.setAttribute("aria-pressed", "true"));
-      button.addEventListener("click", () => {
-        button.setAttribute("aria-pressed", "true");
-        startBuilder(listId, { label: hit.drug.label, drugId: hit.drug.id, route: "PO", frequency: "daily", editIndex: null });
-        input.value = "";
-        menu.hidden = true;
-        const host = $("build-" + listId);
-        if (host) host.scrollIntoView({ block: "nearest" });
-      });
-      menu.append(el("li", {}, button));
-    });
+  bindTypeahead(input, menu, {
+    getItems(value) { return searchDrugs(value, 8); },
+    label(hit) { return hit.drug.label; },
+    onSelect(hit) {
+      startBuilder(listId, { label: hit.drug.label, drugId: hit.drug.id, route: "PO", frequency: "daily", editIndex: null });
+      const host = $("build-" + listId);
+      if (host) host.scrollIntoView({ block: "nearest" });
+    },
+    focusNext() { focusBuilder(listId); },
   });
 }
 
