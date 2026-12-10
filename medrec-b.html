@@ -374,6 +374,14 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="ob"] .risk.amber { color: #8a4b08; border-color: #8a4b08; }
 [data-design="ob"] .risk.neutral { color: #3d5563; border-color: #8aa0ad; }
 [data-design="ob"] .review-item { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+.edu-footer { font-size: 12px; line-height: 1.45; color: var(--muted, #4b5b66); text-align: center; padding: 10px 12px 6px; }
+@media (max-width: 375px) {
+  .edu-footer { padding-bottom: 60px; }
+}
+.edu-footer details > summary { display: inline; cursor: pointer; text-decoration: underline; padding: 6px 4px; }
+.edu-footer details[open] > summary { display: inline; }
+.edu-footer .edu-full { max-width: 720px; margin: 8px auto 0; text-align: left; }
+@media print { .edu-footer { display: none; } }
 
 @font-face{font-family:"Figtree";font-style:normal;font-weight:500;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2");}
 @font-face{font-family:"Figtree";font-style:normal;font-weight:600;font-display:swap;src:url(data:font/woff2;base64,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) format("woff2");}
@@ -910,13 +918,6 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] .keys { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
-</style>
-<style id="edu-footer-style">
-.edu-footer { font-size: 12px; line-height: 1.45; color: var(--muted, #4b5b66); text-align: center; padding: 10px 12px 6px; }
-.edu-footer details > summary { display: inline; cursor: pointer; text-decoration: underline; padding: 6px 4px; }
-.edu-footer details[open] > summary { display: inline; }
-.edu-footer .edu-full { max-width: 720px; margin: 8px auto 0; text-align: left; }
-@media print { .edu-footer { display: none; } }
 </style>
 </head>
 <body>
@@ -1703,7 +1704,40 @@ const DRUGS = [
   D("itraconazole", "Itraconazole", ["sporanox"], ["antifungal", "azole", "qt"]),
   D("posaconazole", "Posaconazole", ["noxafil"], ["antifungal", "azole", "qt"]),
   D("ketoconazole", "Ketoconazole", ["nizoral"], ["antifungal", "azole", "qt"]),
-  D("dolutegravir", "Dolutegravir", ["tivicay"], ["antiretroviral"]),
+  D("dolutegravir", "Dolutegravir", ["tivicay"], ["antiretroviral", "art_insti"]),
+  D("bictegravir", "Bictegravir", [], ["antiretroviral", "art_insti"]),
+  D("raltegravir", "Raltegravir", ["isentress"], ["antiretroviral", "art_insti"]),
+  D("elvitegravir", "Elvitegravir", ["vitekta"], ["antiretroviral", "art_insti"]),
+  D("cabotegravir", "Cabotegravir", ["vocabria", "apretude"], ["antiretroviral", "art_insti"]),
+  D("ritonavir", "Ritonavir", ["norvir"], ["antiretroviral", "art_booster"]),
+  D("cobicistat", "Cobicistat", ["tybost"], ["antiretroviral", "art_booster"]),
+  D("emtricitabine", "Emtricitabine", ["emtriva"], ["antiretroviral", "art_nrti"]),
+  D("lamivudine", "Lamivudine", ["epivir"], ["antiretroviral", "art_nrti"]),
+  D("abacavir", "Abacavir", ["ziagen"], ["antiretroviral", "art_nrti"]),
+  D("tenofovir-df", "Tenofovir disoproxil", ["tenofovir df", "viread", "tenofovir disoproxil fumarate"], ["antiretroviral", "art_nrti", "art_tdf"]),
+  D("tenofovir-af", "Tenofovir alafenamide", ["tenofovir af", "vemlidy"], ["antiretroviral", "art_nrti", "art_taf"]),
+  D("rilpivirine", "Rilpivirine", ["edurant"], ["antiretroviral", "art_nnrti"]),
+  D("efavirenz", "Efavirenz", ["sustiva"], ["antiretroviral", "art_nnrti"]),
+  D("doravirine", "Doravirine", ["pifeltro"], ["antiretroviral", "art_nnrti"]),
+  D("atazanavir", "Atazanavir", ["reyataz"], ["antiretroviral", "art_pi"]),
+  D("darunavir", "Darunavir", ["prezista"], ["antiretroviral", "art_pi"]),
+  D("emtricitabine-tenofovir-df", "Emtricitabine/tenofovir DF", ["truvada", "emtricitabine tenofovir df"], ["antiretroviral", "art_nrti", "art_tdf", "art_prep"]),
+  D("emtricitabine-tenofovir-af", "Emtricitabine/tenofovir AF", ["descovy", "emtricitabine tenofovir af"], ["antiretroviral", "art_nrti", "art_taf", "art_prep"]),
+  D("bictegravir-ftc-taf", "Bictegravir/emtricitabine/tenofovir AF", ["biktarvy"], ["antiretroviral", "art_insti", "art_nrti", "art_taf", "art_complete"]),
+  D("dolutegravir-abacavir-lamivudine", "Dolutegravir/abacavir/lamivudine", ["triumeq"], ["antiretroviral", "art_insti", "art_nrti", "art_complete"]),
+  D("dolutegravir-lamivudine", "Dolutegravir/lamivudine", ["dovato"], ["antiretroviral", "art_insti", "art_nrti", "art_complete"]),
+  D("dolutegravir-rilpivirine", "Dolutegravir/rilpivirine", ["juluca"], ["antiretroviral", "art_insti", "art_nnrti", "art_complete"]),
+  D("cabotegravir-rilpivirine", "Cabotegravir/rilpivirine", ["cabenuva"], ["antiretroviral", "art_insti", "art_nnrti", "art_complete"]),
+  D("darunavir-cobicistat", "Darunavir/cobicistat", ["prezcobix"], ["antiretroviral", "art_pi", "art_booster"]),
+  D("atazanavir-cobicistat", "Atazanavir/cobicistat", ["evotaz"], ["antiretroviral", "art_pi", "art_booster"]),
+  D("darunavir-cobicistat-ftc-taf", "Darunavir/cobicistat/emtricitabine/tenofovir AF", ["symtuza"], ["antiretroviral", "art_pi", "art_booster", "art_nrti", "art_taf", "art_complete"]),
+  D("elvitegravir-cobi-ftc-taf", "Elvitegravir/cobicistat/emtricitabine/tenofovir AF", ["genvoya"], ["antiretroviral", "art_insti", "art_booster", "art_nrti", "art_taf", "art_complete"]),
+  D("elvitegravir-cobi-ftc-tdf", "Elvitegravir/cobicistat/emtricitabine/tenofovir DF", ["stribild"], ["antiretroviral", "art_insti", "art_booster", "art_nrti", "art_tdf", "art_complete"]),
+  D("rilpivirine-ftc-taf", "Rilpivirine/emtricitabine/tenofovir AF", ["odefsey"], ["antiretroviral", "art_nnrti", "art_nrti", "art_taf", "art_complete"]),
+  D("rilpivirine-ftc-tdf", "Rilpivirine/emtricitabine/tenofovir DF", ["complera"], ["antiretroviral", "art_nnrti", "art_nrti", "art_tdf", "art_complete"]),
+  D("efavirenz-ftc-tdf", "Efavirenz/emtricitabine/tenofovir DF", ["atripla"], ["antiretroviral", "art_nnrti", "art_nrti", "art_tdf", "art_complete"]),
+  D("dapsone", "Dapsone", [], ["antibiotic"]),
+  D("atovaquone", "Atovaquone", ["mepron"], ["antiprotozoal"]),
   D("acyclovir", "Acyclovir", ["zovirax"], ["antiviral"]),
   D("valacyclovir", "Valacyclovir", ["valtrex"], ["antiviral"]),
   D("oseltamivir", "Oseltamivir", ["tamiflu"], ["antiviral"]),
@@ -1735,10 +1769,11 @@ const DRUGS = [
   D("everolimus", "Everolimus", ["zortress", "afinitor"], ["immunosuppressant"]),
   D("misoprostol", "Misoprostol", ["cytotec"], []),
 
-  D("albuterol", "Albuterol", ["ventolin", "proair", "proventil"], ["respiratory"]),
+  D("albuterol", "Albuterol", ["ventolin", "proair", "proventil"], ["respiratory", "saba"]),
+  D("levalbuterol", "Levalbuterol", ["xopenex"], ["respiratory", "saba"]),
   D("tiotropium", "Tiotropium", ["spiriva"], ["respiratory"]),
-  D("fluticasone", "Fluticasone", ["flovent"], ["respiratory", "steroid_inhaled"]),
-  D("budesonide-formoterol", "Budesonide/formoterol", ["symbicort"], ["respiratory"]),
+  D("fluticasone", "Fluticasone", ["flovent", "flonase"], ["respiratory", "steroid_inhaled"]),
+  D("budesonide-formoterol", "Budesonide/formoterol", ["symbicort"], ["respiratory", "steroid_inhaled", "laba"]),
   D("montelukast", "Montelukast", ["singulair"], ["respiratory"]),
 
   D("tamsulosin", "Tamsulosin", ["flomax"], ["bph"]),
@@ -1794,20 +1829,21 @@ const DRUGS = [
   D("fludrocortisone", "Fludrocortisone", ["florinef"], ["steroid"]),
   D("ipratropium", "Ipratropium", ["atrovent"], ["respiratory"]),
   D("albuterol-ipratropium", "Albuterol/ipratropium", ["combivent", "duoneb", "albuterol ipratropium"], ["respiratory"]),
-  D("fluticasone-salmeterol", "Fluticasone/salmeterol", ["advair", "wixela", "airduo"], ["respiratory"]),
+  D("fluticasone-salmeterol", "Fluticasone/salmeterol", ["advair", "wixela", "airduo"], ["respiratory", "steroid_inhaled", "laba"]),
   D("umeclidinium", "Umeclidinium", ["incruse"], ["respiratory"]),
-  D("umeclidinium-vilanterol", "Umeclidinium/vilanterol", ["anoro"], ["respiratory"]),
-  D("fluticasone-umeclidinium-vilanterol", "Fluticasone/umeclidinium/vilanterol", ["trelegy"], ["respiratory"]),
-  D("fluticasone-vilanterol", "Fluticasone/vilanterol", ["breo"], ["respiratory"]),
-  D("tiotropium-olodaterol", "Tiotropium/olodaterol", ["stiolto"], ["respiratory"]),
-  D("budesonide-glycopyrrolate-formoterol", "Budesonide/glycopyrrolate/formoterol", ["breztri"], ["respiratory"]),
-  D("mometasone-formoterol", "Mometasone/formoterol", ["dulera"], ["respiratory"]),
-  D("formoterol", "Formoterol", ["perforomist"], ["respiratory"]),
-  D("arformoterol", "Arformoterol", ["brovana"], ["respiratory"]),
-  D("salmeterol", "Salmeterol", ["serevent"], ["respiratory"]),
-  D("indacaterol", "Indacaterol", ["arcapta"], ["respiratory"]),
+  D("umeclidinium-vilanterol", "Umeclidinium/vilanterol", ["anoro"], ["respiratory", "laba"]),
+  D("fluticasone-umeclidinium-vilanterol", "Fluticasone/umeclidinium/vilanterol", ["trelegy"], ["respiratory", "steroid_inhaled", "laba"]),
+  D("fluticasone-vilanterol", "Fluticasone/vilanterol", ["breo"], ["respiratory", "steroid_inhaled", "laba"]),
+  D("tiotropium-olodaterol", "Tiotropium/olodaterol", ["stiolto"], ["respiratory", "laba"]),
+  D("budesonide-glycopyrrolate-formoterol", "Budesonide/glycopyrrolate/formoterol", ["breztri"], ["respiratory", "steroid_inhaled", "laba"]),
+  D("mometasone-formoterol", "Mometasone/formoterol", ["dulera"], ["respiratory", "steroid_inhaled", "laba"]),
+  D("formoterol", "Formoterol", ["perforomist"], ["respiratory", "laba"]),
+  D("arformoterol", "Arformoterol", ["brovana"], ["respiratory", "laba"]),
+  D("salmeterol", "Salmeterol", ["serevent"], ["respiratory", "laba"]),
+  D("indacaterol", "Indacaterol", ["arcapta"], ["respiratory", "laba"]),
   D("revefenacin", "Revefenacin", ["yupelri"], ["respiratory"]),
   D("budesonide", "Budesonide", ["pulmicort"], ["respiratory", "steroid_inhaled"]),
+  D("theophylline", "Theophylline", ["theodur", "theo dur", "uniphyl"], ["respiratory"]),
   D("nystatin", "Nystatin", ["mycostatin"], ["antifungal"]),
   D("clotrimazole", "Clotrimazole", ["lotrimin"], ["antifungal"]),
   D("mupirocin", "Mupirocin", ["bactroban"], ["antibiotic"]),
@@ -6543,9 +6579,460 @@ function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
 }
 
 /**
+ * v58 guideline checks. Safety flags run for every layout.
+ * STOPP/START omissions and the GINA SABA-only suggestion run on Signal.
+ * No dose is invented. Every recommendation is a suggestion, not an order.
+ */
+
+
+
+const NOT_AN_ORDER = "This is a suggestion, not an order.";
+const LIVERPOOL = "Verify with the Liverpool HIV drug interaction checker (hiv-druginteractions.org).";
+const HHS_ART = "HHS adult and adolescent antiretroviral guidelines.";
+const HHS_OI = "HHS opportunistic infection guidelines.";
+const PREP = "CDC 2021 PrEP guideline.";
+const CHEST = "CHEST 2021 antithrombotic therapy for VTE guideline. Per labeling.";
+const GINA = "GINA 2025 asthma strategy.";
+const STOPP = "STOPP/START criteria version 3 (2023).";
+
+const PJP_IDS = new Set(["smx-tmp", "dapsone", "atovaquone"]);
+const CATION_IDS = new Set([
+  "calcium-carbonate", "calcium-vitamin-d", "ferrous-sulfate",
+  "magnesium-oxide", "magnesium-citrate", "magnesium-sulfate", "magnesium-hydroxide",
+]);
+const STATIN_AVOID = new Set(["simvastatin", "lovastatin", "ezetimibe-simvastatin"]);
+
+function listed(meds) {
+  return (meds || []).filter((med) => med && !med.unparsed);
+}
+
+function names(meds) {
+  return meds.map((med) => lineLabel(med)).join("; ");
+}
+
+function note(text) {
+  return /not an order/i.test(text) ? text : `${text} ${NOT_AN_ORDER}`;
+}
+
+function addFlag(add, spec) {
+  add({
+    ruleId: spec.ruleId,
+    key: spec.key || spec.ruleId,
+    category: spec.category || "DDI",
+    severity: spec.severity || "moderate",
+    actionType: spec.gap ? undefined : "CLARIFY",
+    drug: spec.drug,
+    title: spec.title,
+    why: spec.why,
+    recommendation: note(spec.recommendation),
+    basis: spec.basis,
+  });
+}
+
+function cd4Of(patient) {
+  if (patient.cd4 != null) return patient.cd4;
+  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`;
+  const match = text.match(/\bcd4\b[^0-9]{0,16}(\d{2,4})/i);
+  if (!match) return null;
+  const value = Number(match[1]);
+  return value > 0 && value < 5000 ? value : null;
+}
+
+function hivOn(patient) {
+  return problemOn(patient, "hiv") || /\b(?:hiv|human immunodeficiency)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
+}
+
+function vteOn(patient, meds) {
+  if (problemOn(patient, "vte")) return true;
+  const text = `${patient.problems || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
+  return /\b(?:vte|dvt|pulmonary embol\w*|\bpe\b)\b/i.test(text);
+}
+
+function clearAntiplateletReason(patient, meds) {
+  if (problemOn(patient, "cad") || problemOn(patient, "stroke") || problemOn(patient, "pad")) return true;
+  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
+  return /\b(?:stent|pci|cabg|acs|nstemi|stemi|myocardial infarction|\bmi\b)\b/i.test(text);
+}
+
+function isCation(med) {
+  if (CATION_IDS.has(med.drugId) || hasClass(med, "antacid") || hasClass(med, "magnesium")) return true;
+  return /\b(?:calcium|ferrous|iron|magnesium|aluminum|aluminium|zinc|antacid|multivitamin|multi-vitamin|\bmvi\b|tums)\b/i.test(med.raw || "");
+}
+
+function inhaledSteroid(med) {
+  if (med.route === "po") return false;
+  if (hasClass(med, "steroid_inhaled")) return true;
+  return /\b(?:fluticasone|flonase|budesonide|rhinocort|pulmicort)\b/i.test(med.raw || "") && /\b(?:inhal|nasal|inh)\b/i.test(med.raw || "");
+}
+
+function nrtiCount(meds) {
+  return meds.reduce((count, med) => {
+    if (!hasClass(med, "art_nrti")) return count;
+    if (hasClass(med, "art_prep") || (/emtricitabine|ftc/.test(med.drugId) && /tdf|taf|tenofovir/.test(med.drugId))) return count + 2;
+    return count + 1;
+  }, 0);
+}
+
+function regimenComplete(meds) {
+  if (meds.some((med) => hasClass(med, "art_complete"))) return true;
+  if (meds.length && meds.every((med) => hasClass(med, "art_prep"))) return true;
+  const nrti = nrtiCount(meds);
+  const insti = meds.some((med) => hasClass(med, "art_insti"));
+  const nnrti = meds.some((med) => hasClass(med, "art_nnrti"));
+  const pi = meds.some((med) => hasClass(med, "art_pi"));
+  const booster = meds.some((med) => hasClass(med, "art_booster"));
+  if (nrti >= 2 && (insti || nnrti || (pi && booster))) return true;
+  if (meds.some((med) => med.drugId === "dolutegravir") && meds.some((med) => med.drugId === "lamivudine")) return true;
+  if (meds.some((med) => med.drugId === "cabotegravir" || med.drugId === "cabotegravir-rilpivirine") && meds.some((med) => med.drugId === "rilpivirine" || med.drugId === "cabotegravir-rilpivirine")) return true;
+  return false;
+}
+
+function bareLaba(med) {
+  return hasClass(med, "laba") && !hasClass(med, "steroid_inhaled");
+}
+
+function hasIcs(meds) {
+  return meds.some((med) => hasClass(med, "steroid_inhaled") || inhaledSteroid(med));
+}
+
+function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
+  const home = listed(pta);
+  const list = listed(dc);
+  const signal = design !== "ob";
+  const homeArt = home.filter((med) => hasClass(med, "antiretroviral"));
+  const dcArt = list.filter((med) => hasClass(med, "antiretroviral"));
+  const dcIds = new Set(dcArt.map((med) => med.drugId));
+
+  const missingArt = homeArt.filter((med) => !dcIds.has(med.drugId));
+  if (missingArt.length) {
+    addFlag(add, {
+      ruleId: "hhs-art-missing",
+      key: missingArt.map((med) => med.drugId).join("+"),
+      category: "Omission",
+      severity: "high",
+      drug: names(missingArt),
+      title: "Antiretroviral on the home list is missing at discharge",
+      why: `${names(missingArt)} ${missingArt.length === 1 ? "is" : "are"} on the home list and not on the discharge list. ART should not be interrupted.`,
+      recommendation: "CLARIFY that the regimen was continued or intentionally replaced. Do not drop an antiretroviral from this aid.",
+      basis: `${HHS_ART} ${LIVERPOOL}`,
+    });
+  }
+  if (dcArt.length && !regimenComplete(dcArt)) {
+    addFlag(add, {
+      ruleId: "hhs-art-incomplete",
+      key: dcArt.map((med) => med.drugId).sort().join("+"),
+      category: "Omission",
+      severity: "high",
+      drug: names(dcArt),
+      title: "Antiretroviral regimen looks incomplete",
+      why: `${names(dcArt)} is on the discharge list and does not form a complete oral regimen (two nucleosides plus a third agent, or a labeled two-drug or single-tablet regimen).`,
+      recommendation: "CLARIFY the full regimen before discharge. Do not invent the missing agent.",
+      basis: `${HHS_ART} ${LIVERPOOL}`,
+    });
+  }
+
+  const boosters = list.filter((med) => hasClass(med, "art_booster"));
+  if (boosters.length) {
+    const statins = list.filter((med) => STATIN_AVOID.has(med.drugId));
+    if (statins.length) {
+      addFlag(add, {
+        ruleId: "hhs-art-booster-statin",
+        key: statins.map((med) => med.drugId).join("+"),
+        severity: "high",
+        drug: `${names(boosters)} + ${names(statins)}`,
+        title: "Ritonavir or cobicistat with simvastatin or lovastatin",
+        why: `${names(boosters)} is combined with ${names(statins)}. That statin is avoided with a pharmacokinetic booster.`,
+        recommendation: "CLARIFY stopping the simvastatin or lovastatin. Do not invent a replacement statin dose.",
+        basis: `${HHS_ART} ${LIVERPOOL}`,
+      });
+    }
+    const steroids = list.filter(inhaledSteroid);
+    if (steroids.length) {
+      addFlag(add, {
+        ruleId: "hhs-art-booster-steroid",
+        key: steroids.map((med) => med.drugId).join("+"),
+        drug: `${names(boosters)} + ${names(steroids)}`,
+        title: "Booster with inhaled or intranasal fluticasone or budesonide",
+        why: `${names(boosters)} can raise ${names(steroids)} and cause Cushing syndrome or adrenal suppression.`,
+        recommendation: "CLARIFY an alternative inhaled steroid. Do not invent a dose.",
+        basis: `${HHS_ART} ${LIVERPOOL}`,
+      });
+    }
+    const doacs = list.filter((med) => med.drugId === "rivaroxaban" || med.drugId === "apixaban");
+    if (doacs.length) {
+      addFlag(add, {
+        ruleId: "hhs-art-booster-doac",
+        key: doacs.map((med) => med.drugId).join("+"),
+        drug: `${names(boosters)} + ${names(doacs)}`,
+        title: "Booster with rivaroxaban or apixaban",
+        why: `${names(boosters)} can raise ${names(doacs)}.`,
+        recommendation: "CLARIFY whether this DOAC should stay with the booster. Do not invent a DOAC dose.",
+        basis: `${HHS_ART} ${LIVERPOOL}`,
+      });
+    }
+    const amio = list.filter((med) => med.drugId === "amiodarone");
+    if (amio.length) {
+      addFlag(add, {
+        ruleId: "hhs-art-booster-amiodarone",
+        key: "amiodarone",
+        severity: "high",
+        drug: `${names(boosters)} + ${names(amio)}`,
+        title: "Booster with amiodarone",
+        why: `${names(boosters)} with ${names(amio)} is a high-risk interaction.`,
+        recommendation: "CLARIFY avoiding the combination. Do not invent a dose.",
+        basis: `${HHS_ART} ${LIVERPOOL}`,
+      });
+    }
+    const sildenafil = list.filter((med) => med.drugId === "sildenafil");
+    const pah = problemOn(patient, "pah") || sildenafil.some((med) => /\b(?:revatio|pulmonary arterial|\bpah\b)\b/i.test(med.raw || ""));
+    if (sildenafil.length && pah) {
+      addFlag(add, {
+        ruleId: "hhs-art-booster-sildenafil",
+        key: "sildenafil-pah",
+        severity: "high",
+        drug: `${names(boosters)} + ${names(sildenafil)}`,
+        title: "Booster with sildenafil for pulmonary arterial hypertension",
+        why: `${names(sildenafil)} is listed for pulmonary arterial hypertension with ${names(boosters)}.`,
+        recommendation: "CLARIFY avoiding sildenafil for PAH with a booster. Do not invent a dose.",
+        basis: `${HHS_ART} ${LIVERPOOL}`,
+      });
+    }
+  }
+
+  const instis = list.filter((med) => hasClass(med, "art_insti"));
+  const cations = list.filter(isCation);
+  if (instis.length && cations.length) {
+    addFlag(add, {
+      ruleId: "hhs-art-insti-cation",
+      key: instis.map((med) => med.drugId).join("+"),
+      drug: `${names(instis)} + ${names(cations)}`,
+      title: "Integrase inhibitor with a polyvalent cation",
+      why: `${names(instis)} is listed with ${names(cations)}. Calcium, iron, magnesium, aluminum, zinc, antacids, and multivitamins can lower integrase inhibitor absorption.`,
+      recommendation: "CLARIFY separating them the way the product label directs. Do not invent a dose or a schedule.",
+      basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
+    });
+  }
+
+  const acidTargets = dcArt.filter((med) => hasClass(med, "art_nnrti") && /rilpivirine/i.test(`${med.drugId} ${med.label}`) || hasClass(med, "art_pi") && /atazanavir/i.test(`${med.drugId} ${med.label}`));
+  const ppis = list.filter((med) => hasClass(med, "ppi"));
+  const h2s = list.filter((med) => hasClass(med, "h2"));
+  if (acidTargets.length && ppis.length) {
+    addFlag(add, {
+      ruleId: "hhs-art-acid-ppi",
+      key: ppis.map((med) => med.drugId).join("+"),
+      severity: "high",
+      drug: `${names(acidTargets)} + ${names(ppis)}`,
+      title: "Rilpivirine or atazanavir with a proton pump inhibitor",
+      why: `${names(acidTargets)} with ${names(ppis)} is contraindicated or avoided.`,
+      recommendation: "CLARIFY stopping the proton pump inhibitor. Do not invent a replacement dose.",
+      basis: `${HHS_ART} ${LIVERPOOL}`,
+    });
+  }
+  if (acidTargets.length && h2s.length) {
+    addFlag(add, {
+      ruleId: "hhs-art-acid-h2",
+      key: h2s.map((med) => med.drugId).join("+"),
+      drug: `${names(acidTargets)} + ${names(h2s)}`,
+      title: "Rilpivirine or atazanavir with an H2 blocker",
+      why: `${names(acidTargets)} with ${names(h2s)} needs the label's timing. The doses are not chosen here.`,
+      recommendation: "CLARIFY the label's timing for the H2 blocker. Do not invent a dose.",
+      basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
+    });
+  }
+
+  const cd4 = cd4Of(patient);
+  const hiv = hivOn(patient);
+  const pjp = list.some((med) => PJP_IDS.has(med.drugId));
+  if ((hiv || cd4 != null) && (cd4 == null || cd4 < 200) && !pjp) {
+    addFlag(add, {
+      ruleId: "hhs-oi-pjp",
+      key: cd4 == null ? "cd4-unknown" : `cd4-${cd4}`,
+      category: "Omission",
+      drug: "TMP-SMX prophylaxis",
+      title: cd4 != null ? `CD4 ${cd4} and no PJP prophylaxis listed` : "HIV and no PJP prophylaxis listed",
+      why: cd4 != null
+        ? `CD4 is ${cd4}, under 200, and trimethoprim-sulfamethoxazole, dapsone, or atovaquone is not on the discharge list.`
+        : "HIV is listed and no CD4 count was entered. PJP prophylaxis was not found on the discharge list.",
+      recommendation: "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.",
+      basis: HHS_OI,
+    });
+  }
+
+  const homePrep = home.filter((med) => hasClass(med, "art_prep"));
+  if (homePrep.length && !dcArt.length) {
+    addFlag(add, {
+      ruleId: "cdc-prep-missing",
+      key: homePrep.map((med) => med.drugId).join("+"),
+      category: "Omission",
+      drug: names(homePrep),
+      title: "PrEP on the home list is missing at discharge",
+      why: `${names(homePrep)} (emtricitabine with tenofovir DF or TAF) is on the home list and no antiretroviral is on the discharge list.`,
+      recommendation: "CLARIFY whether PrEP should continue. Do not invent a dose.",
+      basis: PREP,
+    });
+  }
+  const tdf = list.filter((med) => hasClass(med, "art_tdf"));
+  if (tdf.length && crcl != null && crcl < 60) {
+    addFlag(add, {
+      ruleId: "cdc-prep-tdf-crcl",
+      key: tdf.map((med) => med.drugId).join("+"),
+      severity: "high",
+      drug: names(tdf),
+      title: `Tenofovir DF at CrCl ${crcl} mL/min`,
+      why: `${names(tdf)} contains tenofovir disoproxil and CrCl is ${crcl} mL/min, under 60. Tenofovir alafenamide is a different product and is not this flag.`,
+      recommendation: "CLARIFY whether tenofovir DF should stay. Do not invent a dose.",
+      basis: `${PREP} Per labeling.`,
+    });
+  }
+
+  const doacs = list.filter((med) => hasClass(med, "doac"));
+  if (doacs.length && vteOn(patient, list)) {
+    for (const med of doacs) {
+      const leadIn = (med.drugId === "rivaroxaban" && med.strengthValue === 15 && med.frequencyCode === "bid")
+        || (med.drugId === "apixaban" && med.strengthValue === 10 && med.frequencyCode === "bid");
+      const open = med.durationDays == null && !med.calendarEnd && !med.untilText;
+      if (med.drugId === "apixaban" && med.strengthValue === 10 && med.frequencyCode === "bid" && open) {
+        addFlag(add, {
+          ruleId: "chest-vte-apixaban-leadin",
+          key: "apixaban-10",
+          category: "Duration",
+          drug: lineLabel(med),
+          title: "Apixaban 10 mg twice daily has no lead-in stop",
+          why: "The label's VTE treatment lead-in is 10 mg twice daily for 7 days, then 5 mg twice daily. No end is written for the 10 mg dose.",
+          recommendation: "CLARIFY which phase of VTE treatment this is. Do not invent a new dose.",
+          basis: CHEST,
+        });
+      } else if (med.drugId === "apixaban" && med.strengthValue === 2.5) {
+        addFlag(add, {
+          ruleId: "chest-vte-apixaban-phase",
+          key: "apixaban-2.5",
+          category: "Duration",
+          drug: lineLabel(med),
+          title: "Apixaban 2.5 mg with a VTE indication",
+          why: "2.5 mg twice daily is the label's dose to reduce recurrent VTE after at least 6 months of treatment. It is not the initial treatment dose.",
+          recommendation: "CLARIFY whether this is prevention after a completed treatment course. Do not invent a dose.",
+          basis: CHEST,
+        });
+      } else if (med.drugId === "rivaroxaban" && med.strengthValue === 10 && med.frequencyCode === "daily") {
+        addFlag(add, {
+          ruleId: "chest-vte-rivaroxaban-phase",
+          key: "rivaroxaban-10",
+          category: "Duration",
+          drug: lineLabel(med),
+          title: "Rivaroxaban 10 mg daily with a VTE indication",
+          why: "10 mg daily is the label's dose to reduce recurrent VTE after at least 6 months, and the orthopedic prophylaxis dose. It is not the initial treatment dose.",
+          recommendation: "CLARIFY whether this is prevention after a completed treatment course. Do not invent a dose.",
+          basis: CHEST,
+        });
+      } else if (open && !leadIn) {
+        addFlag(add, {
+          ruleId: "chest-vte-duration",
+          key: med.drugId,
+          category: "Duration",
+          drug: lineLabel(med),
+          title: "DOAC for VTE needs an indication and a planned length",
+          why: `${lineLabel(med)} is listed with VTE and no duration or stop date was parsed.`,
+          recommendation: "CLARIFY the VTE indication and how long treatment is planned. Do not assign a stop date from this aid.",
+          basis: CHEST,
+        });
+      }
+    }
+  }
+  const antiplatelets = list.filter((med) => hasClass(med, "antiplatelet"));
+  if (doacs.length && antiplatelets.length && !clearAntiplateletReason(patient, list)) {
+    addFlag(add, {
+      ruleId: "chest-doac-antiplatelet",
+      key: antiplatelets.map((med) => med.drugId).join("+"),
+      drug: `${names(doacs)} + ${names(antiplatelets)}`,
+      title: "DOAC plus an antiplatelet without a clear indication",
+      why: `${names(doacs)} is combined with ${names(antiplatelets)}. No coronary, stent, ACS, or stroke indication was found.`,
+      recommendation: "CLARIFY why both are needed. Do not stop either from this aid.",
+      basis: CHEST,
+    });
+  }
+
+  const asthma = problemOn(patient, "asthma");
+  if (asthma && list.some(bareLaba) && !hasIcs(list)) {
+    const labas = list.filter(bareLaba);
+    addFlag(add, {
+      ruleId: "gina-laba-no-ics",
+      key: labas.map((med) => med.drugId).join("+"),
+      category: "Omission",
+      severity: "high",
+      drug: names(labas),
+      title: "LABA without an inhaled corticosteroid in asthma",
+      why: `${names(labas)} is on the list for asthma and no inhaled corticosteroid was found. A LABA is not used alone in asthma.`,
+      recommendation: "CLARIFY adding an ICS-containing regimen. Do not invent a dose.",
+      basis: GINA,
+    });
+  }
+  if (signal && asthma && !hasIcs(list) && !list.some(bareLaba)) {
+    const sabas = list.filter((med) => hasClass(med, "saba"));
+    const otherAirway = list.some((med) => hasClass(med, "respiratory") && !hasClass(med, "saba"));
+    if (sabas.length && !otherAirway) {
+      addFlag(add, {
+        ruleId: "gina-saba-only",
+        key: "saba",
+        category: "Guideline gap",
+        gap: true,
+        drug: names(sabas),
+        title: "Asthma treatment is a short-acting beta agonist only",
+        why: `${names(sabas)} is the only airway medicine parsed. GINA prefers an ICS-containing reliever rather than a SABA alone.`,
+        recommendation: "Consider an ICS-containing reliever. Do not invent a dose.",
+        basis: GINA,
+      });
+    }
+  }
+
+  if (signal && patient.age != null && patient.age >= 65) {
+    const scheduledOpioid = list.filter((med) => hasClass(med, "opioid") && !med.prn);
+    const laxative = list.some((med) => hasClass(med, "bowel"));
+    if (scheduledOpioid.length && !laxative) {
+      addFlag(add, {
+        ruleId: "start-opioid-laxative",
+        key: "laxative",
+        category: "Guideline gap",
+        gap: true,
+        drug: "Laxative",
+        title: "Regular opioid and no laxative",
+        why: `${names(scheduledOpioid)} is scheduled and no laxative was parsed. A statin-after-stroke check and the osteoporosis agent check already exist and are not repeated here.`,
+        recommendation: "Consider a laxative with a regular opioid. Do not invent a dose.",
+        basis: STOPP,
+      });
+    }
+    const thiazide = list.filter((med) => hasClass(med, "thiazide"));
+    if (thiazide.length && problemOn(patient, "gout")) {
+      addFlag(add, {
+        ruleId: "stopp-thiazide-gout",
+        key: thiazide.map((med) => med.drugId).join("+"),
+        drug: names(thiazide),
+        title: "Thiazide with gout",
+        why: `${names(thiazide)} can raise uric acid, and gout is listed.`,
+        recommendation: "CLARIFY whether the thiazide should stay. Do not invent a replacement dose.",
+        basis: STOPP,
+      });
+    }
+    const theo = list.filter((med) => med.drugId === "theophylline");
+    const airwayDx = asthma || problemOn(patient, "copd");
+    if (theo.length && airwayDx && !hasIcs(list) && !list.some(bareLaba) && !list.some((med) => med.drugId === "tiotropium" || med.drugId === "umeclidinium" || med.drugId === "revefenacin")) {
+      addFlag(add, {
+        ruleId: "stopp-theophylline",
+        key: "theophylline",
+        drug: names(theo),
+        title: "Theophylline as the only airway medicine",
+        why: `${names(theo)} is the only controller parsed for asthma or COPD.`,
+        recommendation: "CLARIFY a preferred inhaled regimen. Do not invent a theophylline dose.",
+        basis: STOPP,
+      });
+    }
+  }
+}
+
+/**
  * Discrepancy checks from the TCP quick guide, the SNF discharge reference,
  * and usual adult product labeling. Every flag says what was found and why.
  */
+
 
 
 
@@ -6647,6 +7134,7 @@ function normPatient(p = {}) {
     hfGapReview: p.hfGapReview === false ? false : undefined,
     dischargeDate: String(p.dischargeDate || ""),
     monitoringNotes: String(p.monitoringNotes || ""),
+    cd4: num(p.cd4),
     intentionalStops: Array.isArray(p.intentionalStops) ? p.intentionalStops.map(String) : [],
     nkda: realAllergyListed(p) ? false : !!p.nkda,
   };
@@ -8547,6 +9035,14 @@ function analyze(input = {}) {
     });
   }
   applyExtraRules({ add, patient, dcMeds, crcl, rows });
+  applyV58Rules({
+    add,
+    patient,
+    pta,
+    dc: dcMeds,
+    crcl,
+    design: input.design === "ob" || input.design === "sg" ? input.design : "",
+  });
   applyProblemRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds });
   applyGuidelineRules({ add, patient, pta, dc, crcl });
   if (threeWay) addThreeWay(add, { rows, patient, crcl, chf });
@@ -11133,6 +11629,13 @@ const GUIDELINE_LINKS = [
   { id: "beers", re: /Beers/i, short: "Beers", label: "2023 AGS Beers Criteria", url: "https://doi.org/10.1111/jgs.18372" },
   { id: "cdc-opioid", re: /CDC opioid/i, short: "CDC", label: "CDC clinical practice guideline for prescribing opioids", url: "https://www.cdc.gov/mmwr/volumes/71/rr/rr7103a1.htm" },
   { id: "label", re: /Per labeling/i, short: "FDA label", label: "FDA prescribing information on DailyMed", url: "https://dailymed.nlm.nih.gov/dailymed/" },
+  { id: "hhs-arv", re: /HHS adult and adolescent antiretroviral guidelines/i, short: "HHS ART", label: "HHS adult and adolescent antiretroviral guidelines", url: "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-arv" },
+  { id: "hhs-oi", re: /HHS opportunistic infection guidelines/i, short: "HHS OI", label: "HHS opportunistic infection guidelines", url: "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-opportunistic-infections" },
+  { id: "liverpool", re: /Liverpool HIV drug interaction checker/i, short: "Liverpool", label: "Liverpool HIV drug interaction checker", url: "https://www.hiv-druginteractions.org/" },
+  { id: "cdc-prep", re: /CDC 2021 PrEP guideline/i, short: "CDC PrEP", label: "CDC 2021 PrEP guideline", url: "https://www.cdc.gov/mmwr/volumes/70/rr/rr7002a1.htm" },
+  { id: "chest-vte", re: /CHEST 2021 antithrombotic therapy for VTE/i, short: "CHEST VTE", label: "CHEST 2021 antithrombotic therapy for VTE guideline", url: "https://doi.org/10.1016/j.chest.2021.07.055" },
+  { id: "gina-2025", re: /GINA 2025/i, short: "GINA 2025", label: "GINA 2025 asthma strategy", url: "https://ginasthma.org/wp-content/uploads/2026/05/GINA-2025-Update-25_11_08-WMSA.pdf" },
+  { id: "stopp-start-v3", re: /STOPP\/START criteria version 3/i, short: "STOPP/START", label: "STOPP/START criteria version 3 (2023)", url: "https://doi.org/10.1007/s41999-023-00777-y" },
 ];
 
 const DAILYMED_SEARCH = "https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=";
@@ -11371,6 +11874,29 @@ const TITLES = {
   "problem-substance": "Substance use review",
   "problem-pah": "Pulmonary hypertension regimen",
   "problem-sensory": "Hearing or vision counseling",
+  "hhs-art-missing": "Home antiretroviral missing",
+  "hhs-art-incomplete": "Incomplete antiretroviral regimen",
+  "hhs-art-booster-statin": "Booster with simvastatin or lovastatin",
+  "hhs-art-booster-steroid": "Booster with an inhaled steroid",
+  "hhs-art-booster-doac": "Booster with apixaban or rivaroxaban",
+  "hhs-art-booster-amiodarone": "Booster with amiodarone",
+  "hhs-art-booster-sildenafil": "Booster with sildenafil for PAH",
+  "hhs-art-insti-cation": "Integrase inhibitor and a cation",
+  "hhs-art-acid-ppi": "Rilpivirine or atazanavir with a PPI",
+  "hhs-art-acid-h2": "Rilpivirine or atazanavir with an H2 blocker",
+  "hhs-oi-pjp": "PJP prophylaxis not listed",
+  "cdc-prep-missing": "PrEP missing at discharge",
+  "cdc-prep-tdf-crcl": "Tenofovir DF and low CrCl",
+  "chest-vte-apixaban-leadin": "Apixaban VTE lead-in has no stop",
+  "chest-vte-apixaban-phase": "Apixaban 2.5 mg VTE phase",
+  "chest-vte-rivaroxaban-phase": "Rivaroxaban 10 mg VTE phase",
+  "chest-vte-duration": "VTE anticoagulant length",
+  "chest-doac-antiplatelet": "DOAC plus an antiplatelet",
+  "gina-laba-no-ics": "LABA without an inhaled steroid",
+  "gina-saba-only": "Asthma reliever is a SABA only",
+  "start-opioid-laxative": "Opioid without a laxative",
+  "stopp-thiazide-gout": "Thiazide with gout",
+  "stopp-theophylline": "Theophylline as the only inhaler",
 };
 
 function shortTitle(id) {
@@ -11588,6 +12114,29 @@ const RULEBOOK = [
   R("guide-stroke-bp", "Stroke or TIA and no blood-pressure medicine.", "Consider blood-pressure treatment. CLARIFY a missing SBP.", "2021 AHA/ASA guideline for prevention of stroke after stroke or TIA."),
   R("guide-copd-laba", "COPD and only a short-acting bronchodilator, or no inhaler, on the discharge list.", "Consider a LAMA or LABA. CLARIFY when no inhaler was listed.", "GOLD 2025 report."),
   R("guide-osteo", "Osteoporosis or a fragility fracture and no bisphosphonate or other agent.", "Consider calcium with vitamin D and a treatment agent. CLARIFY a missing eGFR.", "2020 AACE/ACE postmenopausal osteoporosis algorithm and the Bone Health and Osteoporosis Foundation clinician's guide."),
+  R("hhs-art-missing", "An antiretroviral on the home list is not on the discharge list.", "CLARIFY that ART was continued or replaced. Do not drop it from this aid.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-incomplete", "Discharge antiretrovirals do not form a complete regimen.", "CLARIFY the full regimen. Do not invent the missing agent.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-booster-statin", "Ritonavir or cobicistat with simvastatin or lovastatin.", "CLARIFY stopping that statin. Do not invent a replacement dose.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-booster-steroid", "Ritonavir or cobicistat with inhaled or intranasal fluticasone or budesonide.", "CLARIFY an alternative inhaled steroid. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-booster-doac", "Ritonavir or cobicistat with rivaroxaban or apixaban.", "CLARIFY whether the DOAC should stay. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-booster-amiodarone", "Ritonavir or cobicistat with amiodarone.", "CLARIFY avoiding the combination. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-booster-sildenafil", "Ritonavir or cobicistat with sildenafil used for pulmonary arterial hypertension.", "CLARIFY avoiding sildenafil for PAH. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-insti-cation", "An integrase inhibitor with calcium, iron, magnesium, aluminum, zinc, an antacid, or a multivitamin.", "CLARIFY separating them as the label directs. Do not invent a schedule.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-acid-ppi", "Rilpivirine or atazanavir with a proton pump inhibitor.", "CLARIFY stopping the proton pump inhibitor. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-acid-h2", "Rilpivirine or atazanavir with an H2 blocker.", "CLARIFY the label's timing. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-oi-pjp", "HIV or a CD4 under 200, and no TMP-SMX, dapsone, or atovaquone.", "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.", "HHS opportunistic infection guidelines."),
+  R("cdc-prep-missing", "Emtricitabine/tenofovir DF or TAF for PrEP is on the home list and no antiretroviral is on the discharge list.", "CLARIFY whether PrEP should continue. Do not invent a dose.", "CDC 2021 PrEP guideline."),
+  R("cdc-prep-tdf-crcl", "A tenofovir DF product and CrCl under 60.", "CLARIFY whether tenofovir DF should stay. Do not invent a dose.", "CDC 2021 PrEP guideline."),
+  R("chest-vte-apixaban-leadin", "Apixaban 10 mg twice daily for VTE with no lead-in stop.", "CLARIFY the VTE treatment phase. The label lead-in is 7 days. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("chest-vte-apixaban-phase", "Apixaban 2.5 mg with a VTE indication.", "CLARIFY whether this is prevention after a completed course. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("chest-vte-rivaroxaban-phase", "Rivaroxaban 10 mg daily with a VTE indication.", "CLARIFY whether this is prevention after a completed course. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("chest-vte-duration", "A DOAC listed for VTE with no duration.", "CLARIFY the indication and planned length. Do not assign a stop date.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("chest-doac-antiplatelet", "A DOAC plus an antiplatelet and no coronary, stent, ACS, or stroke indication.", "CLARIFY why both are needed. Do not stop either from this aid.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("gina-laba-no-ics", "Asthma and a LABA without an inhaled corticosteroid.", "CLARIFY an ICS-containing regimen. Do not invent a dose.", "GINA 2025 asthma strategy."),
+  R("gina-saba-only", "Asthma and only a short-acting beta agonist. Signal only.", "Consider an ICS-containing reliever. Do not invent a dose.", "GINA 2025 asthma strategy."),
+  R("start-opioid-laxative", "Age 65 or older and a scheduled opioid with no laxative. Signal only.", "Consider a laxative. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
+  R("stopp-thiazide-gout", "Age 65 or older, a thiazide, and gout. Signal only.", "CLARIFY whether the thiazide should stay. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
+  R("stopp-theophylline", "Age 65 or older and theophylline as the only airway medicine. Signal only.", "CLARIFY a preferred inhaled regimen. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
 ].sort((a, b) => a.id.localeCompare(b.id));
 
 function rulebookEntry(id) {
@@ -15746,7 +16295,7 @@ function paint() {
   $("continue-anyway").hidden = bad === 0;
   let result;
   try {
-    result = analyze({ patient, ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value });
+    result = analyze({ patient, ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value, design: currentDesign() });
   } catch (error) {
     $("compare").textContent = error.message;
     return;
@@ -16391,7 +16940,7 @@ function init() {
     try { return sessionStorage.getItem("tcp-medrec-xai-key") || localStorage.getItem("tcp-medrec-xai-key") || ""; } catch (error) { return ""; }
   }
   function fillAiPreview(kind) {
-    const result = ui.result || analyze({ patient: readPatient(), ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value });
+    const result = ui.result || analyze({ patient: readPatient(), ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value, design: currentDesign() });
     const opts = { includeFreeText: $("ai-free-text") && $("ai-free-text").checked, includeGuidelines: ui.includeGuidelines };
     $("ai-preview").value = kind === "ask" ? buildAskPrompt({ patient: result.patient, ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value }, result, opts) : buildCopyPrompt({ patient: result.patient, ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value }, result, opts);
     $("ai-preview-wrap").hidden = false;
