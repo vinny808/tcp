@@ -242,7 +242,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] .review-item.sev-done { border-left-color: var(--ok); }
 
 /* Signal: a scoreboard. Thick rules, square corners, one heavy header. */
-[data-design="ob"] {
+[data-design="sg"] {
   --bg: #FFFFFF;
   --paper: #FFFFFF;
   --ink: #0B0B0F;
@@ -259,15 +259,15 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   --ok-bg: #D8F3E5;
   --radius: 0px;
 }
-[data-design="ob"] .top { background: #0B0B0F; color: #fff; }
-[data-design="ob"] .action-tag, [data-design="sg"] .tag { text-transform: uppercase; font-weight: 900; letter-spacing: 0.04em; border-radius: 0; }
-[data-design="ob"] .review-item, [data-design="sg"] .phone-card, [data-design="sg"] .btn, [data-design="sg"] .seg { border-radius: 0; }
-[data-design="ob"] .review-item { border: 3px solid var(--ink); margin: 8px 0; }
-[data-design="ob"] .review-item.sev-high { border-left: 10px solid var(--high); }
-[data-design="ob"] .review-item.sev-moderate { border-left: 10px solid var(--mod); }
-[data-design="ob"] .review-item.sev-done { border-left: 10px solid var(--ok); }
-[data-design="ob"] .meter-bar { height: 14px; border: 2px solid var(--ink); border-radius: 0; }
-[data-design="ob"] #meter-fill { background: var(--ink); }
+[data-design="sg"] .top { background: #0B0B0F; color: #fff; }
+[data-design="sg"] .action-tag, [data-design="sg"] .tag { text-transform: uppercase; font-weight: 900; letter-spacing: 0.04em; border-radius: 0; }
+[data-design="sg"] .review-item, [data-design="sg"] .phone-card, [data-design="sg"] .btn, [data-design="sg"] .seg { border-radius: 0; }
+[data-design="sg"] .review-item { border: 3px solid var(--ink); margin: 8px 0; }
+[data-design="sg"] .review-item.sev-high { border-left: 10px solid var(--high); }
+[data-design="sg"] .review-item.sev-moderate { border-left: 10px solid var(--mod); }
+[data-design="sg"] .review-item.sev-done { border-left: 10px solid var(--ok); }
+[data-design="sg"] .meter-bar { height: 14px; border: 2px solid var(--ink); border-radius: 0; }
+[data-design="sg"] #meter-fill { background: var(--ink); }
 
 /* Retired console palette. Not used by Signal or Original B. */
 [data-design="nc"] {
@@ -402,122 +402,122 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   font-variant-numeric: lining-nums;
   font-feature-settings: "zero" 0;
 }
-[data-design="ob"] { --f: Figtree, "Segoe UI", system-ui, sans-serif; font-family: var(--f); }
+[data-design="sg"] { --f: Figtree, "Segoe UI", system-ui, sans-serif; font-family: var(--f); }
 [data-design="nc"] { --f: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --m: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-family: var(--f); }
 [data-design="qw"] button, [data-design="qw"] input, [data-design="qw"] select, [data-design="qw"] textarea,
-[data-design="ob"] button, [data-design="sg"] input, [data-design="sg"] select, [data-design="sg"] textarea,
+[data-design="sg"] button, [data-design="sg"] input, [data-design="sg"] select, [data-design="sg"] textarea,
 [data-design="nc"] button, [data-design="nc"] input, [data-design="nc"] select, [data-design="nc"] textarea { font-family: inherit; }
 
-[data-design="qw"] .coach-legacy, [data-design="ob"] .coach-legacy, [data-design="nc"] .coach-legacy,
+[data-design="qw"] .coach-legacy, [data-design="sg"] .coach-legacy, [data-design="nc"] .coach-legacy,
 [data-design="ob"] .coach-r3, [data-design="ob"] .ring, [data-design="ob"] #meter-boxes, [data-design="ob"] #meter-legend,
 [data-design="ob"] .back-review, [data-design="ob"] #coach-example { display: none !important; }
 
-[data-design="qw"] .chrome, [data-design="ob"] .chrome, [data-design="nc"] .chrome {
+[data-design="qw"] .chrome, [data-design="sg"] .chrome, [data-design="nc"] .chrome {
   display: flex; align-items: center; position: sticky; top: 0; z-index: 40;
 }
 [data-design="qw"] .chrome { height: 56px; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); }
-[data-design="ob"] .chrome { height: 64px; background: #0B0B0F; color: #fff; }
+[data-design="sg"] .chrome { height: 64px; background: #0B0B0F; color: #fff; }
 [data-design="nc"] .chrome { height: 42px; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); }
-[data-design="qw"] .top, [data-design="ob"] .top, [data-design="nc"] .top {
+[data-design="qw"] .top, [data-design="sg"] .top, [data-design="nc"] .top {
   display: flex; align-items: center; background: transparent; color: inherit; border: 0; padding: 0 8px 0 16px; height: 100%; flex: 0 1 auto;
 }
-[data-design="qw"] .one-line, [data-design="ob"] .one-line, [data-design="nc"] .one-line,
-[data-design="qw"] #privacy-details, [data-design="ob"] #privacy-details, [data-design="nc"] #privacy-details,
-[data-design="qw"] .top .design-switch, [data-design="ob"] .top .design-switch, [data-design="nc"] .top .design-switch { display: none !important; }
-[data-design="qw"] .top-row, [data-design="ob"] .top-row, [data-design="nc"] .top-row { display: flex; align-items: center; gap: 8px; }
+[data-design="qw"] .one-line, [data-design="sg"] .one-line, [data-design="nc"] .one-line,
+[data-design="qw"] #privacy-details, [data-design="sg"] #privacy-details, [data-design="nc"] #privacy-details,
+[data-design="qw"] .top .design-switch, [data-design="sg"] .top .design-switch, [data-design="nc"] .top .design-switch { display: none !important; }
+[data-design="qw"] .top-row, [data-design="sg"] .top-row, [data-design="nc"] .top-row { display: flex; align-items: center; gap: 8px; }
 #new-patient { flex: 0 0 auto; font-weight: 800; white-space: nowrap; }
 #new-patient-dialog { background: var(--paper); color: var(--ink); padding: 16px; max-width: 420px; }
 #new-patient-dialog::backdrop { background: rgba(16, 42, 67, 0.45); }
 #new-patient-dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
 [data-design="ob"] #new-patient { color: #fff; background: transparent; border-color: #fff; }
-[data-design="qw"] .top h1, [data-design="ob"] .top h1, [data-design="nc"] .top h1 { font-size: 17px; margin: 0; flex: none; }
+[data-design="qw"] .top h1, [data-design="sg"] .top h1, [data-design="nc"] .top h1 { font-size: 17px; margin: 0; flex: none; }
 [data-design="qw"] .top h1 { font-weight: 700; }
-[data-design="ob"] .top h1 { font-weight: 900; font-size: 21px; letter-spacing: -0.01em; color: #fff; }
+[data-design="sg"] .top h1 { font-weight: 900; font-size: 21px; letter-spacing: -0.01em; color: #fff; }
 [data-design="nc"] .top h1 { font-family: var(--m); font-weight: 700; font-size: 13px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--blue); }
-[data-design="qw"] .steps, [data-design="ob"] .steps, [data-design="nc"] .steps {
+[data-design="qw"] .steps, [data-design="sg"] .steps, [data-design="nc"] .steps {
   flex: 1; height: 100%; background: transparent; border: 0; align-items: center; gap: 4px; padding: 0 8px;
 }
-[data-design="qw"] .step, [data-design="ob"] .step, [data-design="nc"] .step {
+[data-design="qw"] .step, [data-design="sg"] .step, [data-design="nc"] .step {
   background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 999px; color: var(--muted); min-height: 36px;
 }
-[data-design="ob"] .step { color: #fff; opacity: 0.7; border-radius: 0; font-weight: 800; }
-[data-design="ob"] .step.on { opacity: 1; border-bottom: 4px solid #fff; color: #fff; }
+[data-design="sg"] .step { color: #fff; opacity: 0.7; border-radius: 0; font-weight: 800; }
+[data-design="sg"] .step.on { opacity: 1; border-bottom: 4px solid #fff; color: #fff; }
 [data-design="qw"] .step.on { background: var(--blue-s); color: var(--blue-d); }
 [data-design="nc"] .step { font-family: var(--m); font-size: 12px; font-weight: 600; text-transform: uppercase; border-radius: 0; }
 [data-design="nc"] .step.on { color: var(--ink); border-bottom: 2px solid var(--blue); }
-[data-design="qw"] .menu-btn, [data-design="nc"] .menu-btn, [data-design="ob"] .menu-btn,
-[data-design="qw"] .top .layout-switch, [data-design="nc"] .top .layout-switch, [data-design="ob"] .top .layout-switch, [data-design="ob"] .top .layout-switch {
+[data-design="qw"] .menu-btn, [data-design="nc"] .menu-btn, [data-design="sg"] .menu-btn,
+[data-design="qw"] .top .layout-switch, [data-design="nc"] .top .layout-switch, [data-design="sg"] .top .layout-switch, [data-design="ob"] .top .layout-switch {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; vertical-align: middle; text-decoration: none;
 }
-[data-design="qw"] .menu-btn, [data-design="nc"] .menu-btn, [data-design="ob"] .menu-btn {
+[data-design="qw"] .menu-btn, [data-design="nc"] .menu-btn, [data-design="sg"] .menu-btn {
   background: transparent; min-height: 36px;
 }
-[data-design="ob"] .menu-btn, [data-design="sg"] .top .layout-switch { color: #fff; border: 2px solid #fff; border-radius: 0; background: transparent; }
+[data-design="sg"] .menu-btn, [data-design="sg"] .top .layout-switch { color: #fff; border: 2px solid #fff; border-radius: 0; background: transparent; }
 [data-design="qw"] .step .n, [data-design="qw"] .step.on .n { background: var(--blue); color: var(--on-accent); }
-[data-design="ob"] .step .n { background: #fff; color: #0B0B0F; }
-[data-design="ob"] .step.on .n, [data-design="sg"] .step.done .n { background: var(--blue); color: var(--on-accent); }
+[data-design="sg"] .step .n { background: #fff; color: #0B0B0F; }
+[data-design="sg"] .step.on .n, [data-design="sg"] .step.done .n { background: var(--blue); color: var(--on-accent); }
 [data-design="nc"] .step .n, [data-design="nc"] .step.on .n { background: var(--blue); color: var(--on-accent); font-family: var(--m); }
 
-[data-design="qw"] .banner, [data-design="ob"] .banner, [data-design="nc"] .banner {
+[data-design="qw"] .banner, [data-design="sg"] .banner, [data-design="nc"] .banner {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 }
 [data-design="qw"] .banner button, [data-design="nc"] .banner button { min-height: 32px; padding: 3px 11px; font-size: 13px; font-weight: 600; }
-[data-design="ob"] .banner button { border-radius: 0; border-width: 2px; font-weight: 800; min-height: 32px; padding: 3px 11px; font-size: 13px; }
+[data-design="sg"] .banner button { border-radius: 0; border-width: 2px; font-weight: 800; min-height: 32px; padding: 3px 11px; font-size: 13px; }
 [data-design="nc"] .banner button, [data-design="nc"] .sig, [data-design="nc"] .mono, [data-design="nc"] .ac, [data-design="nc"] .sev {
   font-family: var(--m);
 }
-[data-design="qw"] #review-meter, [data-design="ob"] #review-meter, [data-design="nc"] #review-meter {
+[data-design="qw"] #review-meter, [data-design="sg"] #review-meter, [data-design="nc"] #review-meter {
   display: flex; align-items: center; gap: 10px; margin-left: auto; min-width: 0; background: transparent; border: 0; padding: 0;
 }
-[data-design="ob"] .banner { flex-wrap: wrap; }
-[data-design="ob"] #review-meter { flex: 1 0 100%; margin: 6px 0 0; justify-content: flex-end; flex-wrap: wrap; max-width: 100%; }
-[data-design="ob"] #meter-text { white-space: nowrap; }
-[data-design="ob"] #meter-boxes { display: flex; flex-wrap: wrap; gap: 3px; flex: 1 1 180px; min-width: 0; max-width: min(520px, 100%); overflow: hidden; }
-[data-design="ob"] #meter-boxes i { flex: 1 1 8px; min-width: 6px; max-width: 16px; height: 14px; box-sizing: border-box; border: 2px solid var(--ink); background: var(--paper); }
-[data-design="ob"] #meter-boxes i.d { background: var(--ink); }
-[data-design="ob"] #meter-boxes i.cur { background: var(--blue); border-color: var(--blue); }
-[data-design="ob"] .meter-bar { display: none; }
+[data-design="sg"] .banner { flex-wrap: wrap; }
+[data-design="sg"] #review-meter { flex: 1 0 100%; margin: 6px 0 0; justify-content: flex-end; flex-wrap: wrap; max-width: 100%; }
+[data-design="sg"] #meter-text { white-space: nowrap; }
+[data-design="sg"] #meter-boxes { display: flex; flex-wrap: wrap; gap: 3px; flex: 1 1 180px; min-width: 0; max-width: min(520px, 100%); overflow: hidden; }
+[data-design="sg"] #meter-boxes i { flex: 1 1 8px; min-width: 6px; max-width: 16px; height: 14px; box-sizing: border-box; border: 2px solid var(--ink); background: var(--paper); }
+[data-design="sg"] #meter-boxes i.d { background: var(--ink); }
+[data-design="sg"] #meter-boxes i.cur { background: var(--blue); border-color: var(--blue); }
+[data-design="sg"] .meter-bar { display: none; }
 [data-design="qw"] #meter-legend, [data-design="nc"] #meter-legend { display: none; }
-[data-design="ob"] #meter-legend { color: var(--muted); font-weight: 600; font-size: 13px; }
+[data-design="sg"] #meter-legend { color: var(--muted); font-weight: 600; font-size: 13px; }
 
-[data-design="qw"] .seg input, [data-design="ob"] .seg input, [data-design="nc"] .seg input {
+[data-design="qw"] .seg input, [data-design="sg"] .seg input, [data-design="nc"] .seg input {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
 }
-[data-design="ob"] .seg, [data-design="sg"] .btn, [data-design="sg"] .phone-card, [data-design="sg"] .group, [data-design="sg"] .rail { border-radius: 0; }
+[data-design="sg"] .seg, [data-design="sg"] .btn, [data-design="sg"] .phone-card, [data-design="sg"] .group, [data-design="sg"] .rail { border-radius: 0; }
 [data-design="qw"] .action-tag, [data-design="nc"] .action-tag {
   display: inline-flex; gap: 6px; align-items: center; color: var(--c, var(--ink)); background: color-mix(in srgb, var(--c, var(--ink)) 11%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--c, var(--ink)) 45%, var(--paper)); border-radius: 6px; padding: 3px 10px 3px 7px; font-weight: 700;
 }
 [data-design="nc"] .action-tag { border: 0; border-left: 3px solid var(--c, var(--ink)); border-radius: 2px; background: color-mix(in srgb, var(--c, var(--ink)) 14%, var(--paper)); font-weight: 600; font-size: 11.5px; text-transform: uppercase; padding: 1px 7px 1px 5px; }
-[data-design="ob"] .action-tag {
+[data-design="sg"] .action-tag {
   display: inline-flex; gap: 7px; align-items: center; border-radius: 0; padding: 6px 12px; font-weight: 900; letter-spacing: 0.04em;
   text-transform: uppercase; background: var(--c, var(--ink)); color: #fff;
 }
-[data-design="qw"] .action-tag.stop, [data-design="ob"] .action-tag.stop, [data-design="nc"] .action-tag.stop { --c: #8E1B2C; }
-[data-design="qw"] .action-tag.hold, [data-design="ob"] .action-tag.hold, [data-design="nc"] .action-tag.hold { --c: #8A4B08; }
-[data-design="qw"] .action-tag.dose, [data-design="ob"] .action-tag.dose, [data-design="nc"] .action-tag.dose { --c: #0C5C86; }
-[data-design="qw"] .action-tag.clarify, [data-design="ob"] .action-tag.clarify, [data-design="nc"] .action-tag.clarify { --c: #4C2D78; }
-[data-design="qw"] .action-tag.interaction, [data-design="ob"] .action-tag.interaction, [data-design="nc"] .action-tag.interaction { --c: #A02E5A; }
-[data-design="qw"] .action-tag.duplicate, [data-design="ob"] .action-tag.duplicate, [data-design="nc"] .action-tag.duplicate { --c: #5B4A00; }
-[data-design="qw"] .action-tag.monitor, [data-design="ob"] .action-tag.monitor, [data-design="nc"] .action-tag.monitor { --c: #2F4B5A; }
-[data-design="qw"] .action-tag.start, [data-design="ob"] .action-tag.start, [data-design="nc"] .action-tag.start,
-[data-design="qw"] .action-tag.continue, [data-design="ob"] .action-tag.continue, [data-design="nc"] .action-tag.continue { --c: #0C5A40; }
-[data-design="qw"] .action-tag.allergy, [data-design="ob"] .action-tag.allergy, [data-design="nc"] .action-tag.allergy { --c: #111; }
+[data-design="qw"] .action-tag.stop, [data-design="sg"] .action-tag.stop, [data-design="nc"] .action-tag.stop { --c: #8E1B2C; }
+[data-design="qw"] .action-tag.hold, [data-design="sg"] .action-tag.hold, [data-design="nc"] .action-tag.hold { --c: #8A4B08; }
+[data-design="qw"] .action-tag.dose, [data-design="sg"] .action-tag.dose, [data-design="nc"] .action-tag.dose { --c: #0C5C86; }
+[data-design="qw"] .action-tag.clarify, [data-design="sg"] .action-tag.clarify, [data-design="nc"] .action-tag.clarify { --c: #4C2D78; }
+[data-design="qw"] .action-tag.interaction, [data-design="sg"] .action-tag.interaction, [data-design="nc"] .action-tag.interaction { --c: #A02E5A; }
+[data-design="qw"] .action-tag.duplicate, [data-design="sg"] .action-tag.duplicate, [data-design="nc"] .action-tag.duplicate { --c: #5B4A00; }
+[data-design="qw"] .action-tag.monitor, [data-design="sg"] .action-tag.monitor, [data-design="nc"] .action-tag.monitor { --c: #2F4B5A; }
+[data-design="qw"] .action-tag.start, [data-design="sg"] .action-tag.start, [data-design="nc"] .action-tag.start,
+[data-design="qw"] .action-tag.continue, [data-design="sg"] .action-tag.continue, [data-design="nc"] .action-tag.continue { --c: #0C5A40; }
+[data-design="qw"] .action-tag.allergy, [data-design="sg"] .action-tag.allergy, [data-design="nc"] .action-tag.allergy { --c: #111; }
 [data-design="qw"] .action-tag u, [data-design="nc"] .action-tag u { color: var(--ink); text-decoration: none; font-weight: 600; }
 .gap-tag { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 24px; height: 24px; padding: 0 10px; border-radius: 999px; font-weight: 600; font-size: 12.5px; line-height: 16px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .gap-tag b { font-weight: 600; font-size: 12.5px; }
 .gap-tag svg { width: 16px; height: 16px; flex: none; }
 [data-design="qw"] .gap-tag, [data-design="ob"] .gap-tag { color: #4B2BB8; background: #EFEBFF; border: 1px solid #CFC4FA; }
-[data-design="ob"] .gap-tag { color: #fff; background: #4C1D95; border: 0; border-radius: 999px; }
+[data-design="sg"] .gap-tag { color: #fff; background: #4C1D95; border: 0; border-radius: 999px; }
 [data-design="nc"] .gap-tag { color: #3C2480; background: #F3EFFF; border: 0; border-left: 3px solid #7C5CFF; border-radius: 2px; font-family: var(--m); padding-left: 8px; }
 [data-design="qw"] .r3-row.gap, [data-design="qw"] .li.gap, [data-design="ob"] .review-item.gap { border-left: 5px solid #7C5CFF; }
-[data-design="ob"] .qi.gap .sv { background: #7C5CFF; }
+[data-design="sg"] .qi.gap .sv { background: #7C5CFF; }
 [data-design="nc"] .tr.gap { box-shadow: inset 5px 0 0 #7C5CFF; }
-[data-design="qw"] .phone-card.gap, [data-design="ob"] .phone-card.gap, [data-design="nc"] .phone-card.gap, [data-design="ob"] .phone-card.gap { border-left-color: #7C5CFF; }
-[data-design="ob"] .action-tag u { text-decoration: none; text-transform: none; letter-spacing: 0; font-weight: 700; border-left: 2px solid rgba(255,255,255,.55); padding-left: 8px; }
-[data-design="qw"] .sev, [data-design="ob"] .sev, [data-design="nc"] .sev { font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+[data-design="qw"] .phone-card.gap, [data-design="sg"] .phone-card.gap, [data-design="nc"] .phone-card.gap, [data-design="ob"] .phone-card.gap { border-left-color: #7C5CFF; }
+[data-design="sg"] .action-tag u { text-decoration: none; text-transform: none; letter-spacing: 0; font-weight: 700; border-left: 2px solid rgba(255,255,255,.55); padding-left: 8px; }
+[data-design="qw"] .sev, [data-design="sg"] .sev, [data-design="nc"] .sev { font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
-[data-design="qw"] .r3-row, [data-design="ob"] .qi, [data-design="nc"] .tr { cursor: pointer; }
+[data-design="qw"] .r3-row, [data-design="sg"] .qi, [data-design="nc"] .tr { cursor: pointer; }
 [data-design="qw"] .r3-row { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--high); border-radius: 10px; margin: 0 0 10px; box-shadow: 0 1px 2px rgba(23,37,46,.08), 0 4px 14px rgba(23,37,46,.05); }
 [data-design="qw"] .r3-row.mod { border-left-color: var(--mod); }
 [data-design="qw"] .r3-row.fin { border-left-color: var(--ok); }
@@ -531,46 +531,46 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] .r3-row .dec button[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
 [data-design="qw"] .exp { border-top: 1px dashed var(--line); padding: 12px 16px; }
 
-[data-design="ob"] .review-layout, [data-design="nc"] .review-layout { display: block; }
-[data-design="ob"] .rail, [data-design="nc"] .rail { display: none; }
-[data-design="ob"] .sg-main { display: grid; grid-template-columns: 380px minmax(0, 1fr); border-top: 3px solid var(--ink); min-height: 520px; }
-[data-design="ob"] .q { border-right: 3px solid var(--ink); }
-[data-design="ob"] .qh { display: flex; justify-content: space-between; padding: 12px 16px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; border-bottom: 2px solid var(--ink); }
-[data-design="ob"] .qi { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px 12px 0; border-bottom: 2px solid var(--line); align-items: center; }
-[data-design="ob"] .qi .sv { align-self: stretch; background: var(--high); }
-[data-design="ob"] .qi.mod .sv { background: var(--mod); }
-[data-design="ob"] .qi.fin .sv { background: var(--ok); }
-[data-design="ob"] .qi b { font-size: 18px; font-weight: 800; }
-[data-design="ob"] .qi small { display: block; color: var(--muted); font-weight: 600; }
-[data-design="ob"] .qi.cur { background: var(--blue-s); }
-[data-design="ob"] .focus { padding: 10px 36px 0; display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
-[data-design="ob"] .focus-body { flex: none; min-height: 0; overflow: visible; padding-bottom: 7.5rem; }
-[data-design="ob"] .focus h1 { font-size: 60px; line-height: 1; font-weight: 900; margin: 0; letter-spacing: -0.02em; }
-[data-design="ob"] .focus .sig { font-size: 24px; font-weight: 700; }
-[data-design="ob"] .focus .why,
-[data-design="ob"] .phone-card .detail,
-[data-design="ob"] .phone-card .issue p,
-[data-design="ob"] .phone-card .why,
-[data-design="ob"] .phone-card .issue-read {
+[data-design="sg"] .review-layout, [data-design="nc"] .review-layout { display: block; }
+[data-design="sg"] .rail, [data-design="nc"] .rail { display: none; }
+[data-design="sg"] .sg-main { display: grid; grid-template-columns: 380px minmax(0, 1fr); border-top: 3px solid var(--ink); min-height: 520px; }
+[data-design="sg"] .q { border-right: 3px solid var(--ink); }
+[data-design="sg"] .qh { display: flex; justify-content: space-between; padding: 12px 16px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; border-bottom: 2px solid var(--ink); }
+[data-design="sg"] .qi { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px 12px 0; border-bottom: 2px solid var(--line); align-items: center; }
+[data-design="sg"] .qi .sv { align-self: stretch; background: var(--high); }
+[data-design="sg"] .qi.mod .sv { background: var(--mod); }
+[data-design="sg"] .qi.fin .sv { background: var(--ok); }
+[data-design="sg"] .qi b { font-size: 18px; font-weight: 800; }
+[data-design="sg"] .qi small { display: block; color: var(--muted); font-weight: 600; }
+[data-design="sg"] .qi.cur { background: var(--blue-s); }
+[data-design="sg"] .focus { padding: 10px 36px 0; display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
+[data-design="sg"] .focus-body { flex: none; min-height: 0; overflow: visible; padding-bottom: 7.5rem; }
+[data-design="sg"] .focus h1 { font-size: 60px; line-height: 1; font-weight: 900; margin: 0; letter-spacing: -0.02em; }
+[data-design="sg"] .focus .sig { font-size: 24px; font-weight: 700; }
+[data-design="sg"] .focus .why,
+[data-design="sg"] .phone-card .detail,
+[data-design="sg"] .phone-card .issue p,
+[data-design="sg"] .phone-card .why,
+[data-design="sg"] .phone-card .issue-read {
   font-size: 18px; font-weight: 600; line-height: 1.5; overflow: visible; max-height: none;
 }
-[data-design="ob"] .chain { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: center; margin: 4px 0; }
-[data-design="ob"] .chain .box { border: 2px solid var(--ink); padding: 10px 12px; }
-[data-design="ob"] .chain b { display: block; font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
-[data-design="ob"] .chain span { font-size: 18px; font-weight: 800; }
-[data-design="ob"] .decs3 { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: auto -36px 0; padding: 12px 36px 16px; position: sticky; bottom: 0; z-index: 4; background: var(--paper); border-top: 2px solid var(--ink); }
-[data-design="ob"] .decs3 .acting { margin: 0; }
-[data-design="ob"] .decs3 .dec { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; border: 0; background: transparent; }
-[data-design="ob"] .decs3:has(.confirm-line) { padding-top: 6px; padding-bottom: 6px; gap: 0; }
-[data-design="ob"] .decs3 .confirm-line { width: 100%; max-width: 100%; margin: 0; background: var(--paper); min-height: 0; }
-[data-design="ob"] .filters { position: relative; }
-[data-design="ob"] #dismissed-wrap { position: absolute; right: 0; bottom: 0; z-index: 3; margin: 0; background: var(--paper); }
-[data-design="ob"] .focus .decs3 button, [data-design="sg"] .phone-card .dec button { flex: 1 1 11rem; min-width: min(100%, 11rem); max-width: 100%; min-height: 64px; border: 3px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 18px; white-space: normal; overflow: visible; }
-[data-design="ob"] .decs3 .confirm-line button { flex: 0 0 auto; min-width: 0; min-height: 32px; height: 32px; max-height: 32px; padding: 0 12px; font-size: 16px; }
-[data-design="ob"] .dec.next-issue { margin-top: 8px; }
-[data-design="ob"] .issue-title { margin: 16px 0 4px; font-size: 16px; font-weight: 800; }
-[data-design="ob"] .issue-read .why { margin: 0 0 12px; }
-[data-design="ob"] .decs3 button[data-choice="send"] { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
+[data-design="sg"] .chain { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: center; margin: 4px 0; }
+[data-design="sg"] .chain .box { border: 2px solid var(--ink); padding: 10px 12px; }
+[data-design="sg"] .chain b { display: block; font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+[data-design="sg"] .chain span { font-size: 18px; font-weight: 800; }
+[data-design="sg"] .decs3 { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: auto -36px 0; padding: 12px 36px 16px; position: sticky; bottom: 0; z-index: 4; background: var(--paper); border-top: 2px solid var(--ink); }
+[data-design="sg"] .decs3 .acting { margin: 0; }
+[data-design="sg"] .decs3 .dec { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; border: 0; background: transparent; }
+[data-design="sg"] .decs3:has(.confirm-line) { padding-top: 6px; padding-bottom: 6px; gap: 0; }
+[data-design="sg"] .decs3 .confirm-line { width: 100%; max-width: 100%; margin: 0; background: var(--paper); min-height: 0; }
+[data-design="sg"] .filters { position: relative; }
+[data-design="sg"] #dismissed-wrap { position: absolute; right: 0; bottom: 0; z-index: 3; margin: 0; background: var(--paper); }
+[data-design="sg"] .focus .decs3 button, [data-design="sg"] .phone-card .dec button { flex: 1 1 11rem; min-width: min(100%, 11rem); max-width: 100%; min-height: 64px; border: 3px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 18px; white-space: normal; overflow: visible; }
+[data-design="sg"] .decs3 .confirm-line button { flex: 0 0 auto; min-width: 0; min-height: 32px; height: 32px; max-height: 32px; padding: 0 12px; font-size: 16px; }
+[data-design="sg"] .dec.next-issue { margin-top: 8px; }
+[data-design="sg"] .issue-title { margin: 16px 0 4px; font-size: 16px; font-weight: 800; }
+[data-design="sg"] .issue-read .why { margin: 0 0 12px; }
+[data-design="sg"] .decs3 button[data-choice="send"] { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
 
 [data-design="nc"] .nc-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 480px; border-top: 1px solid var(--line); }
 [data-design="nc"] .fac { border-right: 1px solid var(--line); padding: 10px 12px; }
@@ -592,14 +592,14 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="nc"] .sb b { color: var(--ink); }
 [data-design="nc"] .mono { font-family: var(--m); font-size: 12px; }
 
-[data-design="qw"] .all-decided, [data-design="ob"] .all-decided, [data-design="nc"] .all-decided { text-align: center; padding: 26px 18px; }
+[data-design="qw"] .all-decided, [data-design="sg"] .all-decided, [data-design="nc"] .all-decided { text-align: center; padding: 26px 18px; }
 [data-design="qw"] .ring, [data-design="nc"] .ring { width: 84px; height: 84px; border-radius: 50%; border: 5px solid var(--ok); color: var(--ok); display: grid; place-items: center; margin: 4px auto 14px; background: var(--ok-bg); font-size: 36px; }
-[data-design="ob"] .ring { width: 96px; height: 96px; background: var(--ok); color: var(--on-ok); display: grid; place-items: center; margin: 4px auto 16px; font-size: 42px; border-radius: 0; }
+[data-design="sg"] .ring { width: 96px; height: 96px; background: var(--ok); color: var(--on-ok); display: grid; place-items: center; margin: 4px auto 16px; font-size: 42px; border-radius: 0; }
 [data-design="qw"] #review:has(#all-decided:not([hidden])) .review-layout,
-[data-design="ob"] #review:has(#all-decided:not([hidden])) .review-layout,
+[data-design="sg"] #review:has(#all-decided:not([hidden])) .review-layout,
 [data-design="nc"] #review:has(#all-decided:not([hidden])) .review-layout { display: none; }
-[data-design="qw"] .coach-r3, [data-design="ob"] .coach-r3, [data-design="nc"] .coach-r3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
-[data-design="qw"] .coach-r3 p, [data-design="ob"] .coach-r3 p, [data-design="nc"] .coach-r3 p { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0; }
+[data-design="qw"] .coach-r3, [data-design="sg"] .coach-r3, [data-design="nc"] .coach-r3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
+[data-design="qw"] .coach-r3 p, [data-design="sg"] .coach-r3 p, [data-design="nc"] .coach-r3 p { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0; }
 
 #qw-sidebar {
   display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px;
@@ -615,7 +615,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 #themes-menu[hidden] { display: none !important; }
 #themes-menu a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--ink); text-decoration: none; }
 .chrome .top > .design-switch { display: none; }
-[data-design="ob"] .sg-main.no-side { grid-template-columns: 1fr; }
+[data-design="sg"] .sg-main.no-side { grid-template-columns: 1fr; }
 [data-design="nc"] .nc-body.no-side { grid-template-columns: 1fr; }
 [data-design="ob"] #compare.ob-with-side { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: start; }
 [data-design="ob"] #ob-med-list { border-right: 1px solid var(--line); background: var(--paper); max-height: 70vh; overflow: auto; }
@@ -652,17 +652,17 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] .qw-detail .issue .dec { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 10px; border: 0; }
 [data-design="qw"] .qw-detail .issue .dec button { min-height: 40px; border: 1.5px solid var(--blue); border-radius: 9px; background: var(--paper); color: var(--blue-d); font-weight: 700; }
 [data-design="qw"] #qw-med-list .action-tag, [data-design="qw"] #qw-med-list .risk { font-size: 12.5px; line-height: 16px; padding: 2px 8px; }
-[data-design="qw"] .qw-sw, [data-design="ob"] .sg-main, [data-design="nc"] .nc-body { min-height: 0; overflow: hidden; align-items: stretch; }
+[data-design="qw"] .qw-sw, [data-design="sg"] .sg-main, [data-design="nc"] .nc-body { min-height: 0; overflow: hidden; align-items: stretch; }
 [data-design="qw"] #qw-med-list { min-height: 0; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
-[data-design="qw"] #qw-med-list [role=listbox], [data-design="ob"] .q, [data-design="nc"] #nc-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+[data-design="qw"] #qw-med-list [role=listbox], [data-design="sg"] .q, [data-design="nc"] #nc-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 [data-design="nc"] .fac { min-height: 0; overflow: auto; }
 [data-design="nc"] .tbl { min-height: 0; flex: 1 1 auto; height: 100%; max-height: 100%; overflow: hidden; }
-[data-design="ob"] .qi > div { min-width: 0; }
-[data-design="ob"] .qi .gap-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+[data-design="sg"] .qi > div { min-width: 0; }
+[data-design="sg"] .qi .gap-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .tool-ic { width: 18px; height: 18px; flex: none; }
 .source-link { display: inline-flex; align-items: center; gap: 3px; position: relative; font-size: 12.5px; line-height: 16px; font-weight: 650; vertical-align: baseline; text-decoration: none; color: var(--blue-d); }
 .source-link:hover, .source-link:focus { text-decoration: underline; }
-[data-design="ob"] .source-link { color: #0A3FC9; font-weight: 700; text-decoration: underline; }
+[data-design="sg"] .source-link { color: #0A3FC9; font-weight: 700; text-decoration: underline; }
 [data-design="nc"] .source-link { color: var(--muted); font-family: var(--m); font-weight: 500; }
 [data-design="nc"] .source-link .source-ico { color: var(--blue); }
 [data-design="ob"] .source-link { color: var(--blue-d); }
@@ -673,36 +673,36 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   html { height: auto; min-height: 100%; overflow-x: clip; overflow-y: auto; }
   body { height: auto; min-height: 100%; overflow: visible; padding-bottom: 0; }
   button, a, input, select, textarea { scroll-margin: 0; }
-  [data-design="ob"] #review { padding-bottom: 0; margin-bottom: 0; }
-  [data-design="ob"] #undecided-banner { margin: 0; }
+  [data-design="sg"] #review { padding-bottom: 0; margin-bottom: 0; }
+  [data-design="sg"] #undecided-banner { margin: 0; }
   .wrap { height: auto; max-height: none; min-height: 100%; overflow: visible; }
   #main { display: block; height: auto; max-height: none; overflow: visible; }
   #review, .review-layout, .review-layout > div, #compare { height: auto; max-height: none; min-height: 0; overflow: visible; }
-  [data-design="ob"] #med-list, [data-design="ob"] #ob-med-list { max-height: calc(100dvh - 12rem); overflow: auto; }
+  [data-design="sg"] #med-list, [data-design="ob"] #ob-med-list { max-height: calc(100dvh - 12rem); overflow: auto; }
 }
 [data-design="nc"] .fac-legend, [data-design="nc"] .insp .k { font-family: var(--m); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
 [data-design="qw"] .qw-detail { overflow: auto; min-height: 0; }
-[data-design="ob"] .focus { overflow: visible; max-height: none; }
+[data-design="sg"] .focus { overflow: visible; max-height: none; }
 [data-design="nc"] .tbl { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 [data-design="nc"] .insp { flex: 0 1 120px; max-height: 120px; overflow: auto; }
 @media (min-width: 801px) {
   [data-design="nc"] .filters, [data-design="qw"] .filters { flex-wrap: nowrap; }
-  [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
-  [data-design="ob"] .filters .seg { flex: 0 0 auto; }
-  [data-design="nc"] .keys, [data-design="ob"] .keys, [data-design="qw"] .keys { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  [data-design="sg"] .filters { flex-wrap: wrap; overflow: visible; }
+  [data-design="sg"] .filters .seg { flex: 0 0 auto; }
+  [data-design="nc"] .keys, [data-design="sg"] .keys, [data-design="qw"] .keys { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
 [data-design="qw"] .rail { align-self: start; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
-[data-design="ob"] .bigtag .action-tag { font-size: 24px; line-height: 28px; padding: 8px 18px; text-transform: uppercase; }
-[data-design="ob"] .bigtag .action-tag b { font-size: 24px; font-weight: 900; }
-[data-design="ob"] .bigtag .action-tag u { font-size: 24px; font-weight: 600; text-transform: none; }
+[data-design="sg"] .bigtag .action-tag { font-size: 24px; line-height: 28px; padding: 8px 18px; text-transform: uppercase; }
+[data-design="sg"] .bigtag .action-tag b { font-size: 24px; font-weight: 900; }
+[data-design="sg"] .bigtag .action-tag u { font-size: 24px; font-weight: 600; text-transform: none; }
 [data-design="nc"] .action-tag { text-transform: none; white-space: normal; }
 [data-design="nc"] .action-tag b { text-transform: uppercase; }
 [data-design="nc"] .fac-group { border: 0; padding: 0; margin: 0 0 14px; min-inline-size: 0; }
 [data-design="nc"] .fac label { min-height: 24px; white-space: nowrap; font-size: 13px; }
 [data-design="nc"] .facet-count, [data-design="nc"] .fac em { margin-left: auto; font-family: var(--m); font-size: 12px; }
-[data-design="qw"] .all-decided, [data-design="ob"] .all-decided, [data-design="nc"] .all-decided { max-width: 520px; margin: 48px auto; }
-[data-design="qw"] .all-decided .actions, [data-design="ob"] .all-decided .actions, [data-design="nc"] .all-decided .actions { display: flex; flex-direction: column; align-items: stretch; }
-[data-design="qw"] .all-decided .btn, [data-design="ob"] .all-decided .btn, [data-design="nc"] .all-decided .btn { width: 100%; }
+[data-design="qw"] .all-decided, [data-design="sg"] .all-decided, [data-design="nc"] .all-decided { max-width: 520px; margin: 48px auto; }
+[data-design="qw"] .all-decided .actions, [data-design="sg"] .all-decided .actions, [data-design="nc"] .all-decided .actions { display: flex; flex-direction: column; align-items: stretch; }
+[data-design="qw"] .all-decided .btn, [data-design="sg"] .all-decided .btn, [data-design="nc"] .all-decided .btn { width: 100%; }
 #open-med-list, #facets-apply { display: none; }
 [data-design="nc"] #filters-sheet #facets-apply { display: block; position: sticky; bottom: 0; width: 100%; z-index: 2; }
 @media (prefers-reduced-motion: reduce) {
@@ -725,67 +725,67 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 
 @media (max-width: 800px) {
   .wrap, .chrome, .chrome .top { width: 100%; max-width: 100%; min-width: 0; }
-  [data-design="qw"] .chrome, [data-design="ob"] .chrome, [data-design="ob"] .chrome { height: auto; min-height: 48px; overflow: hidden; align-items: center; }
-  [data-design="qw"] .top-row, [data-design="ob"] .top-row, [data-design="ob"] .top-row { flex-wrap: nowrap; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+  [data-design="qw"] .chrome, [data-design="sg"] .chrome, [data-design="ob"] .chrome { height: auto; min-height: 48px; overflow: hidden; align-items: center; }
+  [data-design="qw"] .top-row, [data-design="sg"] .top-row, [data-design="ob"] .top-row { flex-wrap: nowrap; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
   [data-design="ob"] .top h1 { font-size: 16px; white-space: nowrap; }
   [data-design="ob"] .filters { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; align-items: center; }
   [data-design="nc"] .chrome { height: auto; min-height: 48px; overflow: visible; align-items: flex-start; }
-  [data-design="qw"] .top, [data-design="ob"] .top { height: auto; }
-  [data-design="qw"] .top-row, [data-design="ob"] .top-row { flex-wrap: nowrap; overflow-x: auto; }
+  [data-design="qw"] .top, [data-design="sg"] .top { height: auto; }
+  [data-design="qw"] .top-row, [data-design="sg"] .top-row { flex-wrap: nowrap; overflow-x: auto; }
   [data-design="nc"] .top { height: auto; width: 100%; }
   [data-design="nc"] .top-row { flex-wrap: wrap; overflow: visible; }
   [data-design="nc"] .chrome { height: auto; min-height: 48px; overflow: visible; align-items: flex-start; }
   [data-design="nc"] .top { height: auto; width: 100%; padding-top: 6px; padding-bottom: 6px; }
   [data-design="nc"] .top h1 { line-height: 1.35; padding: 2px 0; }
   [data-design="nc"] .top-row { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
-  [data-design="qw"] .chrome .top-row, [data-design="ob"] .chrome .top-row { flex-wrap: nowrap; overflow-x: auto; }
-  [data-design="qw"] #next-note, [data-design="ob"] #next-note, [data-design="nc"] #next-note { display: none; }
-  [data-design="qw"] .filters, [data-design="ob"] .filters, [data-design="nc"] .filters { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
+  [data-design="qw"] .chrome .top-row, [data-design="sg"] .chrome .top-row { flex-wrap: nowrap; overflow-x: auto; }
+  [data-design="qw"] #next-note, [data-design="sg"] #next-note, [data-design="nc"] #next-note { display: none; }
+  [data-design="qw"] .filters, [data-design="sg"] .filters, [data-design="nc"] .filters { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
   [data-design="ob"] .one-line, [data-design="ob"] #privacy-details, [data-design="ob"] .steps, [data-design="ob"] .coach { display: none; }
-  [data-design="qw"] .top h1, [data-design="ob"] .top h1, [data-design="nc"] .top h1 { font-size: 16px; }
-  [data-design="qw"] .steps, [data-design="ob"] .steps, [data-design="nc"] .steps { display: none; }
-  [data-design="ob"] .sg-main, [data-design="nc"] .nc-body, [data-design="qw"] .rtop { display: block; }
-  [data-design="ob"] .focus h1 { font-size: 34px; }
-  [data-design="qw"] .phone-card, [data-design="ob"] .phone-card, [data-design="nc"] .phone-card { border-left: 6px solid var(--high); }
-  [data-design="ob"] .phone-card { border: 3px solid var(--ink); border-top: 12px solid var(--high); border-radius: 0; }
-  [data-design="ob"] .phone-card h3 { font-size: 34px; font-weight: 900; line-height: 1; }
+  [data-design="qw"] .top h1, [data-design="sg"] .top h1, [data-design="nc"] .top h1 { font-size: 16px; }
+  [data-design="qw"] .steps, [data-design="sg"] .steps, [data-design="nc"] .steps { display: none; }
+  [data-design="sg"] .sg-main, [data-design="nc"] .nc-body, [data-design="qw"] .rtop { display: block; }
+  [data-design="sg"] .focus h1 { font-size: 34px; }
+  [data-design="qw"] .phone-card, [data-design="sg"] .phone-card, [data-design="nc"] .phone-card { border-left: 6px solid var(--high); }
+  [data-design="sg"] .phone-card { border: 3px solid var(--ink); border-top: 12px solid var(--high); border-radius: 0; }
+  [data-design="sg"] .phone-card h3 { font-size: 34px; font-weight: 900; line-height: 1; }
   [data-design="nc"] .phone-card h3 { font-size: 20px; }
   [data-design="qw"] .phone-card h3 { font-size: 22px; }
   [data-design="qw"] .phone-card .dec button, [data-design="nc"] .phone-card .dec button { min-height: 48px; }
-  [data-design="ob"] .phone-card .dec button { min-height: 52px; border-width: 3px; }
+  [data-design="sg"] .phone-card .dec button { min-height: 52px; border-width: 3px; }
   [data-design="nc"] .fac { display: none; }
-  [data-design="qw"] .banner, [data-design="ob"] .banner, [data-design="nc"] .banner { display: block; white-space: nowrap; overflow-x: auto; padding: 6px 10px; }
+  [data-design="qw"] .banner, [data-design="sg"] .banner, [data-design="nc"] .banner { display: block; white-space: nowrap; overflow-x: auto; padding: 6px 10px; }
   [data-design="qw"] .banner button, [data-design="nc"] .banner button { display: inline-flex; vertical-align: middle; min-height: 28px; padding: 3px 11px; font-size: 13px; font-weight: 600; border-radius: 999px; }
-  [data-design="ob"] .banner button { display: inline-flex; vertical-align: middle; min-height: 28px; padding: 3px 11px; font-size: 13px; font-weight: 800; border-radius: 0; border-width: 2px; }
+  [data-design="sg"] .banner button { display: inline-flex; vertical-align: middle; min-height: 28px; padding: 3px 11px; font-size: 13px; font-weight: 800; border-radius: 0; border-width: 2px; }
   [data-design="qw"] .phone-card .plist, [data-design="nc"] .phone-card .plist { border-radius: 10px; }
-  [data-design="ob"] .phone-card .plist { border: 2px solid var(--ink); border-radius: 0; }
-  [data-design="ob"] .phone-card .plist > div { border-right: 2px solid var(--ink); padding: 6px 8px; }
-  [data-design="qw"] .phone-card .plist b, [data-design="ob"] .phone-card .plist b, [data-design="nc"] .phone-card .plist b { font-size: 11px; letter-spacing: 0.07em; font-weight: 800; }
-  [data-design="ob"] .phone-card .plist span { font-size: 14px; font-weight: 800; line-height: 1.2; }
-  [data-design="qw"] #review-meter, [data-design="ob"] #review-meter, [data-design="nc"] #review-meter { display: flex; width: 100%; min-width: 100%; margin: 4px 0 0; white-space: normal; }
-  [data-design="ob"] #review-meter { flex: none; flex-direction: column; align-items: stretch; width: 100%; }
-  [data-design="ob"] #meter-legend { font-size: 12.5px; line-height: 1.3; }
-  [data-design="ob"] #meter-boxes { width: 100%; max-width: none; flex: 0 0 auto; flex-wrap: nowrap; }
-  [data-design="ob"] #meter-boxes i { max-width: none; flex: 1 1 0; min-width: 0; }
-  [data-design="ob"] #meter-legend { display: block; }
+  [data-design="sg"] .phone-card .plist { border: 2px solid var(--ink); border-radius: 0; }
+  [data-design="sg"] .phone-card .plist > div { border-right: 2px solid var(--ink); padding: 6px 8px; }
+  [data-design="qw"] .phone-card .plist b, [data-design="sg"] .phone-card .plist b, [data-design="nc"] .phone-card .plist b { font-size: 11px; letter-spacing: 0.07em; font-weight: 800; }
+  [data-design="sg"] .phone-card .plist span { font-size: 14px; font-weight: 800; line-height: 1.2; }
+  [data-design="qw"] #review-meter, [data-design="sg"] #review-meter, [data-design="nc"] #review-meter { display: flex; width: 100%; min-width: 100%; margin: 4px 0 0; white-space: normal; }
+  [data-design="sg"] #review-meter { flex: none; flex-direction: column; align-items: stretch; width: 100%; }
+  [data-design="sg"] #meter-legend { font-size: 12.5px; line-height: 1.3; }
+  [data-design="sg"] #meter-boxes { width: 100%; max-width: none; flex: 0 0 auto; flex-wrap: nowrap; }
+  [data-design="sg"] #meter-boxes i { max-width: none; flex: 1 1 0; min-width: 0; }
+  [data-design="sg"] #meter-legend { display: block; }
 }
 
 .step-short { display: none; }
-[data-design="qw"] .menu-label, [data-design="ob"] .menu-label, [data-design="nc"] .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+[data-design="qw"] .menu-label, [data-design="sg"] .menu-label, [data-design="nc"] .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 [data-design="ob"] .tool-ic { display: none; }
-[data-design="qw"] .tool-ic, [data-design="ob"] .tool-ic, [data-design="nc"] .tool-ic { display: block; }
-[data-design="qw"] .step, [data-design="ob"] .step, [data-design="nc"] .step { white-space: nowrap; flex: 0 1 auto; }
-[data-design="ob"] .step-full, [data-design="nc"] .step-full { display: none; }
-[data-design="ob"] .step-short, [data-design="nc"] .step-short { display: inline; }
+[data-design="qw"] .tool-ic, [data-design="sg"] .tool-ic, [data-design="nc"] .tool-ic { display: block; }
+[data-design="qw"] .step, [data-design="sg"] .step, [data-design="nc"] .step { white-space: nowrap; flex: 0 1 auto; }
+[data-design="sg"] .step-full, [data-design="nc"] .step-full { display: none; }
+[data-design="sg"] .step-short, [data-design="nc"] .step-short { display: inline; }
 [data-design="ob"] .empty-cards, [data-design="ob"] .empty-lead, [data-design="ob"] #sort-pick { display: none; }
-[data-design="qw"] .empty-legacy, [data-design="ob"] .empty-legacy, [data-design="nc"] .empty-legacy { display: none; }
-[data-design="qw"] .empty-cards, [data-design="ob"] .empty-cards, [data-design="nc"] .empty-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; text-align: left; }
-[data-design="qw"] .empty-cards div, [data-design="ob"] .empty-cards div, [data-design="nc"] .empty-cards div { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-[data-design="qw"] .empty-cards i, [data-design="ob"] .empty-cards i, [data-design="nc"] .empty-cards i { font-style: normal; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--blue); color: var(--on-accent); margin-right: 6px; }
-[data-design="qw"] .filters .seg, [data-design="ob"] .filters .seg, [data-design="nc"] .filters .seg { flex: 0 1 auto; }
-[data-design="qw"] .filters .seg label, [data-design="ob"] .filters .seg label, [data-design="nc"] .filters .seg label { white-space: nowrap; min-height: 40px; padding: 0 12px; }
+[data-design="qw"] .empty-legacy, [data-design="sg"] .empty-legacy, [data-design="nc"] .empty-legacy { display: none; }
+[data-design="qw"] .empty-cards, [data-design="sg"] .empty-cards, [data-design="nc"] .empty-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; text-align: left; }
+[data-design="qw"] .empty-cards div, [data-design="sg"] .empty-cards div, [data-design="nc"] .empty-cards div { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+[data-design="qw"] .empty-cards i, [data-design="sg"] .empty-cards i, [data-design="nc"] .empty-cards i { font-style: normal; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--blue); color: var(--on-accent); margin-right: 6px; }
+[data-design="qw"] .filters .seg, [data-design="sg"] .filters .seg, [data-design="nc"] .filters .seg { flex: 0 1 auto; }
+[data-design="qw"] .filters .seg label, [data-design="sg"] .filters .seg label, [data-design="nc"] .filters .seg label { white-space: nowrap; min-height: 40px; padding: 0 12px; }
 .sort-pick { display: none; align-items: center; gap: 6px; font-weight: 700; }
-[data-design="qw"] .sort-pick, [data-design="ob"] .sort-pick, [data-design="nc"] .sort-pick { display: inline-flex; }
+[data-design="qw"] .sort-pick, [data-design="sg"] .sort-pick, [data-design="nc"] .sort-pick { display: inline-flex; }
 .plist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 0 0 10px; }
 .plist > div { display: flex; flex-direction: column; gap: 2px; padding: 8px; background: var(--bg); border-right: 1px solid var(--line); }
 .plist > div:last-child { border-right: 0; }
@@ -800,46 +800,46 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] #med-sheet-list .li { width: 100%; margin: 0 0 8px; border: 1px solid var(--line); border-left: 5px solid var(--high); border-radius: 10px; text-align: left; }
 [data-design="qw"] #med-sheet-count { font-weight: 700; margin: 0 0 8px; }
 @media (max-width: 800px) {
-  [data-design="ob"] #meter-legend { flex-basis: 100%; }
+  [data-design="sg"] #meter-legend { flex-basis: 100%; }
 }
 @media (min-width: 801px) {
-  [data-design="ob"] .banner { flex-wrap: wrap; height: auto; overflow: visible; align-items: flex-start; }
-  [data-design="ob"] #review-meter { flex: 1 0 100%; width: auto; margin: 4px 0 0; }
-  [data-design="ob"] .sg-main { max-height: none; min-height: 0; overflow: visible; align-items: start; }
-  [data-design="ob"] .q-col { display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - 12rem); overflow: hidden; position: relative; z-index: 1; }
-  [data-design="ob"] .focus { position: relative; z-index: 2; }
-  [data-design="ob"] .q-col .q { flex: 1 1 auto; min-height: 0; overflow: auto; }
-  [data-design="ob"] .q-col #continued-toggle { flex: 0 0 auto; }
-  [data-design="ob"] .focus { display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
-  [data-design="ob"] #undecided-banner { position: static; z-index: auto; clear: both; }
-  [data-design="ob"] .focus .why { display: block; flex: none; min-height: 0; max-height: none; overflow: visible; }
-  [data-design="ob"] #sort-mode { width: auto; min-width: 9.5rem; max-width: none; }
-  [data-design="ob"] .sort-pick { flex: 0 0 auto; overflow: visible; }
-  [data-design="ob"] .focus .decs3, [data-design="sg"] #continued-toggle { flex: 0 0 auto; }
+  [data-design="sg"] .banner { flex-wrap: wrap; height: auto; overflow: visible; align-items: flex-start; }
+  [data-design="sg"] #review-meter { flex: 1 0 100%; width: auto; margin: 4px 0 0; }
+  [data-design="sg"] .sg-main { max-height: none; min-height: 0; overflow: visible; align-items: start; }
+  [data-design="sg"] .q-col { display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - 12rem); overflow: hidden; position: relative; z-index: 1; }
+  [data-design="sg"] .focus { position: relative; z-index: 2; }
+  [data-design="sg"] .q-col .q { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  [data-design="sg"] .q-col #continued-toggle { flex: 0 0 auto; }
+  [data-design="sg"] .focus { display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
+  [data-design="sg"] #undecided-banner { position: static; z-index: auto; clear: both; }
+  [data-design="sg"] .focus .why { display: block; flex: none; min-height: 0; max-height: none; overflow: visible; }
+  [data-design="sg"] #sort-mode { width: auto; min-width: 9.5rem; max-width: none; }
+  [data-design="sg"] .sort-pick { flex: 0 0 auto; overflow: visible; }
+  [data-design="sg"] .focus .decs3, [data-design="sg"] #continued-toggle { flex: 0 0 auto; }
 }
 @media (min-width: 801px) and (max-height: 800px) {
-  [data-design="ob"] .banner { padding: 4px 8px; }
-  [data-design="ob"] .filters .seg label { min-height: 32px; }
+  [data-design="sg"] .banner { padding: 4px 8px; }
+  [data-design="sg"] .filters .seg label { min-height: 32px; }
 }
 @media (max-width: 800px) {
-  [data-design="ob"] .chrome, [data-design="ob"] .chrome,
-  [data-design="ob"] .chrome .top, [data-design="ob"] .chrome .top { height: auto; overflow: visible; }
-  [data-design="ob"] .chrome .top-row, [data-design="ob"] .chrome .top-row { flex-wrap: wrap; overflow: visible; width: 100%; max-width: 100%; }
-  [data-design="ob"] .filters, [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
+  [data-design="sg"] .chrome, [data-design="ob"] .chrome,
+  [data-design="sg"] .chrome .top, [data-design="ob"] .chrome .top { height: auto; overflow: visible; }
+  [data-design="sg"] .chrome .top-row, [data-design="ob"] .chrome .top-row { flex-wrap: wrap; overflow: visible; width: 100%; max-width: 100%; }
+  [data-design="sg"] .filters, [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
   [data-design="ob"] .tool-ic { display: inline-block; }
-  [data-design="ob"] #sort-mode { width: auto; min-width: 7.5rem; max-width: none; color: var(--ink); background: var(--paper); font-size: 16px; }
-  [data-design="ob"] .sort-pick, [data-design="sg"] #open-legend { flex: 0 0 auto; min-width: 7.5rem; overflow: visible; white-space: nowrap; }
-  [data-design="ob"] #meter-legend { display: none; }
+  [data-design="sg"] #sort-mode { width: auto; min-width: 7.5rem; max-width: none; color: var(--ink); background: var(--paper); font-size: 16px; }
+  [data-design="sg"] .sort-pick, [data-design="sg"] #open-legend { flex: 0 0 auto; min-width: 7.5rem; overflow: visible; white-space: nowrap; }
+  [data-design="sg"] #meter-legend { display: none; }
 }
 .tl-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .tl-spark { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .tl-status { font-size: 12px; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
 .timeline { display: block; flex: none; overflow: visible; }
-[data-design="ob"] .timeline { color: #0B0B0F; }
+[data-design="sg"] .timeline { color: #0B0B0F; }
 [data-design="ob"] .timeline { color: var(--blue-d); }
 .steps .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 800; line-height: 1; }
 .steps .badge:empty { display: none; }
-[data-design="ob"] .step .badge { background: #fff; color: #0B0B0F; }
+[data-design="sg"] .step .badge { background: #fff; color: #0B0B0F; }
 [data-design="ob"] .step .badge { background: var(--blue); color: #fff; }
 @media (min-width: 801px) {
   [data-design="ob"] .banner { flex: 0 0 auto; height: auto; min-height: 56px; overflow: visible; flex-wrap: wrap; align-items: center; }
@@ -853,13 +853,13 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="ob"] .sh .h span { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--blue-s); color: var(--blue-d); font-weight: 700; }
 [data-design="ob"] .action-tag u { text-decoration: none; font-weight: 700; }
 [data-design="ob"] .action-tag u::before { content: "· "; }
-[data-design="ob"] .decs3 kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 8px; padding: 0 4px; border: 2px solid currentColor; font: inherit; font-weight: 800; font-size: 13px; }
+[data-design="sg"] .decs3 kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 8px; padding: 0 4px; border: 2px solid currentColor; font: inherit; font-weight: 800; font-size: 13px; }
 @media (max-width: 800px) {
-  [data-design="ob"] .chrome { min-height: 44px; }
-  [data-design="ob"] #banner { padding: 4px 8px; }
-  [data-design="ob"] #meter-boxes { display: flex; width: 100%; }
-  [data-design="ob"] #review-meter { flex-direction: row; align-items: center; min-height: 0; }
-  [data-design="ob"] .filters { flex-wrap: nowrap; overflow-x: auto; }
+  [data-design="sg"] .chrome { min-height: 44px; }
+  [data-design="sg"] #banner { padding: 4px 8px; }
+  [data-design="sg"] #meter-boxes { display: flex; width: 100%; }
+  [data-design="sg"] #review-meter { flex-direction: row; align-items: center; min-height: 0; }
+  [data-design="sg"] .filters { flex-wrap: nowrap; overflow-x: auto; }
 }
 @media (max-width: 420px) {
   [data-design="ob"] #phone-review, [data-design="ob"] .phone-card { max-width: 100%; min-width: 0; overflow-x: hidden; }
@@ -873,49 +873,49 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 .keys-pop { position: absolute; z-index: 40; margin-top: 4px; padding: 8px 12px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
 .keys-pop p { margin: 0; min-height: 28px; font-weight: 650; }
 button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 800; }
-[data-design="ob"] .filters { position: relative; }
+[data-design="sg"] .filters { position: relative; }
 @media (max-width: 1440px) {
-  [data-design="ob"] .keys-full { display: none; }
-  [data-design="ob"] .keys-short { display: inline-flex; align-items: center; }
+  [data-design="sg"] .keys-full { display: none; }
+  [data-design="sg"] .keys-short { display: inline-flex; align-items: center; }
 }
 @media (max-width: 1366px) {
-  [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
-  [data-design="ob"] .filters .seg, [data-design="sg"] .filters .seg label { overflow: visible; white-space: nowrap; }
-  [data-design="ob"] .keys { flex: 1 1 100%; white-space: normal; overflow: visible; text-overflow: clip; }
-  [data-design="ob"] .keys-full { display: none; }
-  [data-design="ob"] .keys-short { display: inline-flex; align-items: center; }
+  [data-design="sg"] .filters { flex-wrap: wrap; overflow: visible; }
+  [data-design="sg"] .filters .seg, [data-design="sg"] .filters .seg label { overflow: visible; white-space: nowrap; }
+  [data-design="sg"] .keys { flex: 1 1 100%; white-space: normal; overflow: visible; text-overflow: clip; }
+  [data-design="sg"] .keys-full { display: none; }
+  [data-design="sg"] .keys-short { display: inline-flex; align-items: center; }
 }
 @media (max-width: 800px) {
-  [data-design="ob"] .banner, [data-design="sg"] #banner { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; height: auto; max-height: 44px; }
-  [data-design="ob"] .filters { flex-wrap: wrap; overflow-x: hidden; max-width: 100%; min-width: 0; gap: 2px; padding-left: 4px; padding-right: 4px; }
-  [data-design="ob"] .filters .seg label { padding: 0 2px; font-size: 12px; }
-  [data-design="ob"] .sort-pick { min-width: 0; font-size: 0; gap: 0; }
-  [data-design="ob"] #sort-mode { min-width: 6rem; width: 6rem; font-size: 13px; }
-  [data-design="ob"] #open-filters { min-width: 0; padding: 0 6px; font-size: 13px; }
-  [data-design="ob"] #open-legend { min-width: 70px; padding: 0 8px; }
-  [data-design="ob"] .decs3 kbd, [data-design="sg"] .phone-card kbd { display: none; }
-  [data-design="ob"] #phone-review > .phone-count { margin: 0 0 2px; }
-  [data-design="ob"] .phone-card { margin-top: 0; }
-  [data-design="ob"] .phone-card .phone-body { padding-bottom: 5.5rem; }
-  [data-design="ob"] .phone-card .issue-read .why { margin-bottom: 0; padding-bottom: 12px; }
-  [data-design="ob"] #phone-review .detail { min-width: 0; max-width: 100%; }
-  [data-design="ob"] #phone-review .gap-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  [data-design="ob"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); flex-direction: row; gap: 0; }
-  [data-design="ob"] .phone-card .decs3:has(.confirm-line) { flex-direction: column; align-items: stretch; }
-  [data-design="ob"] .phone-card .decs3 .confirm-line { width: 100%; }
-  [data-design="ob"] .phone-card .decs3 .dec { flex-wrap: nowrap; gap: 4px; }
-  [data-design="ob"] .phone-card .decs3 button { flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; max-height: 44px; padding: 0 4px; font-size: 12px; }
+  [data-design="sg"] .banner, [data-design="sg"] #banner { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; height: auto; max-height: 44px; }
+  [data-design="sg"] .filters { flex-wrap: wrap; overflow-x: hidden; max-width: 100%; min-width: 0; gap: 2px; padding-left: 4px; padding-right: 4px; }
+  [data-design="sg"] .filters .seg label { padding: 0 2px; font-size: 12px; }
+  [data-design="sg"] .sort-pick { min-width: 0; font-size: 0; gap: 0; }
+  [data-design="sg"] #sort-mode { min-width: 6rem; width: 6rem; font-size: 13px; }
+  [data-design="sg"] #open-filters { min-width: 0; padding: 0 6px; font-size: 13px; }
+  [data-design="sg"] #open-legend { min-width: 70px; padding: 0 8px; }
+  [data-design="sg"] .decs3 kbd, [data-design="sg"] .phone-card kbd { display: none; }
+  [data-design="sg"] #phone-review > .phone-count { margin: 0 0 2px; }
+  [data-design="sg"] .phone-card { margin-top: 0; }
+  [data-design="sg"] .phone-card .phone-body { padding-bottom: 5.5rem; }
+  [data-design="sg"] .phone-card .issue-read .why { margin-bottom: 0; padding-bottom: 12px; }
+  [data-design="sg"] #phone-review .detail { min-width: 0; max-width: 100%; }
+  [data-design="sg"] #phone-review .gap-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  [data-design="sg"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); flex-direction: row; gap: 0; }
+  [data-design="sg"] .phone-card .decs3:has(.confirm-line) { flex-direction: column; align-items: stretch; }
+  [data-design="sg"] .phone-card .decs3 .confirm-line { width: 100%; }
+  [data-design="sg"] .phone-card .decs3 .dec { flex-wrap: nowrap; gap: 4px; }
+  [data-design="sg"] .phone-card .decs3 button { flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; max-height: 44px; padding: 0 4px; font-size: 12px; }
 }
 @media (max-width: 360px) {
-  [data-design="ob"] #sort-mode { min-width: 6.5rem; width: 6.5rem; max-width: none; font-size: 12px; text-overflow: clip; }
-  [data-design="ob"] #open-legend { min-width: 0; padding: 0 4px; }
-  [data-design="ob"] .filters .seg label { font-size: 11px; padding: 0 1px; }
+  [data-design="sg"] #sort-mode { min-width: 6.5rem; width: 6.5rem; max-width: none; font-size: 12px; text-overflow: clip; }
+  [data-design="sg"] #open-legend { min-width: 0; padding: 0 4px; }
+  [data-design="sg"] .filters .seg label { font-size: 11px; padding: 0 1px; }
 }
 @media (min-width: 1100px) {
-  [data-design="ob"] .chrome { height: 64px; min-height: 64px; }
-  [data-design="ob"] .menu-label { position: static; width: auto; height: auto; margin-left: 6px; overflow: visible; clip: auto; }
-  [data-design="ob"] .menu-btn { display: inline-flex; align-items: center; width: auto; padding: 0 12px; }
-  [data-design="ob"] .keys { white-space: normal; overflow: visible; text-overflow: clip; }
+  [data-design="sg"] .chrome { height: 64px; min-height: 64px; }
+  [data-design="sg"] .menu-label { position: static; width: auto; height: auto; margin-left: 6px; overflow: visible; clip: auto; }
+  [data-design="sg"] .menu-btn { display: inline-flex; align-items: center; width: auto; padding: 0 12px; }
+  [data-design="sg"] .keys { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
 </style>
@@ -1721,7 +1721,7 @@ const DRUGS = [
   D("abacavir-lamivudine", "Abacavir/lamivudine", ["epzicom", "abacavir lamivudine"], ["antiretroviral", "art_nrti", "art_dual_nrti"]),
   D("zidovudine-lamivudine", "Zidovudine/lamivudine", ["combivir", "zidovudine lamivudine"], ["antiretroviral", "art_nrti", "art_dual_nrti"]),
   D("lamivudine-tenofovir-df", "Lamivudine/tenofovir DF", ["cimduo", "temixys", "lamivudine tenofovir df", "lamivudine tenofovir disoproxil"], ["antiretroviral", "art_nrti", "art_dual_nrti", "art_tdf"]),
-  D("abacavir-lamivudine-zidovudine", "Abacavir/lamivudine/zidovudine", ["trizivir"], ["antiretroviral", "art_nrti", "art_complete"]),
+  D("abacavir-lamivudine-zidovudine", "Abacavir/lamivudine/zidovudine", ["trizivir"], ["antiretroviral", "art_nrti", "art_triple_nrti"]),
   D("doravirine-3tc-tdf", "Doravirine/lamivudine/tenofovir DF", ["delstrigo", "doravirine lamivudine tenofovir"], ["antiretroviral", "art_nnrti", "art_nrti", "art_tdf", "art_complete"]),
   D("efavirenz-3tc-tdf", "Efavirenz/lamivudine/tenofovir DF", ["symfi", "symfi lo", "efavirenz lamivudine tenofovir"], ["antiretroviral", "art_nnrti", "art_nrti", "art_tdf", "art_complete"]),
   D("lamivudine-hbv", "Lamivudine (Epivir-HBV)", ["epivir hbv"], ["antiretroviral", "art_nrti", "art_hbv"]),
@@ -3301,7 +3301,8 @@ const PROBLEM_GROUPS = [
     items: [
       { id: "hf", label: "HF/CHF (HFrEF/HFpEF)", text: "heart failure" },
       { id: "htn", label: "Hypertension", text: "hypertension" },
-      { id: "cad", label: "CAD / recent MI", text: "CAD" },
+      { id: "cad", label: "CAD (chronic / stable)", text: "CAD" },
+      { id: "acs", label: "ACS / MI / PCI / stent within 12 months", text: "coronary event within 12 months", signalOnly: true },
       { id: "afib", label: "Atrial fibrillation / flutter", text: "atrial fibrillation" },
       { id: "vte", label: "VTE / DVT / PE", text: "VTE" },
       { id: "stroke", label: "Stroke / TIA", text: "stroke" },
@@ -4649,11 +4650,11 @@ function applyProblemRules({ add, patient, pta, dc }) {
     if (guideCad(patient) || problemOn(patient, "pad")) parts.push("vascular disease (1)");
     const score = parts.reduce((sum, part) => sum + Number(part.match(/\((\d)\)$/)[1]), 0);
     const nonSex = score - (female ? 1 : 0);
-    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*");
+    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|\\bgi bleed\\w*|\\bgib\\b|gastrointestinal (?:bleed\\w*|hemorrhage)|major bleed\\w*|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|warfarin|dabigatran|edoxaban)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:held|on hold|stopped|discontinued)|\\bheld by (?:cardiology|gi|gastroenterology|hematology|the team|neurology)\\b");
     const scoreText = `CHA2DS2-VASc from the entered fields is ${score}${parts.length ? ` (${parts.join(", ")})` : ""}.`;
     const drug = aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation");
     const basis = "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.";
-    if (ciText && !valve) {
+    if ((ciText || problemOn(patient, "gib")) && !valve) {
       add({
         ruleId: "problem-af-anticoag-ci",
         key: "af",
@@ -4661,7 +4662,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
         severity: "moderate",
         drug,
         title: "Atrial fibrillation without an anticoagulant: a contraindication or decision is documented",
-        why: `No oral anticoagulant is on the discharge list, and the chart documents a contraindication, left atrial appendage occlusion, or a declined anticoagulant. ${scoreText}`,
+        why: `No oral anticoagulant is on the discharge list, and the chart documents a contraindication, a major GI or other bleed, anticoagulation held by a specialist, left atrial appendage occlusion, or a declined anticoagulant. ${scoreText}`,
         recommendation: "CLARIFY that the documented reason still applies. Do not choose the drug or the dose here.",
         basis,
       });
@@ -5394,7 +5395,7 @@ function pushGuide(add, spec) {
     ruleId: spec.ruleId,
     key: spec.key || spec.ruleId,
     category: "Guideline gap",
-    severity: clarify ? "moderate" : "info",
+    severity: clarify || spec.moderate ? "moderate" : "info",
     drug: spec.drug,
     title: spec.title,
     why,
@@ -5615,7 +5616,7 @@ function stopApplies(patient, key) {
   const kind = phenotype(patient);
   if (key === "mra" || key === "bb" || key === "loop") return kind === "hfref";
   if (key === "ras") return kind === "hfref" || guideCad(patient) || problemOn(patient, "htn") || hasCkd(patient);
-  if (key === "sglt2") return !!kind || (hasT2(patient) && (hasAscvd(patient) || hasCkd(patient))) || (hasCkd(patient) && guideMention(patient, "albuminuria"));
+  if (key === "sglt2") return !!kind || (hasT2(patient) && (hasAscvd(patient) || hasCkd(patient))) || (hasCkd(patient) && albuminuriaState(patient) === "yes");
   if (key === "statin") return hasAscvd(patient) || hasT2(patient) || hasCkd(patient);
   return false;
 }
@@ -5625,7 +5626,7 @@ function aceAllergy(patient) {
 }
 
 function guideCad(patient) {
-  return problemOn(patient, "cad") || guideMention(patient, "\\b(?:nstemi|stemi|acs|stent|pci|cabg|myocardial infarction|\\bmi\\b)\\b");
+  return problemOn(patient, "cad") || (patient.problemIds || []).includes("acs") || guideMention(patient, "\\b(?:nstemi|stemi|acs|stent|pci|cabg|myocardial infarction|\\bmi\\b)\\b");
 }
 
 function angioedema(patient) {
@@ -5676,7 +5677,9 @@ function addHeartFailure(ctx) {
   const { meds, patient, crcl, barriers } = ctx;
   const sgltOn = hasAny(meds, isSglt) || guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin", "jardiance", "farxiga"]);
   if (kind === "unknown") {
-    if (!sgltOn) {
+    const hfBox = (patient.problemIds || []).includes("hf") || !!patient.chf;
+    const hfResolved = !hfBox && /\b(?:h\/o|hx of|history of|prior|remote|resolved|resolution of)\b[^.\n]{0,30}\b(?:heart failure|chf|hf)\b|\b(?:heart failure|chf|hf)\b[^.\n]{0,30}\b(?:resolved|resolution|history)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
+    if (!sgltOn && !hfResolved) {
       queueSglt(ctx, {
         ruleId: "guide-hf-sglt2",
         drug: "SGLT2 inhibitor",
@@ -5887,6 +5890,7 @@ function addHeartFailure(ctx) {
         : "Consider dapagliflozin, empagliflozin, or sotagliflozin. This is a suggestion, not an order.",
       basis: HF_BASIS,
       clarify: sgltReasons.length > 0 || dialysis || aki,
+      moderate: true,
       also: "HFrEF",
     });
   }
@@ -5930,13 +5934,20 @@ function addHeartFailure(ctx) {
 
 function albuminuriaState(patient) {
   const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const re = /\b(?:uacr|acr|urine albumin(?:[- ]to[- ]|\/)creatinine(?: ratio)?|microalbumin)\b[^0-9\n]{0,14}(\d+(?:\.\d+)?)/gi;
+  const re = /\b(?:uacr|acr|urine albumin(?:[- ]to[- ]|\/)creatinine(?: ratio)?|microalbumin\w*)\b/gi;
   let match;
   let value = null;
-  while ((match = re.exec(text))) value = Number(match[1]);
+  while ((match = re.exec(text))) {
+    let seg = text.slice(match.index + match[0].length).split("\n")[0].slice(0, 70);
+    seg = seg.replace(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d{2}\b/gi, " ")
+      .replace(/\b\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?\b/g, " ")
+      .replace(/\b(?:19|20)\d{2}\b(?!\s*(?:mg|mcg|ug))/g, " ");
+    const pick = /\b(?:was|=|:|is|of|at)\s*(?:\w+\s+)?(\d+(?:\.\d+)?)/i.exec(seg) || /(\d+(?:\.\d+)?)/.exec(seg);
+    if (pick) value = Number(pick[1]);
+  }
   if (value != null && Number.isFinite(value)) return value >= 30 ? "yes" : "no";
   if (/\bnormoalbuminuri\w*/i.test(text) && !/\b(?:micro|macro)?albuminuria\b/i.test(text.replace(/normoalbuminuri\w*/gi, ""))) return "no";
-  if (guideMention(patient, "(?<!normo)albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b")) return "yes";
+  if (guideMention(patient, "(?<!normo)albuminuria|microalbuminuria|macroalbuminuria")) return "yes";
   return "unknown";
 }
 
@@ -5958,8 +5969,8 @@ function addHypertension(ctx, skipRas) {
   }
   const albState = albuminuriaState(patient);
   const albuminuria = albState === "yes";
-  const dmOnly = hasT2(patient) && !hasCkd(patient) && !albuminuria;
-  const compelling = (albuminuria || hasT2(patient) || hasCkd(patient)) && !(dmOnly && albState === "no");
+  const dmOnly = (hasT2(patient) || hasCkd(patient)) && albState === "unknown";
+  const compelling = albuminuria || ((hasT2(patient) || hasCkd(patient)) && albState === "unknown");
   if (compelling && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
     const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, renal: true, sbp: true, sbpBelow: 100, pregnancy: true, extra: dmOnly ? ["albuminuria is not documented; check UACR"] : [] });
     pushGuide(ctx.add, {
@@ -6128,13 +6139,13 @@ function addDiabetes(ctx, skipRas) {
       });
     }
   }
-  const albuminuria = guideMention(patient, "albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b");
-  if (ckd && albuminuria && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+  const albuminuria = albuminuriaState(patient) === "yes";
+  if (albuminuria && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
     const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, pregnancy: true, sbp: true, sbpBelow: 100 });
     pushGuide(ctx.add, {
       ruleId: "guide-dm-ace",
       drug: "ACE inhibitor or ARB",
-      title: "Diabetes, CKD, and albuminuria without an ACE inhibitor or ARB",
+      title: ckd ? "Diabetes, CKD, and albuminuria without an ACE inhibitor or ARB" : "Diabetes and albuminuria without an ACE inhibitor or ARB",
       why: `An ACE inhibitor or ARB is the usual RAS blocker for diabetes with CKD and albuminuria. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, pressure, or pregnancy barrier was found in the entered fields."}`,
       barriers,
       recommendation: reasons.length
@@ -6189,7 +6200,7 @@ function addCkd(ctx, skipRas, lipidFlags) {
   const albState = albuminuriaState(patient);
   const albuminuria = albState === "yes";
   const ckdDmOnly = dm && !albuminuria;
-  if ((albuminuria || (dm && albState !== "no")) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+  if ((albuminuria || (dm && albState === "unknown")) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
     const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, pregnancy: true, sbp: true, sbpBelow: 100, extra: ckdDmOnly ? ["albuminuria is not documented; check UACR"] : [] });
     pushGuide(ctx.add, {
       ruleId: "guide-ckd-ras",
@@ -6376,9 +6387,14 @@ function eventTiming(patient) {
 function addCad(ctx, skipRas) {
   if (!guideCad(ctx.patient)) return;
   const { meds, patient, crcl, barriers } = ctx;
-  const cadBox = (patient.problemIds || []).includes("cad");
-  const typedRecent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|cabg|recent mi|myocardial infarction)\\b");
-  const recent = typedRecent || cadBox;
+  const acsBox = (patient.problemIds || []).includes("acs");
+  const typedEvent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|des|drug-eluting|recent mi|myocardial infarction|mi)\\b");
+  const timing = typedEvent || acsBox ? eventTiming(patient) : "none";
+  const indexEvent = typedEvent && /\b(?:acute|this admission|current admission|index|presenting with|admitted with|new|recent|s\/p (?:urgent|emergent))\b[^.\n]{0,40}\b(?:acs|nstemi|stemi|stent|pci|mi|myocardial infarction)\b|\b(?:acs|nstemi|stemi|stent|pci|mi|myocardial infarction)\b[^.\n]{0,30}\b(?:this admission|this hospitali[sz]ation|during this stay)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`) && timing !== "old";
+  const recentConfirmed = acsBox || (typedEvent && timing === "recent") || indexEvent;
+  const dateUnknown = !acsBox && typedEvent && timing !== "recent" && timing !== "old";
+  const cadOn = problemOn(patient, "cad") || acsBox;
+  const lowEf = cadOn && patient.ef != null && patient.ef <= 40;
   const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b/i.test(patient.allergiesText || "");
   const bleedRisk = problemOn(patient, "gib") || problemOn(patient, "thrombocytopenia") || guideMention(patient, "\\bich\\b|\\bic bleed\\b|intracerebral hemorrhage|intracranial hemorrhage|intracranial|hemorrhagic stroke|brain bleed|gastrointestinal bleed|gi bleed");
   const oac = hasAny(meds, isAnticoagulant);
@@ -6397,58 +6413,56 @@ function addCad(ctx, skipRas) {
       clarify: !!(bleedRisk || asaAllergy),
     });
   }
-  const timing = eventTiming(patient);
-  if (recent && timing !== "old" && !hasAny(meds, isP2y12) && !guideStopped(patient, ctx.pta, ["clopidogrel", "ticagrelor", "prasugrel"])) {
-    const uncertain = timing === "uncertain" || timing === "future" || timing === "none";
+  const noP2y12 = !hasAny(meds, isP2y12) && !guideStopped(patient, ctx.pta, ["clopidogrel", "ticagrelor", "prasugrel"]);
+  if (recentConfirmed && noP2y12) {
     pushGuide(ctx.add, {
       ruleId: "guide-cad-p2y12",
       drug: "P2Y12 inhibitor",
-      title: timing === "future"
-        ? "ACS or stent date is in the future"
-        : timing === "uncertain"
-          ? "ACS or stent timing is not specific enough"
-          : timing === "recent"
-            ? "Recent ACS or stent and no P2Y12 inhibitor"
-            : "ACS or stent timing was not dated",
-      why: timing === "future"
-        ? "The event date is in the future. Confirm it before calling a P2Y12 inhibitor missing or required."
-        : timing === "uncertain"
-          ? "A year was written, but not a month, and it could fall inside or outside 12 months. Confirm the month before calling a P2Y12 inhibitor missing or required. Examples: clopidogrel, ticagrelor, or prasugrel."
-          : timing === "recent"
-            ? "A date or a relative time is written. Confirm it is within 12 months before treating a missing P2Y12 inhibitor as a gap. Examples: clopidogrel, ticagrelor, or prasugrel."
-            : typedRecent
-              ? "The problem text names ACS, a stent, PCI, CABG, or a recent MI, and no date was found. Ask for the date. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin."
-              : "The \"CAD / recent MI\" box is checked and no ACS, stent, or MI date was found. Confirm whether there was an ACS or stent in the last 12 months. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin.",
-      recommendation: uncertain
-        ? "Confirm the month of ACS or the stent, and whether a P2Y12 inhibitor should be on the list."
-        : "Consider a P2Y12 inhibitor if the event was within 12 months. This is a suggestion, not an order.",
+      title: oac ? "Recent ACS or stent on an anticoagulant: confirm the antithrombotic plan" : "Recent ACS or stent and no P2Y12 inhibitor",
+      why: oac
+        ? "An ACS, MI, PCI, or stent within 12 months is recorded and an oral anticoagulant is on the list. After PCI the usual plan is the anticoagulant plus a P2Y12 inhibitor (clopidogrel) for a limited time, not triple therapy. Confirm the intended antithrombotic plan. Do not add a third agent from this card."
+        : `${acsBox ? "The ACS/MI/PCI/stent within 12 months box is checked." : "A dated ACS, MI, PCI, or stent within 12 months is typed."} A P2Y12 inhibitor is usual for up to 12 months after ACS or a stent, on top of aspirin. Examples: clopidogrel, ticagrelor, or prasugrel.`,
+      recommendation: oac
+        ? "CLARIFY the antithrombotic plan with the anticoagulant. Do not add a third agent from this card."
+        : "CLARIFY whether a P2Y12 inhibitor is intended and for how long. This is a suggestion, not an order.",
       basis: CAD_BASIS,
-      clarify: uncertain,
+      clarify: true,
+    });
+  } else if (dateUnknown && noP2y12) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-cad-p2y12",
+      drug: "P2Y12 inhibitor",
+      title: timing === "future" ? "ACS or stent date is in the future" : "Confirm the date of the ACS, MI, PCI, or stent",
+      why: timing === "future"
+        ? "The event date is in the future. Confirm it."
+        : "The problem text names an ACS, MI, PCI, or stent without a date, or only a year. A P2Y12 inhibitor matters only within 12 months of the event. Confirm the date.",
+      recommendation: "Confirm the date of the event. This card does not suggest a P2Y12 inhibitor until the event is shown to be within 12 months.",
+      basis: CAD_BASIS,
+      clarify: false,
     });
   }
-  const postMi = recent || guideMention(patient, "\\b(?:mi|myocardial infarction)\\b");
-  if (postMi && !hasAny(meds, isSystemicBb) && !guideStopped(patient, ctx.pta, ["beta blocker", "metoprolol", "carvedilol"])) {
+  if ((recentConfirmed || lowEf) && !hasAny(meds, isSystemicBb) && !guideStopped(patient, ctx.pta, ["beta blocker", "metoprolol", "carvedilol"])) {
     const asthma = problemOn(patient, "asthma");
-    const oldNormal = (timing === "old" || timing === "uncertain") && patient.ef != null && patient.ef > 40;
+    const brady = guideMention(patient, "bradycardi\\w*|\\bhr\\s*(?:of\\s*)?(?:[1-4]\\d)\\b|heart rate\\s*(?:of\\s*)?(?:[1-4]\\d)\\b|heart block|\\bav block\\b|sick sinus");
+    const bbAllergy = (patient.allergyClasses || []).some((c) => /beta/i.test(c)) || /\b(?:metoprolol|carvedilol|bisoprolol|atenolol|propranolol|nebivolol|beta[- ]?blocker)\b/i.test(patient.allergiesText || "");
     const reasons = clarifyReasons(patient, crcl, {
       sbp: true,
-      sbpBelow: 100,
+      sbpBelow: 90,
       extra: [
         ...(patient.ef == null ? ["EF was not entered"] : []),
         ...(asthma ? ["asthma is listed"] : []),
-        ...(oldNormal ? ["the MI is older than 12 months and EF is preserved"] : []),
-        ...(timing === "future" ? ["the event date is in the future"] : []),
-        ...(!typedRecent && !guideMention(patient, "\\b(?:mi|myocardial infarction)\\b") && !(patient.ef != null && patient.ef <= 40) ? ["only the CAD / recent MI box is checked; confirm an MI"] : []),
+        ...(brady ? ["bradycardia or heart block is noted"] : []),
+        ...(bbAllergy ? ["a beta-blocker allergy or angioedema is recorded"] : []),
       ],
     });
     pushGuide(ctx.add, {
       ruleId: "guide-cad-bb",
       drug: "Beta blocker",
-      title: "MI or ACS and no beta blocker on the discharge list",
-      why: `A beta blocker is usual after MI, especially when EF is 40% or less. ${patient.ef != null ? `EF is ${patient.ef}%. ` : ""}${asthma ? "Asthma is listed, so this is a clarification." : ""} ${timing === "future" ? "The event date is in the future, so this is a clarification." : ""}${oldNormal && timing !== "future" ? "The event is older than 12 months and EF is preserved, so this is a clarification." : ""} ${reasons.length ? `Needs clarification: ${reasons.join("; ")}.` : "No pressure barrier was found."} Examples: metoprolol succinate, carvedilol, or bisoprolol.`,
+      title: recentConfirmed ? "Recent MI or ACS and no beta blocker on the discharge list" : "CAD with EF 40% or less and no beta blocker on the discharge list",
+      why: `${recentConfirmed ? "A beta blocker is usual after a recent MI or ACS, especially when EF is 40% or less." : "A beta blocker is usual for CAD with reduced EF."} ${patient.ef != null ? `EF is ${patient.ef}%. ` : ""}${asthma ? "Asthma is listed, so this is a clarification. " : ""}${reasons.length ? `Needs clarification: ${reasons.join("; ")}.` : "No pressure barrier was found."} Examples: metoprolol succinate, carvedilol, or bisoprolol.`,
       recommendation: reasons.length
-        ? "Confirm EF, airway disease, and blood pressure before a beta blocker."
-        : "Consider a beta blocker after MI. This is a suggestion, not an order.",
+        ? "CLARIFY before a beta blocker: confirm EF, airway disease, heart rate, allergy, and blood pressure."
+        : "Consider a beta blocker. This is a suggestion, not an order.",
       basis: CAD_BASIS,
       clarify: reasons.length > 0,
     });
@@ -6899,6 +6913,7 @@ function artParts(med) {
 function nrtiCount(meds) {
   return meds.reduce((count, med) => {
     if (!hasClass(med, "art_nrti")) return count;
+    if (hasClass(med, "art_triple_nrti")) return count + 3;
     if (hasClass(med, "art_dual_nrti") || (/emtricitabine|ftc/.test(med.drugId) && /tdf|taf|tenofovir/.test(med.drugId))) return count + 2;
     return count + 1;
   }, 0);
@@ -7086,7 +7101,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       drug: `${names(instis)} + ${names(cations)}`,
       title: "Integrase inhibitor with a polyvalent cation",
       why: `${names(instis)} is listed with ${names(cations)}. Oral calcium, iron, magnesium, aluminum, zinc, antacids, and multivitamins can lower oral integrase inhibitor absorption.`,
-      recommendation: "CLARIFY separating them the way the product label directs. Do not invent a dose or a schedule.",
+      recommendation: "CLARIFY and counsel on timing per the product label (for example, take together with food, or separate by about 2 hours). Do not invent a dose or a schedule.",
       basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
     });
   }
@@ -7332,11 +7347,12 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
     }
   }
 
-  const oud = problemOn(patient, "oud") || /\bopioid use disorder\b|\boud\b/i.test(`${patient.problemOther || ""}`);
+  const oud = problemOn(patient, "oud");
   if (oud && !comfort) {
     const moud = list.filter((med) => hasClass(med, "moud"));
     const rescue = list.some((med) => med.drugId === "naloxone" || med.drugId === "nalmefene");
-    if (!moud.length) {
+    const moudTyped = /\b(?:methadone|buprenorphine|suboxone|zubsolv|sublocade|brixadi|vivitrol|naltrexone|otp|opioid treatment program|moud|mat)\b/i.test(allText);
+    if (!moud.length && !moudTyped) {
       addFlag(add, {
         ruleId: "oud-moud",
         key: "moud",
@@ -7349,7 +7365,9 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
         basis: "ASAM national practice guideline for opioid use disorder (2020 focused update).",
       });
     }
-    if (!rescue) {
+    const opioidsOn = list.filter((med) => hasClass(med, "opioid"));
+    const coprescribeCovers = opioidsOn.length && (list.some((med) => hasClass(med, "benzo")) || highMme(opioidsOn));
+    if (!rescue && !coprescribeCovers) {
       addFlag(add, {
         ruleId: "oud-naloxone",
         key: "naloxone-rescue",
@@ -7399,7 +7417,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
   }
 
   if (signal && patient.age != null && patient.age >= 65) {
-    const scheduledOpioid = list.filter((med) => hasClass(med, "opioid") && !med.prn);
+    const scheduledOpioid = list.filter((med) => hasClass(med, "opioid") && !med.prn && med.drugId !== "buprenorphine" && med.drugId !== "buprenorphine-naloxone");
     const laxative = list.some((med) => hasClass(med, "bowel"));
     const held = /\bc\.?\s?diff\w*|\bclostridi\w*|\bdiarrh\w*|\blaxatives?\s+(?:held|on hold|stopped)|\bhold(?:ing)?\s+laxatives?/i.test(allText);
     if (scheduledOpioid.length && !laxative && !held) {
@@ -8907,6 +8925,12 @@ function analyze(input = {}) {
     if (row.status === "omitted") {
       const med = row.ptaList[0];
       if (!med || med.unparsed || specificOmissionCovers(patient, med)) continue;
+      if (hasClass(med, "antiretroviral")) {
+        const dcArtMeds = dcMeds.filter((m) => m && !m.unparsed && hasClass(m, "antiretroviral"));
+        if (dcArtMeds.length && regimenComplete(dcArtMeds, patient)) continue;
+        const dcPartSet = new Set(dcArtMeds.flatMap(artParts));
+        if (dcArtMeds.length && artParts(med).every((part) => dcPartSet.has(part))) continue;
+      }
       const critical = ["loop", "diuretic", "anticoagulant", "insulin", "anticonvulsant", "immunosuppressant"].some((c) => hasClass(med, c))
         || (hfref && hasClass(med, "evidence_bb"));
       add({
@@ -10318,7 +10342,7 @@ const EXAMPLES = {
   "hiv-hf": {
     id: "hiv-hf",
     title: "Example 9: 52M HIV + HFrEF (fictional \u201cRafael Quill\u201d)",
-    blurb: "Fictional patient \u201cRafael Quill\u201d, 52-year-old man. HIV on Biktarvy with CD4 160, HFrEF with EF 30%, admitted for volume overload. Teaching discrepancies: home TMP-SMX prophylaxis was dropped, calcium carbonate sits with Biktarvy without spacing, and no SGLT2 inhibitor is on the discharge list.",
+    blurb: "Fictional patient \u201cRafael Quill\u201d, 52-year-old man. HIV on Biktarvy with CD4 160, HFrEF with EF 30%, admitted for volume overload. Teaching points: home TMP-SMX prophylaxis was dropped, calcium carbonate with Biktarvy needs timing counseling (take together with food, or separate by 2 hours), and no SGLT2 inhibitor is on the discharge list.",
     patient: {
       age: 52,
       sex: "m",
@@ -12617,8 +12641,8 @@ const RULEBOOK = [
   R("guide-ckd-sglt2", "CKD with diabetes or albuminuria, eGFR 20 or more, and no SGLT2 inhibitor.", "Consider an SGLT2 inhibitor. CLARIFY if eGFR is missing or under 20.", "KDIGO 2024 CKD guideline."),
   R("guide-ckd-statin", "CKD at age 50 or older and no statin.", "Consider a statin. CLARIFY a missing age.", "KDIGO 2024 CKD guideline."),
   R("guide-cad-antiplatelet", "CAD and no antiplatelet on the discharge list.", "Consider aspirin. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
-  R("guide-cad-p2y12", "ACS, a stent, or a recent MI and no P2Y12 inhibitor, or the date was not written.", "CLARIFY the date. A P2Y12 inhibitor is usual within 12 months.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
-  R("guide-cad-bb", "MI or ACS and no beta blocker on the discharge list.", "Consider a beta blocker, especially when EF is 40% or less.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
+  R("guide-cad-p2y12", "An ACS, MI, PCI, or stent within 12 months (box checked on Signal, or typed with a date) and no P2Y12 inhibitor. On an anticoagulant it asks to confirm the plan. A typed event with no date gets an info card to confirm the date. Chronic or old CAD and CABG alone never fire.", "CLARIFY whether a P2Y12 inhibitor is intended. Confirm the date when it is missing.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
+  R("guide-cad-bb", "A recent MI or ACS (within 12 months), or CAD with EF 40% or less, and no beta blocker on the discharge list.", "Consider a beta blocker, especially when EF is 40% or less.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
   R("guide-cad-ras", "CAD with EF 40% or less, diabetes, hypertension, or CKD, and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
   R("guide-cad-sln", "CAD and no sublingual nitroglycerin on the discharge list.", "Consider sublingual nitroglycerin as needed. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
   R("guide-af-rate", "Atrial fibrillation and no beta blocker, non-dihydropyridine calcium blocker, or rhythm agent.", "Consider rate control. Anticoagulation stays on its own rule.", "2023 ACC/AHA/ACCP/HRS atrial fibrillation guideline."),
@@ -12633,7 +12657,7 @@ const RULEBOOK = [
   R("hhs-art-booster-doac", "Ritonavir or cobicistat with rivaroxaban or apixaban.", "CLARIFY whether the DOAC should stay. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-booster-amiodarone", "Ritonavir or cobicistat with amiodarone.", "CLARIFY avoiding the combination. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-booster-sildenafil", "Ritonavir or cobicistat with sildenafil used for pulmonary arterial hypertension.", "CLARIFY avoiding sildenafil for PAH. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-insti-cation", "An integrase inhibitor with calcium, iron, magnesium, aluminum, zinc, an antacid, or a multivitamin.", "CLARIFY separating them as the label directs. Do not invent a schedule.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-insti-cation", "An integrase inhibitor with calcium, iron, magnesium, aluminum, zinc, an antacid, or a multivitamin.", "CLARIFY and counsel on timing per the label (for example, together with food, or separated by about 2 hours). Do not invent a schedule.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-acid-ppi", "Rilpivirine or atazanavir with a proton pump inhibitor.", "CLARIFY stopping the proton pump inhibitor. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-acid-h2", "Rilpivirine or atazanavir with an H2 blocker.", "CLARIFY the label's timing. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-oi-pjp", "HIV with a CD4 under 200 (or under 14%), using the last CD4 value, and no TMP-SMX, dapsone, atovaquone, or pentamidine.", "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.", "HHS opportunistic infection guidelines."),
@@ -15427,6 +15451,7 @@ function renderProblems() {
     const box = el("div", { class: "checks" });
     let shown = 0;
     for (const item of group.items) {
+      if (item.signalOnly && document.documentElement.getAttribute("data-design") === "ob") continue;
       if (query && !problemMatches(item, query)) continue;
       shown += 1;
       const input = el("input", { type: "checkbox", name: "problem", value: item.id });
