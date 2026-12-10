@@ -242,7 +242,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] .review-item.sev-done { border-left-color: var(--ok); }
 
 /* Signal: a scoreboard. Thick rules, square corners, one heavy header. */
-[data-design="sg"] {
+[data-design="ob"] {
   --bg: #FFFFFF;
   --paper: #FFFFFF;
   --ink: #0B0B0F;
@@ -259,15 +259,15 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   --ok-bg: #D8F3E5;
   --radius: 0px;
 }
-[data-design="sg"] .top { background: #0B0B0F; color: #fff; }
-[data-design="sg"] .action-tag, [data-design="sg"] .tag { text-transform: uppercase; font-weight: 900; letter-spacing: 0.04em; border-radius: 0; }
-[data-design="sg"] .review-item, [data-design="sg"] .phone-card, [data-design="sg"] .btn, [data-design="sg"] .seg { border-radius: 0; }
-[data-design="sg"] .review-item { border: 3px solid var(--ink); margin: 8px 0; }
-[data-design="sg"] .review-item.sev-high { border-left: 10px solid var(--high); }
-[data-design="sg"] .review-item.sev-moderate { border-left: 10px solid var(--mod); }
-[data-design="sg"] .review-item.sev-done { border-left: 10px solid var(--ok); }
-[data-design="sg"] .meter-bar { height: 14px; border: 2px solid var(--ink); border-radius: 0; }
-[data-design="sg"] #meter-fill { background: var(--ink); }
+[data-design="ob"] .top { background: #0B0B0F; color: #fff; }
+[data-design="ob"] .action-tag, [data-design="sg"] .tag { text-transform: uppercase; font-weight: 900; letter-spacing: 0.04em; border-radius: 0; }
+[data-design="ob"] .review-item, [data-design="sg"] .phone-card, [data-design="sg"] .btn, [data-design="sg"] .seg { border-radius: 0; }
+[data-design="ob"] .review-item { border: 3px solid var(--ink); margin: 8px 0; }
+[data-design="ob"] .review-item.sev-high { border-left: 10px solid var(--high); }
+[data-design="ob"] .review-item.sev-moderate { border-left: 10px solid var(--mod); }
+[data-design="ob"] .review-item.sev-done { border-left: 10px solid var(--ok); }
+[data-design="ob"] .meter-bar { height: 14px; border: 2px solid var(--ink); border-radius: 0; }
+[data-design="ob"] #meter-fill { background: var(--ink); }
 
 /* Retired console palette. Not used by Signal or Original B. */
 [data-design="nc"] {
@@ -375,7 +375,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="ob"] .risk.neutral { color: #3d5563; border-color: #8aa0ad; }
 [data-design="ob"] .review-item { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
 .edu-footer { font-size: 12px; line-height: 1.45; color: var(--muted, #4b5b66); text-align: center; padding: 10px 12px 6px; }
-@media (max-width: 375px) {
+@media (max-width: 480px) {
   .edu-footer { padding-bottom: 60px; }
 }
 .edu-footer details > summary { display: inline; cursor: pointer; text-decoration: underline; padding: 6px 4px; }
@@ -402,122 +402,122 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   font-variant-numeric: lining-nums;
   font-feature-settings: "zero" 0;
 }
-[data-design="sg"] { --f: Figtree, "Segoe UI", system-ui, sans-serif; font-family: var(--f); }
+[data-design="ob"] { --f: Figtree, "Segoe UI", system-ui, sans-serif; font-family: var(--f); }
 [data-design="nc"] { --f: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --m: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-family: var(--f); }
 [data-design="qw"] button, [data-design="qw"] input, [data-design="qw"] select, [data-design="qw"] textarea,
-[data-design="sg"] button, [data-design="sg"] input, [data-design="sg"] select, [data-design="sg"] textarea,
+[data-design="ob"] button, [data-design="sg"] input, [data-design="sg"] select, [data-design="sg"] textarea,
 [data-design="nc"] button, [data-design="nc"] input, [data-design="nc"] select, [data-design="nc"] textarea { font-family: inherit; }
 
-[data-design="qw"] .coach-legacy, [data-design="sg"] .coach-legacy, [data-design="nc"] .coach-legacy,
+[data-design="qw"] .coach-legacy, [data-design="ob"] .coach-legacy, [data-design="nc"] .coach-legacy,
 [data-design="ob"] .coach-r3, [data-design="ob"] .ring, [data-design="ob"] #meter-boxes, [data-design="ob"] #meter-legend,
 [data-design="ob"] .back-review, [data-design="ob"] #coach-example { display: none !important; }
 
-[data-design="qw"] .chrome, [data-design="sg"] .chrome, [data-design="nc"] .chrome {
+[data-design="qw"] .chrome, [data-design="ob"] .chrome, [data-design="nc"] .chrome {
   display: flex; align-items: center; position: sticky; top: 0; z-index: 40;
 }
 [data-design="qw"] .chrome { height: 56px; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); }
-[data-design="sg"] .chrome { height: 64px; background: #0B0B0F; color: #fff; }
+[data-design="ob"] .chrome { height: 64px; background: #0B0B0F; color: #fff; }
 [data-design="nc"] .chrome { height: 42px; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); }
-[data-design="qw"] .top, [data-design="sg"] .top, [data-design="nc"] .top {
+[data-design="qw"] .top, [data-design="ob"] .top, [data-design="nc"] .top {
   display: flex; align-items: center; background: transparent; color: inherit; border: 0; padding: 0 8px 0 16px; height: 100%; flex: 0 1 auto;
 }
-[data-design="qw"] .one-line, [data-design="sg"] .one-line, [data-design="nc"] .one-line,
-[data-design="qw"] #privacy-details, [data-design="sg"] #privacy-details, [data-design="nc"] #privacy-details,
-[data-design="qw"] .top .design-switch, [data-design="sg"] .top .design-switch, [data-design="nc"] .top .design-switch { display: none !important; }
-[data-design="qw"] .top-row, [data-design="sg"] .top-row, [data-design="nc"] .top-row { display: flex; align-items: center; gap: 8px; }
+[data-design="qw"] .one-line, [data-design="ob"] .one-line, [data-design="nc"] .one-line,
+[data-design="qw"] #privacy-details, [data-design="ob"] #privacy-details, [data-design="nc"] #privacy-details,
+[data-design="qw"] .top .design-switch, [data-design="ob"] .top .design-switch, [data-design="nc"] .top .design-switch { display: none !important; }
+[data-design="qw"] .top-row, [data-design="ob"] .top-row, [data-design="nc"] .top-row { display: flex; align-items: center; gap: 8px; }
 #new-patient { flex: 0 0 auto; font-weight: 800; white-space: nowrap; }
 #new-patient-dialog { background: var(--paper); color: var(--ink); padding: 16px; max-width: 420px; }
 #new-patient-dialog::backdrop { background: rgba(16, 42, 67, 0.45); }
 #new-patient-dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
 [data-design="ob"] #new-patient { color: #fff; background: transparent; border-color: #fff; }
-[data-design="qw"] .top h1, [data-design="sg"] .top h1, [data-design="nc"] .top h1 { font-size: 17px; margin: 0; flex: none; }
+[data-design="qw"] .top h1, [data-design="ob"] .top h1, [data-design="nc"] .top h1 { font-size: 17px; margin: 0; flex: none; }
 [data-design="qw"] .top h1 { font-weight: 700; }
-[data-design="sg"] .top h1 { font-weight: 900; font-size: 21px; letter-spacing: -0.01em; color: #fff; }
+[data-design="ob"] .top h1 { font-weight: 900; font-size: 21px; letter-spacing: -0.01em; color: #fff; }
 [data-design="nc"] .top h1 { font-family: var(--m); font-weight: 700; font-size: 13px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--blue); }
-[data-design="qw"] .steps, [data-design="sg"] .steps, [data-design="nc"] .steps {
+[data-design="qw"] .steps, [data-design="ob"] .steps, [data-design="nc"] .steps {
   flex: 1; height: 100%; background: transparent; border: 0; align-items: center; gap: 4px; padding: 0 8px;
 }
-[data-design="qw"] .step, [data-design="sg"] .step, [data-design="nc"] .step {
+[data-design="qw"] .step, [data-design="ob"] .step, [data-design="nc"] .step {
   background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 999px; color: var(--muted); min-height: 36px;
 }
-[data-design="sg"] .step { color: #fff; opacity: 0.7; border-radius: 0; font-weight: 800; }
-[data-design="sg"] .step.on { opacity: 1; border-bottom: 4px solid #fff; color: #fff; }
+[data-design="ob"] .step { color: #fff; opacity: 0.7; border-radius: 0; font-weight: 800; }
+[data-design="ob"] .step.on { opacity: 1; border-bottom: 4px solid #fff; color: #fff; }
 [data-design="qw"] .step.on { background: var(--blue-s); color: var(--blue-d); }
 [data-design="nc"] .step { font-family: var(--m); font-size: 12px; font-weight: 600; text-transform: uppercase; border-radius: 0; }
 [data-design="nc"] .step.on { color: var(--ink); border-bottom: 2px solid var(--blue); }
-[data-design="qw"] .menu-btn, [data-design="nc"] .menu-btn, [data-design="sg"] .menu-btn,
-[data-design="qw"] .top .layout-switch, [data-design="nc"] .top .layout-switch, [data-design="sg"] .top .layout-switch, [data-design="ob"] .top .layout-switch {
+[data-design="qw"] .menu-btn, [data-design="nc"] .menu-btn, [data-design="ob"] .menu-btn,
+[data-design="qw"] .top .layout-switch, [data-design="nc"] .top .layout-switch, [data-design="ob"] .top .layout-switch, [data-design="ob"] .top .layout-switch {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; vertical-align: middle; text-decoration: none;
 }
-[data-design="qw"] .menu-btn, [data-design="nc"] .menu-btn, [data-design="sg"] .menu-btn {
+[data-design="qw"] .menu-btn, [data-design="nc"] .menu-btn, [data-design="ob"] .menu-btn {
   background: transparent; min-height: 36px;
 }
-[data-design="sg"] .menu-btn, [data-design="sg"] .top .layout-switch { color: #fff; border: 2px solid #fff; border-radius: 0; background: transparent; }
+[data-design="ob"] .menu-btn, [data-design="sg"] .top .layout-switch { color: #fff; border: 2px solid #fff; border-radius: 0; background: transparent; }
 [data-design="qw"] .step .n, [data-design="qw"] .step.on .n { background: var(--blue); color: var(--on-accent); }
-[data-design="sg"] .step .n { background: #fff; color: #0B0B0F; }
-[data-design="sg"] .step.on .n, [data-design="sg"] .step.done .n { background: var(--blue); color: var(--on-accent); }
+[data-design="ob"] .step .n { background: #fff; color: #0B0B0F; }
+[data-design="ob"] .step.on .n, [data-design="sg"] .step.done .n { background: var(--blue); color: var(--on-accent); }
 [data-design="nc"] .step .n, [data-design="nc"] .step.on .n { background: var(--blue); color: var(--on-accent); font-family: var(--m); }
 
-[data-design="qw"] .banner, [data-design="sg"] .banner, [data-design="nc"] .banner {
+[data-design="qw"] .banner, [data-design="ob"] .banner, [data-design="nc"] .banner {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 }
 [data-design="qw"] .banner button, [data-design="nc"] .banner button { min-height: 32px; padding: 3px 11px; font-size: 13px; font-weight: 600; }
-[data-design="sg"] .banner button { border-radius: 0; border-width: 2px; font-weight: 800; min-height: 32px; padding: 3px 11px; font-size: 13px; }
+[data-design="ob"] .banner button { border-radius: 0; border-width: 2px; font-weight: 800; min-height: 32px; padding: 3px 11px; font-size: 13px; }
 [data-design="nc"] .banner button, [data-design="nc"] .sig, [data-design="nc"] .mono, [data-design="nc"] .ac, [data-design="nc"] .sev {
   font-family: var(--m);
 }
-[data-design="qw"] #review-meter, [data-design="sg"] #review-meter, [data-design="nc"] #review-meter {
+[data-design="qw"] #review-meter, [data-design="ob"] #review-meter, [data-design="nc"] #review-meter {
   display: flex; align-items: center; gap: 10px; margin-left: auto; min-width: 0; background: transparent; border: 0; padding: 0;
 }
-[data-design="sg"] .banner { flex-wrap: wrap; }
-[data-design="sg"] #review-meter { flex: 1 0 100%; margin: 6px 0 0; justify-content: flex-end; flex-wrap: wrap; max-width: 100%; }
-[data-design="sg"] #meter-text { white-space: nowrap; }
-[data-design="sg"] #meter-boxes { display: flex; flex-wrap: wrap; gap: 3px; flex: 1 1 180px; min-width: 0; max-width: min(520px, 100%); overflow: hidden; }
-[data-design="sg"] #meter-boxes i { flex: 1 1 8px; min-width: 6px; max-width: 16px; height: 14px; box-sizing: border-box; border: 2px solid var(--ink); background: var(--paper); }
-[data-design="sg"] #meter-boxes i.d { background: var(--ink); }
-[data-design="sg"] #meter-boxes i.cur { background: var(--blue); border-color: var(--blue); }
-[data-design="sg"] .meter-bar { display: none; }
+[data-design="ob"] .banner { flex-wrap: wrap; }
+[data-design="ob"] #review-meter { flex: 1 0 100%; margin: 6px 0 0; justify-content: flex-end; flex-wrap: wrap; max-width: 100%; }
+[data-design="ob"] #meter-text { white-space: nowrap; }
+[data-design="ob"] #meter-boxes { display: flex; flex-wrap: wrap; gap: 3px; flex: 1 1 180px; min-width: 0; max-width: min(520px, 100%); overflow: hidden; }
+[data-design="ob"] #meter-boxes i { flex: 1 1 8px; min-width: 6px; max-width: 16px; height: 14px; box-sizing: border-box; border: 2px solid var(--ink); background: var(--paper); }
+[data-design="ob"] #meter-boxes i.d { background: var(--ink); }
+[data-design="ob"] #meter-boxes i.cur { background: var(--blue); border-color: var(--blue); }
+[data-design="ob"] .meter-bar { display: none; }
 [data-design="qw"] #meter-legend, [data-design="nc"] #meter-legend { display: none; }
-[data-design="sg"] #meter-legend { color: var(--muted); font-weight: 600; font-size: 13px; }
+[data-design="ob"] #meter-legend { color: var(--muted); font-weight: 600; font-size: 13px; }
 
-[data-design="qw"] .seg input, [data-design="sg"] .seg input, [data-design="nc"] .seg input {
+[data-design="qw"] .seg input, [data-design="ob"] .seg input, [data-design="nc"] .seg input {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
 }
-[data-design="sg"] .seg, [data-design="sg"] .btn, [data-design="sg"] .phone-card, [data-design="sg"] .group, [data-design="sg"] .rail { border-radius: 0; }
+[data-design="ob"] .seg, [data-design="sg"] .btn, [data-design="sg"] .phone-card, [data-design="sg"] .group, [data-design="sg"] .rail { border-radius: 0; }
 [data-design="qw"] .action-tag, [data-design="nc"] .action-tag {
   display: inline-flex; gap: 6px; align-items: center; color: var(--c, var(--ink)); background: color-mix(in srgb, var(--c, var(--ink)) 11%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--c, var(--ink)) 45%, var(--paper)); border-radius: 6px; padding: 3px 10px 3px 7px; font-weight: 700;
 }
 [data-design="nc"] .action-tag { border: 0; border-left: 3px solid var(--c, var(--ink)); border-radius: 2px; background: color-mix(in srgb, var(--c, var(--ink)) 14%, var(--paper)); font-weight: 600; font-size: 11.5px; text-transform: uppercase; padding: 1px 7px 1px 5px; }
-[data-design="sg"] .action-tag {
+[data-design="ob"] .action-tag {
   display: inline-flex; gap: 7px; align-items: center; border-radius: 0; padding: 6px 12px; font-weight: 900; letter-spacing: 0.04em;
   text-transform: uppercase; background: var(--c, var(--ink)); color: #fff;
 }
-[data-design="qw"] .action-tag.stop, [data-design="sg"] .action-tag.stop, [data-design="nc"] .action-tag.stop { --c: #8E1B2C; }
-[data-design="qw"] .action-tag.hold, [data-design="sg"] .action-tag.hold, [data-design="nc"] .action-tag.hold { --c: #8A4B08; }
-[data-design="qw"] .action-tag.dose, [data-design="sg"] .action-tag.dose, [data-design="nc"] .action-tag.dose { --c: #0C5C86; }
-[data-design="qw"] .action-tag.clarify, [data-design="sg"] .action-tag.clarify, [data-design="nc"] .action-tag.clarify { --c: #4C2D78; }
-[data-design="qw"] .action-tag.interaction, [data-design="sg"] .action-tag.interaction, [data-design="nc"] .action-tag.interaction { --c: #A02E5A; }
-[data-design="qw"] .action-tag.duplicate, [data-design="sg"] .action-tag.duplicate, [data-design="nc"] .action-tag.duplicate { --c: #5B4A00; }
-[data-design="qw"] .action-tag.monitor, [data-design="sg"] .action-tag.monitor, [data-design="nc"] .action-tag.monitor { --c: #2F4B5A; }
-[data-design="qw"] .action-tag.start, [data-design="sg"] .action-tag.start, [data-design="nc"] .action-tag.start,
-[data-design="qw"] .action-tag.continue, [data-design="sg"] .action-tag.continue, [data-design="nc"] .action-tag.continue { --c: #0C5A40; }
-[data-design="qw"] .action-tag.allergy, [data-design="sg"] .action-tag.allergy, [data-design="nc"] .action-tag.allergy { --c: #111; }
+[data-design="qw"] .action-tag.stop, [data-design="ob"] .action-tag.stop, [data-design="nc"] .action-tag.stop { --c: #8E1B2C; }
+[data-design="qw"] .action-tag.hold, [data-design="ob"] .action-tag.hold, [data-design="nc"] .action-tag.hold { --c: #8A4B08; }
+[data-design="qw"] .action-tag.dose, [data-design="ob"] .action-tag.dose, [data-design="nc"] .action-tag.dose { --c: #0C5C86; }
+[data-design="qw"] .action-tag.clarify, [data-design="ob"] .action-tag.clarify, [data-design="nc"] .action-tag.clarify { --c: #4C2D78; }
+[data-design="qw"] .action-tag.interaction, [data-design="ob"] .action-tag.interaction, [data-design="nc"] .action-tag.interaction { --c: #A02E5A; }
+[data-design="qw"] .action-tag.duplicate, [data-design="ob"] .action-tag.duplicate, [data-design="nc"] .action-tag.duplicate { --c: #5B4A00; }
+[data-design="qw"] .action-tag.monitor, [data-design="ob"] .action-tag.monitor, [data-design="nc"] .action-tag.monitor { --c: #2F4B5A; }
+[data-design="qw"] .action-tag.start, [data-design="ob"] .action-tag.start, [data-design="nc"] .action-tag.start,
+[data-design="qw"] .action-tag.continue, [data-design="ob"] .action-tag.continue, [data-design="nc"] .action-tag.continue { --c: #0C5A40; }
+[data-design="qw"] .action-tag.allergy, [data-design="ob"] .action-tag.allergy, [data-design="nc"] .action-tag.allergy { --c: #111; }
 [data-design="qw"] .action-tag u, [data-design="nc"] .action-tag u { color: var(--ink); text-decoration: none; font-weight: 600; }
 .gap-tag { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 24px; height: 24px; padding: 0 10px; border-radius: 999px; font-weight: 600; font-size: 12.5px; line-height: 16px; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .gap-tag b { font-weight: 600; font-size: 12.5px; }
 .gap-tag svg { width: 16px; height: 16px; flex: none; }
 [data-design="qw"] .gap-tag, [data-design="ob"] .gap-tag { color: #4B2BB8; background: #EFEBFF; border: 1px solid #CFC4FA; }
-[data-design="sg"] .gap-tag { color: #fff; background: #4C1D95; border: 0; border-radius: 999px; }
+[data-design="ob"] .gap-tag { color: #fff; background: #4C1D95; border: 0; border-radius: 999px; }
 [data-design="nc"] .gap-tag { color: #3C2480; background: #F3EFFF; border: 0; border-left: 3px solid #7C5CFF; border-radius: 2px; font-family: var(--m); padding-left: 8px; }
 [data-design="qw"] .r3-row.gap, [data-design="qw"] .li.gap, [data-design="ob"] .review-item.gap { border-left: 5px solid #7C5CFF; }
-[data-design="sg"] .qi.gap .sv { background: #7C5CFF; }
+[data-design="ob"] .qi.gap .sv { background: #7C5CFF; }
 [data-design="nc"] .tr.gap { box-shadow: inset 5px 0 0 #7C5CFF; }
-[data-design="qw"] .phone-card.gap, [data-design="sg"] .phone-card.gap, [data-design="nc"] .phone-card.gap, [data-design="ob"] .phone-card.gap { border-left-color: #7C5CFF; }
-[data-design="sg"] .action-tag u { text-decoration: none; text-transform: none; letter-spacing: 0; font-weight: 700; border-left: 2px solid rgba(255,255,255,.55); padding-left: 8px; }
-[data-design="qw"] .sev, [data-design="sg"] .sev, [data-design="nc"] .sev { font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+[data-design="qw"] .phone-card.gap, [data-design="ob"] .phone-card.gap, [data-design="nc"] .phone-card.gap, [data-design="ob"] .phone-card.gap { border-left-color: #7C5CFF; }
+[data-design="ob"] .action-tag u { text-decoration: none; text-transform: none; letter-spacing: 0; font-weight: 700; border-left: 2px solid rgba(255,255,255,.55); padding-left: 8px; }
+[data-design="qw"] .sev, [data-design="ob"] .sev, [data-design="nc"] .sev { font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
-[data-design="qw"] .r3-row, [data-design="sg"] .qi, [data-design="nc"] .tr { cursor: pointer; }
+[data-design="qw"] .r3-row, [data-design="ob"] .qi, [data-design="nc"] .tr { cursor: pointer; }
 [data-design="qw"] .r3-row { background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--high); border-radius: 10px; margin: 0 0 10px; box-shadow: 0 1px 2px rgba(23,37,46,.08), 0 4px 14px rgba(23,37,46,.05); }
 [data-design="qw"] .r3-row.mod { border-left-color: var(--mod); }
 [data-design="qw"] .r3-row.fin { border-left-color: var(--ok); }
@@ -531,46 +531,46 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] .r3-row .dec button[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
 [data-design="qw"] .exp { border-top: 1px dashed var(--line); padding: 12px 16px; }
 
-[data-design="sg"] .review-layout, [data-design="nc"] .review-layout { display: block; }
-[data-design="sg"] .rail, [data-design="nc"] .rail { display: none; }
-[data-design="sg"] .sg-main { display: grid; grid-template-columns: 380px minmax(0, 1fr); border-top: 3px solid var(--ink); min-height: 520px; }
-[data-design="sg"] .q { border-right: 3px solid var(--ink); }
-[data-design="sg"] .qh { display: flex; justify-content: space-between; padding: 12px 16px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; border-bottom: 2px solid var(--ink); }
-[data-design="sg"] .qi { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px 12px 0; border-bottom: 2px solid var(--line); align-items: center; }
-[data-design="sg"] .qi .sv { align-self: stretch; background: var(--high); }
-[data-design="sg"] .qi.mod .sv { background: var(--mod); }
-[data-design="sg"] .qi.fin .sv { background: var(--ok); }
-[data-design="sg"] .qi b { font-size: 18px; font-weight: 800; }
-[data-design="sg"] .qi small { display: block; color: var(--muted); font-weight: 600; }
-[data-design="sg"] .qi.cur { background: var(--blue-s); }
-[data-design="sg"] .focus { padding: 10px 36px 0; display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
-[data-design="sg"] .focus-body { flex: none; min-height: 0; overflow: visible; padding-bottom: 7.5rem; }
-[data-design="sg"] .focus h1 { font-size: 60px; line-height: 1; font-weight: 900; margin: 0; letter-spacing: -0.02em; }
-[data-design="sg"] .focus .sig { font-size: 24px; font-weight: 700; }
-[data-design="sg"] .focus .why,
-[data-design="sg"] .phone-card .detail,
-[data-design="sg"] .phone-card .issue p,
-[data-design="sg"] .phone-card .why,
-[data-design="sg"] .phone-card .issue-read {
+[data-design="ob"] .review-layout, [data-design="nc"] .review-layout { display: block; }
+[data-design="ob"] .rail, [data-design="nc"] .rail { display: none; }
+[data-design="ob"] .sg-main { display: grid; grid-template-columns: 380px minmax(0, 1fr); border-top: 3px solid var(--ink); min-height: 520px; }
+[data-design="ob"] .q { border-right: 3px solid var(--ink); }
+[data-design="ob"] .qh { display: flex; justify-content: space-between; padding: 12px 16px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; border-bottom: 2px solid var(--ink); }
+[data-design="ob"] .qi { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; padding: 12px 16px 12px 0; border-bottom: 2px solid var(--line); align-items: center; }
+[data-design="ob"] .qi .sv { align-self: stretch; background: var(--high); }
+[data-design="ob"] .qi.mod .sv { background: var(--mod); }
+[data-design="ob"] .qi.fin .sv { background: var(--ok); }
+[data-design="ob"] .qi b { font-size: 18px; font-weight: 800; }
+[data-design="ob"] .qi small { display: block; color: var(--muted); font-weight: 600; }
+[data-design="ob"] .qi.cur { background: var(--blue-s); }
+[data-design="ob"] .focus { padding: 10px 36px 0; display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
+[data-design="ob"] .focus-body { flex: none; min-height: 0; overflow: visible; padding-bottom: 7.5rem; }
+[data-design="ob"] .focus h1 { font-size: 60px; line-height: 1; font-weight: 900; margin: 0; letter-spacing: -0.02em; }
+[data-design="ob"] .focus .sig { font-size: 24px; font-weight: 700; }
+[data-design="ob"] .focus .why,
+[data-design="ob"] .phone-card .detail,
+[data-design="ob"] .phone-card .issue p,
+[data-design="ob"] .phone-card .why,
+[data-design="ob"] .phone-card .issue-read {
   font-size: 18px; font-weight: 600; line-height: 1.5; overflow: visible; max-height: none;
 }
-[data-design="sg"] .chain { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: center; margin: 4px 0; }
-[data-design="sg"] .chain .box { border: 2px solid var(--ink); padding: 10px 12px; }
-[data-design="sg"] .chain b { display: block; font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
-[data-design="sg"] .chain span { font-size: 18px; font-weight: 800; }
-[data-design="sg"] .decs3 { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: auto -36px 0; padding: 12px 36px 16px; position: sticky; bottom: 0; z-index: 4; background: var(--paper); border-top: 2px solid var(--ink); }
-[data-design="sg"] .decs3 .acting { margin: 0; }
-[data-design="sg"] .decs3 .dec { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; border: 0; background: transparent; }
-[data-design="sg"] .decs3:has(.confirm-line) { padding-top: 6px; padding-bottom: 6px; gap: 0; }
-[data-design="sg"] .decs3 .confirm-line { width: 100%; max-width: 100%; margin: 0; background: var(--paper); min-height: 0; }
-[data-design="sg"] .filters { position: relative; }
-[data-design="sg"] #dismissed-wrap { position: absolute; right: 0; bottom: 0; z-index: 3; margin: 0; background: var(--paper); }
-[data-design="sg"] .focus .decs3 button, [data-design="sg"] .phone-card .dec button { flex: 1 1 11rem; min-width: min(100%, 11rem); max-width: 100%; min-height: 64px; border: 3px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 18px; white-space: normal; overflow: visible; }
-[data-design="sg"] .decs3 .confirm-line button { flex: 0 0 auto; min-width: 0; min-height: 32px; height: 32px; max-height: 32px; padding: 0 12px; font-size: 16px; }
-[data-design="sg"] .dec.next-issue { margin-top: 8px; }
-[data-design="sg"] .issue-title { margin: 16px 0 4px; font-size: 16px; font-weight: 800; }
-[data-design="sg"] .issue-read .why { margin: 0 0 12px; }
-[data-design="sg"] .decs3 button[data-choice="send"] { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
+[data-design="ob"] .chain { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: center; margin: 4px 0; }
+[data-design="ob"] .chain .box { border: 2px solid var(--ink); padding: 10px 12px; }
+[data-design="ob"] .chain b { display: block; font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
+[data-design="ob"] .chain span { font-size: 18px; font-weight: 800; }
+[data-design="ob"] .decs3 { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: auto -36px 0; padding: 12px 36px 16px; position: sticky; bottom: 0; z-index: 4; background: var(--paper); border-top: 2px solid var(--ink); }
+[data-design="ob"] .decs3 .acting { margin: 0; }
+[data-design="ob"] .decs3 .dec { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; border: 0; background: transparent; }
+[data-design="ob"] .decs3:has(.confirm-line) { padding-top: 6px; padding-bottom: 6px; gap: 0; }
+[data-design="ob"] .decs3 .confirm-line { width: 100%; max-width: 100%; margin: 0; background: var(--paper); min-height: 0; }
+[data-design="ob"] .filters { position: relative; }
+[data-design="ob"] #dismissed-wrap { position: absolute; right: 0; bottom: 0; z-index: 3; margin: 0; background: var(--paper); }
+[data-design="ob"] .focus .decs3 button, [data-design="sg"] .phone-card .dec button { flex: 1 1 11rem; min-width: min(100%, 11rem); max-width: 100%; min-height: 64px; border: 3px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 18px; white-space: normal; overflow: visible; }
+[data-design="ob"] .decs3 .confirm-line button { flex: 0 0 auto; min-width: 0; min-height: 32px; height: 32px; max-height: 32px; padding: 0 12px; font-size: 16px; }
+[data-design="ob"] .dec.next-issue { margin-top: 8px; }
+[data-design="ob"] .issue-title { margin: 16px 0 4px; font-size: 16px; font-weight: 800; }
+[data-design="ob"] .issue-read .why { margin: 0 0 12px; }
+[data-design="ob"] .decs3 button[data-choice="send"] { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
 
 [data-design="nc"] .nc-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 480px; border-top: 1px solid var(--line); }
 [data-design="nc"] .fac { border-right: 1px solid var(--line); padding: 10px 12px; }
@@ -592,14 +592,14 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="nc"] .sb b { color: var(--ink); }
 [data-design="nc"] .mono { font-family: var(--m); font-size: 12px; }
 
-[data-design="qw"] .all-decided, [data-design="sg"] .all-decided, [data-design="nc"] .all-decided { text-align: center; padding: 26px 18px; }
+[data-design="qw"] .all-decided, [data-design="ob"] .all-decided, [data-design="nc"] .all-decided { text-align: center; padding: 26px 18px; }
 [data-design="qw"] .ring, [data-design="nc"] .ring { width: 84px; height: 84px; border-radius: 50%; border: 5px solid var(--ok); color: var(--ok); display: grid; place-items: center; margin: 4px auto 14px; background: var(--ok-bg); font-size: 36px; }
-[data-design="sg"] .ring { width: 96px; height: 96px; background: var(--ok); color: var(--on-ok); display: grid; place-items: center; margin: 4px auto 16px; font-size: 42px; border-radius: 0; }
+[data-design="ob"] .ring { width: 96px; height: 96px; background: var(--ok); color: var(--on-ok); display: grid; place-items: center; margin: 4px auto 16px; font-size: 42px; border-radius: 0; }
 [data-design="qw"] #review:has(#all-decided:not([hidden])) .review-layout,
-[data-design="sg"] #review:has(#all-decided:not([hidden])) .review-layout,
+[data-design="ob"] #review:has(#all-decided:not([hidden])) .review-layout,
 [data-design="nc"] #review:has(#all-decided:not([hidden])) .review-layout { display: none; }
-[data-design="qw"] .coach-r3, [data-design="sg"] .coach-r3, [data-design="nc"] .coach-r3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
-[data-design="qw"] .coach-r3 p, [data-design="sg"] .coach-r3 p, [data-design="nc"] .coach-r3 p { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0; }
+[data-design="qw"] .coach-r3, [data-design="ob"] .coach-r3, [data-design="nc"] .coach-r3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
+[data-design="qw"] .coach-r3 p, [data-design="ob"] .coach-r3 p, [data-design="nc"] .coach-r3 p { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0; }
 
 #qw-sidebar {
   display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px;
@@ -615,7 +615,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 #themes-menu[hidden] { display: none !important; }
 #themes-menu a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--ink); text-decoration: none; }
 .chrome .top > .design-switch { display: none; }
-[data-design="sg"] .sg-main.no-side { grid-template-columns: 1fr; }
+[data-design="ob"] .sg-main.no-side { grid-template-columns: 1fr; }
 [data-design="nc"] .nc-body.no-side { grid-template-columns: 1fr; }
 [data-design="ob"] #compare.ob-with-side { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: start; }
 [data-design="ob"] #ob-med-list { border-right: 1px solid var(--line); background: var(--paper); max-height: 70vh; overflow: auto; }
@@ -652,17 +652,17 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] .qw-detail .issue .dec { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 10px; border: 0; }
 [data-design="qw"] .qw-detail .issue .dec button { min-height: 40px; border: 1.5px solid var(--blue); border-radius: 9px; background: var(--paper); color: var(--blue-d); font-weight: 700; }
 [data-design="qw"] #qw-med-list .action-tag, [data-design="qw"] #qw-med-list .risk { font-size: 12.5px; line-height: 16px; padding: 2px 8px; }
-[data-design="qw"] .qw-sw, [data-design="sg"] .sg-main, [data-design="nc"] .nc-body { min-height: 0; overflow: hidden; align-items: stretch; }
+[data-design="qw"] .qw-sw, [data-design="ob"] .sg-main, [data-design="nc"] .nc-body { min-height: 0; overflow: hidden; align-items: stretch; }
 [data-design="qw"] #qw-med-list { min-height: 0; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
-[data-design="qw"] #qw-med-list [role=listbox], [data-design="sg"] .q, [data-design="nc"] #nc-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+[data-design="qw"] #qw-med-list [role=listbox], [data-design="ob"] .q, [data-design="nc"] #nc-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 [data-design="nc"] .fac { min-height: 0; overflow: auto; }
 [data-design="nc"] .tbl { min-height: 0; flex: 1 1 auto; height: 100%; max-height: 100%; overflow: hidden; }
-[data-design="sg"] .qi > div { min-width: 0; }
-[data-design="sg"] .qi .gap-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+[data-design="ob"] .qi > div { min-width: 0; }
+[data-design="ob"] .qi .gap-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .tool-ic { width: 18px; height: 18px; flex: none; }
 .source-link { display: inline-flex; align-items: center; gap: 3px; position: relative; font-size: 12.5px; line-height: 16px; font-weight: 650; vertical-align: baseline; text-decoration: none; color: var(--blue-d); }
 .source-link:hover, .source-link:focus { text-decoration: underline; }
-[data-design="sg"] .source-link { color: #0A3FC9; font-weight: 700; text-decoration: underline; }
+[data-design="ob"] .source-link { color: #0A3FC9; font-weight: 700; text-decoration: underline; }
 [data-design="nc"] .source-link { color: var(--muted); font-family: var(--m); font-weight: 500; }
 [data-design="nc"] .source-link .source-ico { color: var(--blue); }
 [data-design="ob"] .source-link { color: var(--blue-d); }
@@ -673,36 +673,36 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   html { height: auto; min-height: 100%; overflow-x: clip; overflow-y: auto; }
   body { height: auto; min-height: 100%; overflow: visible; padding-bottom: 0; }
   button, a, input, select, textarea { scroll-margin: 0; }
-  [data-design="sg"] #review { padding-bottom: 0; margin-bottom: 0; }
-  [data-design="sg"] #undecided-banner { margin: 0; }
+  [data-design="ob"] #review { padding-bottom: 0; margin-bottom: 0; }
+  [data-design="ob"] #undecided-banner { margin: 0; }
   .wrap { height: auto; max-height: none; min-height: 100%; overflow: visible; }
   #main { display: block; height: auto; max-height: none; overflow: visible; }
   #review, .review-layout, .review-layout > div, #compare { height: auto; max-height: none; min-height: 0; overflow: visible; }
-  [data-design="sg"] #med-list, [data-design="ob"] #ob-med-list { max-height: calc(100dvh - 12rem); overflow: auto; }
+  [data-design="ob"] #med-list, [data-design="ob"] #ob-med-list { max-height: calc(100dvh - 12rem); overflow: auto; }
 }
 [data-design="nc"] .fac-legend, [data-design="nc"] .insp .k { font-family: var(--m); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
 [data-design="qw"] .qw-detail { overflow: auto; min-height: 0; }
-[data-design="sg"] .focus { overflow: visible; max-height: none; }
+[data-design="ob"] .focus { overflow: visible; max-height: none; }
 [data-design="nc"] .tbl { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 [data-design="nc"] .insp { flex: 0 1 120px; max-height: 120px; overflow: auto; }
 @media (min-width: 801px) {
   [data-design="nc"] .filters, [data-design="qw"] .filters { flex-wrap: nowrap; }
-  [data-design="sg"] .filters { flex-wrap: wrap; overflow: visible; }
-  [data-design="sg"] .filters .seg { flex: 0 0 auto; }
-  [data-design="nc"] .keys, [data-design="sg"] .keys, [data-design="qw"] .keys { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
+  [data-design="ob"] .filters .seg { flex: 0 0 auto; }
+  [data-design="nc"] .keys, [data-design="ob"] .keys, [data-design="qw"] .keys { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
 [data-design="qw"] .rail { align-self: start; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
-[data-design="sg"] .bigtag .action-tag { font-size: 24px; line-height: 28px; padding: 8px 18px; text-transform: uppercase; }
-[data-design="sg"] .bigtag .action-tag b { font-size: 24px; font-weight: 900; }
-[data-design="sg"] .bigtag .action-tag u { font-size: 24px; font-weight: 600; text-transform: none; }
+[data-design="ob"] .bigtag .action-tag { font-size: 24px; line-height: 28px; padding: 8px 18px; text-transform: uppercase; }
+[data-design="ob"] .bigtag .action-tag b { font-size: 24px; font-weight: 900; }
+[data-design="ob"] .bigtag .action-tag u { font-size: 24px; font-weight: 600; text-transform: none; }
 [data-design="nc"] .action-tag { text-transform: none; white-space: normal; }
 [data-design="nc"] .action-tag b { text-transform: uppercase; }
 [data-design="nc"] .fac-group { border: 0; padding: 0; margin: 0 0 14px; min-inline-size: 0; }
 [data-design="nc"] .fac label { min-height: 24px; white-space: nowrap; font-size: 13px; }
 [data-design="nc"] .facet-count, [data-design="nc"] .fac em { margin-left: auto; font-family: var(--m); font-size: 12px; }
-[data-design="qw"] .all-decided, [data-design="sg"] .all-decided, [data-design="nc"] .all-decided { max-width: 520px; margin: 48px auto; }
-[data-design="qw"] .all-decided .actions, [data-design="sg"] .all-decided .actions, [data-design="nc"] .all-decided .actions { display: flex; flex-direction: column; align-items: stretch; }
-[data-design="qw"] .all-decided .btn, [data-design="sg"] .all-decided .btn, [data-design="nc"] .all-decided .btn { width: 100%; }
+[data-design="qw"] .all-decided, [data-design="ob"] .all-decided, [data-design="nc"] .all-decided { max-width: 520px; margin: 48px auto; }
+[data-design="qw"] .all-decided .actions, [data-design="ob"] .all-decided .actions, [data-design="nc"] .all-decided .actions { display: flex; flex-direction: column; align-items: stretch; }
+[data-design="qw"] .all-decided .btn, [data-design="ob"] .all-decided .btn, [data-design="nc"] .all-decided .btn { width: 100%; }
 #open-med-list, #facets-apply { display: none; }
 [data-design="nc"] #filters-sheet #facets-apply { display: block; position: sticky; bottom: 0; width: 100%; z-index: 2; }
 @media (prefers-reduced-motion: reduce) {
@@ -725,67 +725,67 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 
 @media (max-width: 800px) {
   .wrap, .chrome, .chrome .top { width: 100%; max-width: 100%; min-width: 0; }
-  [data-design="qw"] .chrome, [data-design="sg"] .chrome, [data-design="ob"] .chrome { height: auto; min-height: 48px; overflow: hidden; align-items: center; }
-  [data-design="qw"] .top-row, [data-design="sg"] .top-row, [data-design="ob"] .top-row { flex-wrap: nowrap; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+  [data-design="qw"] .chrome, [data-design="ob"] .chrome, [data-design="ob"] .chrome { height: auto; min-height: 48px; overflow: hidden; align-items: center; }
+  [data-design="qw"] .top-row, [data-design="ob"] .top-row, [data-design="ob"] .top-row { flex-wrap: nowrap; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
   [data-design="ob"] .top h1 { font-size: 16px; white-space: nowrap; }
   [data-design="ob"] .filters { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; align-items: center; }
   [data-design="nc"] .chrome { height: auto; min-height: 48px; overflow: visible; align-items: flex-start; }
-  [data-design="qw"] .top, [data-design="sg"] .top { height: auto; }
-  [data-design="qw"] .top-row, [data-design="sg"] .top-row { flex-wrap: nowrap; overflow-x: auto; }
+  [data-design="qw"] .top, [data-design="ob"] .top { height: auto; }
+  [data-design="qw"] .top-row, [data-design="ob"] .top-row { flex-wrap: nowrap; overflow-x: auto; }
   [data-design="nc"] .top { height: auto; width: 100%; }
   [data-design="nc"] .top-row { flex-wrap: wrap; overflow: visible; }
   [data-design="nc"] .chrome { height: auto; min-height: 48px; overflow: visible; align-items: flex-start; }
   [data-design="nc"] .top { height: auto; width: 100%; padding-top: 6px; padding-bottom: 6px; }
   [data-design="nc"] .top h1 { line-height: 1.35; padding: 2px 0; }
   [data-design="nc"] .top-row { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
-  [data-design="qw"] .chrome .top-row, [data-design="sg"] .chrome .top-row { flex-wrap: nowrap; overflow-x: auto; }
-  [data-design="qw"] #next-note, [data-design="sg"] #next-note, [data-design="nc"] #next-note { display: none; }
-  [data-design="qw"] .filters, [data-design="sg"] .filters, [data-design="nc"] .filters { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
+  [data-design="qw"] .chrome .top-row, [data-design="ob"] .chrome .top-row { flex-wrap: nowrap; overflow-x: auto; }
+  [data-design="qw"] #next-note, [data-design="ob"] #next-note, [data-design="nc"] #next-note { display: none; }
+  [data-design="qw"] .filters, [data-design="ob"] .filters, [data-design="nc"] .filters { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
   [data-design="ob"] .one-line, [data-design="ob"] #privacy-details, [data-design="ob"] .steps, [data-design="ob"] .coach { display: none; }
-  [data-design="qw"] .top h1, [data-design="sg"] .top h1, [data-design="nc"] .top h1 { font-size: 16px; }
-  [data-design="qw"] .steps, [data-design="sg"] .steps, [data-design="nc"] .steps { display: none; }
-  [data-design="sg"] .sg-main, [data-design="nc"] .nc-body, [data-design="qw"] .rtop { display: block; }
-  [data-design="sg"] .focus h1 { font-size: 34px; }
-  [data-design="qw"] .phone-card, [data-design="sg"] .phone-card, [data-design="nc"] .phone-card { border-left: 6px solid var(--high); }
-  [data-design="sg"] .phone-card { border: 3px solid var(--ink); border-top: 12px solid var(--high); border-radius: 0; }
-  [data-design="sg"] .phone-card h3 { font-size: 34px; font-weight: 900; line-height: 1; }
+  [data-design="qw"] .top h1, [data-design="ob"] .top h1, [data-design="nc"] .top h1 { font-size: 16px; }
+  [data-design="qw"] .steps, [data-design="ob"] .steps, [data-design="nc"] .steps { display: none; }
+  [data-design="ob"] .sg-main, [data-design="nc"] .nc-body, [data-design="qw"] .rtop { display: block; }
+  [data-design="ob"] .focus h1 { font-size: 34px; }
+  [data-design="qw"] .phone-card, [data-design="ob"] .phone-card, [data-design="nc"] .phone-card { border-left: 6px solid var(--high); }
+  [data-design="ob"] .phone-card { border: 3px solid var(--ink); border-top: 12px solid var(--high); border-radius: 0; }
+  [data-design="ob"] .phone-card h3 { font-size: 34px; font-weight: 900; line-height: 1; }
   [data-design="nc"] .phone-card h3 { font-size: 20px; }
   [data-design="qw"] .phone-card h3 { font-size: 22px; }
   [data-design="qw"] .phone-card .dec button, [data-design="nc"] .phone-card .dec button { min-height: 48px; }
-  [data-design="sg"] .phone-card .dec button { min-height: 52px; border-width: 3px; }
+  [data-design="ob"] .phone-card .dec button { min-height: 52px; border-width: 3px; }
   [data-design="nc"] .fac { display: none; }
-  [data-design="qw"] .banner, [data-design="sg"] .banner, [data-design="nc"] .banner { display: block; white-space: nowrap; overflow-x: auto; padding: 6px 10px; }
+  [data-design="qw"] .banner, [data-design="ob"] .banner, [data-design="nc"] .banner { display: block; white-space: nowrap; overflow-x: auto; padding: 6px 10px; }
   [data-design="qw"] .banner button, [data-design="nc"] .banner button { display: inline-flex; vertical-align: middle; min-height: 28px; padding: 3px 11px; font-size: 13px; font-weight: 600; border-radius: 999px; }
-  [data-design="sg"] .banner button { display: inline-flex; vertical-align: middle; min-height: 28px; padding: 3px 11px; font-size: 13px; font-weight: 800; border-radius: 0; border-width: 2px; }
+  [data-design="ob"] .banner button { display: inline-flex; vertical-align: middle; min-height: 28px; padding: 3px 11px; font-size: 13px; font-weight: 800; border-radius: 0; border-width: 2px; }
   [data-design="qw"] .phone-card .plist, [data-design="nc"] .phone-card .plist { border-radius: 10px; }
-  [data-design="sg"] .phone-card .plist { border: 2px solid var(--ink); border-radius: 0; }
-  [data-design="sg"] .phone-card .plist > div { border-right: 2px solid var(--ink); padding: 6px 8px; }
-  [data-design="qw"] .phone-card .plist b, [data-design="sg"] .phone-card .plist b, [data-design="nc"] .phone-card .plist b { font-size: 11px; letter-spacing: 0.07em; font-weight: 800; }
-  [data-design="sg"] .phone-card .plist span { font-size: 14px; font-weight: 800; line-height: 1.2; }
-  [data-design="qw"] #review-meter, [data-design="sg"] #review-meter, [data-design="nc"] #review-meter { display: flex; width: 100%; min-width: 100%; margin: 4px 0 0; white-space: normal; }
-  [data-design="sg"] #review-meter { flex: none; flex-direction: column; align-items: stretch; width: 100%; }
-  [data-design="sg"] #meter-legend { font-size: 12.5px; line-height: 1.3; }
-  [data-design="sg"] #meter-boxes { width: 100%; max-width: none; flex: 0 0 auto; flex-wrap: nowrap; }
-  [data-design="sg"] #meter-boxes i { max-width: none; flex: 1 1 0; min-width: 0; }
-  [data-design="sg"] #meter-legend { display: block; }
+  [data-design="ob"] .phone-card .plist { border: 2px solid var(--ink); border-radius: 0; }
+  [data-design="ob"] .phone-card .plist > div { border-right: 2px solid var(--ink); padding: 6px 8px; }
+  [data-design="qw"] .phone-card .plist b, [data-design="ob"] .phone-card .plist b, [data-design="nc"] .phone-card .plist b { font-size: 11px; letter-spacing: 0.07em; font-weight: 800; }
+  [data-design="ob"] .phone-card .plist span { font-size: 14px; font-weight: 800; line-height: 1.2; }
+  [data-design="qw"] #review-meter, [data-design="ob"] #review-meter, [data-design="nc"] #review-meter { display: flex; width: 100%; min-width: 100%; margin: 4px 0 0; white-space: normal; }
+  [data-design="ob"] #review-meter { flex: none; flex-direction: column; align-items: stretch; width: 100%; }
+  [data-design="ob"] #meter-legend { font-size: 12.5px; line-height: 1.3; }
+  [data-design="ob"] #meter-boxes { width: 100%; max-width: none; flex: 0 0 auto; flex-wrap: nowrap; }
+  [data-design="ob"] #meter-boxes i { max-width: none; flex: 1 1 0; min-width: 0; }
+  [data-design="ob"] #meter-legend { display: block; }
 }
 
 .step-short { display: none; }
-[data-design="qw"] .menu-label, [data-design="sg"] .menu-label, [data-design="nc"] .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+[data-design="qw"] .menu-label, [data-design="ob"] .menu-label, [data-design="nc"] .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 [data-design="ob"] .tool-ic { display: none; }
-[data-design="qw"] .tool-ic, [data-design="sg"] .tool-ic, [data-design="nc"] .tool-ic { display: block; }
-[data-design="qw"] .step, [data-design="sg"] .step, [data-design="nc"] .step { white-space: nowrap; flex: 0 1 auto; }
-[data-design="sg"] .step-full, [data-design="nc"] .step-full { display: none; }
-[data-design="sg"] .step-short, [data-design="nc"] .step-short { display: inline; }
+[data-design="qw"] .tool-ic, [data-design="ob"] .tool-ic, [data-design="nc"] .tool-ic { display: block; }
+[data-design="qw"] .step, [data-design="ob"] .step, [data-design="nc"] .step { white-space: nowrap; flex: 0 1 auto; }
+[data-design="ob"] .step-full, [data-design="nc"] .step-full { display: none; }
+[data-design="ob"] .step-short, [data-design="nc"] .step-short { display: inline; }
 [data-design="ob"] .empty-cards, [data-design="ob"] .empty-lead, [data-design="ob"] #sort-pick { display: none; }
-[data-design="qw"] .empty-legacy, [data-design="sg"] .empty-legacy, [data-design="nc"] .empty-legacy { display: none; }
-[data-design="qw"] .empty-cards, [data-design="sg"] .empty-cards, [data-design="nc"] .empty-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; text-align: left; }
-[data-design="qw"] .empty-cards div, [data-design="sg"] .empty-cards div, [data-design="nc"] .empty-cards div { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-[data-design="qw"] .empty-cards i, [data-design="sg"] .empty-cards i, [data-design="nc"] .empty-cards i { font-style: normal; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--blue); color: var(--on-accent); margin-right: 6px; }
-[data-design="qw"] .filters .seg, [data-design="sg"] .filters .seg, [data-design="nc"] .filters .seg { flex: 0 1 auto; }
-[data-design="qw"] .filters .seg label, [data-design="sg"] .filters .seg label, [data-design="nc"] .filters .seg label { white-space: nowrap; min-height: 40px; padding: 0 12px; }
+[data-design="qw"] .empty-legacy, [data-design="ob"] .empty-legacy, [data-design="nc"] .empty-legacy { display: none; }
+[data-design="qw"] .empty-cards, [data-design="ob"] .empty-cards, [data-design="nc"] .empty-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; text-align: left; }
+[data-design="qw"] .empty-cards div, [data-design="ob"] .empty-cards div, [data-design="nc"] .empty-cards div { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+[data-design="qw"] .empty-cards i, [data-design="ob"] .empty-cards i, [data-design="nc"] .empty-cards i { font-style: normal; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--blue); color: var(--on-accent); margin-right: 6px; }
+[data-design="qw"] .filters .seg, [data-design="ob"] .filters .seg, [data-design="nc"] .filters .seg { flex: 0 1 auto; }
+[data-design="qw"] .filters .seg label, [data-design="ob"] .filters .seg label, [data-design="nc"] .filters .seg label { white-space: nowrap; min-height: 40px; padding: 0 12px; }
 .sort-pick { display: none; align-items: center; gap: 6px; font-weight: 700; }
-[data-design="qw"] .sort-pick, [data-design="sg"] .sort-pick, [data-design="nc"] .sort-pick { display: inline-flex; }
+[data-design="qw"] .sort-pick, [data-design="ob"] .sort-pick, [data-design="nc"] .sort-pick { display: inline-flex; }
 .plist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 0 0 10px; }
 .plist > div { display: flex; flex-direction: column; gap: 2px; padding: 8px; background: var(--bg); border-right: 1px solid var(--line); }
 .plist > div:last-child { border-right: 0; }
@@ -800,46 +800,46 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="qw"] #med-sheet-list .li { width: 100%; margin: 0 0 8px; border: 1px solid var(--line); border-left: 5px solid var(--high); border-radius: 10px; text-align: left; }
 [data-design="qw"] #med-sheet-count { font-weight: 700; margin: 0 0 8px; }
 @media (max-width: 800px) {
-  [data-design="sg"] #meter-legend { flex-basis: 100%; }
+  [data-design="ob"] #meter-legend { flex-basis: 100%; }
 }
 @media (min-width: 801px) {
-  [data-design="sg"] .banner { flex-wrap: wrap; height: auto; overflow: visible; align-items: flex-start; }
-  [data-design="sg"] #review-meter { flex: 1 0 100%; width: auto; margin: 4px 0 0; }
-  [data-design="sg"] .sg-main { max-height: none; min-height: 0; overflow: visible; align-items: start; }
-  [data-design="sg"] .q-col { display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - 12rem); overflow: hidden; position: relative; z-index: 1; }
-  [data-design="sg"] .focus { position: relative; z-index: 2; }
-  [data-design="sg"] .q-col .q { flex: 1 1 auto; min-height: 0; overflow: auto; }
-  [data-design="sg"] .q-col #continued-toggle { flex: 0 0 auto; }
-  [data-design="sg"] .focus { display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
-  [data-design="sg"] #undecided-banner { position: static; z-index: auto; clear: both; }
-  [data-design="sg"] .focus .why { display: block; flex: none; min-height: 0; max-height: none; overflow: visible; }
-  [data-design="sg"] #sort-mode { width: auto; min-width: 9.5rem; max-width: none; }
-  [data-design="sg"] .sort-pick { flex: 0 0 auto; overflow: visible; }
-  [data-design="sg"] .focus .decs3, [data-design="sg"] #continued-toggle { flex: 0 0 auto; }
+  [data-design="ob"] .banner { flex-wrap: wrap; height: auto; overflow: visible; align-items: flex-start; }
+  [data-design="ob"] #review-meter { flex: 1 0 100%; width: auto; margin: 4px 0 0; }
+  [data-design="ob"] .sg-main { max-height: none; min-height: 0; overflow: visible; align-items: start; }
+  [data-design="ob"] .q-col { display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - 12rem); overflow: hidden; position: relative; z-index: 1; }
+  [data-design="ob"] .focus { position: relative; z-index: 2; }
+  [data-design="ob"] .q-col .q { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  [data-design="ob"] .q-col #continued-toggle { flex: 0 0 auto; }
+  [data-design="ob"] .focus { display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
+  [data-design="ob"] #undecided-banner { position: static; z-index: auto; clear: both; }
+  [data-design="ob"] .focus .why { display: block; flex: none; min-height: 0; max-height: none; overflow: visible; }
+  [data-design="ob"] #sort-mode { width: auto; min-width: 9.5rem; max-width: none; }
+  [data-design="ob"] .sort-pick { flex: 0 0 auto; overflow: visible; }
+  [data-design="ob"] .focus .decs3, [data-design="sg"] #continued-toggle { flex: 0 0 auto; }
 }
 @media (min-width: 801px) and (max-height: 800px) {
-  [data-design="sg"] .banner { padding: 4px 8px; }
-  [data-design="sg"] .filters .seg label { min-height: 32px; }
+  [data-design="ob"] .banner { padding: 4px 8px; }
+  [data-design="ob"] .filters .seg label { min-height: 32px; }
 }
 @media (max-width: 800px) {
-  [data-design="sg"] .chrome, [data-design="ob"] .chrome,
-  [data-design="sg"] .chrome .top, [data-design="ob"] .chrome .top { height: auto; overflow: visible; }
-  [data-design="sg"] .chrome .top-row, [data-design="ob"] .chrome .top-row { flex-wrap: wrap; overflow: visible; width: 100%; max-width: 100%; }
-  [data-design="sg"] .filters, [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
+  [data-design="ob"] .chrome, [data-design="ob"] .chrome,
+  [data-design="ob"] .chrome .top, [data-design="ob"] .chrome .top { height: auto; overflow: visible; }
+  [data-design="ob"] .chrome .top-row, [data-design="ob"] .chrome .top-row { flex-wrap: wrap; overflow: visible; width: 100%; max-width: 100%; }
+  [data-design="ob"] .filters, [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
   [data-design="ob"] .tool-ic { display: inline-block; }
-  [data-design="sg"] #sort-mode { width: auto; min-width: 7.5rem; max-width: none; color: var(--ink); background: var(--paper); font-size: 16px; }
-  [data-design="sg"] .sort-pick, [data-design="sg"] #open-legend { flex: 0 0 auto; min-width: 7.5rem; overflow: visible; white-space: nowrap; }
-  [data-design="sg"] #meter-legend { display: none; }
+  [data-design="ob"] #sort-mode { width: auto; min-width: 7.5rem; max-width: none; color: var(--ink); background: var(--paper); font-size: 16px; }
+  [data-design="ob"] .sort-pick, [data-design="sg"] #open-legend { flex: 0 0 auto; min-width: 7.5rem; overflow: visible; white-space: nowrap; }
+  [data-design="ob"] #meter-legend { display: none; }
 }
 .tl-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .tl-spark { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .tl-status { font-size: 12px; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
 .timeline { display: block; flex: none; overflow: visible; }
-[data-design="sg"] .timeline { color: #0B0B0F; }
+[data-design="ob"] .timeline { color: #0B0B0F; }
 [data-design="ob"] .timeline { color: var(--blue-d); }
 .steps .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 800; line-height: 1; }
 .steps .badge:empty { display: none; }
-[data-design="sg"] .step .badge { background: #fff; color: #0B0B0F; }
+[data-design="ob"] .step .badge { background: #fff; color: #0B0B0F; }
 [data-design="ob"] .step .badge { background: var(--blue); color: #fff; }
 @media (min-width: 801px) {
   [data-design="ob"] .banner { flex: 0 0 auto; height: auto; min-height: 56px; overflow: visible; flex-wrap: wrap; align-items: center; }
@@ -853,13 +853,13 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="ob"] .sh .h span { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--blue-s); color: var(--blue-d); font-weight: 700; }
 [data-design="ob"] .action-tag u { text-decoration: none; font-weight: 700; }
 [data-design="ob"] .action-tag u::before { content: "· "; }
-[data-design="sg"] .decs3 kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 8px; padding: 0 4px; border: 2px solid currentColor; font: inherit; font-weight: 800; font-size: 13px; }
+[data-design="ob"] .decs3 kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 8px; padding: 0 4px; border: 2px solid currentColor; font: inherit; font-weight: 800; font-size: 13px; }
 @media (max-width: 800px) {
-  [data-design="sg"] .chrome { min-height: 44px; }
-  [data-design="sg"] #banner { padding: 4px 8px; }
-  [data-design="sg"] #meter-boxes { display: flex; width: 100%; }
-  [data-design="sg"] #review-meter { flex-direction: row; align-items: center; min-height: 0; }
-  [data-design="sg"] .filters { flex-wrap: nowrap; overflow-x: auto; }
+  [data-design="ob"] .chrome { min-height: 44px; }
+  [data-design="ob"] #banner { padding: 4px 8px; }
+  [data-design="ob"] #meter-boxes { display: flex; width: 100%; }
+  [data-design="ob"] #review-meter { flex-direction: row; align-items: center; min-height: 0; }
+  [data-design="ob"] .filters { flex-wrap: nowrap; overflow-x: auto; }
 }
 @media (max-width: 420px) {
   [data-design="ob"] #phone-review, [data-design="ob"] .phone-card { max-width: 100%; min-width: 0; overflow-x: hidden; }
@@ -873,49 +873,49 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 .keys-pop { position: absolute; z-index: 40; margin-top: 4px; padding: 8px 12px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
 .keys-pop p { margin: 0; min-height: 28px; font-weight: 650; }
 button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 800; }
-[data-design="sg"] .filters { position: relative; }
+[data-design="ob"] .filters { position: relative; }
 @media (max-width: 1440px) {
-  [data-design="sg"] .keys-full { display: none; }
-  [data-design="sg"] .keys-short { display: inline-flex; align-items: center; }
+  [data-design="ob"] .keys-full { display: none; }
+  [data-design="ob"] .keys-short { display: inline-flex; align-items: center; }
 }
 @media (max-width: 1366px) {
-  [data-design="sg"] .filters { flex-wrap: wrap; overflow: visible; }
-  [data-design="sg"] .filters .seg, [data-design="sg"] .filters .seg label { overflow: visible; white-space: nowrap; }
-  [data-design="sg"] .keys { flex: 1 1 100%; white-space: normal; overflow: visible; text-overflow: clip; }
-  [data-design="sg"] .keys-full { display: none; }
-  [data-design="sg"] .keys-short { display: inline-flex; align-items: center; }
+  [data-design="ob"] .filters { flex-wrap: wrap; overflow: visible; }
+  [data-design="ob"] .filters .seg, [data-design="sg"] .filters .seg label { overflow: visible; white-space: nowrap; }
+  [data-design="ob"] .keys { flex: 1 1 100%; white-space: normal; overflow: visible; text-overflow: clip; }
+  [data-design="ob"] .keys-full { display: none; }
+  [data-design="ob"] .keys-short { display: inline-flex; align-items: center; }
 }
 @media (max-width: 800px) {
-  [data-design="sg"] .banner, [data-design="sg"] #banner { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; height: auto; max-height: 44px; }
-  [data-design="sg"] .filters { flex-wrap: wrap; overflow-x: hidden; max-width: 100%; min-width: 0; gap: 2px; padding-left: 4px; padding-right: 4px; }
-  [data-design="sg"] .filters .seg label { padding: 0 2px; font-size: 12px; }
-  [data-design="sg"] .sort-pick { min-width: 0; font-size: 0; gap: 0; }
-  [data-design="sg"] #sort-mode { min-width: 6rem; width: 6rem; font-size: 13px; }
-  [data-design="sg"] #open-filters { min-width: 0; padding: 0 6px; font-size: 13px; }
-  [data-design="sg"] #open-legend { min-width: 70px; padding: 0 8px; }
-  [data-design="sg"] .decs3 kbd, [data-design="sg"] .phone-card kbd { display: none; }
-  [data-design="sg"] #phone-review > .phone-count { margin: 0 0 2px; }
-  [data-design="sg"] .phone-card { margin-top: 0; }
-  [data-design="sg"] .phone-card .phone-body { padding-bottom: 5.5rem; }
-  [data-design="sg"] .phone-card .issue-read .why { margin-bottom: 0; padding-bottom: 12px; }
-  [data-design="sg"] #phone-review .detail { min-width: 0; max-width: 100%; }
-  [data-design="sg"] #phone-review .gap-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  [data-design="sg"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); flex-direction: row; gap: 0; }
-  [data-design="sg"] .phone-card .decs3:has(.confirm-line) { flex-direction: column; align-items: stretch; }
-  [data-design="sg"] .phone-card .decs3 .confirm-line { width: 100%; }
-  [data-design="sg"] .phone-card .decs3 .dec { flex-wrap: nowrap; gap: 4px; }
-  [data-design="sg"] .phone-card .decs3 button { flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; max-height: 44px; padding: 0 4px; font-size: 12px; }
+  [data-design="ob"] .banner, [data-design="sg"] #banner { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; height: auto; max-height: 44px; }
+  [data-design="ob"] .filters { flex-wrap: wrap; overflow-x: hidden; max-width: 100%; min-width: 0; gap: 2px; padding-left: 4px; padding-right: 4px; }
+  [data-design="ob"] .filters .seg label { padding: 0 2px; font-size: 12px; }
+  [data-design="ob"] .sort-pick { min-width: 0; font-size: 0; gap: 0; }
+  [data-design="ob"] #sort-mode { min-width: 6rem; width: 6rem; font-size: 13px; }
+  [data-design="ob"] #open-filters { min-width: 0; padding: 0 6px; font-size: 13px; }
+  [data-design="ob"] #open-legend { min-width: 70px; padding: 0 8px; }
+  [data-design="ob"] .decs3 kbd, [data-design="sg"] .phone-card kbd { display: none; }
+  [data-design="ob"] #phone-review > .phone-count { margin: 0 0 2px; }
+  [data-design="ob"] .phone-card { margin-top: 0; }
+  [data-design="ob"] .phone-card .phone-body { padding-bottom: 5.5rem; }
+  [data-design="ob"] .phone-card .issue-read .why { margin-bottom: 0; padding-bottom: 12px; }
+  [data-design="ob"] #phone-review .detail { min-width: 0; max-width: 100%; }
+  [data-design="ob"] #phone-review .gap-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  [data-design="ob"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); flex-direction: row; gap: 0; }
+  [data-design="ob"] .phone-card .decs3:has(.confirm-line) { flex-direction: column; align-items: stretch; }
+  [data-design="ob"] .phone-card .decs3 .confirm-line { width: 100%; }
+  [data-design="ob"] .phone-card .decs3 .dec { flex-wrap: nowrap; gap: 4px; }
+  [data-design="ob"] .phone-card .decs3 button { flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; max-height: 44px; padding: 0 4px; font-size: 12px; }
 }
 @media (max-width: 360px) {
-  [data-design="sg"] #sort-mode { min-width: 6.5rem; width: 6.5rem; max-width: none; font-size: 12px; text-overflow: clip; }
-  [data-design="sg"] #open-legend { min-width: 0; padding: 0 4px; }
-  [data-design="sg"] .filters .seg label { font-size: 11px; padding: 0 1px; }
+  [data-design="ob"] #sort-mode { min-width: 6.5rem; width: 6.5rem; max-width: none; font-size: 12px; text-overflow: clip; }
+  [data-design="ob"] #open-legend { min-width: 0; padding: 0 4px; }
+  [data-design="ob"] .filters .seg label { font-size: 11px; padding: 0 1px; }
 }
 @media (min-width: 1100px) {
-  [data-design="sg"] .chrome { height: 64px; min-height: 64px; }
-  [data-design="sg"] .menu-label { position: static; width: auto; height: auto; margin-left: 6px; overflow: visible; clip: auto; }
-  [data-design="sg"] .menu-btn { display: inline-flex; align-items: center; width: auto; padding: 0 12px; }
-  [data-design="sg"] .keys { white-space: normal; overflow: visible; text-overflow: clip; }
+  [data-design="ob"] .chrome { height: 64px; min-height: 64px; }
+  [data-design="ob"] .menu-label { position: static; width: auto; height: auto; margin-left: 6px; overflow: visible; clip: auto; }
+  [data-design="ob"] .menu-btn { display: inline-flex; align-items: center; width: auto; padding: 0 12px; }
+  [data-design="ob"] .keys { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
 </style>
@@ -1708,26 +1708,45 @@ const DRUGS = [
   D("bictegravir", "Bictegravir", [], ["antiretroviral", "art_insti"]),
   D("raltegravir", "Raltegravir", ["isentress"], ["antiretroviral", "art_insti"]),
   D("elvitegravir", "Elvitegravir", ["vitekta"], ["antiretroviral", "art_insti"]),
-  D("cabotegravir", "Cabotegravir", ["vocabria", "apretude"], ["antiretroviral", "art_insti"]),
+  D("cabotegravir", "Cabotegravir", ["vocabria"], ["antiretroviral", "art_insti"]),
+  D("cabotegravir-prep", "Cabotegravir (PrEP injection)", ["apretude", "cabotegravir er", "cabotegravir extended release"], ["antiretroviral", "art_prep", "art_lai"]),
+  D("lenacapavir", "Lenacapavir", ["sunlenca"], ["antiretroviral", "art_capsid"]),
+  D("lenacapavir-prep", "Lenacapavir (PrEP injection)", ["yeztugo"], ["antiretroviral", "art_prep", "art_lai"]),
+  D("zidovudine", "Zidovudine", ["retrovir", "azt"], ["antiretroviral", "art_nrti"]),
+  D("etravirine", "Etravirine", ["intelence"], ["antiretroviral", "art_nnrti"]),
+  D("nevirapine", "Nevirapine", ["viramune", "viramune xr"], ["antiretroviral", "art_nnrti"]),
+  D("maraviroc", "Maraviroc", ["selzentry"], ["antiretroviral", "art_entry"]),
+  D("fostemsavir", "Fostemsavir", ["rukobia"], ["antiretroviral", "art_entry"]),
+  D("lopinavir-ritonavir", "Lopinavir/ritonavir", ["kaletra", "lopinavir ritonavir"], ["antiretroviral", "art_pi", "art_booster"]),
+  D("abacavir-lamivudine", "Abacavir/lamivudine", ["epzicom", "abacavir lamivudine"], ["antiretroviral", "art_nrti", "art_dual_nrti"]),
+  D("zidovudine-lamivudine", "Zidovudine/lamivudine", ["combivir", "zidovudine lamivudine"], ["antiretroviral", "art_nrti", "art_dual_nrti"]),
+  D("lamivudine-tenofovir-df", "Lamivudine/tenofovir DF", ["cimduo", "temixys", "lamivudine tenofovir df", "lamivudine tenofovir disoproxil"], ["antiretroviral", "art_nrti", "art_dual_nrti", "art_tdf"]),
+  D("abacavir-lamivudine-zidovudine", "Abacavir/lamivudine/zidovudine", ["trizivir"], ["antiretroviral", "art_nrti", "art_complete"]),
+  D("doravirine-3tc-tdf", "Doravirine/lamivudine/tenofovir DF", ["delstrigo", "doravirine lamivudine tenofovir"], ["antiretroviral", "art_nnrti", "art_nrti", "art_tdf", "art_complete"]),
+  D("efavirenz-3tc-tdf", "Efavirenz/lamivudine/tenofovir DF", ["symfi", "symfi lo", "efavirenz lamivudine tenofovir"], ["antiretroviral", "art_nnrti", "art_nrti", "art_tdf", "art_complete"]),
+  D("lamivudine-hbv", "Lamivudine (Epivir-HBV)", ["epivir hbv"], ["antiretroviral", "art_nrti", "art_hbv"]),
+  D("tenofovir-af-hbv", "Tenofovir alafenamide (Vemlidy)", ["vemlidy"], ["antiretroviral", "art_nrti", "art_taf", "art_hbv"]),
+  D("entecavir", "Entecavir", ["baraclude"], ["antiviral", "antiviral_hbv"]),
+  D("pentamidine", "Pentamidine", ["nebupent", "pentam", "pentamidine inhaled"], ["antiprotozoal"]),
   D("ritonavir", "Ritonavir", ["norvir"], ["antiretroviral", "art_booster"]),
   D("cobicistat", "Cobicistat", ["tybost"], ["antiretroviral", "art_booster"]),
   D("emtricitabine", "Emtricitabine", ["emtriva"], ["antiretroviral", "art_nrti"]),
   D("lamivudine", "Lamivudine", ["epivir"], ["antiretroviral", "art_nrti"]),
   D("abacavir", "Abacavir", ["ziagen"], ["antiretroviral", "art_nrti"]),
   D("tenofovir-df", "Tenofovir disoproxil", ["tenofovir df", "viread", "tenofovir disoproxil fumarate"], ["antiretroviral", "art_nrti", "art_tdf"]),
-  D("tenofovir-af", "Tenofovir alafenamide", ["tenofovir af", "vemlidy"], ["antiretroviral", "art_nrti", "art_taf"]),
+  D("tenofovir-af", "Tenofovir alafenamide", ["tenofovir af"], ["antiretroviral", "art_nrti", "art_taf"]),
   D("rilpivirine", "Rilpivirine", ["edurant"], ["antiretroviral", "art_nnrti"]),
   D("efavirenz", "Efavirenz", ["sustiva"], ["antiretroviral", "art_nnrti"]),
   D("doravirine", "Doravirine", ["pifeltro"], ["antiretroviral", "art_nnrti"]),
   D("atazanavir", "Atazanavir", ["reyataz"], ["antiretroviral", "art_pi"]),
   D("darunavir", "Darunavir", ["prezista"], ["antiretroviral", "art_pi"]),
-  D("emtricitabine-tenofovir-df", "Emtricitabine/tenofovir DF", ["truvada", "emtricitabine tenofovir df"], ["antiretroviral", "art_nrti", "art_tdf", "art_prep"]),
-  D("emtricitabine-tenofovir-af", "Emtricitabine/tenofovir AF", ["descovy", "emtricitabine tenofovir af"], ["antiretroviral", "art_nrti", "art_taf", "art_prep"]),
+  D("emtricitabine-tenofovir-df", "Emtricitabine/tenofovir DF", ["truvada", "emtricitabine tenofovir df", "emtricitabine tenofovir disoproxil"], ["antiretroviral", "art_nrti", "art_dual_nrti", "art_tdf", "art_prep"]),
+  D("emtricitabine-tenofovir-af", "Emtricitabine/tenofovir AF", ["descovy", "emtricitabine tenofovir af", "emtricitabine tenofovir alafenamide"], ["antiretroviral", "art_nrti", "art_dual_nrti", "art_taf", "art_prep"]),
   D("bictegravir-ftc-taf", "Bictegravir/emtricitabine/tenofovir AF", ["biktarvy"], ["antiretroviral", "art_insti", "art_nrti", "art_taf", "art_complete"]),
   D("dolutegravir-abacavir-lamivudine", "Dolutegravir/abacavir/lamivudine", ["triumeq"], ["antiretroviral", "art_insti", "art_nrti", "art_complete"]),
   D("dolutegravir-lamivudine", "Dolutegravir/lamivudine", ["dovato"], ["antiretroviral", "art_insti", "art_nrti", "art_complete"]),
   D("dolutegravir-rilpivirine", "Dolutegravir/rilpivirine", ["juluca"], ["antiretroviral", "art_insti", "art_nnrti", "art_complete"]),
-  D("cabotegravir-rilpivirine", "Cabotegravir/rilpivirine", ["cabenuva"], ["antiretroviral", "art_insti", "art_nnrti", "art_complete"]),
+  D("cabotegravir-rilpivirine", "Cabotegravir/rilpivirine", ["cabenuva"], ["antiretroviral", "art_insti", "art_nnrti", "art_complete", "art_lai"]),
   D("darunavir-cobicistat", "Darunavir/cobicistat", ["prezcobix"], ["antiretroviral", "art_pi", "art_booster"]),
   D("atazanavir-cobicistat", "Atazanavir/cobicistat", ["evotaz"], ["antiretroviral", "art_pi", "art_booster"]),
   D("darunavir-cobicistat-ftc-taf", "Darunavir/cobicistat/emtricitabine/tenofovir AF", ["symtuza"], ["antiretroviral", "art_pi", "art_booster", "art_nrti", "art_taf", "art_complete"]),
@@ -1753,7 +1772,13 @@ const DRUGS = [
   D("codeine", "Codeine", [], ["opioid", "analgesic"]),
   D("fentanyl", "Fentanyl", ["duragesic"], ["opioid", "analgesic"]),
   D("meperidine", "Meperidine", ["demerol"], ["opioid", "analgesic", "beers"]),
-  D("methadone", "Methadone", ["dolophine"], ["opioid", "analgesic", "qt"]),
+  D("methadone", "Methadone", ["dolophine", "methadose"], ["opioid", "analgesic", "qt", "moud"]),
+  D("buprenorphine", "Buprenorphine", ["subutex", "sublocade", "brixadi", "buprenorphine er", "buprenorphine extended release"], ["opioid", "moud"]),
+  D("buprenorphine-naloxone", "Buprenorphine/naloxone", ["suboxone", "zubsolv", "bunavail", "buprenorphine naloxone"], ["opioid", "moud"]),
+  D("buprenorphine-pain", "Buprenorphine (pain patch or film)", ["butrans", "belbuca"], ["opioid", "analgesic"]),
+  D("naltrexone", "Naltrexone", ["vivitrol", "revia", "depade"], ["moud", "aud"]),
+  D("acamprosate", "Acamprosate", ["campral"], ["aud"]),
+  D("disulfiram", "Disulfiram", ["antabuse"], ["aud"]),
 
   D("prednisone", "Prednisone", ["deltasone"], ["steroid"]),
   D("prednisolone", "Prednisolone", ["orapred"], ["steroid"]),
@@ -1772,8 +1797,13 @@ const DRUGS = [
   D("albuterol", "Albuterol", ["ventolin", "proair", "proventil"], ["respiratory", "saba"]),
   D("levalbuterol", "Levalbuterol", ["xopenex"], ["respiratory", "saba"]),
   D("tiotropium", "Tiotropium", ["spiriva"], ["respiratory"]),
-  D("fluticasone", "Fluticasone", ["flovent", "flonase"], ["respiratory", "steroid_inhaled"]),
-  D("budesonide-formoterol", "Budesonide/formoterol", ["symbicort"], ["respiratory", "steroid_inhaled", "laba"]),
+  D("fluticasone", "Fluticasone", ["flovent", "flonase", "armonair", "armonair digihaler", "flovent hfa", "flovent diskus"], ["respiratory", "steroid_inhaled"]),
+  D("fluticasone-furoate", "Fluticasone furoate", ["arnuity", "arnuity ellipta"], ["respiratory", "steroid_inhaled"]),
+  D("beclomethasone", "Beclomethasone", ["qvar", "qvar redihaler", "beclomethasone dipropionate"], ["respiratory", "steroid_inhaled"]),
+  D("mometasone-inhaled", "Mometasone inhaler", ["asmanex", "asmanex twisthaler", "asmanex hfa"], ["respiratory", "steroid_inhaled"]),
+  D("ciclesonide", "Ciclesonide inhaler", ["alvesco"], ["respiratory", "steroid_inhaled"]),
+  D("albuterol-budesonide", "Albuterol/budesonide", ["airsupra", "albuterol budesonide"], ["respiratory", "saba", "steroid_inhaled"]),
+  D("budesonide-formoterol", "Budesonide/formoterol", ["symbicort", "breyna"], ["respiratory", "steroid_inhaled", "laba"]),
   D("montelukast", "Montelukast", ["singulair"], ["respiratory"]),
 
   D("tamsulosin", "Tamsulosin", ["flomax"], ["bph"]),
@@ -1842,7 +1872,7 @@ const DRUGS = [
   D("salmeterol", "Salmeterol", ["serevent"], ["respiratory", "laba"]),
   D("indacaterol", "Indacaterol", ["arcapta"], ["respiratory", "laba"]),
   D("revefenacin", "Revefenacin", ["yupelri"], ["respiratory"]),
-  D("budesonide", "Budesonide", ["pulmicort"], ["respiratory", "steroid_inhaled"]),
+  D("budesonide", "Budesonide", ["pulmicort", "pulmicort flexhaler", "pulmicort respules"], ["respiratory", "steroid_inhaled"]),
   D("theophylline", "Theophylline", ["theodur", "theo dur", "uniphyl"], ["respiratory"]),
   D("nystatin", "Nystatin", ["mycostatin"], ["antifungal"]),
   D("clotrimazole", "Clotrimazole", ["lotrimin"], ["antifungal"]),
@@ -1850,7 +1880,17 @@ const DRUGS = [
   D("hydrocortisone", "Hydrocortisone", ["cortisone cream"], ["steroid"]),
   D("triamcinolone", "Triamcinolone", ["kenalog"], ["steroid"]),
   D("sucralfate", "Sucralfate", ["carafate"], ["gi_protect"]),
-  D("naloxone", "Naloxone", ["narcan"], ["opioid-reversal"]),
+  D("naloxone", "Naloxone", ["narcan", "kloxxado", "zimhi", "rextovy"], ["opioid-reversal"]),
+  D("nalmefene", "Nalmefene", ["opvee", "zurnai"], ["opioid-reversal"]),
+  D("naloxegol", "Naloxegol", ["movantik"], ["bowel"]),
+  D("methylnaltrexone", "Methylnaltrexone", ["relistor"], ["bowel"]),
+  D("cilostazol", "Cilostazol", ["pletal"], ["pad_symptom"]),
+  D("iron-sucrose", "Iron sucrose", ["venofer", "iron sucrose"], ["iron_iv"]),
+  D("ferric-carboxymaltose", "Ferric carboxymaltose", ["injectafer"], ["iron_iv"]),
+  D("ferumoxytol", "Ferumoxytol", ["feraheme"], ["iron_iv"]),
+  D("iron-dextran", "Iron dextran", ["infed", "iron dextran"], ["iron_iv"]),
+  D("ferric-derisomaltose", "Ferric derisomaltose", ["monoferric"], ["iron_iv"]),
+  D("sodium-ferric-gluconate", "Sodium ferric gluconate", ["ferrlecit", "ferric gluconate"], ["iron_iv"]),
   D("lidocaine", "Lidocaine", ["lidoderm"], ["analgesic", "topical_anesthetic"]),
   D("icosapent", "Icosapent ethyl", ["vascepa"], ["lipid"]),
   D("calcium-carbonate", "Calcium carbonate", ["tums"], ["antacid"]),
@@ -4595,19 +4635,56 @@ function applyProblemRules({ add, patient, pta, dc }) {
 
   if (problemOn(patient, "afib") && !oralAc.length) {
     const aspirinOnly = antiplatelets.some((med) => med.drugId === "aspirin") && antiplatelets.length === 1;
-    add({
-      ruleId: "problem-af-anticoag",
-      key: "af",
-      category: "Optimization",
-      severity: "high",
-      drug: aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation"),
-      title: aspirinOnly ? "Aspirin is not anticoagulation for atrial fibrillation" : "Atrial fibrillation without an anticoagulant",
-      why: `${aspirinOnly ? `${names(antiplatelets)} is the only antithrombotic. ` : "No oral anticoagulant is on the discharge list. "}Ask for the CHA2DS2-VASc score and any documented contraindication to anticoagulation.`,
-      recommendation: mechanicalValve(patient)
-        ? "CLARIFY warfarin. Do not start apixaban or another DOAC for a mechanical valve."
-        : "CLARIFY anticoagulation. Do not choose the drug or the dose here. Aspirin alone is not stroke prevention for AF.",
-      basis: "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.",
-    });
+    const valve = mechanicalValve(patient);
+    const female = patient.sex === "f";
+    const parts = [];
+    if (patient.age != null && patient.age >= 75) parts.push("age 75 or older (2)");
+    else if (patient.age != null && patient.age >= 65) parts.push("age 65 to 74 (1)");
+    if (female) parts.push("female (1)");
+    if (hasHf(patient) || (patient.ef != null && patient.ef <= 40)) parts.push("heart failure or EF 40% or less (1)");
+    if (problemOn(patient, "htn")) parts.push("hypertension (1)");
+    if (hasT1(patient) || hasT2(patient)) parts.push("diabetes (1)");
+    const strokeTia = problemOn(patient, "stroke") || guideMention(patient, "\\btia\\b|transient ischemic");
+    if (strokeTia) parts.push("stroke or TIA (2)");
+    if (guideCad(patient) || problemOn(patient, "pad")) parts.push("vascular disease (1)");
+    const score = parts.reduce((sum, part) => sum + Number(part.match(/\((\d)\)$/)[1]), 0);
+    const nonSex = score - (female ? 1 : 0);
+    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*");
+    const scoreText = `CHA2DS2-VASc from the entered fields is ${score}${parts.length ? ` (${parts.join(", ")})` : ""}.`;
+    const drug = aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation");
+    const basis = "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.";
+    if (ciText && !valve) {
+      add({
+        ruleId: "problem-af-anticoag-ci",
+        key: "af",
+        category: "Optimization",
+        severity: "moderate",
+        drug,
+        title: "Atrial fibrillation without an anticoagulant: a contraindication or decision is documented",
+        why: `No oral anticoagulant is on the discharge list, and the chart documents a contraindication, left atrial appendage occlusion, or a declined anticoagulant. ${scoreText}`,
+        recommendation: "CLARIFY that the documented reason still applies. Do not choose the drug or the dose here.",
+        basis,
+      });
+    } else if (valve || patient.age == null || score >= (female ? 3 : 2) || nonSex >= 1) {
+      const high = valve || score >= (female ? 3 : 2);
+      add({
+        ruleId: "problem-af-anticoag",
+        key: "af",
+        category: "Optimization",
+        severity: high ? "high" : "moderate",
+        drug,
+        title: aspirinOnly ? "Aspirin is not anticoagulation for atrial fibrillation" : "Atrial fibrillation without an anticoagulant",
+        why: `${aspirinOnly ? `${names(antiplatelets)} is the only antithrombotic. ` : "No oral anticoagulant is on the discharge list. "}${scoreText} ${patient.age == null ? "Age was not entered, so the score may be low. " : ""}${!high && patient.age != null ? "At this score anticoagulation is reasonable to consider, not required. " : ""}Ask for any documented contraindication to anticoagulation.`,
+        recommendation: valve
+          ? "CLARIFY warfarin. Do not start apixaban or another DOAC for a mechanical valve."
+          : patient.age == null
+            ? "CLARIFY age and the CHA2DS2-VASc score before judging anticoagulation. Do not choose the drug or the dose here."
+            : high
+              ? "CLARIFY anticoagulation. Do not choose the drug or the dose here. Aspirin alone is not stroke prevention for AF."
+              : "Consider anticoagulation after a shared decision. This is a suggestion, not an order.",
+        basis,
+      });
+    }
   }
 
   if (problemOn(patient, "pregnancy")) {
@@ -5596,9 +5673,23 @@ function emitSglt(ctx) {
 function addHeartFailure(ctx) {
   const kind = phenotype(ctx.patient);
   if (!kind) return;
-  if (kind === "unknown") return;
   const { meds, patient, crcl, barriers } = ctx;
   const sgltOn = hasAny(meds, isSglt) || guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin", "jardiance", "farxiga"]);
+  if (kind === "unknown") {
+    if (!sgltOn) {
+      queueSglt(ctx, {
+        ruleId: "guide-hf-sglt2",
+        drug: "SGLT2 inhibitor",
+        title: "Heart failure with EF not entered: SGLT2 inhibitor not on the discharge list",
+        why: "Heart failure is checked and EF was not entered. An SGLT2 inhibitor is recommended across the EF range (HFrEF, HFmrEF, and HFpEF). Examples: dapagliflozin, empagliflozin, or sotagliflozin.",
+        recommendation: "CLARIFY the EF and whether an SGLT2 inhibitor should be on the list. Do not start one when eGFR is under 20 or with type 1 diabetes or DKA risk.",
+        basis: HF_BASIS,
+        clarify: true,
+        also: "heart failure",
+      });
+    }
+    return;
+  }
   const sgltReasons = clarifyReasons(patient, crcl, {
     renal: true,
     renalBelow: 20,
@@ -5837,6 +5928,18 @@ function addHeartFailure(ctx) {
   }
 }
 
+function albuminuriaState(patient) {
+  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+  const re = /\b(?:uacr|acr|urine albumin(?:[- ]to[- ]|\/)creatinine(?: ratio)?|microalbumin)\b[^0-9\n]{0,14}(\d+(?:\.\d+)?)/gi;
+  let match;
+  let value = null;
+  while ((match = re.exec(text))) value = Number(match[1]);
+  if (value != null && Number.isFinite(value)) return value >= 30 ? "yes" : "no";
+  if (/\bnormoalbuminuri\w*/i.test(text) && !/\b(?:micro|macro)?albuminuria\b/i.test(text.replace(/normoalbuminuri\w*/gi, ""))) return "no";
+  if (guideMention(patient, "(?<!normo)albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b")) return "yes";
+  return "unknown";
+}
+
 function addHypertension(ctx, skipRas) {
   if (!problemOn(ctx.patient, "htn")) return;
   const { meds, patient, crcl, barriers } = ctx;
@@ -5853,19 +5956,23 @@ function addHypertension(ctx, skipRas) {
       clarify: true,
     });
   }
-  const albuminuria = guideMention(patient, "albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b");
-  const compelling = albuminuria || hasT2(patient) || hasCkd(patient);
+  const albState = albuminuriaState(patient);
+  const albuminuria = albState === "yes";
+  const dmOnly = hasT2(patient) && !hasCkd(patient) && !albuminuria;
+  const compelling = (albuminuria || hasT2(patient) || hasCkd(patient)) && !(dmOnly && albState === "no");
   if (compelling && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
-    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, renal: true, sbp: true, sbpBelow: 100, pregnancy: true });
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, renal: true, sbp: true, sbpBelow: 100, pregnancy: true, extra: dmOnly ? ["albuminuria is not documented; check UACR"] : [] });
     pushGuide(ctx.add, {
       ruleId: "guide-htn-compelling",
       drug: "ACE inhibitor or ARB",
       title: "Hypertension with a compelling indication and no ACE inhibitor or ARB",
       why: `${hasT2(patient) ? "Diabetes is listed. " : ""}${hasCkd(patient) ? "CKD is listed. " : ""}${albuminuria ? "Albuminuria is noted. " : ""}An ACE inhibitor or ARB is preferred for CKD with albuminuria or for diabetes. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, renal, pressure, or pregnancy barrier was found in the entered fields."}`,
       barriers,
-      recommendation: reasons.length
-        ? "CLARIFY before considering an ACE inhibitor or ARB."
-        : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
+      recommendation: dmOnly
+        ? "CLARIFY: check UACR. With diabetes, an ACE inhibitor or ARB is the first-line choice when UACR is 30 mg/g or more."
+        : reasons.length
+          ? "CLARIFY before considering an ACE inhibitor or ARB."
+          : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
       basis: HTN_BASIS,
       clarify: reasons.length > 0,
     });
@@ -6079,9 +6186,11 @@ function addCkd(ctx, skipRas, lipidFlags) {
   if (!hasCkd(ctx.patient)) return;
   const { meds, patient, crcl, barriers } = ctx;
   const dm = hasT2(patient);
-  const albuminuria = guideMention(patient, "albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b");
-  if ((dm || albuminuria) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
-    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, pregnancy: true, sbp: true, sbpBelow: 100 });
+  const albState = albuminuriaState(patient);
+  const albuminuria = albState === "yes";
+  const ckdDmOnly = dm && !albuminuria;
+  if ((albuminuria || (dm && albState !== "no")) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, pregnancy: true, sbp: true, sbpBelow: 100, extra: ckdDmOnly ? ["albuminuria is not documented; check UACR"] : [] });
     pushGuide(ctx.add, {
       ruleId: "guide-ckd-ras",
       drug: "ACE inhibitor or ARB",
@@ -6089,7 +6198,7 @@ function addCkd(ctx, skipRas, lipidFlags) {
       why: `KDIGO suggests a maximally tolerated ACE inhibitor or ARB. ${dm ? "Diabetes is listed. " : ""}${albuminuria ? "Albuminuria is noted. " : ""}${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, pressure, or pregnancy barrier was found in the entered fields."}`,
       barriers,
       recommendation: reasons.length
-        ? "CLARIFY before considering an ACE inhibitor or ARB."
+        ? (ckdDmOnly ? "CLARIFY: check UACR. KDIGO recommends an ACE inhibitor or ARB for diabetes and CKD with albuminuria." : "CLARIFY before considering an ACE inhibitor or ARB.")
         : "Consider an ACE inhibitor or ARB, titrated as tolerated. This card does not pick the dose.",
       basis: CKD_BASIS,
       clarify: reasons.length > 0,
@@ -6119,6 +6228,21 @@ function addCkd(ctx, skipRas, lipidFlags) {
     });
     if (hasAny(meds, (med) => hasClass(med, "glp1")) && ctx.sgltQueued && !/GLP-1 RA is listed/.test(ctx.sgltQueued.why)) {
       ctx.sgltQueued.why += " GLP-1 RA is listed; SGLT2i still indicated for CKD/HF.";
+    }
+  }
+  if (!dm && !albuminuria && !hasAny(meds, isSglt) && !hasT1(patient) && !onDialysis(patient) && !guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "jardiance", "farxiga"])) {
+    const renal = guideRenalNumber(patient, crcl);
+    if (renal != null && renal >= 20 && renal <= 45) {
+      queueSglt(ctx, {
+        ruleId: "guide-ckd-sglt2",
+        drug: "SGLT2 inhibitor",
+        title: "CKD with eGFR 20 to 45 and no SGLT2 inhibitor",
+        why: `${guideRenalLabel(patient, crcl)}. KDIGO 2024 suggests an SGLT2 inhibitor for CKD with eGFR 20 to 45 even without diabetes or albuminuria (grade 2B). Albuminuria was not documented; a UACR helps. Examples: dapagliflozin or empagliflozin.`,
+        recommendation: "Consider an SGLT2 inhibitor. This is a suggestion, not an order.",
+        basis: CKD_BASIS,
+        clarify: false,
+        also: "CKD with eGFR 20 to 45 (KDIGO 2024, 2B)",
+      });
     }
   }
   const statinOn = hasAny(meds, (med) => hasClass(med, "statin"));
@@ -6252,7 +6376,9 @@ function eventTiming(patient) {
 function addCad(ctx, skipRas) {
   if (!guideCad(ctx.patient)) return;
   const { meds, patient, crcl, barriers } = ctx;
-  const recent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|cabg|recent mi|myocardial infarction)\\b");
+  const cadBox = (patient.problemIds || []).includes("cad");
+  const typedRecent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|cabg|recent mi|myocardial infarction)\\b");
+  const recent = typedRecent || cadBox;
   const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b/i.test(patient.allergiesText || "");
   const bleedRisk = problemOn(patient, "gib") || problemOn(patient, "thrombocytopenia") || guideMention(patient, "\\bich\\b|\\bic bleed\\b|intracerebral hemorrhage|intracranial hemorrhage|intracranial|hemorrhagic stroke|brain bleed|gastrointestinal bleed|gi bleed");
   const oac = hasAny(meds, isAnticoagulant);
@@ -6290,7 +6416,9 @@ function addCad(ctx, skipRas) {
           ? "A year was written, but not a month, and it could fall inside or outside 12 months. Confirm the month before calling a P2Y12 inhibitor missing or required. Examples: clopidogrel, ticagrelor, or prasugrel."
           : timing === "recent"
             ? "A date or a relative time is written. Confirm it is within 12 months before treating a missing P2Y12 inhibitor as a gap. Examples: clopidogrel, ticagrelor, or prasugrel."
-            : "The problem text names ACS, a stent, PCI, CABG, or a recent MI, and no date was found. Ask for the date. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin.",
+            : typedRecent
+              ? "The problem text names ACS, a stent, PCI, CABG, or a recent MI, and no date was found. Ask for the date. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin."
+              : "The \"CAD / recent MI\" box is checked and no ACS, stent, or MI date was found. Confirm whether there was an ACS or stent in the last 12 months. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin.",
       recommendation: uncertain
         ? "Confirm the month of ACS or the stent, and whether a P2Y12 inhibitor should be on the list."
         : "Consider a P2Y12 inhibitor if the event was within 12 months. This is a suggestion, not an order.",
@@ -6310,6 +6438,7 @@ function addCad(ctx, skipRas) {
         ...(asthma ? ["asthma is listed"] : []),
         ...(oldNormal ? ["the MI is older than 12 months and EF is preserved"] : []),
         ...(timing === "future" ? ["the event date is in the future"] : []),
+        ...(!typedRecent && !guideMention(patient, "\\b(?:mi|myocardial infarction)\\b") && !(patient.ef != null && patient.ef <= 40) ? ["only the CAD / recent MI box is checked; confirm an MI"] : []),
       ],
     });
     pushGuide(ctx.add, {
@@ -6368,6 +6497,28 @@ function addCad(ctx, skipRas) {
       missing: !ntgOn,
     });
   }
+}
+
+function addPad(ctx) {
+  const { meds, patient, barriers } = ctx;
+  if (!problemOn(patient, "pad") || guideCad(patient)) return;
+  if (hasAny(meds, isAntiplatelet) || hasAny(meds, isAnticoagulant)) return;
+  if (guideStopped(patient, ctx.pta, ["aspirin", "antiplatelet", "clopidogrel"])) return;
+  const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b/i.test(patient.allergiesText || "");
+  const bleed = problemOn(patient, "gib") || problemOn(patient, "thrombocytopenia") || guideMention(patient, "\\bich\\b|intracranial|intracerebral hemorrhage|gi bleed|gastrointestinal bleed|active bleed");
+  const clarify = asaAllergy || bleed;
+  pushGuide(ctx.add, {
+    ruleId: "guide-pad-antiplatelet",
+    drug: "Antiplatelet",
+    title: "PAD and no antiplatelet or anticoagulant",
+    why: `Symptomatic PAD is treated with a single antiplatelet (aspirin or clopidogrel). Low-dose rivaroxaban 2.5 mg twice daily with aspirin is another labeled option. ${asaAllergy ? "An aspirin allergy is recorded. " : ""}${bleed ? "A bleeding risk is listed. " : ""}Cilostazol treats claudication symptoms and is not an antiplatelet substitute here.`,
+    barriers,
+    recommendation: clarify
+      ? "CLARIFY whether any antiplatelet is safe. Do not add aspirin from this card."
+      : "Consider aspirin or clopidogrel. This is a suggestion, not an order.",
+    basis: "2024 ACC/AHA multisociety guideline for lower extremity peripheral artery disease.",
+    clarify,
+  });
 }
 
 function addAf(ctx) {
@@ -6518,6 +6669,7 @@ function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
   addCkd(ctx, hfRas, lipidFlags);
   emitSglt(ctx);
   addCad(ctx, hfRas);
+  addPad(ctx);
   addAf(ctx);
   addStroke(ctx);
   addCopd(ctx);
@@ -6580,7 +6732,8 @@ function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
 
 /**
  * v58 guideline checks. Safety flags run for every layout.
- * STOPP/START omissions and the GINA SABA-only suggestion run on Signal.
+ * v59: GINA, OUD, type 1 diabetes, VTE and missing-ART checks run for every layout.
+ * STOPP/START omissions run on Signal.
  * No dose is invented. Every recommendation is a suggestion, not an order.
  */
 
@@ -6595,7 +6748,7 @@ const CHEST = "CHEST 2021 antithrombotic therapy for VTE guideline. Per labeling
 const GINA = "GINA 2025 asthma strategy.";
 const STOPP = "STOPP/START criteria version 3 (2023).";
 
-const PJP_IDS = new Set(["smx-tmp", "dapsone", "atovaquone"]);
+const PJP_IDS = new Set(["smx-tmp", "dapsone", "atovaquone", "pentamidine"]);
 const CATION_IDS = new Set([
   "calcium-carbonate", "calcium-vitamin-d", "ferrous-sulfate",
   "magnesium-oxide", "magnesium-citrate", "magnesium-sulfate", "magnesium-hydroxide",
@@ -6629,61 +6782,149 @@ function addFlag(add, spec) {
   });
 }
 
+function cd4Info(patient) {
+  const out = { count: patient.cd4 != null ? patient.cd4 : null, pct: null };
+  const text = `${patient.problemOther || ""}\n${patient.problems || ""}\n${patient.monitoringNotes || ""}`;
+  const re = /\bcd4\b/gi;
+  let match;
+  let textCount = null;
+  while ((match = re.exec(text))) {
+    let seg = text.slice(match.index + match[0].length, match.index + match[0].length + 60);
+    const stop = seg.search(/\n|;|\.\s|\bcd8\b|\bviral\b|\bvl\b/i);
+    if (stop >= 0) seg = seg.slice(0, stop);
+    const num = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent)?/g;
+    let hit;
+    while ((hit = num.exec(seg))) {
+      const before = seg.slice(Math.max(0, hit.index - 14), hit.index);
+      if (/nadir/i.test(before)) continue;
+      const value = Number(hit[1].replace(/,/g, ""));
+      if (!Number.isFinite(value)) continue;
+      if (hit[2]) { if (value >= 0 && value <= 100) out.pct = value; }
+      else if (value >= 0 && value < 5000) textCount = value;
+    }
+  }
+  if (out.count == null && textCount != null) out.count = textCount;
+  return out;
+}
+
 function cd4Of(patient) {
-  if (patient.cd4 != null) return patient.cd4;
-  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`;
-  const match = text.match(/\bcd4\b[^0-9]{0,16}(\d{2,4})/i);
-  if (!match) return null;
-  const value = Number(match[1]);
-  return value > 0 && value < 5000 ? value : null;
+  return cd4Info(patient).count;
 }
 
 function hivOn(patient) {
-  return problemOn(patient, "hiv") || /\b(?:hiv|human immunodeficiency)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
+  if ((patient.problemIds || []).includes("hiv")) return true;
+  const raw = `${patient.problemOther || ""}\n${(patient.problemIds || []).length ? "" : patient.problems || ""}`;
+  const cleaned = raw
+    .replace(/\b(?:hiv|human immunodeficiency virus)[\s-]*(?:negative|neg\b|non-?reactive|screen\w*|test\w*|prep|pre-?exposure\w*|prevention|exposure|risk)/gi, " ")
+    .replace(/\b(?:negative|neg|non-?reactive) for (?:hiv|human immunodeficiency virus)\b/gi, " ")
+    .replace(/\b(?:prep|pre-?exposure prophylaxis|pep|post-?exposure prophylaxis)\s+(?:for|against|to prevent)\s+hiv\b/gi, " ")
+    .replace(/\b(?:no|not|denies|without|negative|ruled out)\s+(?:\w+\s+){0,2}(?:hiv|aids)\b/gi, " ");
+  return /\b(?:hiv|aids|human immunodeficiency)\b/i.test(cleaned);
+}
+
+function hbvOn(patient) {
+  return /\b(?:hbv|hepatitis b|hep b|chronic hep(?:atitis)? b)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
+}
+
+function vteText(patient) {
+  return `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`
+    .replace(/\b(?:dvt|vte|pe)\s*(?:prophylaxis|ppx|prevention|prophy)\b/gi, " ");
 }
 
 function vteOn(patient, meds) {
   if (problemOn(patient, "vte")) return true;
-  const text = `${patient.problems || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
-  return /\b(?:vte|dvt|pulmonary embol\w*|\bpe\b)\b/i.test(text);
+  if (/\b(?:vte|dvt|pulmonary embol\w*|\bpe\b|deep vein thromb\w*)\b/i.test(vteText(patient).replace(/\b(?:no|not|denies|without|negative for|ruled out)\s+(?:\w+\s+){0,2}(?:vte|dvt|pe|pulmonary embol\w*)\b/gi, " "))) return true;
+  return (meds || []).some((med) => /\bfor\s+(?:acute\s+|new\s+|provoked\s+|unprovoked\s+)?(?:dvt|pe|vte|pulmonary embol\w*|deep vein thromb\w*)\b(?!\s*(?:prophylaxis|ppx|prevention))/i.test(med.raw || ""));
+}
+
+function vteHistoryOnly(patient) {
+  const text = vteText(patient);
+  if (/\b(?:acute|new|current|active|recurrent)\s+(?:\w+\s+){0,2}(?:vte|dvt|pe|pulmonary embol\w*)\b/i.test(text)) return false;
+  return /\b(?:history of|hx of|h\/o|remote|prior|old|previous|past)\s+(?:\w+\s+){0,2}(?:vte|dvt|pe|pulmonary embol\w*|deep vein thromb\w*)\b|\b(?:vte|dvt|pe)\b[^.\n]{0,20}\b(?:19|20)\d{2}\b|\btreatment (?:course )?completed\b|\bcompleted (?:\w+\s+){0,2}(?:treatment|anticoagulation|course)\b/i.test(text);
+}
+
+function statedDuration(med) {
+  if (med.durationDays != null || med.calendarEnd || med.untilText) return true;
+  return /\b(?:for|x|times)\s*\d+\s*(?:days?|d|weeks?|wks?|w|months?|mos?|years?|yrs?)\b|\bindefinite\w*|\blife-?long\b|\blong[- ]term\b|\bextended[- ](?:phase|duration|therapy)\b|\bthrough\s+\d|\buntil\b/i.test(med.raw || "");
 }
 
 function clearAntiplateletReason(patient, meds) {
   if (problemOn(patient, "cad") || problemOn(patient, "stroke") || problemOn(patient, "pad")) return true;
-  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
-  return /\b(?:stent|pci|cabg|acs|nstemi|stemi|myocardial infarction|\bmi\b)\b/i.test(text);
+  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
+  return /\b(?:stent|stents|pci|cabg|acs|nstemi|stemi|myocardial infarction|\bmi\b|des|bms|tavr|tavi|carotid|cea|endarterectomy|tia)\b/i.test(text);
+}
+
+function isIvIron(med) {
+  return hasClass(med, "iron_iv") || ((med.route === "iv" || /\b(?:iv|intravenous|infusion)\b/i.test(med.raw || "")) && /\b(?:iron|ferr\w*|venofer|injectafer|feraheme)\b/i.test(med.raw || ""));
 }
 
 function isCation(med) {
+  if (isIvIron(med)) return false;
   if (CATION_IDS.has(med.drugId) || hasClass(med, "antacid") || hasClass(med, "magnesium")) return true;
   return /\b(?:calcium|ferrous|iron|magnesium|aluminum|aluminium|zinc|antacid|multivitamin|multi-vitamin|\bmvi\b|tums)\b/i.test(med.raw || "");
+}
+
+function injectableArt(med) {
+  return hasClass(med, "art_lai") || med.route === "im" || /\b(?:im|intramuscular|injection|inject)\b/i.test(med.raw || "");
 }
 
 function inhaledSteroid(med) {
   if (med.route === "po") return false;
   if (hasClass(med, "steroid_inhaled")) return true;
-  return /\b(?:fluticasone|flonase|budesonide|rhinocort|pulmicort)\b/i.test(med.raw || "") && /\b(?:inhal|nasal|inh)\b/i.test(med.raw || "");
+  return /\b(?:fluticasone|flonase|budesonide|rhinocort|pulmicort|beclomethasone|mometasone|ciclesonide)\b/i.test(med.raw || "") && /\b(?:inhal|nasal|inh|puffs?)\b/i.test(med.raw || "");
+}
+
+const ART_PARTS = {
+  "dolutegravir": ["DTG"], "bictegravir": ["BIC"], "raltegravir": ["RAL"], "elvitegravir": ["EVG"],
+  "cabotegravir": ["CAB"], "cabotegravir-prep": ["CAB"], "ritonavir": ["RTV"], "cobicistat": ["COBI"],
+  "emtricitabine": ["FTC"], "lamivudine": ["3TC"], "lamivudine-hbv": ["3TC"], "abacavir": ["ABC"], "zidovudine": ["AZT"],
+  "tenofovir-df": ["TDF"], "tenofovir-af": ["TAF"], "tenofovir-af-hbv": ["TAF"],
+  "rilpivirine": ["RPV"], "efavirenz": ["EFV"], "doravirine": ["DOR"], "atazanavir": ["ATV"], "darunavir": ["DRV"],
+  "emtricitabine-tenofovir-df": ["FTC", "TDF"], "emtricitabine-tenofovir-af": ["FTC", "TAF"],
+  "bictegravir-ftc-taf": ["BIC", "FTC", "TAF"], "dolutegravir-abacavir-lamivudine": ["DTG", "ABC", "3TC"],
+  "dolutegravir-lamivudine": ["DTG", "3TC"], "dolutegravir-rilpivirine": ["DTG", "RPV"],
+  "cabotegravir-rilpivirine": ["CAB", "RPV"], "darunavir-cobicistat": ["DRV", "COBI"], "atazanavir-cobicistat": ["ATV", "COBI"],
+  "darunavir-cobicistat-ftc-taf": ["DRV", "COBI", "FTC", "TAF"], "elvitegravir-cobi-ftc-taf": ["EVG", "COBI", "FTC", "TAF"],
+  "elvitegravir-cobi-ftc-tdf": ["EVG", "COBI", "FTC", "TDF"], "rilpivirine-ftc-taf": ["RPV", "FTC", "TAF"],
+  "rilpivirine-ftc-tdf": ["RPV", "FTC", "TDF"], "efavirenz-ftc-tdf": ["EFV", "FTC", "TDF"],
+  "lopinavir-ritonavir": ["LPV", "RTV"], "abacavir-lamivudine": ["ABC", "3TC"], "zidovudine-lamivudine": ["AZT", "3TC"],
+  "lamivudine-tenofovir-df": ["3TC", "TDF"], "abacavir-lamivudine-zidovudine": ["ABC", "3TC", "AZT"],
+  "doravirine-3tc-tdf": ["DOR", "3TC", "TDF"], "efavirenz-3tc-tdf": ["EFV", "3TC", "TDF"],
+};
+
+function artParts(med) {
+  return ART_PARTS[med.drugId] || [med.drugId];
 }
 
 function nrtiCount(meds) {
   return meds.reduce((count, med) => {
     if (!hasClass(med, "art_nrti")) return count;
-    if (hasClass(med, "art_prep") || (/emtricitabine|ftc/.test(med.drugId) && /tdf|taf|tenofovir/.test(med.drugId))) return count + 2;
+    if (hasClass(med, "art_dual_nrti") || (/emtricitabine|ftc/.test(med.drugId) && /tdf|taf|tenofovir/.test(med.drugId))) return count + 2;
     return count + 1;
   }, 0);
 }
 
-function regimenComplete(meds) {
+const HBV_CAPABLE = new Set(["tenofovir-df", "tenofovir-af", "tenofovir-af-hbv", "lamivudine", "lamivudine-hbv"]);
+
+function regimenComplete(meds, patient) {
+  const hiv = patient ? hivOn(patient) : true;
   if (meds.some((med) => hasClass(med, "art_complete"))) return true;
-  if (meds.length && meds.every((med) => hasClass(med, "art_prep"))) return true;
+  if (!hiv) {
+    if (meds.length && meds.every((med) => hasClass(med, "art_prep"))) return true;
+    if (meds.length && meds.every((med) => hasClass(med, "art_hbv") || (HBV_CAPABLE.has(med.drugId) && hbvOn(patient)))) return true;
+  }
+  const has = (id) => meds.some((med) => med.drugId === id || artParts(med).includes(id));
   const nrti = nrtiCount(meds);
   const insti = meds.some((med) => hasClass(med, "art_insti"));
   const nnrti = meds.some((med) => hasClass(med, "art_nnrti"));
   const pi = meds.some((med) => hasClass(med, "art_pi"));
   const booster = meds.some((med) => hasClass(med, "art_booster"));
-  if (nrti >= 2 && (insti || nnrti || (pi && booster))) return true;
-  if (meds.some((med) => med.drugId === "dolutegravir") && meds.some((med) => med.drugId === "lamivudine")) return true;
-  if (meds.some((med) => med.drugId === "cabotegravir" || med.drugId === "cabotegravir-rilpivirine") && meds.some((med) => med.drugId === "rilpivirine" || med.drugId === "cabotegravir-rilpivirine")) return true;
+  const other = meds.some((med) => hasClass(med, "art_capsid") || hasClass(med, "art_entry"));
+  if (nrti >= 2 && (insti || nnrti || (pi && booster) || other)) return true;
+  if (has("DTG") && has("3TC")) return true;
+  if (has("DTG") && has("RPV")) return true;
+  if (has("CAB") && has("RPV") && meds.some((med) => med.drugId !== "cabotegravir-prep")) return true;
+  if (has("DRV") && booster && has("DTG")) return true;
   return false;
 }
 
@@ -6695,29 +6936,61 @@ function hasIcs(meds) {
   return meds.some((med) => hasClass(med, "steroid_inhaled") || inhaledSteroid(med));
 }
 
+function comfortCare(patient) {
+  return /hospice|comfort care|comfort measures|comfort-focused/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`);
+}
+
+const LAMA_IDS = new Set(["tiotropium", "umeclidinium", "revefenacin", "ipratropium", "aclidinium", "glycopyrrolate-inhaled"]);
+const INHALER_WORDS = /\b(?:inhal\w*|puffs?|hfa|ellipta|diskus|respimat|nebuli[sz]\w*|neb|mdi|dpi|inhaler|redihaler|flexhaler|twisthaler|digihaler|handihaler)\b/i;
+
 function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
   const home = listed(pta);
   const list = listed(dc);
+  const unparsedDc = (dc || []).filter((med) => med && (med.unparsed || !med.drugId));
   const signal = design !== "ob";
+  const hiv = hivOn(patient);
+  const comfort = comfortCare(patient);
   const homeArt = home.filter((med) => hasClass(med, "antiretroviral"));
   const dcArt = list.filter((med) => hasClass(med, "antiretroviral"));
-  const dcIds = new Set(dcArt.map((med) => med.drugId));
+  const dcParts = new Set(dcArt.flatMap(artParts));
+  const allText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
 
-  const missingArt = homeArt.filter((med) => !dcIds.has(med.drugId));
+  const missingArt = homeArt.filter((med) => artParts(med).some((part) => !dcParts.has(part)));
+  const dcComplete = dcArt.length > 0 && regimenComplete(dcArt, patient);
   if (missingArt.length) {
+    const switched = dcComplete;
     addFlag(add, {
       ruleId: "hhs-art-missing",
       key: missingArt.map((med) => med.drugId).join("+"),
       category: "Omission",
-      severity: "high",
+      severity: switched ? "moderate" : "high",
       drug: names(missingArt),
-      title: "Antiretroviral on the home list is missing at discharge",
-      why: `${names(missingArt)} ${missingArt.length === 1 ? "is" : "are"} on the home list and not on the discharge list. ART should not be interrupted.`,
-      recommendation: "CLARIFY that the regimen was continued or intentionally replaced. Do not drop an antiretroviral from this aid.",
+      title: switched ? "Home antiretroviral changed at discharge" : "Antiretroviral on the home list is missing at discharge",
+      why: switched
+        ? `${names(missingArt)} ${missingArt.length === 1 ? "is" : "are"} on the home list and not fully matched by the discharge regimen (${names(dcArt)}). The discharge regimen looks complete, so this may be a planned switch.`
+        : `${names(missingArt)} ${missingArt.length === 1 ? "is" : "are"} on the home list and not on the discharge list, compared by component. ART should not be interrupted.`,
+      recommendation: switched
+        ? "CLARIFY that the switch was intended and the old agents should stop. Do not drop an antiretroviral from this aid."
+        : "CLARIFY that the regimen was continued or intentionally replaced. Do not drop an antiretroviral from this aid.",
       basis: `${HHS_ART} ${LIVERPOOL}`,
     });
   }
-  if (dcArt.length && !regimenComplete(dcArt)) {
+  if (hiv && !dcArt.length && !missingArt.length) {
+    const excl = /\belite controller\b|\bart\b[^.\n]{0,12}\b(?:declined|refused)\b|\b(?:declin\w*|refus\w*)\s+(?:\w+\s+){0,2}(?:art|antiretroviral\w*)\b|\boff art per id\b|\btreatment interruption per id\b|\bhospice\b|\bcomfort (?:care|measures)\b/i.exec(allText);
+    addFlag(add, {
+      ruleId: "hhs-art-none",
+      key: "hiv-no-art",
+      category: "Omission",
+      severity: excl ? "moderate" : "high",
+      drug: "Antiretroviral therapy",
+      title: "HIV listed and no antiretroviral on the discharge list",
+      why: `HIV is on the problem list and no antiretroviral regimen is on the discharge list. HHS recommends ART for all people with HIV.${excl ? ` The chart notes "${excl[0]}", so this is lower priority.` : ""}`,
+      recommendation: "CLARIFY the regimen (home regimen or ID plan). Do not invent a regimen.",
+      basis: `${HHS_ART} ${LIVERPOOL}`,
+    });
+  }
+  if (dcArt.length && !dcComplete) {
+    const lai = dcArt.some(injectableArt);
     addFlag(add, {
       ruleId: "hhs-art-incomplete",
       key: dcArt.map((med) => med.drugId).sort().join("+"),
@@ -6725,7 +6998,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       severity: "high",
       drug: names(dcArt),
       title: "Antiretroviral regimen looks incomplete",
-      why: `${names(dcArt)} is on the discharge list and does not form a complete oral regimen (two nucleosides plus a third agent, or a labeled two-drug or single-tablet regimen).`,
+      why: `${names(dcArt)} is on the discharge list and does not form a complete regimen (two nucleosides plus a third agent, or a labeled two-drug or single-tablet regimen).${hiv && dcArt.every((med) => hasClass(med, "art_prep")) ? " A PrEP product alone is not HIV treatment." : ""}${lai ? " An injectable PrEP product is not a treatment regimen." : ""}`,
       recommendation: "CLARIFY the full regimen before discharge. Do not invent the missing agent.",
       basis: `${HHS_ART} ${LIVERPOOL}`,
     });
@@ -6746,28 +7019,32 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
         basis: `${HHS_ART} ${LIVERPOOL}`,
       });
     }
-    const steroids = list.filter(inhaledSteroid);
+    const steroids = list.filter((med) => inhaledSteroid(med) && med.drugId !== "beclomethasone" && !/\b(?:beclomethasone|qvar)\b/i.test(med.raw || ""));
     if (steroids.length) {
       addFlag(add, {
         ruleId: "hhs-art-booster-steroid",
         key: steroids.map((med) => med.drugId).join("+"),
         drug: `${names(boosters)} + ${names(steroids)}`,
         title: "Booster with inhaled or intranasal fluticasone or budesonide",
-        why: `${names(boosters)} can raise ${names(steroids)} and cause Cushing syndrome or adrenal suppression.`,
+        why: `${names(boosters)} can raise ${names(steroids)} and cause Cushing syndrome or adrenal suppression. Mometasone and ciclesonide also interact; beclomethasone is the preferred inhaled steroid with a booster.`,
         recommendation: "CLARIFY an alternative inhaled steroid. Do not invent a dose.",
         basis: `${HHS_ART} ${LIVERPOOL}`,
       });
     }
     const doacs = list.filter((med) => med.drugId === "rivaroxaban" || med.drugId === "apixaban");
     if (doacs.length) {
+      const riva = doacs.some((med) => med.drugId === "rivaroxaban");
       addFlag(add, {
         ruleId: "hhs-art-booster-doac",
         key: doacs.map((med) => med.drugId).join("+"),
+        severity: riva ? "high" : "moderate",
         drug: `${names(boosters)} + ${names(doacs)}`,
-        title: "Booster with rivaroxaban or apixaban",
-        why: `${names(boosters)} can raise ${names(doacs)}.`,
+        title: riva ? "Booster with rivaroxaban: avoid" : "Booster with apixaban",
+        why: riva
+          ? `${names(boosters)} raises rivaroxaban exposure. HHS recommends avoiding the combination.`
+          : `${names(boosters)} can raise ${names(doacs)}. The apixaban label adjusts the dose with strong dual CYP3A and P-gp inhibitors.`,
         recommendation: "CLARIFY whether this DOAC should stay with the booster. Do not invent a DOAC dose.",
-        basis: `${HHS_ART} ${LIVERPOOL}`,
+        basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
       });
     }
     const amio = list.filter((med) => med.drugId === "amiodarone");
@@ -6784,22 +7061,23 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       });
     }
     const sildenafil = list.filter((med) => med.drugId === "sildenafil");
-    const pah = problemOn(patient, "pah") || sildenafil.some((med) => /\b(?:revatio|pulmonary arterial|\bpah\b)\b/i.test(med.raw || ""));
-    if (sildenafil.length && pah) {
+    const pahUse = sildenafil.filter((med) => /\b(?:revatio|pulmonary arterial|\bpah\b)\b/i.test(med.raw || "")
+      || (problemOn(patient, "pah") && !med.prn && !/\b(?:erectile|\bed\b|prn|as needed|before sex)\b/i.test(med.raw || "") && (med.strengthValue == null || med.strengthValue <= 20)));
+    if (pahUse.length) {
       addFlag(add, {
         ruleId: "hhs-art-booster-sildenafil",
         key: "sildenafil-pah",
         severity: "high",
-        drug: `${names(boosters)} + ${names(sildenafil)}`,
+        drug: `${names(boosters)} + ${names(pahUse)}`,
         title: "Booster with sildenafil for pulmonary arterial hypertension",
-        why: `${names(sildenafil)} is listed for pulmonary arterial hypertension with ${names(boosters)}.`,
+        why: `${names(pahUse)} is listed for pulmonary arterial hypertension with ${names(boosters)}.`,
         recommendation: "CLARIFY avoiding sildenafil for PAH with a booster. Do not invent a dose.",
         basis: `${HHS_ART} ${LIVERPOOL}`,
       });
     }
   }
 
-  const instis = list.filter((med) => hasClass(med, "art_insti"));
+  const instis = list.filter((med) => hasClass(med, "art_insti") && !injectableArt(med));
   const cations = list.filter(isCation);
   if (instis.length && cations.length) {
     addFlag(add, {
@@ -6807,13 +7085,13 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       key: instis.map((med) => med.drugId).join("+"),
       drug: `${names(instis)} + ${names(cations)}`,
       title: "Integrase inhibitor with a polyvalent cation",
-      why: `${names(instis)} is listed with ${names(cations)}. Calcium, iron, magnesium, aluminum, zinc, antacids, and multivitamins can lower integrase inhibitor absorption.`,
+      why: `${names(instis)} is listed with ${names(cations)}. Oral calcium, iron, magnesium, aluminum, zinc, antacids, and multivitamins can lower oral integrase inhibitor absorption.`,
       recommendation: "CLARIFY separating them the way the product label directs. Do not invent a dose or a schedule.",
       basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
     });
   }
 
-  const acidTargets = dcArt.filter((med) => hasClass(med, "art_nnrti") && /rilpivirine/i.test(`${med.drugId} ${med.label}`) || hasClass(med, "art_pi") && /atazanavir/i.test(`${med.drugId} ${med.label}`));
+  const acidTargets = dcArt.filter((med) => !injectableArt(med) && ((hasClass(med, "art_nnrti") && /rilpivirine/i.test(`${med.drugId} ${med.label}`)) || (hasClass(med, "art_pi") && /atazanavir/i.test(`${med.drugId} ${med.label}`))));
   const ppis = list.filter((med) => hasClass(med, "ppi"));
   const h2s = list.filter((med) => hasClass(med, "h2"));
   if (acidTargets.length && ppis.length) {
@@ -6822,7 +7100,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       key: ppis.map((med) => med.drugId).join("+"),
       severity: "high",
       drug: `${names(acidTargets)} + ${names(ppis)}`,
-      title: "Rilpivirine or atazanavir with a proton pump inhibitor",
+      title: "Oral rilpivirine or atazanavir with a proton pump inhibitor",
       why: `${names(acidTargets)} with ${names(ppis)} is contraindicated or avoided.`,
       recommendation: "CLARIFY stopping the proton pump inhibitor. Do not invent a replacement dose.",
       basis: `${HHS_ART} ${LIVERPOOL}`,
@@ -6833,27 +7111,27 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       ruleId: "hhs-art-acid-h2",
       key: h2s.map((med) => med.drugId).join("+"),
       drug: `${names(acidTargets)} + ${names(h2s)}`,
-      title: "Rilpivirine or atazanavir with an H2 blocker",
+      title: "Oral rilpivirine or atazanavir with an H2 blocker",
       why: `${names(acidTargets)} with ${names(h2s)} needs the label's timing. The doses are not chosen here.`,
       recommendation: "CLARIFY the label's timing for the H2 blocker. Do not invent a dose.",
       basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
     });
   }
 
-  const cd4 = cd4Of(patient);
-  const hiv = hivOn(patient);
+  const cd4 = cd4Info(patient);
   const pjp = list.some((med) => PJP_IDS.has(med.drugId));
-  if ((hiv || cd4 != null) && (cd4 == null || cd4 < 200) && !pjp) {
+  const lowCount = cd4.count != null && cd4.count < 200;
+  const lowPct = cd4.pct != null && cd4.pct < 14;
+  if (hiv && (lowCount || lowPct) && !pjp) {
+    const label = lowCount ? `CD4 ${cd4.count}` : `CD4 ${cd4.pct}%`;
     addFlag(add, {
       ruleId: "hhs-oi-pjp",
-      key: cd4 == null ? "cd4-unknown" : `cd4-${cd4}`,
+      key: lowCount ? `cd4-${cd4.count}` : `cd4pct-${cd4.pct}`,
       category: "Omission",
-      drug: "TMP-SMX prophylaxis",
-      title: cd4 != null ? `CD4 ${cd4} and no PJP prophylaxis listed` : "HIV and no PJP prophylaxis listed",
-      why: cd4 != null
-        ? `CD4 is ${cd4}, under 200, and trimethoprim-sulfamethoxazole, dapsone, or atovaquone is not on the discharge list.`
-        : "HIV is listed and no CD4 count was entered. PJP prophylaxis was not found on the discharge list.",
-      recommendation: "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.",
+      drug: "PJP prophylaxis",
+      title: `${label} and no PJP prophylaxis listed`,
+      why: `${label} is under the HHS threshold (CD4 under 200 cells/mm3 or under 14%), and trimethoprim-sulfamethoxazole, dapsone, atovaquone, or pentamidine is not on the discharge list.`,
+      recommendation: "CLARIFY whether PJP prophylaxis is indicated. Do not invent a dose.",
       basis: HHS_OI,
     });
   }
@@ -6866,31 +7144,38 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       category: "Omission",
       drug: names(homePrep),
       title: "PrEP on the home list is missing at discharge",
-      why: `${names(homePrep)} (emtricitabine with tenofovir DF or TAF) is on the home list and no antiretroviral is on the discharge list.`,
+      why: `${names(homePrep)} is on the home list and no antiretroviral is on the discharge list.`,
       recommendation: "CLARIFY whether PrEP should continue. Do not invent a dose.",
       basis: PREP,
     });
   }
-  const tdf = list.filter((med) => hasClass(med, "art_tdf"));
-  if (tdf.length && crcl != null && crcl < 60) {
+  const TDF_CUTOFF = { "elvitegravir-cobi-ftc-tdf": 70, "efavirenz-ftc-tdf": 50, "rilpivirine-ftc-tdf": 50, "efavirenz-3tc-tdf": 50, "doravirine-3tc-tdf": 50, "lamivudine-tenofovir-df": 50 };
+  const tdf = list.filter((med) => hasClass(med, "art_tdf") && crcl != null && crcl < (TDF_CUTOFF[med.drugId] || 60));
+  if (tdf.length) {
+    const cut = Math.max(...tdf.map((med) => TDF_CUTOFF[med.drugId] || 60));
+    const prepUse = !hiv && tdf.every((med) => hasClass(med, "art_prep"));
     addFlag(add, {
       ruleId: "cdc-prep-tdf-crcl",
       key: tdf.map((med) => med.drugId).join("+"),
+      category: "Dose adjustment",
       severity: "high",
       drug: names(tdf),
       title: `Tenofovir DF at CrCl ${crcl} mL/min`,
-      why: `${names(tdf)} contains tenofovir disoproxil and CrCl is ${crcl} mL/min, under 60. Tenofovir alafenamide is a different product and is not this flag.`,
+      why: `${names(tdf)} contains tenofovir disoproxil and CrCl is ${crcl} mL/min, under ${cut}${cut === 70 ? " (Stribild is not started under 70 and is stopped under 50)" : cut === 50 ? " (this fixed-dose combination is not recommended under 50)" : ""}. Tenofovir alafenamide is a different product and is not this flag.`,
       recommendation: "CLARIFY whether tenofovir DF should stay. Do not invent a dose.",
-      basis: `${PREP} Per labeling.`,
+      basis: prepUse ? `${PREP} Per labeling.` : `${HHS_ART} Per labeling.`,
     });
   }
 
   const doacs = list.filter((med) => hasClass(med, "doac"));
-  if (doacs.length && vteOn(patient, list)) {
+  const afib = problemOn(patient, "afib");
+  const vte = vteOn(patient, list);
+  const history = vteHistoryOnly(patient);
+  if (doacs.length && vte) {
     for (const med of doacs) {
-      const leadIn = (med.drugId === "rivaroxaban" && med.strengthValue === 15 && med.frequencyCode === "bid")
-        || (med.drugId === "apixaban" && med.strengthValue === 10 && med.frequencyCode === "bid");
-      const open = med.durationDays == null && !med.calendarEnd && !med.untilText;
+      const raw = med.raw || "";
+      const thenStep = /\bthen\b/i.test(raw);
+      const open = !statedDuration(med) && !thenStep;
       if (med.drugId === "apixaban" && med.strengthValue === 10 && med.frequencyCode === "bid" && open) {
         addFlag(add, {
           ruleId: "chest-vte-apixaban-leadin",
@@ -6902,7 +7187,23 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
           recommendation: "CLARIFY which phase of VTE treatment this is. Do not invent a new dose.",
           basis: CHEST,
         });
-      } else if (med.drugId === "apixaban" && med.strengthValue === 2.5) {
+        continue;
+      }
+      if (med.drugId === "rivaroxaban" && med.strengthValue === 15 && med.frequencyCode === "bid" && open) {
+        addFlag(add, {
+          ruleId: "chest-vte-duration",
+          key: "rivaroxaban-15",
+          category: "Duration",
+          drug: lineLabel(med),
+          title: "Rivaroxaban 15 mg twice daily has no day-21 stop",
+          why: "The label's VTE treatment lead-in is 15 mg twice daily for 21 days, then 20 mg once daily with food. No end is written for the 15 mg twice-daily dose.",
+          recommendation: "CLARIFY the lead-in end date and the next phase. Do not invent a new dose.",
+          basis: CHEST,
+        });
+        continue;
+      }
+      if (afib || history) continue;
+      if (med.drugId === "apixaban" && med.strengthValue === 2.5 && open) {
         addFlag(add, {
           ruleId: "chest-vte-apixaban-phase",
           key: "apixaban-2.5",
@@ -6913,7 +7214,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
           recommendation: "CLARIFY whether this is prevention after a completed treatment course. Do not invent a dose.",
           basis: CHEST,
         });
-      } else if (med.drugId === "rivaroxaban" && med.strengthValue === 10 && med.frequencyCode === "daily") {
+      } else if (med.drugId === "rivaroxaban" && med.strengthValue === 10 && med.frequencyCode === "daily" && open) {
         addFlag(add, {
           ruleId: "chest-vte-rivaroxaban-phase",
           key: "rivaroxaban-10",
@@ -6924,18 +7225,35 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
           recommendation: "CLARIFY whether this is prevention after a completed treatment course. Do not invent a dose.",
           basis: CHEST,
         });
-      } else if (open && !leadIn) {
+      } else if (open && !(med.drugId === "apixaban" && med.strengthValue === 2.5) && !(med.drugId === "rivaroxaban" && med.strengthValue === 10)) {
         addFlag(add, {
           ruleId: "chest-vte-duration",
           key: med.drugId,
           category: "Duration",
           drug: lineLabel(med),
           title: "DOAC for VTE needs an indication and a planned length",
-          why: `${lineLabel(med)} is listed with VTE and no duration or stop date was parsed.`,
+          why: `${lineLabel(med)} is listed with VTE and no duration, stop date, or indefinite plan was parsed.`,
           recommendation: "CLARIFY the VTE indication and how long treatment is planned. Do not assign a stop date from this aid.",
           basis: CHEST,
         });
       }
+    }
+  }
+  if (problemOn(patient, "vte") || (vte && !doacs.length)) {
+    const anticoag = list.some((med) => hasClass(med, "anticoagulant") || hasClass(med, "parenteral_anticoagulant"));
+    if (!anticoag && !history) {
+      const filterCi = /\bivc filter\b/i.test(allText) && /\b(?:contraindicat\w*|active bleed\w*|bleeding)\b/i.test(allText);
+      addFlag(add, {
+        ruleId: "chest-vte-no-anticoag",
+        key: "vte",
+        category: "Omission",
+        severity: filterCi || comfort ? "info" : "moderate",
+        drug: "Anticoagulant",
+        title: "VTE listed and no anticoagulant on the discharge list",
+        why: `VTE is on the problem list and no oral or parenteral anticoagulant was parsed. Is this an active VTE needing treatment, or history?${filterCi ? " An IVC filter with a contraindication or bleeding is noted." : ""}${comfort ? " Comfort-focused care is documented." : ""}`,
+        recommendation: "CLARIFY whether this is an active VTE needing treatment, or history. Do not choose the drug or the dose here.",
+        basis: CHEST,
+      });
     }
   }
   const antiplatelets = list.filter((med) => hasClass(med, "antiplatelet"));
@@ -6945,31 +7263,35 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       key: antiplatelets.map((med) => med.drugId).join("+"),
       drug: `${names(doacs)} + ${names(antiplatelets)}`,
       title: "DOAC plus an antiplatelet without a clear indication",
-      why: `${names(doacs)} is combined with ${names(antiplatelets)}. No coronary, stent, ACS, or stroke indication was found.`,
+      why: `${names(doacs)} is combined with ${names(antiplatelets)}. No coronary, stent, ACS, valve, carotid, or stroke indication was found.`,
       recommendation: "CLARIFY why both are needed. Do not stop either from this aid.",
       basis: CHEST,
     });
   }
 
   const asthma = problemOn(patient, "asthma");
+  const unparsedInhaler = unparsedDc.filter((med) => INHALER_WORDS.test(med.raw || ""));
   if (asthma && list.some(bareLaba) && !hasIcs(list)) {
     const labas = list.filter(bareLaba);
     addFlag(add, {
       ruleId: "gina-laba-no-ics",
       key: labas.map((med) => med.drugId).join("+"),
       category: "Omission",
-      severity: "high",
+      severity: unparsedInhaler.length ? "moderate" : "high",
       drug: names(labas),
       title: "LABA without an inhaled corticosteroid in asthma",
-      why: `${names(labas)} is on the list for asthma and no inhaled corticosteroid was found. A LABA is not used alone in asthma.`,
+      why: `${names(labas)} is on the list for asthma and no inhaled corticosteroid was found. A LABA is not used alone in asthma.${unparsedInhaler.length ? ` ${unparsedInhaler.length} inhaler-looking line${unparsedInhaler.length === 1 ? " was" : "s were"} not recognized and may be an inhaled steroid.` : ""}`,
       recommendation: "CLARIFY adding an ICS-containing regimen. Do not invent a dose.",
       basis: GINA,
     });
   }
-  if (signal && asthma && !hasIcs(list) && !list.some(bareLaba)) {
+  if (asthma && !comfort && !hasIcs(list) && !list.some(bareLaba)) {
     const sabas = list.filter((med) => hasClass(med, "saba"));
-    const otherAirway = list.some((med) => hasClass(med, "respiratory") && !hasClass(med, "saba"));
-    if (sabas.length && !otherAirway) {
+    const airway = list.filter((med) => hasClass(med, "respiratory") || hasClass(med, "saba"));
+    const otherAirway = airway.filter((med) => !hasClass(med, "saba"));
+    const lama = otherAirway.filter((med) => LAMA_IDS.has(med.drugId) || med.drugId === "albuterol-ipratropium");
+    const ltra = otherAirway.some((med) => med.drugId === "montelukast" || med.drugId === "zafirlukast");
+    if (sabas.length && !otherAirway.length) {
       addFlag(add, {
         ruleId: "gina-saba-only",
         key: "saba",
@@ -6977,17 +7299,110 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
         gap: true,
         drug: names(sabas),
         title: "Asthma treatment is a short-acting beta agonist only",
-        why: `${names(sabas)} is the only airway medicine parsed. GINA prefers an ICS-containing reliever rather than a SABA alone.`,
-        recommendation: "Consider an ICS-containing reliever. Do not invent a dose.",
+        why: `${names(sabas)} is the only airway medicine parsed. GINA prefers an ICS-containing reliever rather than a SABA alone.${unparsedInhaler.length ? ` ${unparsedInhaler.length} inhaler-looking line${unparsedInhaler.length === 1 ? " was" : "s were"} not recognized, so confirm it first.` : ""}`,
+        recommendation: unparsedInhaler.length
+          ? "CLARIFY the unrecognized inhaler line before calling this SABA-only. Do not invent a dose."
+          : "Consider an ICS-containing reliever. Do not invent a dose.",
+        basis: GINA,
+      });
+    } else if (!airway.length && !unparsedInhaler.length) {
+      addFlag(add, {
+        ruleId: "gina-no-ics",
+        key: "no-airway",
+        category: "Guideline gap",
+        gap: true,
+        drug: "ICS-containing inhaler",
+        title: "Asthma and no controller or reliever parsed",
+        why: "Asthma is checked and no controller or reliever inhaler was parsed. GINA recommends an ICS-containing treatment for every adult with asthma.",
+        recommendation: "CLARIFY the asthma inhalers. Do not invent a dose.",
+        basis: GINA,
+      });
+    } else if (lama.length && !ltra) {
+      addFlag(add, {
+        ruleId: "gina-no-ics",
+        key: "lama-no-ics",
+        category: "Guideline gap",
+        gap: true,
+        drug: names(lama),
+        title: "Asthma on a LAMA with no inhaled corticosteroid",
+        why: `${names(lama)} is listed for asthma and no inhaled corticosteroid was found. In asthma a LAMA is an add-on to an ICS, not a replacement.`,
+        recommendation: "CLARIFY adding an ICS-containing regimen. Do not invent a dose.",
         basis: GINA,
       });
     }
   }
 
+  const oud = problemOn(patient, "oud") || /\bopioid use disorder\b|\boud\b/i.test(`${patient.problemOther || ""}`);
+  if (oud && !comfort) {
+    const moud = list.filter((med) => hasClass(med, "moud"));
+    const rescue = list.some((med) => med.drugId === "naloxone" || med.drugId === "nalmefene");
+    if (!moud.length) {
+      addFlag(add, {
+        ruleId: "oud-moud",
+        key: "moud",
+        category: "Guideline gap",
+        gap: true,
+        drug: "Medication for opioid use disorder",
+        title: "Opioid use disorder and no medication for OUD",
+        why: "Opioid use disorder is listed and buprenorphine, buprenorphine-naloxone, methadone, or extended-release naltrexone was not parsed. Medication for OUD lowers overdose death.",
+        recommendation: "CLARIFY whether medication for OUD was offered or is continuing. Do not invent a dose.",
+        basis: "ASAM national practice guideline for opioid use disorder (2020 focused update).",
+      });
+    }
+    if (!rescue) {
+      addFlag(add, {
+        ruleId: "oud-naloxone",
+        key: "naloxone-rescue",
+        category: "Guideline gap",
+        gap: true,
+        drug: "Naloxone rescue kit",
+        title: "Opioid use disorder and no naloxone rescue kit",
+        why: `Opioid use disorder is listed and no naloxone or nalmefene rescue product was parsed.${list.some((med) => med.drugId === "buprenorphine-naloxone") ? " The naloxone inside buprenorphine-naloxone is not a rescue dose." : ""}`,
+        recommendation: "Consider a naloxone rescue kit. Do not invent the device or dose.",
+        basis: "CDC opioid guidance: offer naloxone to people at risk of overdose. ASAM national practice guideline for opioid use disorder.",
+      });
+    }
+  }
+
+  if (hasT1(patient) && !list.some((med) => hasClass(med, "insulin"))) {
+    const pump = /\b(?:insulin pump|pump|csii|omnipod|tandem|t:? ?slim|medtronic|780g|minimed|ilet)\b/i.test(`${allText}\n${(dc || []).concat(pta || []).map((med) => (med && med.raw) || "").join("\n")}`);
+    addFlag(add, {
+      ruleId: "dm1-insulin-missing",
+      key: "dm1-insulin",
+      category: "Omission",
+      severity: pump ? "moderate" : "high",
+      drug: "Insulin",
+      title: pump ? "Type 1 diabetes on a pump: insulin plan not on the discharge list" : "Type 1 diabetes and no insulin on the discharge list",
+      why: pump
+        ? "Type 1 diabetes is listed and an insulin pump is mentioned, but no insulin was parsed on the discharge list."
+        : "Type 1 diabetes is listed and no insulin was parsed on the discharge list. People with type 1 diabetes need basal insulin to prevent DKA.",
+      recommendation: pump
+        ? "CLARIFY the pump plan and backup basal insulin. Do not invent a dose."
+        : "CLARIFY the insulin regimen before discharge. Do not invent a dose.",
+      basis: "ADA Standards of Care in Diabetes.",
+    });
+  }
+
+  const cilostazol = list.filter((med) => med.drugId === "cilostazol");
+  if (cilostazol.length && hasHf(patient)) {
+    addFlag(add, {
+      ruleId: "label-cilostazol-hf",
+      key: "cilostazol",
+      category: "Commission",
+      severity: "high",
+      drug: names(cilostazol),
+      title: "Cilostazol with heart failure",
+      why: `${names(cilostazol)} is listed and heart failure is checked. The label has a boxed warning: cilostazol is contraindicated in heart failure of any severity.`,
+      recommendation: "CLARIFY stopping cilostazol. Do not invent a replacement.",
+      basis: "Per labeling (boxed warning).",
+    });
+  }
+
   if (signal && patient.age != null && patient.age >= 65) {
     const scheduledOpioid = list.filter((med) => hasClass(med, "opioid") && !med.prn);
     const laxative = list.some((med) => hasClass(med, "bowel"));
-    if (scheduledOpioid.length && !laxative) {
+    const held = /\bc\.?\s?diff\w*|\bclostridi\w*|\bdiarrh\w*|\blaxatives?\s+(?:held|on hold|stopped)|\bhold(?:ing)?\s+laxatives?/i.test(allText);
+    if (scheduledOpioid.length && !laxative && !held) {
       addFlag(add, {
         ruleId: "start-opioid-laxative",
         key: "laxative",
@@ -6995,7 +7410,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
         gap: true,
         drug: "Laxative",
         title: "Regular opioid and no laxative",
-        why: `${names(scheduledOpioid)} is scheduled and no laxative was parsed. A statin-after-stroke check and the osteoporosis agent check already exist and are not repeated here.`,
+        why: `${names(scheduledOpioid)} is scheduled and no laxative was parsed.`,
         recommendation: "Consider a laxative with a regular opioid. Do not invent a dose.",
         basis: STOPP,
       });
@@ -7005,6 +7420,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       addFlag(add, {
         ruleId: "stopp-thiazide-gout",
         key: thiazide.map((med) => med.drugId).join("+"),
+        category: "Optimization",
         drug: names(thiazide),
         title: "Thiazide with gout",
         why: `${names(thiazide)} can raise uric acid, and gout is listed.`,
@@ -7014,10 +7430,11 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
     }
     const theo = list.filter((med) => med.drugId === "theophylline");
     const airwayDx = asthma || problemOn(patient, "copd");
-    if (theo.length && airwayDx && !hasIcs(list) && !list.some(bareLaba) && !list.some((med) => med.drugId === "tiotropium" || med.drugId === "umeclidinium" || med.drugId === "revefenacin")) {
+    if (theo.length && airwayDx && !hasIcs(list) && !list.some(bareLaba) && !list.some((med) => LAMA_IDS.has(med.drugId))) {
       addFlag(add, {
         ruleId: "stopp-theophylline",
         key: "theophylline",
+        category: "Optimization",
         drug: names(theo),
         title: "Theophylline as the only airway medicine",
         why: `${names(theo)} is the only controller parsed for asthma or COPD.`,
@@ -9898,7 +10315,62 @@ const EXAMPLES = {
       "Atorvastatin 40 mg PO nightly",
     ].join("\n"),
   },
+  "hiv-hf": {
+    id: "hiv-hf",
+    title: "Example 9: 52M HIV + HFrEF (fictional \u201cRafael Quill\u201d)",
+    blurb: "Fictional patient \u201cRafael Quill\u201d, 52-year-old man. HIV on Biktarvy with CD4 160, HFrEF with EF 30%, admitted for volume overload. Teaching discrepancies: home TMP-SMX prophylaxis was dropped, calcium carbonate sits with Biktarvy without spacing, and no SGLT2 inhibitor is on the discharge list.",
+    patient: {
+      age: 52,
+      sex: "m",
+      weightKg: 78,
+      scr: 1.1,
+      crclOverride: null,
+      k: 4.4,
+      mg: 2.0,
+      inr: null,
+      ef: 30,
+      sbp: 112,
+      dbp: 70,
+      childPugh: "",
+      lfts: "",
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["hiv", "hf", "htn"],
+      problems: "HIV, CD4 160 (fictional case)\nHFrEF, EF 30%\nHypertension\nGERD",
+      disposition: "home",
+      chf: true,
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [
+      "Biktarvy 1 tab PO daily",
+      "Sulfamethoxazole/trimethoprim DS 1 tab PO daily",
+      "Sacubitril/valsartan 24/26 mg PO BID",
+      "Metoprolol succinate 50 mg PO daily",
+      "Spironolactone 12.5 mg PO daily",
+      "Furosemide 40 mg PO daily",
+      "Calcium carbonate 500 mg PO BID",
+    ].join("\n"),
+    hospText: [
+      "Biktarvy 1 tab PO daily",
+      "Furosemide 40 mg IV BID",
+      "Metoprolol succinate 25 mg PO daily",
+      "Sacubitril/valsartan 24/26 mg PO BID, held",
+      "Spironolactone 12.5 mg PO daily",
+      "Heparin 5000 units subQ q8h",
+      "Calcium carbonate 500 mg PO BID",
+    ].join("\n"),
+    dcText: [
+      "Biktarvy 1 tab PO daily",
+      "Calcium carbonate 500 mg PO BID with meals",
+      "Sacubitril/valsartan 24/26 mg PO BID",
+      "Metoprolol succinate 50 mg PO daily",
+      "Spironolactone 12.5 mg PO daily",
+      "Furosemide 40 mg PO daily",
+    ].join("\n"),
+  },
 };
+
 
 function exampleInput(id) {
   const example = EXAMPLES[id];
@@ -10624,6 +11096,35 @@ for (const flag of result.flags || []) {
       severity: flag.severity || "moderate",
       basis: flag.basis,
       category: flag.actionType === "MONITOR" ? "Monitor" : (flag.category || ""),
+      ruleId: flag.ruleId,
+      inTable: true,
+    }));
+  }
+  const OWN_CARD = new Set([
+    "hhs-art-none", "hhs-art-missing", "hhs-art-incomplete", "hhs-oi-pjp", "hhs-art-insti-cation", "hhs-art-acid-ppi", "hhs-art-acid-h2",
+    "hhs-art-booster-statin", "hhs-art-booster-steroid", "hhs-art-booster-doac", "hhs-art-booster-amiodarone", "hhs-art-booster-sildenafil",
+    "cdc-prep-missing", "cdc-prep-tdf-crcl", "chest-vte-apixaban-leadin", "chest-vte-apixaban-phase", "chest-vte-rivaroxaban-phase",
+    "chest-vte-duration", "chest-vte-no-anticoag", "chest-doac-antiplatelet", "gina-laba-no-ics", "stopp-thiazide-gout", "stopp-theophylline",
+    "dm1-insulin-missing", "label-cilostazol-hf", "problem-af-anticoag", "problem-af-anticoag-ci",
+  ]);
+  for (const flag of result.flags || []) {
+    if (!OWN_CARD.has(flag.ruleId) || flag.severity === "info" || flag.severity === "none") continue;
+    if (flag.title && cards.some((item) => String(item.reason || "").includes(flag.title))) continue;
+    const host = cards.find((item) => item.ruleId === flag.ruleId);
+    if (host && flag.title) {
+      const prior = String(host.reason || "").trim();
+      host.reason = prior ? `${flag.title.replace(/[.!?]+$/, "")}. ${prior}` : flag.title;
+      continue;
+    }
+    cards.push(card({
+      id: `own|${flag.ruleId}|${flag.key || ""}`,
+      drug: flag.drug || flag.title,
+      action: "CLARIFY",
+      actionLabel: "CLARIFY WITH MD",
+      reason: flag.title,
+      severity: flag.severity || "moderate",
+      basis: flag.basis,
+      category: flag.category || "",
       ruleId: flag.ruleId,
       inTable: true,
     }));
@@ -11632,9 +12133,11 @@ const GUIDELINE_LINKS = [
   { id: "hhs-arv", re: /HHS adult and adolescent antiretroviral guidelines/i, short: "HHS ART", label: "HHS adult and adolescent antiretroviral guidelines", url: "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-arv" },
   { id: "hhs-oi", re: /HHS opportunistic infection guidelines/i, short: "HHS OI", label: "HHS opportunistic infection guidelines", url: "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-opportunistic-infections" },
   { id: "liverpool", re: /Liverpool HIV drug interaction checker/i, short: "Liverpool", label: "Liverpool HIV drug interaction checker", url: "https://www.hiv-druginteractions.org/" },
-  { id: "cdc-prep", re: /CDC 2021 PrEP guideline/i, short: "CDC PrEP", label: "CDC 2021 PrEP guideline", url: "https://www.cdc.gov/mmwr/volumes/70/rr/rr7002a1.htm" },
+  { id: "cdc-prep", re: /CDC 2021 PrEP guideline/i, short: "CDC PrEP", label: "CDC 2021 PrEP guideline", url: "https://stacks.cdc.gov/view/cdc/112360" },
   { id: "chest-vte", re: /CHEST 2021 antithrombotic therapy for VTE/i, short: "CHEST VTE", label: "CHEST 2021 antithrombotic therapy for VTE guideline", url: "https://doi.org/10.1016/j.chest.2021.07.055" },
   { id: "gina-2025", re: /GINA 2025/i, short: "GINA 2025", label: "GINA 2025 asthma strategy", url: "https://ginasthma.org/wp-content/uploads/2026/05/GINA-2025-Update-25_11_08-WMSA.pdf" },
+  { id: "pad-2024", re: /2024 ACC\/AHA multisociety guideline for lower extremity peripheral artery disease/i, short: "ACC/AHA PAD", label: "2024 ACC/AHA multisociety guideline for lower extremity peripheral artery disease", url: "https://doi.org/10.1161/CIR.0000000000001251" },
+  { id: "asam-oud", re: /ASAM national practice guideline/i, short: "ASAM", label: "ASAM national practice guideline for the treatment of opioid use disorder", url: "https://www.asam.org/quality-care/clinical-guidelines/national-practice-guideline" },
   { id: "stopp-start-v3", re: /STOPP\/START criteria version 3/i, short: "STOPP/START", label: "STOPP/START criteria version 3 (2023)", url: "https://doi.org/10.1007/s41999-023-00777-y" },
 ];
 
@@ -11897,6 +12400,15 @@ const TITLES = {
   "start-opioid-laxative": "Opioid without a laxative",
   "stopp-thiazide-gout": "Thiazide with gout",
   "stopp-theophylline": "Theophylline as the only inhaler",
+  "hhs-art-none": "HIV with no antiretroviral",
+  "chest-vte-no-anticoag": "VTE with no anticoagulant",
+  "gina-no-ics": "Asthma with no inhaled steroid",
+  "oud-moud": "OUD with no medication for OUD",
+  "oud-naloxone": "OUD with no naloxone kit",
+  "dm1-insulin-missing": "Type 1 diabetes with no insulin",
+  "guide-pad-antiplatelet": "PAD with no antiplatelet",
+  "label-cilostazol-hf": "Cilostazol with heart failure",
+  "problem-af-anticoag-ci": "AF anticoagulation contraindication",
 };
 
 function shortTitle(id) {
@@ -12124,16 +12636,25 @@ const RULEBOOK = [
   R("hhs-art-insti-cation", "An integrase inhibitor with calcium, iron, magnesium, aluminum, zinc, an antacid, or a multivitamin.", "CLARIFY separating them as the label directs. Do not invent a schedule.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-acid-ppi", "Rilpivirine or atazanavir with a proton pump inhibitor.", "CLARIFY stopping the proton pump inhibitor. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-acid-h2", "Rilpivirine or atazanavir with an H2 blocker.", "CLARIFY the label's timing. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-oi-pjp", "HIV or a CD4 under 200, and no TMP-SMX, dapsone, or atovaquone.", "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.", "HHS opportunistic infection guidelines."),
+  R("hhs-oi-pjp", "HIV with a CD4 under 200 (or under 14%), using the last CD4 value, and no TMP-SMX, dapsone, atovaquone, or pentamidine.", "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.", "HHS opportunistic infection guidelines."),
   R("cdc-prep-missing", "Emtricitabine/tenofovir DF or TAF for PrEP is on the home list and no antiretroviral is on the discharge list.", "CLARIFY whether PrEP should continue. Do not invent a dose.", "CDC 2021 PrEP guideline."),
-  R("cdc-prep-tdf-crcl", "A tenofovir DF product and CrCl under 60.", "CLARIFY whether tenofovir DF should stay. Do not invent a dose.", "CDC 2021 PrEP guideline."),
+  R("cdc-prep-tdf-crcl", "A tenofovir DF product and CrCl under 60 (Stribild under 70; Atripla, Complera, Symfi, Delstrigo, Cimduo under 50).", "CLARIFY whether tenofovir DF should stay. Do not invent a dose.", "CDC 2021 PrEP guideline."),
   R("chest-vte-apixaban-leadin", "Apixaban 10 mg twice daily for VTE with no lead-in stop.", "CLARIFY the VTE treatment phase. The label lead-in is 7 days. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
   R("chest-vte-apixaban-phase", "Apixaban 2.5 mg with a VTE indication.", "CLARIFY whether this is prevention after a completed course. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
   R("chest-vte-rivaroxaban-phase", "Rivaroxaban 10 mg daily with a VTE indication.", "CLARIFY whether this is prevention after a completed course. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
-  R("chest-vte-duration", "A DOAC listed for VTE with no duration.", "CLARIFY the indication and planned length. Do not assign a stop date.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("chest-vte-duration", "A DOAC listed for VTE with no duration or indefinite plan, or rivaroxaban 15 mg twice daily with no day-21 stop. Skipped with AFib or history-only VTE.", "CLARIFY the indication and planned length. Do not assign a stop date.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
   R("chest-doac-antiplatelet", "A DOAC plus an antiplatelet and no coronary, stent, ACS, or stroke indication.", "CLARIFY why both are needed. Do not stop either from this aid.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
   R("gina-laba-no-ics", "Asthma and a LABA without an inhaled corticosteroid.", "CLARIFY an ICS-containing regimen. Do not invent a dose.", "GINA 2025 asthma strategy."),
-  R("gina-saba-only", "Asthma and only a short-acting beta agonist. Signal only.", "Consider an ICS-containing reliever. Do not invent a dose.", "GINA 2025 asthma strategy."),
+  R("hhs-art-none", "HIV listed and no antiretroviral on the discharge list. Lower priority for elite controller, declined ART, ID-directed interruption, or comfort care.", "CLARIFY the regimen (home regimen or ID plan). Do not invent a regimen.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("chest-vte-no-anticoag", "VTE listed and no oral or parenteral anticoagulant. Skipped for history-only VTE.", "CLARIFY whether this is an active VTE needing treatment, or history.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("gina-no-ics", "Asthma and no inhaled corticosteroid: no airway medicine at all, or a LAMA without an ICS. A leukotriene antagonist alone is accepted.", "CLARIFY an ICS-containing regimen. Do not invent a dose.", "GINA 2025 asthma strategy."),
+  R("oud-moud", "Opioid use disorder and no buprenorphine, buprenorphine-naloxone, methadone, or naltrexone.", "CLARIFY whether medication for OUD was offered or is continuing.", "ASAM national practice guideline for opioid use disorder."),
+  R("oud-naloxone", "Opioid use disorder and no naloxone or nalmefene rescue product.", "Consider a naloxone rescue kit. Do not invent the device or dose.", "CDC opioid guidance."),
+  R("dm1-insulin-missing", "Type 1 diabetes and no insulin on the discharge list. Pump mentioned: clarify the pump plan and backup basal insulin.", "CLARIFY the insulin regimen. Do not invent a dose.", "ADA Standards of Care in Diabetes."),
+  R("guide-pad-antiplatelet", "PAD with no antiplatelet and no anticoagulant.", "Consider aspirin or clopidogrel. CLARIFY with an aspirin allergy or bleeding risk.", "2024 ACC/AHA multisociety guideline for lower extremity peripheral artery disease."),
+  R("label-cilostazol-hf", "Cilostazol with heart failure.", "CLARIFY stopping cilostazol.", "Per labeling (boxed warning)."),
+  R("problem-af-anticoag-ci", "Atrial fibrillation with no anticoagulant and a documented contraindication, LAAO, or declined anticoagulation.", "CLARIFY that the documented reason still applies.", "AHA/ACC atrial fibrillation guideline."),
+  R("gina-saba-only", "Asthma and only a short-acting beta agonist.", "Consider an ICS-containing reliever. Do not invent a dose.", "GINA 2025 asthma strategy."),
   R("start-opioid-laxative", "Age 65 or older and a scheduled opioid with no laxative. Signal only.", "Consider a laxative. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
   R("stopp-thiazide-gout", "Age 65 or older, a thiazide, and gout. Signal only.", "CLARIFY whether the thiazide should stay. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
   R("stopp-theophylline", "Age 65 or older and theophylline as the only airway medicine. Signal only.", "CLARIFY a preferred inhaled regimen. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),

@@ -375,7 +375,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="ob"] .risk.neutral { color: #3d5563; border-color: #8aa0ad; }
 [data-design="ob"] .review-item { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
 .edu-footer { font-size: 12px; line-height: 1.45; color: var(--muted, #4b5b66); text-align: center; padding: 10px 12px 6px; }
-@media (max-width: 375px) {
+@media (max-width: 480px) {
   .edu-footer { padding-bottom: 60px; }
 }
 .edu-footer details > summary { display: inline; cursor: pointer; text-decoration: underline; padding: 6px 4px; }
@@ -1708,26 +1708,45 @@ const DRUGS = [
   D("bictegravir", "Bictegravir", [], ["antiretroviral", "art_insti"]),
   D("raltegravir", "Raltegravir", ["isentress"], ["antiretroviral", "art_insti"]),
   D("elvitegravir", "Elvitegravir", ["vitekta"], ["antiretroviral", "art_insti"]),
-  D("cabotegravir", "Cabotegravir", ["vocabria", "apretude"], ["antiretroviral", "art_insti"]),
+  D("cabotegravir", "Cabotegravir", ["vocabria"], ["antiretroviral", "art_insti"]),
+  D("cabotegravir-prep", "Cabotegravir (PrEP injection)", ["apretude", "cabotegravir er", "cabotegravir extended release"], ["antiretroviral", "art_prep", "art_lai"]),
+  D("lenacapavir", "Lenacapavir", ["sunlenca"], ["antiretroviral", "art_capsid"]),
+  D("lenacapavir-prep", "Lenacapavir (PrEP injection)", ["yeztugo"], ["antiretroviral", "art_prep", "art_lai"]),
+  D("zidovudine", "Zidovudine", ["retrovir", "azt"], ["antiretroviral", "art_nrti"]),
+  D("etravirine", "Etravirine", ["intelence"], ["antiretroviral", "art_nnrti"]),
+  D("nevirapine", "Nevirapine", ["viramune", "viramune xr"], ["antiretroviral", "art_nnrti"]),
+  D("maraviroc", "Maraviroc", ["selzentry"], ["antiretroviral", "art_entry"]),
+  D("fostemsavir", "Fostemsavir", ["rukobia"], ["antiretroviral", "art_entry"]),
+  D("lopinavir-ritonavir", "Lopinavir/ritonavir", ["kaletra", "lopinavir ritonavir"], ["antiretroviral", "art_pi", "art_booster"]),
+  D("abacavir-lamivudine", "Abacavir/lamivudine", ["epzicom", "abacavir lamivudine"], ["antiretroviral", "art_nrti", "art_dual_nrti"]),
+  D("zidovudine-lamivudine", "Zidovudine/lamivudine", ["combivir", "zidovudine lamivudine"], ["antiretroviral", "art_nrti", "art_dual_nrti"]),
+  D("lamivudine-tenofovir-df", "Lamivudine/tenofovir DF", ["cimduo", "temixys", "lamivudine tenofovir df", "lamivudine tenofovir disoproxil"], ["antiretroviral", "art_nrti", "art_dual_nrti", "art_tdf"]),
+  D("abacavir-lamivudine-zidovudine", "Abacavir/lamivudine/zidovudine", ["trizivir"], ["antiretroviral", "art_nrti", "art_complete"]),
+  D("doravirine-3tc-tdf", "Doravirine/lamivudine/tenofovir DF", ["delstrigo", "doravirine lamivudine tenofovir"], ["antiretroviral", "art_nnrti", "art_nrti", "art_tdf", "art_complete"]),
+  D("efavirenz-3tc-tdf", "Efavirenz/lamivudine/tenofovir DF", ["symfi", "symfi lo", "efavirenz lamivudine tenofovir"], ["antiretroviral", "art_nnrti", "art_nrti", "art_tdf", "art_complete"]),
+  D("lamivudine-hbv", "Lamivudine (Epivir-HBV)", ["epivir hbv"], ["antiretroviral", "art_nrti", "art_hbv"]),
+  D("tenofovir-af-hbv", "Tenofovir alafenamide (Vemlidy)", ["vemlidy"], ["antiretroviral", "art_nrti", "art_taf", "art_hbv"]),
+  D("entecavir", "Entecavir", ["baraclude"], ["antiviral", "antiviral_hbv"]),
+  D("pentamidine", "Pentamidine", ["nebupent", "pentam", "pentamidine inhaled"], ["antiprotozoal"]),
   D("ritonavir", "Ritonavir", ["norvir"], ["antiretroviral", "art_booster"]),
   D("cobicistat", "Cobicistat", ["tybost"], ["antiretroviral", "art_booster"]),
   D("emtricitabine", "Emtricitabine", ["emtriva"], ["antiretroviral", "art_nrti"]),
   D("lamivudine", "Lamivudine", ["epivir"], ["antiretroviral", "art_nrti"]),
   D("abacavir", "Abacavir", ["ziagen"], ["antiretroviral", "art_nrti"]),
   D("tenofovir-df", "Tenofovir disoproxil", ["tenofovir df", "viread", "tenofovir disoproxil fumarate"], ["antiretroviral", "art_nrti", "art_tdf"]),
-  D("tenofovir-af", "Tenofovir alafenamide", ["tenofovir af", "vemlidy"], ["antiretroviral", "art_nrti", "art_taf"]),
+  D("tenofovir-af", "Tenofovir alafenamide", ["tenofovir af"], ["antiretroviral", "art_nrti", "art_taf"]),
   D("rilpivirine", "Rilpivirine", ["edurant"], ["antiretroviral", "art_nnrti"]),
   D("efavirenz", "Efavirenz", ["sustiva"], ["antiretroviral", "art_nnrti"]),
   D("doravirine", "Doravirine", ["pifeltro"], ["antiretroviral", "art_nnrti"]),
   D("atazanavir", "Atazanavir", ["reyataz"], ["antiretroviral", "art_pi"]),
   D("darunavir", "Darunavir", ["prezista"], ["antiretroviral", "art_pi"]),
-  D("emtricitabine-tenofovir-df", "Emtricitabine/tenofovir DF", ["truvada", "emtricitabine tenofovir df"], ["antiretroviral", "art_nrti", "art_tdf", "art_prep"]),
-  D("emtricitabine-tenofovir-af", "Emtricitabine/tenofovir AF", ["descovy", "emtricitabine tenofovir af"], ["antiretroviral", "art_nrti", "art_taf", "art_prep"]),
+  D("emtricitabine-tenofovir-df", "Emtricitabine/tenofovir DF", ["truvada", "emtricitabine tenofovir df", "emtricitabine tenofovir disoproxil"], ["antiretroviral", "art_nrti", "art_dual_nrti", "art_tdf", "art_prep"]),
+  D("emtricitabine-tenofovir-af", "Emtricitabine/tenofovir AF", ["descovy", "emtricitabine tenofovir af", "emtricitabine tenofovir alafenamide"], ["antiretroviral", "art_nrti", "art_dual_nrti", "art_taf", "art_prep"]),
   D("bictegravir-ftc-taf", "Bictegravir/emtricitabine/tenofovir AF", ["biktarvy"], ["antiretroviral", "art_insti", "art_nrti", "art_taf", "art_complete"]),
   D("dolutegravir-abacavir-lamivudine", "Dolutegravir/abacavir/lamivudine", ["triumeq"], ["antiretroviral", "art_insti", "art_nrti", "art_complete"]),
   D("dolutegravir-lamivudine", "Dolutegravir/lamivudine", ["dovato"], ["antiretroviral", "art_insti", "art_nrti", "art_complete"]),
   D("dolutegravir-rilpivirine", "Dolutegravir/rilpivirine", ["juluca"], ["antiretroviral", "art_insti", "art_nnrti", "art_complete"]),
-  D("cabotegravir-rilpivirine", "Cabotegravir/rilpivirine", ["cabenuva"], ["antiretroviral", "art_insti", "art_nnrti", "art_complete"]),
+  D("cabotegravir-rilpivirine", "Cabotegravir/rilpivirine", ["cabenuva"], ["antiretroviral", "art_insti", "art_nnrti", "art_complete", "art_lai"]),
   D("darunavir-cobicistat", "Darunavir/cobicistat", ["prezcobix"], ["antiretroviral", "art_pi", "art_booster"]),
   D("atazanavir-cobicistat", "Atazanavir/cobicistat", ["evotaz"], ["antiretroviral", "art_pi", "art_booster"]),
   D("darunavir-cobicistat-ftc-taf", "Darunavir/cobicistat/emtricitabine/tenofovir AF", ["symtuza"], ["antiretroviral", "art_pi", "art_booster", "art_nrti", "art_taf", "art_complete"]),
@@ -1753,7 +1772,13 @@ const DRUGS = [
   D("codeine", "Codeine", [], ["opioid", "analgesic"]),
   D("fentanyl", "Fentanyl", ["duragesic"], ["opioid", "analgesic"]),
   D("meperidine", "Meperidine", ["demerol"], ["opioid", "analgesic", "beers"]),
-  D("methadone", "Methadone", ["dolophine"], ["opioid", "analgesic", "qt"]),
+  D("methadone", "Methadone", ["dolophine", "methadose"], ["opioid", "analgesic", "qt", "moud"]),
+  D("buprenorphine", "Buprenorphine", ["subutex", "sublocade", "brixadi", "buprenorphine er", "buprenorphine extended release"], ["opioid", "moud"]),
+  D("buprenorphine-naloxone", "Buprenorphine/naloxone", ["suboxone", "zubsolv", "bunavail", "buprenorphine naloxone"], ["opioid", "moud"]),
+  D("buprenorphine-pain", "Buprenorphine (pain patch or film)", ["butrans", "belbuca"], ["opioid", "analgesic"]),
+  D("naltrexone", "Naltrexone", ["vivitrol", "revia", "depade"], ["moud", "aud"]),
+  D("acamprosate", "Acamprosate", ["campral"], ["aud"]),
+  D("disulfiram", "Disulfiram", ["antabuse"], ["aud"]),
 
   D("prednisone", "Prednisone", ["deltasone"], ["steroid"]),
   D("prednisolone", "Prednisolone", ["orapred"], ["steroid"]),
@@ -1772,8 +1797,13 @@ const DRUGS = [
   D("albuterol", "Albuterol", ["ventolin", "proair", "proventil"], ["respiratory", "saba"]),
   D("levalbuterol", "Levalbuterol", ["xopenex"], ["respiratory", "saba"]),
   D("tiotropium", "Tiotropium", ["spiriva"], ["respiratory"]),
-  D("fluticasone", "Fluticasone", ["flovent", "flonase"], ["respiratory", "steroid_inhaled"]),
-  D("budesonide-formoterol", "Budesonide/formoterol", ["symbicort"], ["respiratory", "steroid_inhaled", "laba"]),
+  D("fluticasone", "Fluticasone", ["flovent", "flonase", "armonair", "armonair digihaler", "flovent hfa", "flovent diskus"], ["respiratory", "steroid_inhaled"]),
+  D("fluticasone-furoate", "Fluticasone furoate", ["arnuity", "arnuity ellipta"], ["respiratory", "steroid_inhaled"]),
+  D("beclomethasone", "Beclomethasone", ["qvar", "qvar redihaler", "beclomethasone dipropionate"], ["respiratory", "steroid_inhaled"]),
+  D("mometasone-inhaled", "Mometasone inhaler", ["asmanex", "asmanex twisthaler", "asmanex hfa"], ["respiratory", "steroid_inhaled"]),
+  D("ciclesonide", "Ciclesonide inhaler", ["alvesco"], ["respiratory", "steroid_inhaled"]),
+  D("albuterol-budesonide", "Albuterol/budesonide", ["airsupra", "albuterol budesonide"], ["respiratory", "saba", "steroid_inhaled"]),
+  D("budesonide-formoterol", "Budesonide/formoterol", ["symbicort", "breyna"], ["respiratory", "steroid_inhaled", "laba"]),
   D("montelukast", "Montelukast", ["singulair"], ["respiratory"]),
 
   D("tamsulosin", "Tamsulosin", ["flomax"], ["bph"]),
@@ -1842,7 +1872,7 @@ const DRUGS = [
   D("salmeterol", "Salmeterol", ["serevent"], ["respiratory", "laba"]),
   D("indacaterol", "Indacaterol", ["arcapta"], ["respiratory", "laba"]),
   D("revefenacin", "Revefenacin", ["yupelri"], ["respiratory"]),
-  D("budesonide", "Budesonide", ["pulmicort"], ["respiratory", "steroid_inhaled"]),
+  D("budesonide", "Budesonide", ["pulmicort", "pulmicort flexhaler", "pulmicort respules"], ["respiratory", "steroid_inhaled"]),
   D("theophylline", "Theophylline", ["theodur", "theo dur", "uniphyl"], ["respiratory"]),
   D("nystatin", "Nystatin", ["mycostatin"], ["antifungal"]),
   D("clotrimazole", "Clotrimazole", ["lotrimin"], ["antifungal"]),
@@ -1850,7 +1880,17 @@ const DRUGS = [
   D("hydrocortisone", "Hydrocortisone", ["cortisone cream"], ["steroid"]),
   D("triamcinolone", "Triamcinolone", ["kenalog"], ["steroid"]),
   D("sucralfate", "Sucralfate", ["carafate"], ["gi_protect"]),
-  D("naloxone", "Naloxone", ["narcan"], ["opioid-reversal"]),
+  D("naloxone", "Naloxone", ["narcan", "kloxxado", "zimhi", "rextovy"], ["opioid-reversal"]),
+  D("nalmefene", "Nalmefene", ["opvee", "zurnai"], ["opioid-reversal"]),
+  D("naloxegol", "Naloxegol", ["movantik"], ["bowel"]),
+  D("methylnaltrexone", "Methylnaltrexone", ["relistor"], ["bowel"]),
+  D("cilostazol", "Cilostazol", ["pletal"], ["pad_symptom"]),
+  D("iron-sucrose", "Iron sucrose", ["venofer", "iron sucrose"], ["iron_iv"]),
+  D("ferric-carboxymaltose", "Ferric carboxymaltose", ["injectafer"], ["iron_iv"]),
+  D("ferumoxytol", "Ferumoxytol", ["feraheme"], ["iron_iv"]),
+  D("iron-dextran", "Iron dextran", ["infed", "iron dextran"], ["iron_iv"]),
+  D("ferric-derisomaltose", "Ferric derisomaltose", ["monoferric"], ["iron_iv"]),
+  D("sodium-ferric-gluconate", "Sodium ferric gluconate", ["ferrlecit", "ferric gluconate"], ["iron_iv"]),
   D("lidocaine", "Lidocaine", ["lidoderm"], ["analgesic", "topical_anesthetic"]),
   D("icosapent", "Icosapent ethyl", ["vascepa"], ["lipid"]),
   D("calcium-carbonate", "Calcium carbonate", ["tums"], ["antacid"]),
@@ -4595,19 +4635,56 @@ function applyProblemRules({ add, patient, pta, dc }) {
 
   if (problemOn(patient, "afib") && !oralAc.length) {
     const aspirinOnly = antiplatelets.some((med) => med.drugId === "aspirin") && antiplatelets.length === 1;
-    add({
-      ruleId: "problem-af-anticoag",
-      key: "af",
-      category: "Optimization",
-      severity: "high",
-      drug: aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation"),
-      title: aspirinOnly ? "Aspirin is not anticoagulation for atrial fibrillation" : "Atrial fibrillation without an anticoagulant",
-      why: `${aspirinOnly ? `${names(antiplatelets)} is the only antithrombotic. ` : "No oral anticoagulant is on the discharge list. "}Ask for the CHA2DS2-VASc score and any documented contraindication to anticoagulation.`,
-      recommendation: mechanicalValve(patient)
-        ? "CLARIFY warfarin. Do not start apixaban or another DOAC for a mechanical valve."
-        : "CLARIFY anticoagulation. Do not choose the drug or the dose here. Aspirin alone is not stroke prevention for AF.",
-      basis: "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.",
-    });
+    const valve = mechanicalValve(patient);
+    const female = patient.sex === "f";
+    const parts = [];
+    if (patient.age != null && patient.age >= 75) parts.push("age 75 or older (2)");
+    else if (patient.age != null && patient.age >= 65) parts.push("age 65 to 74 (1)");
+    if (female) parts.push("female (1)");
+    if (hasHf(patient) || (patient.ef != null && patient.ef <= 40)) parts.push("heart failure or EF 40% or less (1)");
+    if (problemOn(patient, "htn")) parts.push("hypertension (1)");
+    if (hasT1(patient) || hasT2(patient)) parts.push("diabetes (1)");
+    const strokeTia = problemOn(patient, "stroke") || guideMention(patient, "\\btia\\b|transient ischemic");
+    if (strokeTia) parts.push("stroke or TIA (2)");
+    if (guideCad(patient) || problemOn(patient, "pad")) parts.push("vascular disease (1)");
+    const score = parts.reduce((sum, part) => sum + Number(part.match(/\((\d)\)$/)[1]), 0);
+    const nonSex = score - (female ? 1 : 0);
+    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*");
+    const scoreText = `CHA2DS2-VASc from the entered fields is ${score}${parts.length ? ` (${parts.join(", ")})` : ""}.`;
+    const drug = aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation");
+    const basis = "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.";
+    if (ciText && !valve) {
+      add({
+        ruleId: "problem-af-anticoag-ci",
+        key: "af",
+        category: "Optimization",
+        severity: "moderate",
+        drug,
+        title: "Atrial fibrillation without an anticoagulant: a contraindication or decision is documented",
+        why: `No oral anticoagulant is on the discharge list, and the chart documents a contraindication, left atrial appendage occlusion, or a declined anticoagulant. ${scoreText}`,
+        recommendation: "CLARIFY that the documented reason still applies. Do not choose the drug or the dose here.",
+        basis,
+      });
+    } else if (valve || patient.age == null || score >= (female ? 3 : 2) || nonSex >= 1) {
+      const high = valve || score >= (female ? 3 : 2);
+      add({
+        ruleId: "problem-af-anticoag",
+        key: "af",
+        category: "Optimization",
+        severity: high ? "high" : "moderate",
+        drug,
+        title: aspirinOnly ? "Aspirin is not anticoagulation for atrial fibrillation" : "Atrial fibrillation without an anticoagulant",
+        why: `${aspirinOnly ? `${names(antiplatelets)} is the only antithrombotic. ` : "No oral anticoagulant is on the discharge list. "}${scoreText} ${patient.age == null ? "Age was not entered, so the score may be low. " : ""}${!high && patient.age != null ? "At this score anticoagulation is reasonable to consider, not required. " : ""}Ask for any documented contraindication to anticoagulation.`,
+        recommendation: valve
+          ? "CLARIFY warfarin. Do not start apixaban or another DOAC for a mechanical valve."
+          : patient.age == null
+            ? "CLARIFY age and the CHA2DS2-VASc score before judging anticoagulation. Do not choose the drug or the dose here."
+            : high
+              ? "CLARIFY anticoagulation. Do not choose the drug or the dose here. Aspirin alone is not stroke prevention for AF."
+              : "Consider anticoagulation after a shared decision. This is a suggestion, not an order.",
+        basis,
+      });
+    }
   }
 
   if (problemOn(patient, "pregnancy")) {
@@ -5596,9 +5673,23 @@ function emitSglt(ctx) {
 function addHeartFailure(ctx) {
   const kind = phenotype(ctx.patient);
   if (!kind) return;
-  if (kind === "unknown") return;
   const { meds, patient, crcl, barriers } = ctx;
   const sgltOn = hasAny(meds, isSglt) || guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin", "jardiance", "farxiga"]);
+  if (kind === "unknown") {
+    if (!sgltOn) {
+      queueSglt(ctx, {
+        ruleId: "guide-hf-sglt2",
+        drug: "SGLT2 inhibitor",
+        title: "Heart failure with EF not entered: SGLT2 inhibitor not on the discharge list",
+        why: "Heart failure is checked and EF was not entered. An SGLT2 inhibitor is recommended across the EF range (HFrEF, HFmrEF, and HFpEF). Examples: dapagliflozin, empagliflozin, or sotagliflozin.",
+        recommendation: "CLARIFY the EF and whether an SGLT2 inhibitor should be on the list. Do not start one when eGFR is under 20 or with type 1 diabetes or DKA risk.",
+        basis: HF_BASIS,
+        clarify: true,
+        also: "heart failure",
+      });
+    }
+    return;
+  }
   const sgltReasons = clarifyReasons(patient, crcl, {
     renal: true,
     renalBelow: 20,
@@ -5837,6 +5928,18 @@ function addHeartFailure(ctx) {
   }
 }
 
+function albuminuriaState(patient) {
+  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+  const re = /\b(?:uacr|acr|urine albumin(?:[- ]to[- ]|\/)creatinine(?: ratio)?|microalbumin)\b[^0-9\n]{0,14}(\d+(?:\.\d+)?)/gi;
+  let match;
+  let value = null;
+  while ((match = re.exec(text))) value = Number(match[1]);
+  if (value != null && Number.isFinite(value)) return value >= 30 ? "yes" : "no";
+  if (/\bnormoalbuminuri\w*/i.test(text) && !/\b(?:micro|macro)?albuminuria\b/i.test(text.replace(/normoalbuminuri\w*/gi, ""))) return "no";
+  if (guideMention(patient, "(?<!normo)albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b")) return "yes";
+  return "unknown";
+}
+
 function addHypertension(ctx, skipRas) {
   if (!problemOn(ctx.patient, "htn")) return;
   const { meds, patient, crcl, barriers } = ctx;
@@ -5853,19 +5956,23 @@ function addHypertension(ctx, skipRas) {
       clarify: true,
     });
   }
-  const albuminuria = guideMention(patient, "albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b");
-  const compelling = albuminuria || hasT2(patient) || hasCkd(patient);
+  const albState = albuminuriaState(patient);
+  const albuminuria = albState === "yes";
+  const dmOnly = hasT2(patient) && !hasCkd(patient) && !albuminuria;
+  const compelling = (albuminuria || hasT2(patient) || hasCkd(patient)) && !(dmOnly && albState === "no");
   if (compelling && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
-    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, renal: true, sbp: true, sbpBelow: 100, pregnancy: true });
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, renal: true, sbp: true, sbpBelow: 100, pregnancy: true, extra: dmOnly ? ["albuminuria is not documented; check UACR"] : [] });
     pushGuide(ctx.add, {
       ruleId: "guide-htn-compelling",
       drug: "ACE inhibitor or ARB",
       title: "Hypertension with a compelling indication and no ACE inhibitor or ARB",
       why: `${hasT2(patient) ? "Diabetes is listed. " : ""}${hasCkd(patient) ? "CKD is listed. " : ""}${albuminuria ? "Albuminuria is noted. " : ""}An ACE inhibitor or ARB is preferred for CKD with albuminuria or for diabetes. ${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, renal, pressure, or pregnancy barrier was found in the entered fields."}`,
       barriers,
-      recommendation: reasons.length
-        ? "CLARIFY before considering an ACE inhibitor or ARB."
-        : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
+      recommendation: dmOnly
+        ? "CLARIFY: check UACR. With diabetes, an ACE inhibitor or ARB is the first-line choice when UACR is 30 mg/g or more."
+        : reasons.length
+          ? "CLARIFY before considering an ACE inhibitor or ARB."
+          : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
       basis: HTN_BASIS,
       clarify: reasons.length > 0,
     });
@@ -6079,9 +6186,11 @@ function addCkd(ctx, skipRas, lipidFlags) {
   if (!hasCkd(ctx.patient)) return;
   const { meds, patient, crcl, barriers } = ctx;
   const dm = hasT2(patient);
-  const albuminuria = guideMention(patient, "albuminuria|microalbuminuria|macroalbuminuria|\\buacr\\b");
-  if ((dm || albuminuria) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
-    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, pregnancy: true, sbp: true, sbpBelow: 100 });
+  const albState = albuminuriaState(patient);
+  const albuminuria = albState === "yes";
+  const ckdDmOnly = dm && !albuminuria;
+  if ((albuminuria || (dm && albState !== "no")) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, pregnancy: true, sbp: true, sbpBelow: 100, extra: ckdDmOnly ? ["albuminuria is not documented; check UACR"] : [] });
     pushGuide(ctx.add, {
       ruleId: "guide-ckd-ras",
       drug: "ACE inhibitor or ARB",
@@ -6089,7 +6198,7 @@ function addCkd(ctx, skipRas, lipidFlags) {
       why: `KDIGO suggests a maximally tolerated ACE inhibitor or ARB. ${dm ? "Diabetes is listed. " : ""}${albuminuria ? "Albuminuria is noted. " : ""}${reasons.length ? `Held as a clarification because ${reasons.join("; ")}.` : "No potassium, pressure, or pregnancy barrier was found in the entered fields."}`,
       barriers,
       recommendation: reasons.length
-        ? "CLARIFY before considering an ACE inhibitor or ARB."
+        ? (ckdDmOnly ? "CLARIFY: check UACR. KDIGO recommends an ACE inhibitor or ARB for diabetes and CKD with albuminuria." : "CLARIFY before considering an ACE inhibitor or ARB.")
         : "Consider an ACE inhibitor or ARB, titrated as tolerated. This card does not pick the dose.",
       basis: CKD_BASIS,
       clarify: reasons.length > 0,
@@ -6119,6 +6228,21 @@ function addCkd(ctx, skipRas, lipidFlags) {
     });
     if (hasAny(meds, (med) => hasClass(med, "glp1")) && ctx.sgltQueued && !/GLP-1 RA is listed/.test(ctx.sgltQueued.why)) {
       ctx.sgltQueued.why += " GLP-1 RA is listed; SGLT2i still indicated for CKD/HF.";
+    }
+  }
+  if (!dm && !albuminuria && !hasAny(meds, isSglt) && !hasT1(patient) && !onDialysis(patient) && !guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "jardiance", "farxiga"])) {
+    const renal = guideRenalNumber(patient, crcl);
+    if (renal != null && renal >= 20 && renal <= 45) {
+      queueSglt(ctx, {
+        ruleId: "guide-ckd-sglt2",
+        drug: "SGLT2 inhibitor",
+        title: "CKD with eGFR 20 to 45 and no SGLT2 inhibitor",
+        why: `${guideRenalLabel(patient, crcl)}. KDIGO 2024 suggests an SGLT2 inhibitor for CKD with eGFR 20 to 45 even without diabetes or albuminuria (grade 2B). Albuminuria was not documented; a UACR helps. Examples: dapagliflozin or empagliflozin.`,
+        recommendation: "Consider an SGLT2 inhibitor. This is a suggestion, not an order.",
+        basis: CKD_BASIS,
+        clarify: false,
+        also: "CKD with eGFR 20 to 45 (KDIGO 2024, 2B)",
+      });
     }
   }
   const statinOn = hasAny(meds, (med) => hasClass(med, "statin"));
@@ -6252,7 +6376,9 @@ function eventTiming(patient) {
 function addCad(ctx, skipRas) {
   if (!guideCad(ctx.patient)) return;
   const { meds, patient, crcl, barriers } = ctx;
-  const recent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|cabg|recent mi|myocardial infarction)\\b");
+  const cadBox = (patient.problemIds || []).includes("cad");
+  const typedRecent = guideMention(patient, "\\b(?:acs|nstemi|stemi|stent|pci|cabg|recent mi|myocardial infarction)\\b");
+  const recent = typedRecent || cadBox;
   const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b/i.test(patient.allergiesText || "");
   const bleedRisk = problemOn(patient, "gib") || problemOn(patient, "thrombocytopenia") || guideMention(patient, "\\bich\\b|\\bic bleed\\b|intracerebral hemorrhage|intracranial hemorrhage|intracranial|hemorrhagic stroke|brain bleed|gastrointestinal bleed|gi bleed");
   const oac = hasAny(meds, isAnticoagulant);
@@ -6290,7 +6416,9 @@ function addCad(ctx, skipRas) {
           ? "A year was written, but not a month, and it could fall inside or outside 12 months. Confirm the month before calling a P2Y12 inhibitor missing or required. Examples: clopidogrel, ticagrelor, or prasugrel."
           : timing === "recent"
             ? "A date or a relative time is written. Confirm it is within 12 months before treating a missing P2Y12 inhibitor as a gap. Examples: clopidogrel, ticagrelor, or prasugrel."
-            : "The problem text names ACS, a stent, PCI, CABG, or a recent MI, and no date was found. Ask for the date. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin.",
+            : typedRecent
+              ? "The problem text names ACS, a stent, PCI, CABG, or a recent MI, and no date was found. Ask for the date. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin."
+              : "The \"CAD / recent MI\" box is checked and no ACS, stent, or MI date was found. Confirm whether there was an ACS or stent in the last 12 months. A P2Y12 inhibitor is usual for 12 months after ACS or a stent, on top of aspirin.",
       recommendation: uncertain
         ? "Confirm the month of ACS or the stent, and whether a P2Y12 inhibitor should be on the list."
         : "Consider a P2Y12 inhibitor if the event was within 12 months. This is a suggestion, not an order.",
@@ -6310,6 +6438,7 @@ function addCad(ctx, skipRas) {
         ...(asthma ? ["asthma is listed"] : []),
         ...(oldNormal ? ["the MI is older than 12 months and EF is preserved"] : []),
         ...(timing === "future" ? ["the event date is in the future"] : []),
+        ...(!typedRecent && !guideMention(patient, "\\b(?:mi|myocardial infarction)\\b") && !(patient.ef != null && patient.ef <= 40) ? ["only the CAD / recent MI box is checked; confirm an MI"] : []),
       ],
     });
     pushGuide(ctx.add, {
@@ -6368,6 +6497,28 @@ function addCad(ctx, skipRas) {
       missing: !ntgOn,
     });
   }
+}
+
+function addPad(ctx) {
+  const { meds, patient, barriers } = ctx;
+  if (!problemOn(patient, "pad") || guideCad(patient)) return;
+  if (hasAny(meds, isAntiplatelet) || hasAny(meds, isAnticoagulant)) return;
+  if (guideStopped(patient, ctx.pta, ["aspirin", "antiplatelet", "clopidogrel"])) return;
+  const asaAllergy = (patient.allergyClasses || []).includes("aspirin") || /\baspirin\b/i.test(patient.allergiesText || "");
+  const bleed = problemOn(patient, "gib") || problemOn(patient, "thrombocytopenia") || guideMention(patient, "\\bich\\b|intracranial|intracerebral hemorrhage|gi bleed|gastrointestinal bleed|active bleed");
+  const clarify = asaAllergy || bleed;
+  pushGuide(ctx.add, {
+    ruleId: "guide-pad-antiplatelet",
+    drug: "Antiplatelet",
+    title: "PAD and no antiplatelet or anticoagulant",
+    why: `Symptomatic PAD is treated with a single antiplatelet (aspirin or clopidogrel). Low-dose rivaroxaban 2.5 mg twice daily with aspirin is another labeled option. ${asaAllergy ? "An aspirin allergy is recorded. " : ""}${bleed ? "A bleeding risk is listed. " : ""}Cilostazol treats claudication symptoms and is not an antiplatelet substitute here.`,
+    barriers,
+    recommendation: clarify
+      ? "CLARIFY whether any antiplatelet is safe. Do not add aspirin from this card."
+      : "Consider aspirin or clopidogrel. This is a suggestion, not an order.",
+    basis: "2024 ACC/AHA multisociety guideline for lower extremity peripheral artery disease.",
+    clarify,
+  });
 }
 
 function addAf(ctx) {
@@ -6518,6 +6669,7 @@ function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
   addCkd(ctx, hfRas, lipidFlags);
   emitSglt(ctx);
   addCad(ctx, hfRas);
+  addPad(ctx);
   addAf(ctx);
   addStroke(ctx);
   addCopd(ctx);
@@ -6580,7 +6732,8 @@ function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
 
 /**
  * v58 guideline checks. Safety flags run for every layout.
- * STOPP/START omissions and the GINA SABA-only suggestion run on Signal.
+ * v59: GINA, OUD, type 1 diabetes, VTE and missing-ART checks run for every layout.
+ * STOPP/START omissions run on Signal.
  * No dose is invented. Every recommendation is a suggestion, not an order.
  */
 
@@ -6595,7 +6748,7 @@ const CHEST = "CHEST 2021 antithrombotic therapy for VTE guideline. Per labeling
 const GINA = "GINA 2025 asthma strategy.";
 const STOPP = "STOPP/START criteria version 3 (2023).";
 
-const PJP_IDS = new Set(["smx-tmp", "dapsone", "atovaquone"]);
+const PJP_IDS = new Set(["smx-tmp", "dapsone", "atovaquone", "pentamidine"]);
 const CATION_IDS = new Set([
   "calcium-carbonate", "calcium-vitamin-d", "ferrous-sulfate",
   "magnesium-oxide", "magnesium-citrate", "magnesium-sulfate", "magnesium-hydroxide",
@@ -6629,61 +6782,149 @@ function addFlag(add, spec) {
   });
 }
 
+function cd4Info(patient) {
+  const out = { count: patient.cd4 != null ? patient.cd4 : null, pct: null };
+  const text = `${patient.problemOther || ""}\n${patient.problems || ""}\n${patient.monitoringNotes || ""}`;
+  const re = /\bcd4\b/gi;
+  let match;
+  let textCount = null;
+  while ((match = re.exec(text))) {
+    let seg = text.slice(match.index + match[0].length, match.index + match[0].length + 60);
+    const stop = seg.search(/\n|;|\.\s|\bcd8\b|\bviral\b|\bvl\b/i);
+    if (stop >= 0) seg = seg.slice(0, stop);
+    const num = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent)?/g;
+    let hit;
+    while ((hit = num.exec(seg))) {
+      const before = seg.slice(Math.max(0, hit.index - 14), hit.index);
+      if (/nadir/i.test(before)) continue;
+      const value = Number(hit[1].replace(/,/g, ""));
+      if (!Number.isFinite(value)) continue;
+      if (hit[2]) { if (value >= 0 && value <= 100) out.pct = value; }
+      else if (value >= 0 && value < 5000) textCount = value;
+    }
+  }
+  if (out.count == null && textCount != null) out.count = textCount;
+  return out;
+}
+
 function cd4Of(patient) {
-  if (patient.cd4 != null) return patient.cd4;
-  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`;
-  const match = text.match(/\bcd4\b[^0-9]{0,16}(\d{2,4})/i);
-  if (!match) return null;
-  const value = Number(match[1]);
-  return value > 0 && value < 5000 ? value : null;
+  return cd4Info(patient).count;
 }
 
 function hivOn(patient) {
-  return problemOn(patient, "hiv") || /\b(?:hiv|human immunodeficiency)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
+  if ((patient.problemIds || []).includes("hiv")) return true;
+  const raw = `${patient.problemOther || ""}\n${(patient.problemIds || []).length ? "" : patient.problems || ""}`;
+  const cleaned = raw
+    .replace(/\b(?:hiv|human immunodeficiency virus)[\s-]*(?:negative|neg\b|non-?reactive|screen\w*|test\w*|prep|pre-?exposure\w*|prevention|exposure|risk)/gi, " ")
+    .replace(/\b(?:negative|neg|non-?reactive) for (?:hiv|human immunodeficiency virus)\b/gi, " ")
+    .replace(/\b(?:prep|pre-?exposure prophylaxis|pep|post-?exposure prophylaxis)\s+(?:for|against|to prevent)\s+hiv\b/gi, " ")
+    .replace(/\b(?:no|not|denies|without|negative|ruled out)\s+(?:\w+\s+){0,2}(?:hiv|aids)\b/gi, " ");
+  return /\b(?:hiv|aids|human immunodeficiency)\b/i.test(cleaned);
+}
+
+function hbvOn(patient) {
+  return /\b(?:hbv|hepatitis b|hep b|chronic hep(?:atitis)? b)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
+}
+
+function vteText(patient) {
+  return `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`
+    .replace(/\b(?:dvt|vte|pe)\s*(?:prophylaxis|ppx|prevention|prophy)\b/gi, " ");
 }
 
 function vteOn(patient, meds) {
   if (problemOn(patient, "vte")) return true;
-  const text = `${patient.problems || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
-  return /\b(?:vte|dvt|pulmonary embol\w*|\bpe\b)\b/i.test(text);
+  if (/\b(?:vte|dvt|pulmonary embol\w*|\bpe\b|deep vein thromb\w*)\b/i.test(vteText(patient).replace(/\b(?:no|not|denies|without|negative for|ruled out)\s+(?:\w+\s+){0,2}(?:vte|dvt|pe|pulmonary embol\w*)\b/gi, " "))) return true;
+  return (meds || []).some((med) => /\bfor\s+(?:acute\s+|new\s+|provoked\s+|unprovoked\s+)?(?:dvt|pe|vte|pulmonary embol\w*|deep vein thromb\w*)\b(?!\s*(?:prophylaxis|ppx|prevention))/i.test(med.raw || ""));
+}
+
+function vteHistoryOnly(patient) {
+  const text = vteText(patient);
+  if (/\b(?:acute|new|current|active|recurrent)\s+(?:\w+\s+){0,2}(?:vte|dvt|pe|pulmonary embol\w*)\b/i.test(text)) return false;
+  return /\b(?:history of|hx of|h\/o|remote|prior|old|previous|past)\s+(?:\w+\s+){0,2}(?:vte|dvt|pe|pulmonary embol\w*|deep vein thromb\w*)\b|\b(?:vte|dvt|pe)\b[^.\n]{0,20}\b(?:19|20)\d{2}\b|\btreatment (?:course )?completed\b|\bcompleted (?:\w+\s+){0,2}(?:treatment|anticoagulation|course)\b/i.test(text);
+}
+
+function statedDuration(med) {
+  if (med.durationDays != null || med.calendarEnd || med.untilText) return true;
+  return /\b(?:for|x|times)\s*\d+\s*(?:days?|d|weeks?|wks?|w|months?|mos?|years?|yrs?)\b|\bindefinite\w*|\blife-?long\b|\blong[- ]term\b|\bextended[- ](?:phase|duration|therapy)\b|\bthrough\s+\d|\buntil\b/i.test(med.raw || "");
 }
 
 function clearAntiplateletReason(patient, meds) {
   if (problemOn(patient, "cad") || problemOn(patient, "stroke") || problemOn(patient, "pad")) return true;
-  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
-  return /\b(?:stent|pci|cabg|acs|nstemi|stemi|myocardial infarction|\bmi\b)\b/i.test(text);
+  const text = `${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""} ${meds.map((med) => med.raw || "").join(" ")}`;
+  return /\b(?:stent|stents|pci|cabg|acs|nstemi|stemi|myocardial infarction|\bmi\b|des|bms|tavr|tavi|carotid|cea|endarterectomy|tia)\b/i.test(text);
+}
+
+function isIvIron(med) {
+  return hasClass(med, "iron_iv") || ((med.route === "iv" || /\b(?:iv|intravenous|infusion)\b/i.test(med.raw || "")) && /\b(?:iron|ferr\w*|venofer|injectafer|feraheme)\b/i.test(med.raw || ""));
 }
 
 function isCation(med) {
+  if (isIvIron(med)) return false;
   if (CATION_IDS.has(med.drugId) || hasClass(med, "antacid") || hasClass(med, "magnesium")) return true;
   return /\b(?:calcium|ferrous|iron|magnesium|aluminum|aluminium|zinc|antacid|multivitamin|multi-vitamin|\bmvi\b|tums)\b/i.test(med.raw || "");
+}
+
+function injectableArt(med) {
+  return hasClass(med, "art_lai") || med.route === "im" || /\b(?:im|intramuscular|injection|inject)\b/i.test(med.raw || "");
 }
 
 function inhaledSteroid(med) {
   if (med.route === "po") return false;
   if (hasClass(med, "steroid_inhaled")) return true;
-  return /\b(?:fluticasone|flonase|budesonide|rhinocort|pulmicort)\b/i.test(med.raw || "") && /\b(?:inhal|nasal|inh)\b/i.test(med.raw || "");
+  return /\b(?:fluticasone|flonase|budesonide|rhinocort|pulmicort|beclomethasone|mometasone|ciclesonide)\b/i.test(med.raw || "") && /\b(?:inhal|nasal|inh|puffs?)\b/i.test(med.raw || "");
+}
+
+const ART_PARTS = {
+  "dolutegravir": ["DTG"], "bictegravir": ["BIC"], "raltegravir": ["RAL"], "elvitegravir": ["EVG"],
+  "cabotegravir": ["CAB"], "cabotegravir-prep": ["CAB"], "ritonavir": ["RTV"], "cobicistat": ["COBI"],
+  "emtricitabine": ["FTC"], "lamivudine": ["3TC"], "lamivudine-hbv": ["3TC"], "abacavir": ["ABC"], "zidovudine": ["AZT"],
+  "tenofovir-df": ["TDF"], "tenofovir-af": ["TAF"], "tenofovir-af-hbv": ["TAF"],
+  "rilpivirine": ["RPV"], "efavirenz": ["EFV"], "doravirine": ["DOR"], "atazanavir": ["ATV"], "darunavir": ["DRV"],
+  "emtricitabine-tenofovir-df": ["FTC", "TDF"], "emtricitabine-tenofovir-af": ["FTC", "TAF"],
+  "bictegravir-ftc-taf": ["BIC", "FTC", "TAF"], "dolutegravir-abacavir-lamivudine": ["DTG", "ABC", "3TC"],
+  "dolutegravir-lamivudine": ["DTG", "3TC"], "dolutegravir-rilpivirine": ["DTG", "RPV"],
+  "cabotegravir-rilpivirine": ["CAB", "RPV"], "darunavir-cobicistat": ["DRV", "COBI"], "atazanavir-cobicistat": ["ATV", "COBI"],
+  "darunavir-cobicistat-ftc-taf": ["DRV", "COBI", "FTC", "TAF"], "elvitegravir-cobi-ftc-taf": ["EVG", "COBI", "FTC", "TAF"],
+  "elvitegravir-cobi-ftc-tdf": ["EVG", "COBI", "FTC", "TDF"], "rilpivirine-ftc-taf": ["RPV", "FTC", "TAF"],
+  "rilpivirine-ftc-tdf": ["RPV", "FTC", "TDF"], "efavirenz-ftc-tdf": ["EFV", "FTC", "TDF"],
+  "lopinavir-ritonavir": ["LPV", "RTV"], "abacavir-lamivudine": ["ABC", "3TC"], "zidovudine-lamivudine": ["AZT", "3TC"],
+  "lamivudine-tenofovir-df": ["3TC", "TDF"], "abacavir-lamivudine-zidovudine": ["ABC", "3TC", "AZT"],
+  "doravirine-3tc-tdf": ["DOR", "3TC", "TDF"], "efavirenz-3tc-tdf": ["EFV", "3TC", "TDF"],
+};
+
+function artParts(med) {
+  return ART_PARTS[med.drugId] || [med.drugId];
 }
 
 function nrtiCount(meds) {
   return meds.reduce((count, med) => {
     if (!hasClass(med, "art_nrti")) return count;
-    if (hasClass(med, "art_prep") || (/emtricitabine|ftc/.test(med.drugId) && /tdf|taf|tenofovir/.test(med.drugId))) return count + 2;
+    if (hasClass(med, "art_dual_nrti") || (/emtricitabine|ftc/.test(med.drugId) && /tdf|taf|tenofovir/.test(med.drugId))) return count + 2;
     return count + 1;
   }, 0);
 }
 
-function regimenComplete(meds) {
+const HBV_CAPABLE = new Set(["tenofovir-df", "tenofovir-af", "tenofovir-af-hbv", "lamivudine", "lamivudine-hbv"]);
+
+function regimenComplete(meds, patient) {
+  const hiv = patient ? hivOn(patient) : true;
   if (meds.some((med) => hasClass(med, "art_complete"))) return true;
-  if (meds.length && meds.every((med) => hasClass(med, "art_prep"))) return true;
+  if (!hiv) {
+    if (meds.length && meds.every((med) => hasClass(med, "art_prep"))) return true;
+    if (meds.length && meds.every((med) => hasClass(med, "art_hbv") || (HBV_CAPABLE.has(med.drugId) && hbvOn(patient)))) return true;
+  }
+  const has = (id) => meds.some((med) => med.drugId === id || artParts(med).includes(id));
   const nrti = nrtiCount(meds);
   const insti = meds.some((med) => hasClass(med, "art_insti"));
   const nnrti = meds.some((med) => hasClass(med, "art_nnrti"));
   const pi = meds.some((med) => hasClass(med, "art_pi"));
   const booster = meds.some((med) => hasClass(med, "art_booster"));
-  if (nrti >= 2 && (insti || nnrti || (pi && booster))) return true;
-  if (meds.some((med) => med.drugId === "dolutegravir") && meds.some((med) => med.drugId === "lamivudine")) return true;
-  if (meds.some((med) => med.drugId === "cabotegravir" || med.drugId === "cabotegravir-rilpivirine") && meds.some((med) => med.drugId === "rilpivirine" || med.drugId === "cabotegravir-rilpivirine")) return true;
+  const other = meds.some((med) => hasClass(med, "art_capsid") || hasClass(med, "art_entry"));
+  if (nrti >= 2 && (insti || nnrti || (pi && booster) || other)) return true;
+  if (has("DTG") && has("3TC")) return true;
+  if (has("DTG") && has("RPV")) return true;
+  if (has("CAB") && has("RPV") && meds.some((med) => med.drugId !== "cabotegravir-prep")) return true;
+  if (has("DRV") && booster && has("DTG")) return true;
   return false;
 }
 
@@ -6695,29 +6936,61 @@ function hasIcs(meds) {
   return meds.some((med) => hasClass(med, "steroid_inhaled") || inhaledSteroid(med));
 }
 
+function comfortCare(patient) {
+  return /hospice|comfort care|comfort measures|comfort-focused/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`);
+}
+
+const LAMA_IDS = new Set(["tiotropium", "umeclidinium", "revefenacin", "ipratropium", "aclidinium", "glycopyrrolate-inhaled"]);
+const INHALER_WORDS = /\b(?:inhal\w*|puffs?|hfa|ellipta|diskus|respimat|nebuli[sz]\w*|neb|mdi|dpi|inhaler|redihaler|flexhaler|twisthaler|digihaler|handihaler)\b/i;
+
 function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
   const home = listed(pta);
   const list = listed(dc);
+  const unparsedDc = (dc || []).filter((med) => med && (med.unparsed || !med.drugId));
   const signal = design !== "ob";
+  const hiv = hivOn(patient);
+  const comfort = comfortCare(patient);
   const homeArt = home.filter((med) => hasClass(med, "antiretroviral"));
   const dcArt = list.filter((med) => hasClass(med, "antiretroviral"));
-  const dcIds = new Set(dcArt.map((med) => med.drugId));
+  const dcParts = new Set(dcArt.flatMap(artParts));
+  const allText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
 
-  const missingArt = homeArt.filter((med) => !dcIds.has(med.drugId));
+  const missingArt = homeArt.filter((med) => artParts(med).some((part) => !dcParts.has(part)));
+  const dcComplete = dcArt.length > 0 && regimenComplete(dcArt, patient);
   if (missingArt.length) {
+    const switched = dcComplete;
     addFlag(add, {
       ruleId: "hhs-art-missing",
       key: missingArt.map((med) => med.drugId).join("+"),
       category: "Omission",
-      severity: "high",
+      severity: switched ? "moderate" : "high",
       drug: names(missingArt),
-      title: "Antiretroviral on the home list is missing at discharge",
-      why: `${names(missingArt)} ${missingArt.length === 1 ? "is" : "are"} on the home list and not on the discharge list. ART should not be interrupted.`,
-      recommendation: "CLARIFY that the regimen was continued or intentionally replaced. Do not drop an antiretroviral from this aid.",
+      title: switched ? "Home antiretroviral changed at discharge" : "Antiretroviral on the home list is missing at discharge",
+      why: switched
+        ? `${names(missingArt)} ${missingArt.length === 1 ? "is" : "are"} on the home list and not fully matched by the discharge regimen (${names(dcArt)}). The discharge regimen looks complete, so this may be a planned switch.`
+        : `${names(missingArt)} ${missingArt.length === 1 ? "is" : "are"} on the home list and not on the discharge list, compared by component. ART should not be interrupted.`,
+      recommendation: switched
+        ? "CLARIFY that the switch was intended and the old agents should stop. Do not drop an antiretroviral from this aid."
+        : "CLARIFY that the regimen was continued or intentionally replaced. Do not drop an antiretroviral from this aid.",
       basis: `${HHS_ART} ${LIVERPOOL}`,
     });
   }
-  if (dcArt.length && !regimenComplete(dcArt)) {
+  if (hiv && !dcArt.length && !missingArt.length) {
+    const excl = /\belite controller\b|\bart\b[^.\n]{0,12}\b(?:declined|refused)\b|\b(?:declin\w*|refus\w*)\s+(?:\w+\s+){0,2}(?:art|antiretroviral\w*)\b|\boff art per id\b|\btreatment interruption per id\b|\bhospice\b|\bcomfort (?:care|measures)\b/i.exec(allText);
+    addFlag(add, {
+      ruleId: "hhs-art-none",
+      key: "hiv-no-art",
+      category: "Omission",
+      severity: excl ? "moderate" : "high",
+      drug: "Antiretroviral therapy",
+      title: "HIV listed and no antiretroviral on the discharge list",
+      why: `HIV is on the problem list and no antiretroviral regimen is on the discharge list. HHS recommends ART for all people with HIV.${excl ? ` The chart notes "${excl[0]}", so this is lower priority.` : ""}`,
+      recommendation: "CLARIFY the regimen (home regimen or ID plan). Do not invent a regimen.",
+      basis: `${HHS_ART} ${LIVERPOOL}`,
+    });
+  }
+  if (dcArt.length && !dcComplete) {
+    const lai = dcArt.some(injectableArt);
     addFlag(add, {
       ruleId: "hhs-art-incomplete",
       key: dcArt.map((med) => med.drugId).sort().join("+"),
@@ -6725,7 +6998,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       severity: "high",
       drug: names(dcArt),
       title: "Antiretroviral regimen looks incomplete",
-      why: `${names(dcArt)} is on the discharge list and does not form a complete oral regimen (two nucleosides plus a third agent, or a labeled two-drug or single-tablet regimen).`,
+      why: `${names(dcArt)} is on the discharge list and does not form a complete regimen (two nucleosides plus a third agent, or a labeled two-drug or single-tablet regimen).${hiv && dcArt.every((med) => hasClass(med, "art_prep")) ? " A PrEP product alone is not HIV treatment." : ""}${lai ? " An injectable PrEP product is not a treatment regimen." : ""}`,
       recommendation: "CLARIFY the full regimen before discharge. Do not invent the missing agent.",
       basis: `${HHS_ART} ${LIVERPOOL}`,
     });
@@ -6746,28 +7019,32 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
         basis: `${HHS_ART} ${LIVERPOOL}`,
       });
     }
-    const steroids = list.filter(inhaledSteroid);
+    const steroids = list.filter((med) => inhaledSteroid(med) && med.drugId !== "beclomethasone" && !/\b(?:beclomethasone|qvar)\b/i.test(med.raw || ""));
     if (steroids.length) {
       addFlag(add, {
         ruleId: "hhs-art-booster-steroid",
         key: steroids.map((med) => med.drugId).join("+"),
         drug: `${names(boosters)} + ${names(steroids)}`,
         title: "Booster with inhaled or intranasal fluticasone or budesonide",
-        why: `${names(boosters)} can raise ${names(steroids)} and cause Cushing syndrome or adrenal suppression.`,
+        why: `${names(boosters)} can raise ${names(steroids)} and cause Cushing syndrome or adrenal suppression. Mometasone and ciclesonide also interact; beclomethasone is the preferred inhaled steroid with a booster.`,
         recommendation: "CLARIFY an alternative inhaled steroid. Do not invent a dose.",
         basis: `${HHS_ART} ${LIVERPOOL}`,
       });
     }
     const doacs = list.filter((med) => med.drugId === "rivaroxaban" || med.drugId === "apixaban");
     if (doacs.length) {
+      const riva = doacs.some((med) => med.drugId === "rivaroxaban");
       addFlag(add, {
         ruleId: "hhs-art-booster-doac",
         key: doacs.map((med) => med.drugId).join("+"),
+        severity: riva ? "high" : "moderate",
         drug: `${names(boosters)} + ${names(doacs)}`,
-        title: "Booster with rivaroxaban or apixaban",
-        why: `${names(boosters)} can raise ${names(doacs)}.`,
+        title: riva ? "Booster with rivaroxaban: avoid" : "Booster with apixaban",
+        why: riva
+          ? `${names(boosters)} raises rivaroxaban exposure. HHS recommends avoiding the combination.`
+          : `${names(boosters)} can raise ${names(doacs)}. The apixaban label adjusts the dose with strong dual CYP3A and P-gp inhibitors.`,
         recommendation: "CLARIFY whether this DOAC should stay with the booster. Do not invent a DOAC dose.",
-        basis: `${HHS_ART} ${LIVERPOOL}`,
+        basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
       });
     }
     const amio = list.filter((med) => med.drugId === "amiodarone");
@@ -6784,22 +7061,23 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       });
     }
     const sildenafil = list.filter((med) => med.drugId === "sildenafil");
-    const pah = problemOn(patient, "pah") || sildenafil.some((med) => /\b(?:revatio|pulmonary arterial|\bpah\b)\b/i.test(med.raw || ""));
-    if (sildenafil.length && pah) {
+    const pahUse = sildenafil.filter((med) => /\b(?:revatio|pulmonary arterial|\bpah\b)\b/i.test(med.raw || "")
+      || (problemOn(patient, "pah") && !med.prn && !/\b(?:erectile|\bed\b|prn|as needed|before sex)\b/i.test(med.raw || "") && (med.strengthValue == null || med.strengthValue <= 20)));
+    if (pahUse.length) {
       addFlag(add, {
         ruleId: "hhs-art-booster-sildenafil",
         key: "sildenafil-pah",
         severity: "high",
-        drug: `${names(boosters)} + ${names(sildenafil)}`,
+        drug: `${names(boosters)} + ${names(pahUse)}`,
         title: "Booster with sildenafil for pulmonary arterial hypertension",
-        why: `${names(sildenafil)} is listed for pulmonary arterial hypertension with ${names(boosters)}.`,
+        why: `${names(pahUse)} is listed for pulmonary arterial hypertension with ${names(boosters)}.`,
         recommendation: "CLARIFY avoiding sildenafil for PAH with a booster. Do not invent a dose.",
         basis: `${HHS_ART} ${LIVERPOOL}`,
       });
     }
   }
 
-  const instis = list.filter((med) => hasClass(med, "art_insti"));
+  const instis = list.filter((med) => hasClass(med, "art_insti") && !injectableArt(med));
   const cations = list.filter(isCation);
   if (instis.length && cations.length) {
     addFlag(add, {
@@ -6807,13 +7085,13 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       key: instis.map((med) => med.drugId).join("+"),
       drug: `${names(instis)} + ${names(cations)}`,
       title: "Integrase inhibitor with a polyvalent cation",
-      why: `${names(instis)} is listed with ${names(cations)}. Calcium, iron, magnesium, aluminum, zinc, antacids, and multivitamins can lower integrase inhibitor absorption.`,
+      why: `${names(instis)} is listed with ${names(cations)}. Oral calcium, iron, magnesium, aluminum, zinc, antacids, and multivitamins can lower oral integrase inhibitor absorption.`,
       recommendation: "CLARIFY separating them the way the product label directs. Do not invent a dose or a schedule.",
       basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
     });
   }
 
-  const acidTargets = dcArt.filter((med) => hasClass(med, "art_nnrti") && /rilpivirine/i.test(`${med.drugId} ${med.label}`) || hasClass(med, "art_pi") && /atazanavir/i.test(`${med.drugId} ${med.label}`));
+  const acidTargets = dcArt.filter((med) => !injectableArt(med) && ((hasClass(med, "art_nnrti") && /rilpivirine/i.test(`${med.drugId} ${med.label}`)) || (hasClass(med, "art_pi") && /atazanavir/i.test(`${med.drugId} ${med.label}`))));
   const ppis = list.filter((med) => hasClass(med, "ppi"));
   const h2s = list.filter((med) => hasClass(med, "h2"));
   if (acidTargets.length && ppis.length) {
@@ -6822,7 +7100,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       key: ppis.map((med) => med.drugId).join("+"),
       severity: "high",
       drug: `${names(acidTargets)} + ${names(ppis)}`,
-      title: "Rilpivirine or atazanavir with a proton pump inhibitor",
+      title: "Oral rilpivirine or atazanavir with a proton pump inhibitor",
       why: `${names(acidTargets)} with ${names(ppis)} is contraindicated or avoided.`,
       recommendation: "CLARIFY stopping the proton pump inhibitor. Do not invent a replacement dose.",
       basis: `${HHS_ART} ${LIVERPOOL}`,
@@ -6833,27 +7111,27 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       ruleId: "hhs-art-acid-h2",
       key: h2s.map((med) => med.drugId).join("+"),
       drug: `${names(acidTargets)} + ${names(h2s)}`,
-      title: "Rilpivirine or atazanavir with an H2 blocker",
+      title: "Oral rilpivirine or atazanavir with an H2 blocker",
       why: `${names(acidTargets)} with ${names(h2s)} needs the label's timing. The doses are not chosen here.`,
       recommendation: "CLARIFY the label's timing for the H2 blocker. Do not invent a dose.",
       basis: `${HHS_ART} Per labeling. ${LIVERPOOL}`,
     });
   }
 
-  const cd4 = cd4Of(patient);
-  const hiv = hivOn(patient);
+  const cd4 = cd4Info(patient);
   const pjp = list.some((med) => PJP_IDS.has(med.drugId));
-  if ((hiv || cd4 != null) && (cd4 == null || cd4 < 200) && !pjp) {
+  const lowCount = cd4.count != null && cd4.count < 200;
+  const lowPct = cd4.pct != null && cd4.pct < 14;
+  if (hiv && (lowCount || lowPct) && !pjp) {
+    const label = lowCount ? `CD4 ${cd4.count}` : `CD4 ${cd4.pct}%`;
     addFlag(add, {
       ruleId: "hhs-oi-pjp",
-      key: cd4 == null ? "cd4-unknown" : `cd4-${cd4}`,
+      key: lowCount ? `cd4-${cd4.count}` : `cd4pct-${cd4.pct}`,
       category: "Omission",
-      drug: "TMP-SMX prophylaxis",
-      title: cd4 != null ? `CD4 ${cd4} and no PJP prophylaxis listed` : "HIV and no PJP prophylaxis listed",
-      why: cd4 != null
-        ? `CD4 is ${cd4}, under 200, and trimethoprim-sulfamethoxazole, dapsone, or atovaquone is not on the discharge list.`
-        : "HIV is listed and no CD4 count was entered. PJP prophylaxis was not found on the discharge list.",
-      recommendation: "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.",
+      drug: "PJP prophylaxis",
+      title: `${label} and no PJP prophylaxis listed`,
+      why: `${label} is under the HHS threshold (CD4 under 200 cells/mm3 or under 14%), and trimethoprim-sulfamethoxazole, dapsone, atovaquone, or pentamidine is not on the discharge list.`,
+      recommendation: "CLARIFY whether PJP prophylaxis is indicated. Do not invent a dose.",
       basis: HHS_OI,
     });
   }
@@ -6866,31 +7144,38 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       category: "Omission",
       drug: names(homePrep),
       title: "PrEP on the home list is missing at discharge",
-      why: `${names(homePrep)} (emtricitabine with tenofovir DF or TAF) is on the home list and no antiretroviral is on the discharge list.`,
+      why: `${names(homePrep)} is on the home list and no antiretroviral is on the discharge list.`,
       recommendation: "CLARIFY whether PrEP should continue. Do not invent a dose.",
       basis: PREP,
     });
   }
-  const tdf = list.filter((med) => hasClass(med, "art_tdf"));
-  if (tdf.length && crcl != null && crcl < 60) {
+  const TDF_CUTOFF = { "elvitegravir-cobi-ftc-tdf": 70, "efavirenz-ftc-tdf": 50, "rilpivirine-ftc-tdf": 50, "efavirenz-3tc-tdf": 50, "doravirine-3tc-tdf": 50, "lamivudine-tenofovir-df": 50 };
+  const tdf = list.filter((med) => hasClass(med, "art_tdf") && crcl != null && crcl < (TDF_CUTOFF[med.drugId] || 60));
+  if (tdf.length) {
+    const cut = Math.max(...tdf.map((med) => TDF_CUTOFF[med.drugId] || 60));
+    const prepUse = !hiv && tdf.every((med) => hasClass(med, "art_prep"));
     addFlag(add, {
       ruleId: "cdc-prep-tdf-crcl",
       key: tdf.map((med) => med.drugId).join("+"),
+      category: "Dose adjustment",
       severity: "high",
       drug: names(tdf),
       title: `Tenofovir DF at CrCl ${crcl} mL/min`,
-      why: `${names(tdf)} contains tenofovir disoproxil and CrCl is ${crcl} mL/min, under 60. Tenofovir alafenamide is a different product and is not this flag.`,
+      why: `${names(tdf)} contains tenofovir disoproxil and CrCl is ${crcl} mL/min, under ${cut}${cut === 70 ? " (Stribild is not started under 70 and is stopped under 50)" : cut === 50 ? " (this fixed-dose combination is not recommended under 50)" : ""}. Tenofovir alafenamide is a different product and is not this flag.`,
       recommendation: "CLARIFY whether tenofovir DF should stay. Do not invent a dose.",
-      basis: `${PREP} Per labeling.`,
+      basis: prepUse ? `${PREP} Per labeling.` : `${HHS_ART} Per labeling.`,
     });
   }
 
   const doacs = list.filter((med) => hasClass(med, "doac"));
-  if (doacs.length && vteOn(patient, list)) {
+  const afib = problemOn(patient, "afib");
+  const vte = vteOn(patient, list);
+  const history = vteHistoryOnly(patient);
+  if (doacs.length && vte) {
     for (const med of doacs) {
-      const leadIn = (med.drugId === "rivaroxaban" && med.strengthValue === 15 && med.frequencyCode === "bid")
-        || (med.drugId === "apixaban" && med.strengthValue === 10 && med.frequencyCode === "bid");
-      const open = med.durationDays == null && !med.calendarEnd && !med.untilText;
+      const raw = med.raw || "";
+      const thenStep = /\bthen\b/i.test(raw);
+      const open = !statedDuration(med) && !thenStep;
       if (med.drugId === "apixaban" && med.strengthValue === 10 && med.frequencyCode === "bid" && open) {
         addFlag(add, {
           ruleId: "chest-vte-apixaban-leadin",
@@ -6902,7 +7187,23 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
           recommendation: "CLARIFY which phase of VTE treatment this is. Do not invent a new dose.",
           basis: CHEST,
         });
-      } else if (med.drugId === "apixaban" && med.strengthValue === 2.5) {
+        continue;
+      }
+      if (med.drugId === "rivaroxaban" && med.strengthValue === 15 && med.frequencyCode === "bid" && open) {
+        addFlag(add, {
+          ruleId: "chest-vte-duration",
+          key: "rivaroxaban-15",
+          category: "Duration",
+          drug: lineLabel(med),
+          title: "Rivaroxaban 15 mg twice daily has no day-21 stop",
+          why: "The label's VTE treatment lead-in is 15 mg twice daily for 21 days, then 20 mg once daily with food. No end is written for the 15 mg twice-daily dose.",
+          recommendation: "CLARIFY the lead-in end date and the next phase. Do not invent a new dose.",
+          basis: CHEST,
+        });
+        continue;
+      }
+      if (afib || history) continue;
+      if (med.drugId === "apixaban" && med.strengthValue === 2.5 && open) {
         addFlag(add, {
           ruleId: "chest-vte-apixaban-phase",
           key: "apixaban-2.5",
@@ -6913,7 +7214,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
           recommendation: "CLARIFY whether this is prevention after a completed treatment course. Do not invent a dose.",
           basis: CHEST,
         });
-      } else if (med.drugId === "rivaroxaban" && med.strengthValue === 10 && med.frequencyCode === "daily") {
+      } else if (med.drugId === "rivaroxaban" && med.strengthValue === 10 && med.frequencyCode === "daily" && open) {
         addFlag(add, {
           ruleId: "chest-vte-rivaroxaban-phase",
           key: "rivaroxaban-10",
@@ -6924,18 +7225,35 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
           recommendation: "CLARIFY whether this is prevention after a completed treatment course. Do not invent a dose.",
           basis: CHEST,
         });
-      } else if (open && !leadIn) {
+      } else if (open && !(med.drugId === "apixaban" && med.strengthValue === 2.5) && !(med.drugId === "rivaroxaban" && med.strengthValue === 10)) {
         addFlag(add, {
           ruleId: "chest-vte-duration",
           key: med.drugId,
           category: "Duration",
           drug: lineLabel(med),
           title: "DOAC for VTE needs an indication and a planned length",
-          why: `${lineLabel(med)} is listed with VTE and no duration or stop date was parsed.`,
+          why: `${lineLabel(med)} is listed with VTE and no duration, stop date, or indefinite plan was parsed.`,
           recommendation: "CLARIFY the VTE indication and how long treatment is planned. Do not assign a stop date from this aid.",
           basis: CHEST,
         });
       }
+    }
+  }
+  if (problemOn(patient, "vte") || (vte && !doacs.length)) {
+    const anticoag = list.some((med) => hasClass(med, "anticoagulant") || hasClass(med, "parenteral_anticoagulant"));
+    if (!anticoag && !history) {
+      const filterCi = /\bivc filter\b/i.test(allText) && /\b(?:contraindicat\w*|active bleed\w*|bleeding)\b/i.test(allText);
+      addFlag(add, {
+        ruleId: "chest-vte-no-anticoag",
+        key: "vte",
+        category: "Omission",
+        severity: filterCi || comfort ? "info" : "moderate",
+        drug: "Anticoagulant",
+        title: "VTE listed and no anticoagulant on the discharge list",
+        why: `VTE is on the problem list and no oral or parenteral anticoagulant was parsed. Is this an active VTE needing treatment, or history?${filterCi ? " An IVC filter with a contraindication or bleeding is noted." : ""}${comfort ? " Comfort-focused care is documented." : ""}`,
+        recommendation: "CLARIFY whether this is an active VTE needing treatment, or history. Do not choose the drug or the dose here.",
+        basis: CHEST,
+      });
     }
   }
   const antiplatelets = list.filter((med) => hasClass(med, "antiplatelet"));
@@ -6945,31 +7263,35 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       key: antiplatelets.map((med) => med.drugId).join("+"),
       drug: `${names(doacs)} + ${names(antiplatelets)}`,
       title: "DOAC plus an antiplatelet without a clear indication",
-      why: `${names(doacs)} is combined with ${names(antiplatelets)}. No coronary, stent, ACS, or stroke indication was found.`,
+      why: `${names(doacs)} is combined with ${names(antiplatelets)}. No coronary, stent, ACS, valve, carotid, or stroke indication was found.`,
       recommendation: "CLARIFY why both are needed. Do not stop either from this aid.",
       basis: CHEST,
     });
   }
 
   const asthma = problemOn(patient, "asthma");
+  const unparsedInhaler = unparsedDc.filter((med) => INHALER_WORDS.test(med.raw || ""));
   if (asthma && list.some(bareLaba) && !hasIcs(list)) {
     const labas = list.filter(bareLaba);
     addFlag(add, {
       ruleId: "gina-laba-no-ics",
       key: labas.map((med) => med.drugId).join("+"),
       category: "Omission",
-      severity: "high",
+      severity: unparsedInhaler.length ? "moderate" : "high",
       drug: names(labas),
       title: "LABA without an inhaled corticosteroid in asthma",
-      why: `${names(labas)} is on the list for asthma and no inhaled corticosteroid was found. A LABA is not used alone in asthma.`,
+      why: `${names(labas)} is on the list for asthma and no inhaled corticosteroid was found. A LABA is not used alone in asthma.${unparsedInhaler.length ? ` ${unparsedInhaler.length} inhaler-looking line${unparsedInhaler.length === 1 ? " was" : "s were"} not recognized and may be an inhaled steroid.` : ""}`,
       recommendation: "CLARIFY adding an ICS-containing regimen. Do not invent a dose.",
       basis: GINA,
     });
   }
-  if (signal && asthma && !hasIcs(list) && !list.some(bareLaba)) {
+  if (asthma && !comfort && !hasIcs(list) && !list.some(bareLaba)) {
     const sabas = list.filter((med) => hasClass(med, "saba"));
-    const otherAirway = list.some((med) => hasClass(med, "respiratory") && !hasClass(med, "saba"));
-    if (sabas.length && !otherAirway) {
+    const airway = list.filter((med) => hasClass(med, "respiratory") || hasClass(med, "saba"));
+    const otherAirway = airway.filter((med) => !hasClass(med, "saba"));
+    const lama = otherAirway.filter((med) => LAMA_IDS.has(med.drugId) || med.drugId === "albuterol-ipratropium");
+    const ltra = otherAirway.some((med) => med.drugId === "montelukast" || med.drugId === "zafirlukast");
+    if (sabas.length && !otherAirway.length) {
       addFlag(add, {
         ruleId: "gina-saba-only",
         key: "saba",
@@ -6977,17 +7299,110 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
         gap: true,
         drug: names(sabas),
         title: "Asthma treatment is a short-acting beta agonist only",
-        why: `${names(sabas)} is the only airway medicine parsed. GINA prefers an ICS-containing reliever rather than a SABA alone.`,
-        recommendation: "Consider an ICS-containing reliever. Do not invent a dose.",
+        why: `${names(sabas)} is the only airway medicine parsed. GINA prefers an ICS-containing reliever rather than a SABA alone.${unparsedInhaler.length ? ` ${unparsedInhaler.length} inhaler-looking line${unparsedInhaler.length === 1 ? " was" : "s were"} not recognized, so confirm it first.` : ""}`,
+        recommendation: unparsedInhaler.length
+          ? "CLARIFY the unrecognized inhaler line before calling this SABA-only. Do not invent a dose."
+          : "Consider an ICS-containing reliever. Do not invent a dose.",
+        basis: GINA,
+      });
+    } else if (!airway.length && !unparsedInhaler.length) {
+      addFlag(add, {
+        ruleId: "gina-no-ics",
+        key: "no-airway",
+        category: "Guideline gap",
+        gap: true,
+        drug: "ICS-containing inhaler",
+        title: "Asthma and no controller or reliever parsed",
+        why: "Asthma is checked and no controller or reliever inhaler was parsed. GINA recommends an ICS-containing treatment for every adult with asthma.",
+        recommendation: "CLARIFY the asthma inhalers. Do not invent a dose.",
+        basis: GINA,
+      });
+    } else if (lama.length && !ltra) {
+      addFlag(add, {
+        ruleId: "gina-no-ics",
+        key: "lama-no-ics",
+        category: "Guideline gap",
+        gap: true,
+        drug: names(lama),
+        title: "Asthma on a LAMA with no inhaled corticosteroid",
+        why: `${names(lama)} is listed for asthma and no inhaled corticosteroid was found. In asthma a LAMA is an add-on to an ICS, not a replacement.`,
+        recommendation: "CLARIFY adding an ICS-containing regimen. Do not invent a dose.",
         basis: GINA,
       });
     }
   }
 
+  const oud = problemOn(patient, "oud") || /\bopioid use disorder\b|\boud\b/i.test(`${patient.problemOther || ""}`);
+  if (oud && !comfort) {
+    const moud = list.filter((med) => hasClass(med, "moud"));
+    const rescue = list.some((med) => med.drugId === "naloxone" || med.drugId === "nalmefene");
+    if (!moud.length) {
+      addFlag(add, {
+        ruleId: "oud-moud",
+        key: "moud",
+        category: "Guideline gap",
+        gap: true,
+        drug: "Medication for opioid use disorder",
+        title: "Opioid use disorder and no medication for OUD",
+        why: "Opioid use disorder is listed and buprenorphine, buprenorphine-naloxone, methadone, or extended-release naltrexone was not parsed. Medication for OUD lowers overdose death.",
+        recommendation: "CLARIFY whether medication for OUD was offered or is continuing. Do not invent a dose.",
+        basis: "ASAM national practice guideline for opioid use disorder (2020 focused update).",
+      });
+    }
+    if (!rescue) {
+      addFlag(add, {
+        ruleId: "oud-naloxone",
+        key: "naloxone-rescue",
+        category: "Guideline gap",
+        gap: true,
+        drug: "Naloxone rescue kit",
+        title: "Opioid use disorder and no naloxone rescue kit",
+        why: `Opioid use disorder is listed and no naloxone or nalmefene rescue product was parsed.${list.some((med) => med.drugId === "buprenorphine-naloxone") ? " The naloxone inside buprenorphine-naloxone is not a rescue dose." : ""}`,
+        recommendation: "Consider a naloxone rescue kit. Do not invent the device or dose.",
+        basis: "CDC opioid guidance: offer naloxone to people at risk of overdose. ASAM national practice guideline for opioid use disorder.",
+      });
+    }
+  }
+
+  if (hasT1(patient) && !list.some((med) => hasClass(med, "insulin"))) {
+    const pump = /\b(?:insulin pump|pump|csii|omnipod|tandem|t:? ?slim|medtronic|780g|minimed|ilet)\b/i.test(`${allText}\n${(dc || []).concat(pta || []).map((med) => (med && med.raw) || "").join("\n")}`);
+    addFlag(add, {
+      ruleId: "dm1-insulin-missing",
+      key: "dm1-insulin",
+      category: "Omission",
+      severity: pump ? "moderate" : "high",
+      drug: "Insulin",
+      title: pump ? "Type 1 diabetes on a pump: insulin plan not on the discharge list" : "Type 1 diabetes and no insulin on the discharge list",
+      why: pump
+        ? "Type 1 diabetes is listed and an insulin pump is mentioned, but no insulin was parsed on the discharge list."
+        : "Type 1 diabetes is listed and no insulin was parsed on the discharge list. People with type 1 diabetes need basal insulin to prevent DKA.",
+      recommendation: pump
+        ? "CLARIFY the pump plan and backup basal insulin. Do not invent a dose."
+        : "CLARIFY the insulin regimen before discharge. Do not invent a dose.",
+      basis: "ADA Standards of Care in Diabetes.",
+    });
+  }
+
+  const cilostazol = list.filter((med) => med.drugId === "cilostazol");
+  if (cilostazol.length && hasHf(patient)) {
+    addFlag(add, {
+      ruleId: "label-cilostazol-hf",
+      key: "cilostazol",
+      category: "Commission",
+      severity: "high",
+      drug: names(cilostazol),
+      title: "Cilostazol with heart failure",
+      why: `${names(cilostazol)} is listed and heart failure is checked. The label has a boxed warning: cilostazol is contraindicated in heart failure of any severity.`,
+      recommendation: "CLARIFY stopping cilostazol. Do not invent a replacement.",
+      basis: "Per labeling (boxed warning).",
+    });
+  }
+
   if (signal && patient.age != null && patient.age >= 65) {
     const scheduledOpioid = list.filter((med) => hasClass(med, "opioid") && !med.prn);
     const laxative = list.some((med) => hasClass(med, "bowel"));
-    if (scheduledOpioid.length && !laxative) {
+    const held = /\bc\.?\s?diff\w*|\bclostridi\w*|\bdiarrh\w*|\blaxatives?\s+(?:held|on hold|stopped)|\bhold(?:ing)?\s+laxatives?/i.test(allText);
+    if (scheduledOpioid.length && !laxative && !held) {
       addFlag(add, {
         ruleId: "start-opioid-laxative",
         key: "laxative",
@@ -6995,7 +7410,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
         gap: true,
         drug: "Laxative",
         title: "Regular opioid and no laxative",
-        why: `${names(scheduledOpioid)} is scheduled and no laxative was parsed. A statin-after-stroke check and the osteoporosis agent check already exist and are not repeated here.`,
+        why: `${names(scheduledOpioid)} is scheduled and no laxative was parsed.`,
         recommendation: "Consider a laxative with a regular opioid. Do not invent a dose.",
         basis: STOPP,
       });
@@ -7005,6 +7420,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
       addFlag(add, {
         ruleId: "stopp-thiazide-gout",
         key: thiazide.map((med) => med.drugId).join("+"),
+        category: "Optimization",
         drug: names(thiazide),
         title: "Thiazide with gout",
         why: `${names(thiazide)} can raise uric acid, and gout is listed.`,
@@ -7014,10 +7430,11 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
     }
     const theo = list.filter((med) => med.drugId === "theophylline");
     const airwayDx = asthma || problemOn(patient, "copd");
-    if (theo.length && airwayDx && !hasIcs(list) && !list.some(bareLaba) && !list.some((med) => med.drugId === "tiotropium" || med.drugId === "umeclidinium" || med.drugId === "revefenacin")) {
+    if (theo.length && airwayDx && !hasIcs(list) && !list.some(bareLaba) && !list.some((med) => LAMA_IDS.has(med.drugId))) {
       addFlag(add, {
         ruleId: "stopp-theophylline",
         key: "theophylline",
+        category: "Optimization",
         drug: names(theo),
         title: "Theophylline as the only airway medicine",
         why: `${names(theo)} is the only controller parsed for asthma or COPD.`,
@@ -9898,7 +10315,62 @@ const EXAMPLES = {
       "Atorvastatin 40 mg PO nightly",
     ].join("\n"),
   },
+  "hiv-hf": {
+    id: "hiv-hf",
+    title: "Example 9: 52M HIV + HFrEF (fictional \u201cRafael Quill\u201d)",
+    blurb: "Fictional patient \u201cRafael Quill\u201d, 52-year-old man. HIV on Biktarvy with CD4 160, HFrEF with EF 30%, admitted for volume overload. Teaching discrepancies: home TMP-SMX prophylaxis was dropped, calcium carbonate sits with Biktarvy without spacing, and no SGLT2 inhibitor is on the discharge list.",
+    patient: {
+      age: 52,
+      sex: "m",
+      weightKg: 78,
+      scr: 1.1,
+      crclOverride: null,
+      k: 4.4,
+      mg: 2.0,
+      inr: null,
+      ef: 30,
+      sbp: 112,
+      dbp: 70,
+      childPugh: "",
+      lfts: "",
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["hiv", "hf", "htn"],
+      problems: "HIV, CD4 160 (fictional case)\nHFrEF, EF 30%\nHypertension\nGERD",
+      disposition: "home",
+      chf: true,
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [
+      "Biktarvy 1 tab PO daily",
+      "Sulfamethoxazole/trimethoprim DS 1 tab PO daily",
+      "Sacubitril/valsartan 24/26 mg PO BID",
+      "Metoprolol succinate 50 mg PO daily",
+      "Spironolactone 12.5 mg PO daily",
+      "Furosemide 40 mg PO daily",
+      "Calcium carbonate 500 mg PO BID",
+    ].join("\n"),
+    hospText: [
+      "Biktarvy 1 tab PO daily",
+      "Furosemide 40 mg IV BID",
+      "Metoprolol succinate 25 mg PO daily",
+      "Sacubitril/valsartan 24/26 mg PO BID, held",
+      "Spironolactone 12.5 mg PO daily",
+      "Heparin 5000 units subQ q8h",
+      "Calcium carbonate 500 mg PO BID",
+    ].join("\n"),
+    dcText: [
+      "Biktarvy 1 tab PO daily",
+      "Calcium carbonate 500 mg PO BID with meals",
+      "Sacubitril/valsartan 24/26 mg PO BID",
+      "Metoprolol succinate 50 mg PO daily",
+      "Spironolactone 12.5 mg PO daily",
+      "Furosemide 40 mg PO daily",
+    ].join("\n"),
+  },
 };
+
 
 function exampleInput(id) {
   const example = EXAMPLES[id];
@@ -10624,6 +11096,35 @@ for (const flag of result.flags || []) {
       severity: flag.severity || "moderate",
       basis: flag.basis,
       category: flag.actionType === "MONITOR" ? "Monitor" : (flag.category || ""),
+      ruleId: flag.ruleId,
+      inTable: true,
+    }));
+  }
+  const OWN_CARD = new Set([
+    "hhs-art-none", "hhs-art-missing", "hhs-art-incomplete", "hhs-oi-pjp", "hhs-art-insti-cation", "hhs-art-acid-ppi", "hhs-art-acid-h2",
+    "hhs-art-booster-statin", "hhs-art-booster-steroid", "hhs-art-booster-doac", "hhs-art-booster-amiodarone", "hhs-art-booster-sildenafil",
+    "cdc-prep-missing", "cdc-prep-tdf-crcl", "chest-vte-apixaban-leadin", "chest-vte-apixaban-phase", "chest-vte-rivaroxaban-phase",
+    "chest-vte-duration", "chest-vte-no-anticoag", "chest-doac-antiplatelet", "gina-laba-no-ics", "stopp-thiazide-gout", "stopp-theophylline",
+    "dm1-insulin-missing", "label-cilostazol-hf", "problem-af-anticoag", "problem-af-anticoag-ci",
+  ]);
+  for (const flag of result.flags || []) {
+    if (!OWN_CARD.has(flag.ruleId) || flag.severity === "info" || flag.severity === "none") continue;
+    if (flag.title && cards.some((item) => String(item.reason || "").includes(flag.title))) continue;
+    const host = cards.find((item) => item.ruleId === flag.ruleId);
+    if (host && flag.title) {
+      const prior = String(host.reason || "").trim();
+      host.reason = prior ? `${flag.title.replace(/[.!?]+$/, "")}. ${prior}` : flag.title;
+      continue;
+    }
+    cards.push(card({
+      id: `own|${flag.ruleId}|${flag.key || ""}`,
+      drug: flag.drug || flag.title,
+      action: "CLARIFY",
+      actionLabel: "CLARIFY WITH MD",
+      reason: flag.title,
+      severity: flag.severity || "moderate",
+      basis: flag.basis,
+      category: flag.category || "",
       ruleId: flag.ruleId,
       inTable: true,
     }));
@@ -11632,9 +12133,11 @@ const GUIDELINE_LINKS = [
   { id: "hhs-arv", re: /HHS adult and adolescent antiretroviral guidelines/i, short: "HHS ART", label: "HHS adult and adolescent antiretroviral guidelines", url: "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-arv" },
   { id: "hhs-oi", re: /HHS opportunistic infection guidelines/i, short: "HHS OI", label: "HHS opportunistic infection guidelines", url: "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-opportunistic-infections" },
   { id: "liverpool", re: /Liverpool HIV drug interaction checker/i, short: "Liverpool", label: "Liverpool HIV drug interaction checker", url: "https://www.hiv-druginteractions.org/" },
-  { id: "cdc-prep", re: /CDC 2021 PrEP guideline/i, short: "CDC PrEP", label: "CDC 2021 PrEP guideline", url: "https://www.cdc.gov/mmwr/volumes/70/rr/rr7002a1.htm" },
+  { id: "cdc-prep", re: /CDC 2021 PrEP guideline/i, short: "CDC PrEP", label: "CDC 2021 PrEP guideline", url: "https://stacks.cdc.gov/view/cdc/112360" },
   { id: "chest-vte", re: /CHEST 2021 antithrombotic therapy for VTE/i, short: "CHEST VTE", label: "CHEST 2021 antithrombotic therapy for VTE guideline", url: "https://doi.org/10.1016/j.chest.2021.07.055" },
   { id: "gina-2025", re: /GINA 2025/i, short: "GINA 2025", label: "GINA 2025 asthma strategy", url: "https://ginasthma.org/wp-content/uploads/2026/05/GINA-2025-Update-25_11_08-WMSA.pdf" },
+  { id: "pad-2024", re: /2024 ACC\/AHA multisociety guideline for lower extremity peripheral artery disease/i, short: "ACC/AHA PAD", label: "2024 ACC/AHA multisociety guideline for lower extremity peripheral artery disease", url: "https://doi.org/10.1161/CIR.0000000000001251" },
+  { id: "asam-oud", re: /ASAM national practice guideline/i, short: "ASAM", label: "ASAM national practice guideline for the treatment of opioid use disorder", url: "https://www.asam.org/quality-care/clinical-guidelines/national-practice-guideline" },
   { id: "stopp-start-v3", re: /STOPP\/START criteria version 3/i, short: "STOPP/START", label: "STOPP/START criteria version 3 (2023)", url: "https://doi.org/10.1007/s41999-023-00777-y" },
 ];
 
@@ -11897,6 +12400,15 @@ const TITLES = {
   "start-opioid-laxative": "Opioid without a laxative",
   "stopp-thiazide-gout": "Thiazide with gout",
   "stopp-theophylline": "Theophylline as the only inhaler",
+  "hhs-art-none": "HIV with no antiretroviral",
+  "chest-vte-no-anticoag": "VTE with no anticoagulant",
+  "gina-no-ics": "Asthma with no inhaled steroid",
+  "oud-moud": "OUD with no medication for OUD",
+  "oud-naloxone": "OUD with no naloxone kit",
+  "dm1-insulin-missing": "Type 1 diabetes with no insulin",
+  "guide-pad-antiplatelet": "PAD with no antiplatelet",
+  "label-cilostazol-hf": "Cilostazol with heart failure",
+  "problem-af-anticoag-ci": "AF anticoagulation contraindication",
 };
 
 function shortTitle(id) {
@@ -12124,16 +12636,25 @@ const RULEBOOK = [
   R("hhs-art-insti-cation", "An integrase inhibitor with calcium, iron, magnesium, aluminum, zinc, an antacid, or a multivitamin.", "CLARIFY separating them as the label directs. Do not invent a schedule.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-acid-ppi", "Rilpivirine or atazanavir with a proton pump inhibitor.", "CLARIFY stopping the proton pump inhibitor. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-acid-h2", "Rilpivirine or atazanavir with an H2 blocker.", "CLARIFY the label's timing. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-oi-pjp", "HIV or a CD4 under 200, and no TMP-SMX, dapsone, or atovaquone.", "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.", "HHS opportunistic infection guidelines."),
+  R("hhs-oi-pjp", "HIV with a CD4 under 200 (or under 14%), using the last CD4 value, and no TMP-SMX, dapsone, atovaquone, or pentamidine.", "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.", "HHS opportunistic infection guidelines."),
   R("cdc-prep-missing", "Emtricitabine/tenofovir DF or TAF for PrEP is on the home list and no antiretroviral is on the discharge list.", "CLARIFY whether PrEP should continue. Do not invent a dose.", "CDC 2021 PrEP guideline."),
-  R("cdc-prep-tdf-crcl", "A tenofovir DF product and CrCl under 60.", "CLARIFY whether tenofovir DF should stay. Do not invent a dose.", "CDC 2021 PrEP guideline."),
+  R("cdc-prep-tdf-crcl", "A tenofovir DF product and CrCl under 60 (Stribild under 70; Atripla, Complera, Symfi, Delstrigo, Cimduo under 50).", "CLARIFY whether tenofovir DF should stay. Do not invent a dose.", "CDC 2021 PrEP guideline."),
   R("chest-vte-apixaban-leadin", "Apixaban 10 mg twice daily for VTE with no lead-in stop.", "CLARIFY the VTE treatment phase. The label lead-in is 7 days. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
   R("chest-vte-apixaban-phase", "Apixaban 2.5 mg with a VTE indication.", "CLARIFY whether this is prevention after a completed course. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
   R("chest-vte-rivaroxaban-phase", "Rivaroxaban 10 mg daily with a VTE indication.", "CLARIFY whether this is prevention after a completed course. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
-  R("chest-vte-duration", "A DOAC listed for VTE with no duration.", "CLARIFY the indication and planned length. Do not assign a stop date.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("chest-vte-duration", "A DOAC listed for VTE with no duration or indefinite plan, or rivaroxaban 15 mg twice daily with no day-21 stop. Skipped with AFib or history-only VTE.", "CLARIFY the indication and planned length. Do not assign a stop date.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
   R("chest-doac-antiplatelet", "A DOAC plus an antiplatelet and no coronary, stent, ACS, or stroke indication.", "CLARIFY why both are needed. Do not stop either from this aid.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
   R("gina-laba-no-ics", "Asthma and a LABA without an inhaled corticosteroid.", "CLARIFY an ICS-containing regimen. Do not invent a dose.", "GINA 2025 asthma strategy."),
-  R("gina-saba-only", "Asthma and only a short-acting beta agonist. Signal only.", "Consider an ICS-containing reliever. Do not invent a dose.", "GINA 2025 asthma strategy."),
+  R("hhs-art-none", "HIV listed and no antiretroviral on the discharge list. Lower priority for elite controller, declined ART, ID-directed interruption, or comfort care.", "CLARIFY the regimen (home regimen or ID plan). Do not invent a regimen.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("chest-vte-no-anticoag", "VTE listed and no oral or parenteral anticoagulant. Skipped for history-only VTE.", "CLARIFY whether this is an active VTE needing treatment, or history.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
+  R("gina-no-ics", "Asthma and no inhaled corticosteroid: no airway medicine at all, or a LAMA without an ICS. A leukotriene antagonist alone is accepted.", "CLARIFY an ICS-containing regimen. Do not invent a dose.", "GINA 2025 asthma strategy."),
+  R("oud-moud", "Opioid use disorder and no buprenorphine, buprenorphine-naloxone, methadone, or naltrexone.", "CLARIFY whether medication for OUD was offered or is continuing.", "ASAM national practice guideline for opioid use disorder."),
+  R("oud-naloxone", "Opioid use disorder and no naloxone or nalmefene rescue product.", "Consider a naloxone rescue kit. Do not invent the device or dose.", "CDC opioid guidance."),
+  R("dm1-insulin-missing", "Type 1 diabetes and no insulin on the discharge list. Pump mentioned: clarify the pump plan and backup basal insulin.", "CLARIFY the insulin regimen. Do not invent a dose.", "ADA Standards of Care in Diabetes."),
+  R("guide-pad-antiplatelet", "PAD with no antiplatelet and no anticoagulant.", "Consider aspirin or clopidogrel. CLARIFY with an aspirin allergy or bleeding risk.", "2024 ACC/AHA multisociety guideline for lower extremity peripheral artery disease."),
+  R("label-cilostazol-hf", "Cilostazol with heart failure.", "CLARIFY stopping cilostazol.", "Per labeling (boxed warning)."),
+  R("problem-af-anticoag-ci", "Atrial fibrillation with no anticoagulant and a documented contraindication, LAAO, or declined anticoagulation.", "CLARIFY that the documented reason still applies.", "AHA/ACC atrial fibrillation guideline."),
+  R("gina-saba-only", "Asthma and only a short-acting beta agonist.", "Consider an ICS-containing reliever. Do not invent a dose.", "GINA 2025 asthma strategy."),
   R("start-opioid-laxative", "Age 65 or older and a scheduled opioid with no laxative. Signal only.", "Consider a laxative. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
   R("stopp-thiazide-gout", "Age 65 or older, a thiazide, and gout. Signal only.", "CLARIFY whether the thiazide should stay. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
   R("stopp-theophylline", "Age 65 or older and theophylline as the only airway medicine. Signal only.", "CLARIFY a preferred inhaled regimen. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
