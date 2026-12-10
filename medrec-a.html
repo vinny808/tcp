@@ -371,6 +371,45 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="sg"][data-theme="dark"] .btn.secondary,
 [data-design="sg"][data-theme="dark"] .btn.ghost { background: var(--paper); color: var(--ink); border-color: var(--line); }
 
+/* Original B: the v35 layout. Light only. Same engine, the earlier blue header and review table. */
+[data-design="ob"] {
+  --ink: #1c2b33;
+  --muted: #3d5563;
+  --line: #d5dee6;
+  --paper: #fff;
+  --bg: #e7eef3;
+  --blue: #0c5c86;
+  --blue-d: #084866;
+  --blue-s: #e5f1f8;
+  --high: #8e1b2c;
+  --high-bg: #fde8eb;
+  --mod: #8a4b08;
+  --mod-bg: #fff4df;
+  --ok: #0c5a40;
+  --ok-bg: #e5f6ef;
+  --radius: 12px;
+  --on-accent: #fff;
+  --on-ok: #fff;
+  color-scheme: light;
+}
+[data-design="ob"] .top { background: var(--blue); color: #fff; }
+[data-design="ob"] .layout-switch { color: #fff; }
+[data-design="ob"] .step { color: var(--muted); background: #fff; }
+[data-design="ob"] .step.on { color: var(--blue-d); }
+[data-design="ob"] .step .n,
+[data-design="ob"] .step.on .n { background: var(--line); color: var(--ink); }
+[data-design="ob"] .step.on .n { color: var(--blue-d); }
+[data-design="ob"] .step.done .n { background: var(--ok); color: #fff; }
+[data-design="ob"] .steps, [data-design="ob"] .banner, [data-design="ob"] .banner button { background: #fff; color: var(--ink); }
+[data-design="ob"] .grow { grid-template-columns: minmax(88px, 140px) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 180px); background: #fff; }
+[data-design="ob"] .grow.head { color: var(--muted); background: #f6f9fb; }
+[data-design="ob"] .detail { background: #fbfcfd; color: var(--ink); }
+[data-design="ob"] .risk { background: #fff; }
+[data-design="ob"] .risk.red { color: #8e1b2c; border-color: #8e1b2c; }
+[data-design="ob"] .risk.amber { color: #8a4b08; border-color: #8a4b08; }
+[data-design="ob"] .risk.neutral { color: #3d5563; border-color: #8aa0ad; }
+[data-design="ob"] .review-item { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+
 </style>
 </head>
 <body>
@@ -387,6 +426,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
       <a class="layout-switch" data-design-link="qw" href="medrec-a.html">Quiet Ward</a>
       <a class="layout-switch" data-design-link="sg" href="medrec-b.html">Signal</a>
       <a class="layout-switch" data-design-link="nc" href="medrec-c.html">Night Shift Console</a>
+      <a class="layout-switch" data-design-link="ob" href="medrec-d.html">Original B</a>
     </nav>
     <p class="one-line" id="limit-line">Decision support only. It does not replace your judgment, the chart, or the product label.</p>
     <details id="privacy-details">
