@@ -146,8 +146,8 @@ header.top .sub { margin: 4px 0 0; color: #d6e8f2; font-size: 0.95rem; }
   align-items: start;
 }
 .workspace > * { min-width: 0; }
-section {
-  scroll-margin-top: 64px;
+section, #howto, #howto h2, #howto h3, #allergies, #pta, #hosp, #dc, #suggestions, #output, #md-out, #note-out, #context, #lists {
+  scroll-margin-top: 112px;
 }
 .card, .panel {
   background: var(--paper);
@@ -188,8 +188,8 @@ input[type="text"], input[type="number"], input[type="date"], select, textarea {
   font-size: 16px;
 }
 textarea { min-height: 120px; resize: vertical; line-height: 1.35; }
-.seg { display: flex; border: 1px solid #b7c6d1; border-radius: 10px; overflow: hidden; background: white; min-height: 44px; }
-.seg label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.seg { display: flex; border: 1px solid #b7c6d1; border-radius: 10px; overflow: visible; background: white; min-height: 44px; }
+.seg label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 0; font-size: 16px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .seg input { width: 18px; height: 18px; accent-color: var(--blue); }
 .seg label:has(input:checked) { background: var(--blue-s); }
 .checkline { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; font-weight: 650; color: var(--ink); }
@@ -501,6 +501,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 }
 @media (max-width: 420px) {
   .fields { grid-template-columns: 1fr 1fr; }
+  .field:has(.seg) { grid-column: 1 / -1; }
   .actions .btn { flex: 1 1 140px; }
   .flag .actions .btn { flex: 1 1 44%; }
 }
@@ -521,7 +522,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
   <header class="top">
     <h1>Discharge Med Rec</h1>
     <p class="sub">Personal aid for a transitional-care pharmacy review</p>
-    <p class="top-links"><a class="howto-link" href="#howto" data-panel="howto">How to</a> <a class="layout-switch" href="medrec-b.html">Try the new layout (B)</a> <a class="layout-switch" id="cheatsheets-link" href="cheatsheets.html">Cheat sheets</a></p>
+    <p class="top-links"><a class="howto-link" href="#howto" data-panel="howto">How to</a> <a class="layout-switch" href="cheatsheets.html">Cheat sheets</a> <a class="layout-switch" href="medrec-b.html">Try the new layout (B)</a></p>
     <p class="disclaimer">Decision support only. It does not replace your judgment, the chart, or the product label. Every flag says why it fired.</p>
     <p class="disclaimer privacy">Privacy: what you type stays in this browser tab until you close the tab or tap Clear patient data. It is not sent anywhere. An API key is kept for this session only, unless you choose Remember on this device. Do not paste identifiers into a consumer chat.</p>
   </header>
@@ -639,6 +640,7 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
             <input id="problem-find" type="search" autocomplete="off" placeholder="heart failure, CKD, falls">
           </label>
           <div id="problem-groups"></div>
+          <div class="checks" id="implied-problems"></div>
           <p class="warn" id="problem-conflict" hidden></p>
         </div>
         <label class="field span-2">Other problems
@@ -1277,6 +1279,7 @@ const DRUGS = [
   D("itraconazole", "Itraconazole", ["sporanox"], ["antifungal", "azole", "qt"]),
   D("posaconazole", "Posaconazole", ["noxafil"], ["antifungal", "azole", "qt"]),
   D("ketoconazole", "Ketoconazole", ["nizoral"], ["antifungal", "azole", "qt"]),
+  D("dolutegravir", "Dolutegravir", ["tivicay"], ["antiretroviral"]),
   D("acyclovir", "Acyclovir", ["zovirax"], ["antiviral"]),
   D("valacyclovir", "Valacyclovir", ["valtrex"], ["antiviral"]),
   D("oseltamivir", "Oseltamivir", ["tamiflu"], ["antiviral"]),
@@ -1412,7 +1415,7 @@ const DRUGS = [
   D("pindolol", "Pindolol", ["visken"], ["beta_blocker", "nonselective_bb"], { switch: "beta_blocker" }),
   D("pioglitazone", "Pioglitazone", ["actos"], ["diabetes_noninsulin", "tzd"]),
   D("rosiglitazone", "Rosiglitazone", ["avandia"], ["diabetes_noninsulin", "tzd"]),
-  D("metoclopramide", "Metoclopramide", ["reglan"], ["antiemetic", "dopamine_blocker"]),
+  D("metoclopramide", "Metoclopramide", ["reglan"], ["antiemetic", "dopamine_blocker", "beers"]),
   D("prochlorperazine", "Prochlorperazine", ["compazine"], ["antiemetic", "antipsychotic", "typical_antipsychotic"]),
   D("carbidopa-levodopa", "Carbidopa/levodopa", ["sinemet", "carbidopa levodopa"], ["antiparkinson"]),
   D("rifaximin", "Rifaximin", ["xifaxan"], ["antibiotic"]),
@@ -1560,7 +1563,7 @@ const RENAL_NOTES = {
   metformin: { rule: true, note: "Contraindicated at eGFR under 30. Do not start at eGFR 30–45. This aid’s CrCl is not an eGFR. Per labeling." },
   enoxaparin: { rule: true, note: "CrCl under 30: treatment 1 mg/kg once daily; prophylaxis 30 mg once daily. Per labeling." },
   apixaban: { rule: true, note: "For nonvalvular AFib, 2.5 mg BID only when at least two of age ≥ 80, weight ≤ 60 kg, SCr ≥ 1.5 are true. Per labeling." },
-  rivaroxaban: { rule: true, note: "AFib: 15 mg daily with food when CrCl is 15–50; avoid under 15. VTE treatment: avoid under 30. Per labeling." },
+  rivaroxaban: { rule: true, note: "AFib: 20 mg daily with the evening meal if CrCl is above 50; 15 mg daily with the evening meal if CrCl is 15–50; avoid under 15. VTE treatment: avoid under 15; at CrCl 15 to under 30, use with close bleeding monitoring. Per labeling (Sep 2026)." },
   dabigatran: { rule: true, note: "AFib: 75 mg BID when CrCl is 15–30; avoid under 15. VTE treatment: avoid at CrCl ≤ 30. Per labeling." },
   edoxaban: { rule: false, note: "AFib dose depends on CrCl (usual 60 mg, 30 mg if CrCl 15–50). Confirm the labeled band." },
   gabapentin: { rule: true, note: "CrCl 30–59: 200–700 mg BID. CrCl 15–29: 200–700 mg once daily. CrCl 15: 100–300 mg once daily. Per labeling." },
@@ -1577,10 +1580,10 @@ const RENAL_NOTES = {
   tramadol: { rule: true, note: "CrCl under 30: every 12 hours, maximum 200 mg/day. Per labeling." },
   digoxin: { rule: true, note: "Avoid doses above 0.125 mg/day when CrCl is under 50 or age is 65 or older. Beers." },
   spironolactone: { rule: true, note: "Avoid when K is above 5.0 or kidney function is very low (often CrCl ≤ 30). Per labeling." },
-  eplerenone: { rule: true, note: "Avoid when K is above 5.0 or CrCl is ≤ 30. Per labeling." },
+  eplerenone: { rule: true, note: "Contraindicated at CrCl 30 or under for every patient, when potassium is above 5.5 at initiation, and with a strong CYP3A inhibitor. Per labeling." },
   finerenone: { rule: true, note: "Do not start when K is above 5.0. Labeled eGFR floor is about 25. Per labeling." },
   dalteparin: { rule: false, note: "Anti-Xa exposure rises when CrCl is low." },
-  fondaparinux: { rule: false, note: "Avoid for prophylaxis when CrCl is under 30; treatment labeling is weight-based and avoided in severe renal impairment." },
+  fondaparinux: { rule: true, note: "Contraindicated at CrCl under 30 for every indication. Prophylaxis is contraindicated under 50 kg. Treatment: 5 mg under 50 kg, 7.5 mg at 50–100 kg, 10 mg above 100 kg. Per labeling." },
   allopurinol: { rule: false, note: "The labeled dose is lower when CrCl is reduced, often starting at 100 mg or less." },
   colchicine: { rule: true, note: "When CrCl is under 30, do not repeat a treatment course more often than every 2 weeks. Prophylaxis is reduced. Per labeling. Confirm the indication before changing the dose." },
   acyclovir: { rule: false, note: "Oral and IV doses are reduced when CrCl is low. Per labeling." },
@@ -1589,7 +1592,7 @@ const RENAL_NOTES = {
   gentamicin: { rule: false, note: "Cleared by the kidney. Dose by level and extended interval when CrCl is low." },
   tobramycin: { rule: false, note: "Cleared by the kidney. Dose by level and extended interval when CrCl is low." },
   amikacin: { rule: false, note: "Cleared by the kidney. Dose by level and extended interval when CrCl is low." },
-  sotalol: { rule: false, note: "Contraindicated when CrCl is under 40 for atrial fibrillation labeling. Per labeling." },
+  sotalol: { rule: true, note: "No CrCl under 40 contraindication on the current Betapace label. Contraindicated when baseline QTc is over 450 ms for atrial fibrillation, potassium is under 4 mEq/L, or the patient has asthma. Intervals: above 60 every 12 hours, 30–59 every 24 hours, 10–29 every 36–48 hours, under 10 individualize." },
   nadolol: { rule: false, note: "Interval lengthens as CrCl falls (often every 24–48 hours under 50). Per labeling." },
   bisoprolol: { rule: false, note: "Start low when CrCl is under 40. Per labeling." },
   memantine: { rule: false, note: "CrCl 5–29: target 5 mg twice daily instead of 10 mg twice daily. Per labeling." },
@@ -1606,7 +1609,7 @@ const RENAL_NOTES = {
   amoxicillin: { rule: false, note: "CrCl 10–30: 250–500 mg every 12 hours. CrCl under 10: every 24 hours. Per labeling." },
   "amoxicillin-clavulanate": { rule: false, note: "Follow the amoxicillin renal interval. Do not use 875 mg tablets when CrCl is under 30. Per labeling." },
   fluconazole: { rule: false, note: "After the loading dose, give about half when CrCl is ≤ 50. Per labeling." },
-  dofetilide: { rule: false, note: "Dose is chosen from CrCl and is contraindicated under 20. Per labeling." },
+  dofetilide: { rule: false, note: "Cockcroft-Gault uses actual body weight, not ideal or adjusted weight. Contraindicated under CrCl 20, and with verapamil, cimetidine, trimethoprim, ketoconazole, hydrochlorothiazide, megestrol, prochlorperazine, or dolutegravir. Per labeling." },
   lithium: { rule: false, note: "Cleared by the kidney. Hold and check a level if CrCl falls." },
   lisinopril: { rule: false, note: "Renally cleared. Lower the dose when CrCl is under about 30. Per labeling." },
   enalapril: { rule: false, note: "Renally cleared. Start lower when CrCl is ≤ 30. Per labeling." },
@@ -1834,11 +1837,11 @@ const FREQ_RULES = [
     map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: null }),
   },
   {
-    re: /\b(?:q\s*12\s*h(?:ou?rs?|rs?)?|q12h|bid|b\.i\.d\.?|twice\s+(?:a\s+)?(?:day|daily)|2\s*times\s+(?:a\s+|per\s+)?day)\b/i,
+    re: /\b(?:q\s*12\s*h(?:ou?rs?|rs?)?|q12h|every\s+12\s*hours?|bid|b\.i\.d\.?|twice\s+(?:a\s+)?(?:day|daily)|2\s*times\s+(?:a\s+|per\s+)?day)\b/i,
     map: () => ({ code: "bid", range: false, text: "BID", perDay: 2 }),
   },
   {
-    re: /\b(?:q\s*8\s*h(?:ou?rs?|rs?)?|q8h|tid|t\.i\.d\.?|three\s+times\s+(?:a\s+)?(?:day|daily)|3\s*times\s+(?:a\s+|per\s+)?day)\b/i,
+    re: /\b(?:q\s*8\s*h(?:ou?rs?|rs?)?|q8h|every\s+8\s*hours?|tid|t\.i\.d\.?|three\s+times\s+(?:a\s+)?(?:day|daily)|3\s*times\s+(?:a\s+|per\s+)?day)\b/i,
     map: () => ({ code: "tid", range: false, text: "TID", perDay: 3 }),
   },
   {
@@ -2895,6 +2898,32 @@ function mergeProblems(ids, otherText) {
 }
 
 /**
+ * Problems a medicine implies. The app suggests a chip. It never adds the problem.
+ */
+
+
+const IMPLIED = [
+  { id: "dm2", label: "Type 2 diabetes", test: (med) => hasClass(med, "insulin") || hasClass(med, "sglt2") || hasClass(med, "glp1") || med.drugId === "metformin" },
+  { id: "parkinson", label: "Parkinson disease", test: (med) => med.drugId === "carbidopa-levodopa" },
+  { id: "dementia", label: "Dementia", test: (med) => ["donepezil", "rivastigmine", "galantamine", "memantine"].includes(med.drugId) },
+  { id: "transplant", label: "Transplant / immunosuppressed", test: (med) => ["tacrolimus", "cyclosporine", "mycophenolate"].includes(med.drugId) },
+  { id: "hypothyroid", label: "Hypothyroidism", test: (med) => med.drugId === "levothyroxine" },
+];
+
+function impliedProblems(meds, patient = {}) {
+  const out = [];
+  const seen = new Set();
+  for (const item of IMPLIED) {
+    if (seen.has(item.id) || problemOn(patient, item.id)) continue;
+    const hit = (meds || []).find((med) => med && !med.unparsed && item.test(med));
+    if (!hit) continue;
+    seen.add(item.id);
+    out.push({ id: item.id, label: item.label, because: hit.label || hit.drugId });
+  }
+  return out;
+}
+
+/**
  * Additional deterministic discharge checks.
  * Doses are labeled maxima or contraindications. Anything indication-specific is CLARIFY, not a made-up milligram.
  */
@@ -2958,7 +2987,7 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
         severity: k >= 5.5 ? "high" : "moderate",
         drug: lineLabel(med),
         title: `Clarify hold or dose reduction of ${med.label} at potassium ${k}`,
-        why: `${lineLabel(med)} can raise potassium. ${tier} This aid does not choose a new milligram dose.`,
+        why: `${lineLabel(med)} can raise potassium. ${tier} This aid does not choose a new milligram dose.${dcMeds.some((item) => item.drugId === "tacrolimus" || item.drugId === "cyclosporine") ? ` ${names(dcMeds.filter((item) => item.drugId === "tacrolimus" || item.drugId === "cyclosporine"))} can also raise potassium.` : ""}`,
         recommendation: "CLARIFY with the prescriber: hold, reduce, or continue with a same-day potassium plan. Do not invent a lower dose.",
         basis: "Per labeling — ACE inhibitors, ARBs, and ARNIs can cause hyperkalemia. TCP labs step: potassium is checked before a RAS agent is continued. Above 5.0 mEq/L the decision is a hold or a reduction, confirmed by the prescriber.",
       });
@@ -3286,24 +3315,84 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
         "Per labeling — for multiple-dose fluconazole when creatinine clearance is 50 mL/min or less, give the usual loading dose, then 50% of the usual dose. A one-time 150 mg dose is not halved. This aid does not compute the milligrams."));
     }
     if (med.drugId === "sotalol") {
-      if (crcl < 40) {
+      const asthma = /\basthma\b/i.test(`${patient.problems || ""} ${patient.monitoringNotes || ""}`);
+      if (patient.k != null && patient.k < 4) {
         add({
           ruleId: "renal-sotalol",
-          key: med.drugId,
+          key: "k",
           category: "Dose adjustment",
           severity: "high",
           drug: lineLabel(med),
-          title: `Sotalol at CrCl ${crcl}`,
-          why: `${lineLabel(med)} and CrCl ${crcl} mL/min. Betapace AF labeling contraindicates sotalol for atrial fibrillation when creatinine clearance is below 40 mL/min. The ventricular product uses a different interval table.`,
-          recommendation: "CLARIFY with the indication. Do not continue an atrial-fibrillation dose below CrCl 40. Do not invent a new milligram dose.",
-          basis: "Per labeling — Betapace AF is contraindicated when CrCl is < 40 mL/min. Betapace (ventricular) lengthens the interval as CrCl falls. The indication decides which label applies.",
+          title: `Sotalol with potassium ${patient.k}`,
+          why: `${lineLabel(med)} and potassium ${patient.k} mEq/L, under 4.`,
+          recommendation: "CLARIFY holding sotalol until potassium is at least 4 mEq/L. Do not invent a new milligram dose.",
+          basis: "Per labeling — current Betapace contraindicates sotalol when serum potassium is under 4 mEq/L, when baseline QTc is over 450 ms for atrial fibrillation, and in bronchial asthma. There is no CrCl under 40 contraindication. Intervals: above 60 every 12 hours, 30–59 every 24 hours, 10–29 every 36–48 hours, under 10 individualize.",
         });
+      }
+      if (asthma) {
+        add({
+          ruleId: "renal-sotalol",
+          key: "asthma",
+          category: "Dose adjustment",
+          severity: "high",
+          drug: lineLabel(med),
+          title: "Sotalol with asthma",
+          why: `${lineLabel(med)} and asthma is listed.`,
+          recommendation: "CLARIFY. Betapace labeling contraindicates sotalol in bronchial asthma.",
+          basis: "Per labeling — Betapace is contraindicated in bronchial asthma. Baseline QTc over 450 ms for atrial fibrillation and potassium under 4 mEq/L are also contraindications.",
+        });
+      }
+      if (crcl < 10) {
+        add(renalClarify("renal-sotalol", med, `Sotalol at CrCl ${crcl}: individualize the interval`,
+          "Per labeling — when CrCl is under 10 mL/min, individualize the sotalol interval. There is no CrCl under 40 contraindication on the current Betapace label."));
+      } else if (crcl < 30) {
+        add(renalClarify("renal-sotalol", med, `Sotalol at CrCl ${crcl}: confirm the interval`,
+          "Per labeling — sotalol is every 36–48 hours when CrCl is 10–29. Above 60 it is every 12 hours, and 30–59 is every 24 hours. CLARIFY the interval. Do not invent a new milligram dose."));
       } else if (crcl < 60) {
         add(renalClarify("renal-sotalol", med, `Sotalol at CrCl ${crcl}: confirm the interval`,
-          "Per labeling — ventricular sotalol moves to every 24 hours when CrCl is 30–59 mL/min. Atrial-fibrillation dosing has its own table and is contraindicated below 40. CLARIFY the indication before changing the sig."));
+          "Per labeling — sotalol moves to every 24 hours when CrCl is 30–59. Above 60 it is every 12 hours. CLARIFY the interval before changing the sig."));
       }
     }
+    if (med.drugId === "fondaparinux" && crcl < 30) {
+      add({
+        ruleId: "renal-fondaparinux",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `Fondaparinux is contraindicated at CrCl ${crcl}`,
+        why: `${lineLabel(med)} and CrCl ${crcl} mL/min, under 30. This applies to prophylaxis and to treatment.`,
+        recommendation: "Stop fondaparinux. Labeling contraindicates it at CrCl under 30 for every indication.",
+        basis: "Per labeling — fondaparinux is contraindicated when CrCl is under 30 mL/min for all indications. Prophylaxis is also contraindicated under 50 kg. Treatment is 5 mg under 50 kg, 7.5 mg at 50–100 kg, and 10 mg above 100 kg.",
+      });
+    } else if (med.drugId === "fondaparinux" && patient.weightKg != null && patient.weightKg < 50 && med.strengthValue === 2.5) {
+      add({
+        ruleId: "renal-fondaparinux",
+        key: "weight",
+        category: "Dose adjustment",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `Fondaparinux prophylaxis under ${patient.weightKg} kg`,
+        why: `${lineLabel(med)} at ${patient.weightKg} kg. Prophylaxis is contraindicated under 50 kg.`,
+        recommendation: "Stop prophylactic fondaparinux under 50 kg. Treatment doses, if that is the intent, are 5 mg under 50 kg, 7.5 mg at 50–100 kg, and 10 mg above 100 kg.",
+        basis: "Per labeling — fondaparinux prophylaxis is contraindicated below 50 kg. Treatment is weight-banded: 5 mg, 7.5 mg, or 10 mg.",
+      });
+    }
     if (med.drugId === "dofetilide") {
+      const blocked = dcMeds.filter((item) => ["verapamil", "cimetidine", "smx-tmp", "ketoconazole", "hydrochlorothiazide", "megestrol", "prochlorperazine", "dolutegravir"].includes(item.drugId));
+      if (blocked.length) {
+        add({
+          ruleId: "ddi-dofetilide",
+          key: blocked.map((item) => item.drugId).sort().join("+"),
+          category: "DDI",
+          severity: "high",
+          drug: lineLabel(med),
+          title: "Dofetilide is contraindicated with a listed interacting drug",
+          why: `${lineLabel(med)} is on the list with ${blocked.map((item) => lineLabel(item)).join("; ")}. Labeling contraindicates these combinations.`,
+          recommendation: "CLARIFY stopping one of the pair. Do not discharge dofetilide with verapamil, cimetidine, trimethoprim, ketoconazole, hydrochlorothiazide, megestrol, prochlorperazine, or dolutegravir.",
+          basis: "Per labeling — dofetilide is contraindicated with verapamil, cimetidine, trimethoprim (including TMP-SMX), ketoconazole, hydrochlorothiazide, megestrol, prochlorperazine, and dolutegravir. CrCl for the dose uses actual body weight.",
+        });
+      }
       const mcg = mcgDose(med);
       let cap = null;
       if (crcl < 20) {
@@ -3468,7 +3557,8 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
     add({
       ruleId: "ras-recheck",
       key: med.drugId,
-      category: "Dose adjustment",
+      category: "Monitor",
+      actionType: "MONITOR",
       severity: "moderate",
       drug: lineLabel(med),
       title: `Recheck potassium and creatinine after starting ${med.label}`,
@@ -3476,6 +3566,135 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
       recommendation: "CLARIFY a potassium and creatinine in 3 to 7 days, and write who will look at the result.",
       basis: "Standard monitoring — recheck potassium and creatinine 3 to 7 days after a new ACE inhibitor, ARB, ARNI, or MRA. This does not depend on the potassium already being high.",
     });
+  }
+
+  const k = patient.k;
+  const warfarin = dcMeds.filter((med) => med.drugId === "warfarin");
+  const calcineurin = dcMeds.filter((med) => med.drugId === "tacrolimus" || med.drugId === "cyclosporine");
+  if (k != null && k > 5 && calcineurin.length && !dcMeds.some((med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni"))) {
+    add({
+      ruleId: "k-high-cni",
+      key: calcineurin.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: k >= 5.5 ? "high" : "moderate",
+      drug: names(calcineurin),
+      title: `Calcineurin inhibitor can raise potassium (${k})`,
+      why: `${names(calcineurin)} can raise potassium. ${kBand(k) === "severe" ? "Potassium is 6.0 or higher." : `Potassium is ${k}.`}`,
+      recommendation: "CLARIFY the potassium plan and name tacrolimus or cyclosporine in it. Do not invent a dose change.",
+      basis: "Per labeling — tacrolimus and cyclosporine can cause hyperkalemia.",
+    });
+  }
+
+  if (warfarin.length) {
+    const ptaIds = new Set((rows || []).flatMap((row) => (row.ptaList || []).map((med) => med.drugId).filter(Boolean)));
+    const fresh = dcMeds.filter((med) => hasClass(med, "antibiotic") && !ptaIds.has(med.drugId) && !WARFARIN_STRONG.includes(med.drugId));
+    if (fresh.length) {
+      add({
+        ruleId: "ddi-warfarin-inr",
+        key: fresh.map((med) => med.drugId).sort().join("+"),
+        category: "Monitor",
+        actionType: "MONITOR",
+        severity: "moderate",
+        drug: `${warfarin.map((med) => med.label).join(", ")} + ${fresh.map((med) => med.label).join(", ")}`,
+        title: "Check the INR after a new antibiotic",
+        why: `${names(warfarin)} is combined with ${names(fresh)}, which was not on the home list. Sulfamethoxazole/trimethoprim, metronidazole, fluconazole, amiodarone, and clarithromycin stay on the stronger interaction check.`,
+        recommendation: "MONITOR the INR within a few days of the new antibiotic. Do not pick a new warfarin dose from this aid.",
+        basis: "Any new antibiotic can move the INR. The named strong interactors remain a separate, higher-severity check.",
+      });
+    }
+  }
+
+  for (const row of rows || []) {
+    const fromDoac = (row.ptaList || []).some((med) => hasClass(med, "doac"));
+    const toWarfarin = (row.dcList || []).some((med) => med.drugId === "warfarin");
+    if (row.status === "switched" && fromDoac && toWarfarin && crcl != null && crcl >= 15 && crcl < 50) {
+      const valve = (patient.problemIds || []).includes("valve") || /mechanical\s+heart\s+valve|mechanical\s+valve/i.test(patient.problems || "");
+      const aps = /antiphospholipid|\baps\b/i.test(`${patient.problems || ""} ${(patient.problemIds || []).join(" ")}`);
+      if (!valve && !aps) {
+        add({
+          ruleId: "switch-doac-crcl",
+          key: "doac-warfarin",
+          category: "Reconciliation",
+          severity: "moderate",
+          drug: names((row.ptaList || []).filter((med) => hasClass(med, "doac")).concat((row.dcList || []).filter((med) => med.drugId === "warfarin"))),
+          title: "DOAC was switched to warfarin at a CrCl that still allows a DOAC",
+          why: `CrCl is ${crcl} mL/min, at least 15, and the list does not show a mechanical valve or antiphospholipid syndrome. Low CrCl alone may not be the reason to switch.`,
+          recommendation: "CLARIFY why the DOAC was changed to warfarin. Do not invent a warfarin dose.",
+          basis: "DOAC labeling still allows use at CrCl 15 and above for several indications. A switch needs a reason other than a CrCl that remains at least 15.",
+        });
+      }
+    }
+  }
+
+  for (const med of dcMeds.filter((item) => item.drugId === "sacubitril-valsartan")) {
+    const dose = med.strengthValue;
+    if (patient.sbp != null && patient.sbp <= 100 && dose != null && dose >= 49) {
+      add({
+        ruleId: "arni-sbp",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "moderate",
+        drug: lineLabel(med),
+        title: "ARNI dose is high for this blood pressure",
+        why: `${lineLabel(med)} is at least the 49/51 mg strength and systolic blood pressure is ${patient.sbp}.`,
+        recommendation: "CLARIFY a lower starting strength. Do not invent the milligram change.",
+        basis: "Sacubitril/valsartan labeling uses a lower start when systolic pressure is low. 49/51 mg and 97/103 mg are above that start.",
+      });
+    }
+  }
+
+  if ((patient.problemIds || []).includes("valve") || /mechanical\s+(heart\s+)?valve/i.test(patient.problems || "")) {
+    const aspirin = dcMeds.filter((med) => med.drugId === "aspirin");
+    if (warfarin.length && aspirin.length) {
+      add({
+        ruleId: "valve-aspirin",
+        key: "aspirin",
+        category: "Reconciliation",
+        severity: "moderate",
+        drug: names(aspirin.concat(warfarin)),
+        title: "Aspirin plus warfarin with a mechanical valve",
+        why: `${names(aspirin)} is combined with warfarin and a mechanical valve is listed.`,
+        recommendation: "CLARIFY whether aspirin should continue. Current valve guidance is specific about who gets aspirin with warfarin. Do not stop it from this aid alone.",
+        basis: "AHA/ACC valve guidance — aspirin added to warfarin is not automatic for every mechanical valve.",
+      });
+    }
+  }
+
+  for (const med of dcMeds) {
+    const systemic = !/topical|ophth|otic|inh/i.test(`${med.route || ""} ${med.raw || ""}`);
+    const openSteroid = systemic && hasClass(med, "steroid") && !med.calendarEnd;
+    const openAbx = systemic && (hasClass(med, "antibiotic") || hasClass(med, "antifungal")) && !med.calendarEnd;
+    if (!openSteroid && !openAbx) continue;
+    add({
+      ruleId: "course-open",
+      key: med.drugId || med.label,
+      category: "Duration",
+      severity: "moderate",
+      drug: lineLabel(med),
+      title: `${med.label} has no end date`,
+      why: `${lineLabel(med)} is a systemic ${openSteroid ? "steroid" : "anti-infective"} and the order has no stop date or day count.`,
+      recommendation: "CLARIFY the end date before discharge. Do not leave an open-ended systemic antibiotic or steroid.",
+      basis: "A finite systemic antibiotic or steroid needs an end date on the discharge order.",
+    });
+  }
+
+  if (patient.age != null && patient.age >= 65) {
+    for (const med of dcMeds.filter((item) => item.drugId === "metoclopramide")) {
+      const daily = med.strengthValue != null && med.dosesPerDay ? med.strengthValue * med.dosesPerDay : null;
+      if ((med.strengthValue != null && med.strengthValue > 5) || (daily != null && daily > 15)) {
+        add({
+          ruleId: "dose-metoclopramide",
+          key: med.drugId,
+          category: "Dose adjustment",
+          severity: "moderate",
+          drug: lineLabel(med),
+          title: "Metoclopramide is above the older-adult ceiling",
+          why: `${lineLabel(med)} is above 5 mg a dose or about 15 mg a day. ${/gastroparesis/i.test(patient.problems || "") ? "Gastroparesis is listed, so the drug may stay, but the dose is still high for an older adult." : "Gastroparesis is not listed."}`,
+          recommendation: "CLARIFY. Older-adult use is usually kept to 5 mg three times daily, about 15 mg/day, and only when gastroparesis is documented. Confirm the current label before changing the milligrams.",
+          basis: "AGS Beers Criteria — avoid metoclopramide in older adults unless gastroparesis is documented. Geriatric regimens are commonly capped near 5 mg three times daily (15 mg/day).",
+        });
+      }
+    }
   }
 
   if (patient.mg != null && patient.mg < 1.7) {
@@ -3781,8 +4000,8 @@ function applyProblemRules({ add, patient, pta, dc }) {
       ruleId: "problem-he-treatment",
       key: "he",
       category: "Omission",
-      severity: "moderate",
-      drug: "Hepatic encephalopathy",
+      severity: "high",
+      drug: "Lactulose or rifaximin",
       title: "No lactulose or rifaximin for hepatic encephalopathy",
       why: "Hepatic encephalopathy is on the problem list and neither lactulose nor rifaximin is on the discharge list.",
       recommendation: "CLARIFY the encephalopathy plan. Do not invent a dose.",
@@ -3951,6 +4170,22 @@ function applyProblemRules({ add, patient, pta, dc }) {
     }
   }
 
+  const chei = on(list, (med) => ["donepezil", "rivastigmine", "galantamine"].includes(med.drugId));
+  const anticholinergic = on(list, (med) => STRONG_ANTICHOLINERGIC.has(med.drugId) || URINARY_ANTICHOLINERGIC.has(med.drugId) || hasClass(med, "anticholinergic") || hasClass(med, "tca"));
+  if (chei.length && anticholinergic.length) {
+    add({
+      ruleId: "ddi-ach-chei",
+      key: anticholinergic.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: "high",
+      drug: `${names(anticholinergic)} + ${names(chei)}`,
+      title: "Anticholinergic opposes a cholinesterase inhibitor",
+      why: `${names(anticholinergic)} blocks the effect of ${names(chei)}. A Beers card on the same medicine does not replace this conflict.`,
+      recommendation: "CLARIFY stopping the anticholinergic. Do not invent a replacement dose.",
+      basis: "An anticholinergic and a cholinesterase inhibitor (donepezil, rivastigmine, or galantamine) oppose each other. This card is separate from the Beers age check.",
+    });
+  }
+
   if (problemOn(patient, "dementia")) {
     const hits = on(list, (med) => STRONG_ANTICHOLINERGIC.has(med.drugId) || URINARY_ANTICHOLINERGIC.has(med.drugId) || hasClass(med, "antipsychotic") || hasClass(med, "anticholinergic") || hasClass(med, "tca"))
       .filter((med) => !(patient.age != null && patient.age >= 65 && hasClass(med, "beers")));
@@ -4032,7 +4267,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
         drug: names(nondhp),
         title: "Non-dihydropyridine calcium blocker in heart failure",
         why: `${names(nondhp)} depresses contractility. The NSAID-in-heart-failure check is separate.`,
-        recommendation: "CLARIFY stopping it. Do not invent a substitute dose.",
+        recommendation: "Stop the non-dihydropyridine calcium blocker. Do not invent a substitute dose.",
         basis: "AHA/ACC heart-failure guidance — avoid diltiazem and verapamil in heart failure with reduced ejection fraction.",
       });
     }
@@ -4437,6 +4672,7 @@ function hasAscvd(patient) {
 }
 
 function hasHf(patient) {
+  if (patient.hfGapReview === false) return false;
   return problemOn(patient, "hf") || !!patient.chf;
 }
 
@@ -5614,6 +5850,7 @@ function normPatient(p = {}) {
     problemOther: String(p.problemOther || ""),
     disposition: p.disposition === "snf" ? "snf" : "home",
     chf: !!p.chf,
+    hfGapReview: p.hfGapReview === false ? false : undefined,
     dischargeDate: String(p.dischargeDate || ""),
     monitoringNotes: String(p.monitoringNotes || ""),
     intentionalStops: Array.isArray(p.intentionalStops) ? p.intentionalStops.map(String) : [],
@@ -5742,6 +5979,7 @@ function analyze(input = {}) {
       hideMd: !!flag.hideMd,
       forceMd: !!flag.forceMd,
       stopKey: flag.stopKey || "",
+      actionType: flag.actionType || "",
       rank: flag.rank ?? 5,
     });
   }
@@ -6021,17 +6259,26 @@ function analyze(input = {}) {
     }
 
     if (med.drugId === "metformin") {
-      if (patient.egfr != null && patient.egfr < 30) {
+      const stage = ckdStage(patient);
+      const stageAvoid = patient.egfr == null && stage && (stage.id === "ckd4" || stage.id === "ckd5");
+      const crclAvoid = patient.egfr == null && crcl != null && crcl < 30;
+      const egfrAvoid = patient.egfr != null && patient.egfr < 30;
+      if (egfrAvoid || crclAvoid || stageAvoid) {
+        const whyBit = egfrAvoid
+          ? `eGFR ${egfrPhrase()} mL/min/1.73 m²`
+          : crclAvoid
+            ? `CrCl ${crcl} mL/min`
+            : `${stage.label} is on the problem list and no eGFR was typed`;
         add({
           ruleId: "renal-metformin",
           key: med.drugId,
           category: "Dose adjustment",
           severity: "high",
           drug: lineLabel(med),
-          title: `Stop metformin: eGFR ${egfrPhrase()} is under 30`,
-          why: `${lineLabel(med)} and eGFR ${egfrPhrase()} mL/min/1.73 m². Labeling contraindicates metformin below 30.`,
-          recommendation: "Stop metformin. Labeling contraindicates it when eGFR is under 30.",
-          basis: "Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m².",
+          title: `Stop metformin: ${whyBit} is in the contraindicated range`,
+          why: `${lineLabel(med)} and ${whyBit}. Labeling contraindicates metformin when eGFR is under 30. A CrCl under 30, or CKD stage 4 or 5 when no eGFR was typed, is treated the same way here.`,
+          recommendation: "Stop metformin. Do not wait for a typed eGFR when CrCl is under 30 or CKD stage 4 or 5 is already listed.",
+          basis: "Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m². This review also stops it at CrCl < 30 or at CKD stage 4–5 when eGFR was not entered.",
           rank: 1,
         });
       } else if (patient.egfr != null && patient.egfr < 45) {
@@ -6046,19 +6293,7 @@ function analyze(input = {}) {
           recommendation: "CLARIFY. Do not initiate metformin at eGFR 30–45. If it is already prescribed, reassess benefit and risk and consider a dose reduction per the label.",
           basis: "Per labeling — do not initiate metformin when eGFR is 30–45, reassess benefit if it falls below 45, and stop it when eGFR is under 30.",
         });
-      } else if (patient.egfr == null && crcl != null && crcl < 30) {
-        add({
-          ruleId: "renal-metformin",
-          key: med.drugId,
-          category: "Dose adjustment",
-          severity: "moderate",
-          drug: lineLabel(med),
-          title: `Metformin at CrCl ${crcl} mL/min — eGFR was not entered`,
-          why: `CrCl ${crcl} mL/min is Cockcroft-Gault, not an eGFR. eGFR was not entered. Stop metformin only when eGFR is under 30.`,
-          recommendation: "CLARIFY. Enter the eGFR. Stop metformin only when eGFR is under 30. Do not start it when eGFR is 30–45.",
-          basis: "Per labeling — do not initiate metformin when eGFR is 30–45; stop it when eGFR is under 30.",
-        });
-      } else if (crcl == null) {
+      } else if (crcl == null && !stageAvoid) {
         add({
           ruleId: "renal-metformin",
           key: med.drugId,
@@ -6185,9 +6420,9 @@ function analyze(input = {}) {
           severity: "high",
           drug: lineLabel(med),
           title: `Rivaroxaban at CrCl ${crcl} mL/min`,
-          why: "Under CrCl 30 mL/min, rivaroxaban is avoided for VTE treatment. For nonvalvular AFib the dose is 15 mg daily with the evening meal only when CrCl is at least 15.",
-          recommendation: "Confirm the indication. If this is VTE, change the anticoagulant. If this is AFib and CrCl is 15–30, the labeled dose is 15 mg daily with the evening meal.",
-          basis: "Per labeling — Xarelto VTE treatment is avoided at CrCl < 30; NVAF is 15 mg daily when CrCl is 15–50.",
+          why: "Current Xarelto labeling avoids rivaroxaban only when CrCl is under 15. From 15 to under 30, VTE treatment can stay, with close bleeding monitoring. Nonvalvular AFib in this band is 15 mg daily with the evening meal.",
+          recommendation: "Confirm the indication. For VTE treatment at CrCl 15 to under 30, keep close bleeding monitoring rather than an automatic switch. For AFib, the labeled dose is 15 mg daily with the evening meal.",
+          basis: "Per labeling (Xarelto, Sep 2026) — VTE treatment: avoid at CrCl < 15; at CrCl 15 to < 30 use with close bleeding monitoring. NVAF: 20 mg daily with the evening meal if CrCl > 50, 15 mg daily with the evening meal if CrCl is 15–50, avoid under 15.",
         });
       } else if (crcl <= 50 && med.strengthValue != null && med.strengthValue >= 20 && isScheduledDaily(med)) {
         add({
@@ -6197,9 +6432,9 @@ function analyze(input = {}) {
           severity: "moderate",
           drug: lineLabel(med),
           title: `Rivaroxaban ${med.strengthValue} mg daily at CrCl ${crcl} mL/min`,
-          why: "If this is nonvalvular AFib, labeling is 15 mg daily with the evening meal when CrCl is 15–50. If this is VTE maintenance, 20 mg daily is the usual dose and should be avoided only when CrCl is under 30.",
-          recommendation: "Confirm AFib versus VTE before lowering the dose. Do not cut a VTE maintenance dose to 15 mg for renal function alone when CrCl is still above 30.",
-          basis: "Per labeling — Xarelto NVAF dose is 15 mg daily with food when CrCl is ≤ 50 and ≥ 15 mL/min.",
+          why: "If this is nonvalvular AFib, labeling is 15 mg daily with the evening meal when CrCl is 15–50, and 20 mg daily with the evening meal when CrCl is above 50. VTE treatment is not reduced for this clearance.",
+          recommendation: "Confirm AFib versus VTE before lowering the dose. Do not cut a VTE treatment dose to 15 mg for renal function alone when CrCl is still 15 or higher.",
+          basis: "Per labeling (Xarelto, Sep 2026) — NVAF is 15 mg daily with the evening meal when CrCl is ≤ 50 and ≥ 15. VTE treatment is not avoided in this band.",
         });
       }
     }
@@ -7053,7 +7288,7 @@ function analyze(input = {}) {
       });
     }
 
-    if ((hasClass(med, "antibiotic") || hasClass(med, "antifungal") || hasClass(med, "antiviral")) && !infectionWords(med.raw) && !infectionWords(med.indication)) {
+    if ((hasClass(med, "antibiotic") || hasClass(med, "antifungal") || hasClass(med, "antiviral")) && !infectionWords(med.raw) && !infectionWords(med.indication) && !infectionWords(patient.problems)) {
       add({
         ruleId: "abx-indication",
         key: med.drugId || med.label,
@@ -7075,7 +7310,7 @@ function analyze(input = {}) {
         ruleId: "duration-abx",
         key: med.drugId || med.label,
         category: "Duration",
-        severity: snf ? "high" : "moderate",
+        severity: med.durationDays && snf ? "high" : "moderate",
         drug: lineLabel(med),
         title: med.durationDays
           ? `${hasClass(med, "antiviral") ? "Antiviral" : hasClass(med, "antifungal") ? "Antifungal" : "Antibiotic"} duration has no calendar start and stop`
@@ -7149,7 +7384,8 @@ function analyze(input = {}) {
         add({
           ruleId: "warfarin-plan",
           key: "warfarin",
-          category: "Unclear sig",
+          category: "Monitor",
+          actionType: "MONITOR",
           severity: "high",
           drug: lineLabel(med),
           title: "Warfarin plan is incomplete",
@@ -7169,7 +7405,8 @@ function analyze(input = {}) {
         add({
           ruleId: "trough-plan",
           key: med.drugId,
-          category: "Unclear sig",
+          category: "Monitor",
+          actionType: "MONITOR",
           categories: snf ? ["Unclear sig", "SNF requirement"] : ["Unclear sig"],
           severity: snf ? "high" : "moderate",
           drug: lineLabel(med),
@@ -7233,7 +7470,8 @@ function analyze(input = {}) {
 
     // Adherence supplies
     const adherenceClass = hasClass(med, "statin") || hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni") || hasClass(med, "diabetes_noninsulin");
-    if (!snf && adherenceClass && !hasClass(med, "insulin") && !(med.durationDays && med.durationDays < 30) && !/\b(90|100)\s*-?\s*day\b/i.test(med.raw)) {
+    const shortCourse = (med.durationDays && med.durationDays < 30) || hasClass(med, "antibiotic") || hasClass(med, "antifungal") || hasClass(med, "steroid");
+    if (!snf && adherenceClass && !hasClass(med, "insulin") && !shortCourse && !/\b(90|100)\s*-?\s*day\b/i.test(med.raw)) {
       const kind = hasClass(med, "statin") ? "statin" : hasClass(med, "acei") ? "ACE inhibitor" : hasClass(med, "arb") ? "ARB" : hasClass(med, "arni") ? "ARNI" : "non-insulin diabetes medicine";
       add({
         ruleId: "adherence-100",
@@ -7329,6 +7567,7 @@ function analyze(input = {}) {
       else if (med.drugId === "glyburide") detail = "Glyburide is on the Beers list because hypoglycemia can be prolonged.";
       else if (hasClass(med, "tca")) detail = "This tricyclic is on the Beers list (anticholinergic effects, orthostasis, falls).";
       else if (med.drugId === "nifedipine") detail = "Immediate-release nifedipine is on the Beers list. If this is an extended-release product, the sig should say XL or ER.";
+      else if (med.drugId === "metoclopramide") detail = "Beers lists metoclopramide as a drug to avoid in older adults unless gastroparesis is documented. The usual older-adult ceiling is 5 mg three times daily, about 15 mg/day.";
       else if (hasClass(med, "nsaid") && hasClass(med, "beers")) detail = "This NSAID is one the Beers Criteria say to avoid, especially for chronic use.";
       add({
         ruleId: "beers",
@@ -7551,6 +7790,14 @@ function addThreeWay(add, ctx) {
 
 
 
+function heartFailureNoteLine(result) {
+  const patient = (result && result.patient) || {};
+  if (patient.hfGapReview === false) return "Heart failure: no";
+  const on = !!(result && result.chf);
+  const reduced = !!(result && result.hfref);
+  return `Heart failure: ${on ? "yes" : "no"}${reduced ? " (HFrEF, EF < 40%)" : ""}`;
+}
+
 function selectFlags(result, opts = {}) {
   const dismissed = new Set(opts.dismissedIds || []);
   const custom = opts.custom || [];
@@ -7644,7 +7891,7 @@ function formatNote(result, opts = {}) {
   lines.push("Edit this into the discharge note. This aid does not file the note or mark the patient reviewed.");
   lines.push("");
   lines.push(`Disposition: ${p.disposition === "snf" ? "SNF" : "Home"}`);
-  lines.push(`Heart failure: ${result.chf ? "yes" : "no"}${result.hfref ? " (HFrEF, EF < 40%)" : ""}`);
+  lines.push(heartFailureNoteLine(result));
   lines.push(`Labs used: ${labsLine(result)}`);
   if (p.allergiesText) lines.push(`Allergies reviewed: ${p.allergiesText}`);
   const problems = p.problemDisplay || displayProblems(p.problems);
@@ -8229,6 +8476,7 @@ function cleanOcrText(raw) {
  */
 
 
+
 const SUGGEST_SEV = { high: 0, moderate: 1, info: 2, none: 3 };
 
 const STOP_RULES = new Set([
@@ -8250,6 +8498,10 @@ const STOP_RULES = new Set([
   "duplicate-anticoagulant",
   "k-high-supplement",
   "renal-duloxetine",
+  "problem-valve-doac",
+  "problem-hf-nondhp",
+  "problem-cirrhosis-nsaid",
+  "problem-parkinson-block",
 ]);
 
 function sevRank(value) {
@@ -8322,9 +8574,12 @@ function decideRow(row, result) {
   const meds = medsOf(row);
   const primary = (row.dcList && row.dcList[0]) || (row.ptaList && row.ptaList[0]) || (row.hospList && row.hospList[0]);
   if (!primary) return null;
-  const related = flags.filter((flag) => touches(flag, row))
+  let related = flags.filter((flag) => touches(flag, row))
     .slice()
     .sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
+  if (related.some((flag) => flag.ruleId !== "course-open" && flag.severity !== "info" && flag.ruleId !== "adherence-100")) {
+    related = related.filter((flag) => flag.ruleId !== "course-open");
+  }
   const top = related[0];
   const unlisted = meds.some((med) => !med.unparsed && !med.drugId);
   const id = `suggest|${row.status}|${meds.map((med) => med.drugId || (med.raw || "").slice(0, 32)).join("|")}`;
@@ -8350,7 +8605,8 @@ function decideRow(row, result) {
   }
 
   if (row.status === "omitted") {
-    const high = related.some((flag) => flag.severity === "high");
+    const heOmitted = meds.some((med) => med.drugId === "lactulose" || med.drugId === "rifaximin") && problemOn(result.patient, "he");
+    const high = heOmitted || related.some((flag) => flag.severity === "high");
     const held = (row.hospList || []).some((med) => med.held);
     const activeHosp = (row.hospList || []).some((med) => !med.held && !med.unparsed);
     if (result.threeWay && !activeHosp) {
@@ -8369,9 +8625,10 @@ function decideRow(row, result) {
       ...base,
       action: "CLARIFY",
       actionLabel: "CLARIFY WITH MD",
-      reason: "Omitted without a documented reason.",
+      reason: heOmitted ? "Hepatic encephalopathy treatment is missing: lactulose or rifaximin was omitted." : "Omitted without a documented reason.",
       severity: high ? "high" : "moderate",
       basis: (top && top.basis) || "TCP checklist: a home medicine missing from the discharge list needs an explicit resume, hold, or stop.",
+      ruleId: heOmitted ? "problem-he-treatment" : (top && top.ruleId) || "",
     });
   }
 
@@ -8453,7 +8710,7 @@ function decideRow(row, result) {
   }
 
   const metformin = related.find((flag) => flag.ruleId === "renal-metformin");
-  if (metformin && result.patient && result.patient.egfr != null && result.patient.egfr < 30) {
+  if (metformin && metformin.severity === "high") {
     return card({
       ...base,
       action: "STOP",
@@ -8461,6 +8718,7 @@ function decideRow(row, result) {
       reason: metformin.title,
       severity: "high",
       basis: metformin.basis,
+      ruleId: metformin.ruleId,
     });
   }
 
@@ -8473,6 +8731,7 @@ function decideRow(row, result) {
       reason: stopFlag.title,
       severity: "high",
       basis: stopFlag.basis,
+      ruleId: stopFlag.ruleId,
     });
   }
 
@@ -8564,14 +8823,28 @@ function decideRow(row, result) {
         basis: gdmtStart.basis,
       });
     }
-    if (top && top.severity !== "info" && top.ruleId !== "adherence-100") {
+    const clinical = related.find((flag) => flag.actionType !== "MONITOR" && flag.severity !== "info" && flag.ruleId !== "adherence-100");
+    if (clinical) {
       return card({
         ...base,
         action: "CLARIFY",
         actionLabel: "CLARIFY WITH MD",
-        reason: withMtx(withCourse(/indication/i.test(top.title) ? "Clarify indication." : top.title, related), related),
+        reason: withMtx(withCourse(/indication/i.test(clinical.title) ? "Clarify indication." : clinical.title, related), related),
+        severity: clinical.severity,
+        basis: clinical.basis,
+        ruleId: clinical.ruleId,
+      });
+    }
+    if (top && top.actionType === "MONITOR") {
+      return card({
+        ...base,
+        action: "MONITOR",
+        actionLabel: "MONITOR",
+        reason: top.title,
         severity: top.severity,
         basis: top.basis,
+        category: "Monitor",
+        ruleId: top.ruleId,
       });
     }
     return card({
@@ -8597,14 +8870,29 @@ function decideRow(row, result) {
     });
   }
 
-  if (top && top.severity !== "info" && top.ruleId !== "adherence-100") {
+  const beside = related.find((flag) => flag.actionType !== "MONITOR" && flag.severity !== "info" && flag.ruleId !== "adherence-100");
+  const chosen = beside || top;
+  if (chosen && chosen.severity !== "info" && chosen.ruleId !== "adherence-100") {
+    if (chosen.actionType === "MONITOR") {
+      return card({
+        ...base,
+        action: "MONITOR",
+        actionLabel: "MONITOR",
+        reason: chosen.title,
+        severity: chosen.severity,
+        basis: chosen.basis,
+        category: "Monitor",
+        ruleId: chosen.ruleId,
+      });
+    }
     return card({
       ...base,
       action: "CLARIFY",
       actionLabel: "CLARIFY WITH MD",
-      reason: withMtx(top.title, related),
-      severity: top.severity,
-      basis: top.basis,
+      reason: withMtx(chosen.title, related),
+      severity: chosen.severity,
+      basis: chosen.basis,
+      ruleId: chosen.ruleId,
     });
   }
 
@@ -8702,7 +8990,44 @@ for (const flag of result.flags || []) {
       meds: [],
     }));
   }
-  const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, START: 4, CONSIDER: 5, CONTINUE: 6 };
+  const standalone = ["ddi-ach-chei", "switch-doac-crcl", "arni-sbp", "valve-aspirin", "course-open", "ddi-warfarin-inr", "dose-metoclopramide"];
+  for (const flag of result.flags || []) {
+    const wanted = flag.actionType === "MONITOR" || standalone.includes(flag.ruleId);
+    if (!wanted) continue;
+    if (flag.ruleId === "course-open") {
+      const host = cards.find((item) => (item.meds || []).some((med) => med.drugId && med.drugId === flag.key) || String(item.drug || "").toLowerCase().includes(String(flag.drug || "").toLowerCase()));
+      if (host) {
+        if (!/no end date/i.test(host.reason || "")) host.reason = `${host.reason} ${flag.title}.`.trim();
+        continue;
+      }
+    }
+    if (cards.some((item) => item.ruleId === flag.ruleId && item.drug === (flag.drug || flag.title))) continue;
+    cards.push(card({
+      id: `flag|${flag.ruleId}|${flag.key || flag.drug}`,
+      drug: flag.drug || flag.title,
+      action: flag.actionType === "MONITOR" ? "MONITOR" : "CLARIFY",
+      actionLabel: flag.actionType === "MONITOR" ? "MONITOR" : "CLARIFY WITH MD",
+      reason: flag.title,
+      severity: flag.severity || "moderate",
+      basis: flag.basis,
+      category: flag.actionType === "MONITOR" ? "Monitor" : (flag.category || ""),
+      ruleId: flag.ruleId,
+      inTable: true,
+    }));
+  }
+  const stoppedIds = new Set();
+  for (const item of cards) {
+    if (item.action !== "STOP" && item.action !== "HOLD") continue;
+    for (const med of item.meds || []) if (med.drugId) stoppedIds.add(med.drugId);
+    item.reason = String(item.reason || "").replace(/Consider a 100-day supply[^.]*\./gi, "").trim();
+  }
+  for (const item of cards) {
+    const blocked = (item.meds || []).some((med) => stoppedIds.has(med.drugId));
+    if ((blocked || item.action === "STOP" || item.action === "HOLD") && /100-day supply/.test(item.reason || "")) {
+      item.reason = item.reason.replace(/Continue\. Consider a 100-day supply if coverage allows\./, "Continue, no issues found.").replace(/Consider a 100-day supply[^.]*\./gi, "").trim();
+    }
+  }
+  const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
   cards.sort((a, b) => (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
     || sevRank(a.severity) - sevRank(b.severity)
     || (actionOrder[a.action] ?? 9) - (actionOrder[b.action] ?? 9)
@@ -8719,7 +9044,7 @@ function sortSuggestionCards(cards) {
     if (gap) return gap;
     const ds = sevRank(a.severity) - sevRank(b.severity);
     if (ds) return ds;
-    const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, START: 4, CONSIDER: 5, CONTINUE: 6 };
+    const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
     const da = (actionOrder[a.action] ?? 9) - (actionOrder[b.action] ?? 9);
     if (da) return da;
     return a.drug.localeCompare(b.drug);
@@ -8803,7 +9128,7 @@ function formatSuggestionSummary(cards, result) {
       : "Built from the suggested reconciliation. Dismissed cards are left out.",
     "",
   ];
-  const standard = ["START", "CHANGE", "CONTINUE", "HOLD", "STOP", "CLARIFY"];
+  const standard = ["START", "CHANGE", "CONTINUE", "HOLD", "STOP", "CLARIFY", "MONITOR"];
   const extras = [];
   for (const card of list) {
     const action = card.action || "OTHER";
@@ -8837,7 +9162,7 @@ function formatSuggestionNote(result, cards) {
   lines.push("Edit this into the discharge note. This aid does not file the note or mark the patient reviewed.");
   lines.push("");
   lines.push(`Disposition: ${p.disposition === "snf" ? "SNF" : "Home"}`);
-  lines.push(`Heart failure: ${result.chf ? "yes" : "no"}${result.hfref ? " (HFrEF, EF < 40%)" : ""}`);
+  lines.push(heartFailureNoteLine(result));
   const problems = p.problemDisplay || displayProblems(p.problems);
   if (problems) lines.push(`Problems: ${problems.replace(/\s*\n\s*/g, "; ")}`);
   if ((result.hosp || []).some((med) => !med.unparsed)) {
@@ -8939,6 +9264,10 @@ const FREQ_CHIPS = [
   { id: "BID", label: "BID" },
   { id: "TID", label: "TID" },
   { id: "QID", label: "QID" },
+  { id: "q12h", label: "q12h" },
+  { id: "q8h", label: "q8h" },
+  { id: "q6h", label: "q6h" },
+  { id: "q4h", label: "q4h" },
   { id: "nightly", label: "QHS" },
   { id: "every morning", label: "qAM" },
   { id: "q4-6h PRN", label: "q4–6h PRN" },
@@ -9087,6 +9416,10 @@ const TOPIC_LABELS = {
   renal: "Renal",
   hepatic: "Hepatic",
   weight: "Wt/Age",
+  beers: "Beers",
+  k: "K+",
+  highalert: "High-alert",
+  qt: "QT",
   inr: "INR",
   level: "Level",
   psych: "Psych",
@@ -9159,9 +9492,9 @@ function weightBadge(med, patient, flags) {
   if (patient.age == null) {
     return badge("weight", "amber", "Age was not entered. Review age and weight against the labeled dose, including Beers cautions at 65 and older.");
   }
-  const beersHit = (flags || []).some((flag) => flag.ruleId === "beers" && flag.key === med.drugId && flag.severity === "high");
+  const beersHit = (flags || []).some((flag) => flag.ruleId === "beers" && flag.key === med.drugId);
   if (patient.age >= 65 && (beersHit || (med.drug && med.drug.classes.includes("beers")))) {
-    return badge("weight", "red", `Age ${patient.age}. This is a Beers high-risk medicine in adults 65 and older. Confirm it is still necessary.`);
+    return { topic: "beers", label: "Beers", tone: "red", detail: `Age ${patient.age}. This is a Beers high-risk medicine in adults 65 and older. Confirm it is still necessary.` };
   }
   return badge("weight", "neutral", `Age ${patient.age} is on file. No age or weight problem was flagged.`);
 }
@@ -9234,9 +9567,26 @@ function durationBadge(med) {
   return badge("duration", "neutral", "No missing stop date was flagged.");
 }
 
+function classBadges(med, patient) {
+  const classes = (med && med.drug && med.drug.classes) || [];
+  const out = [];
+  if (classes.includes("insulin") || classes.includes("opioid") || classes.includes("anticoagulant")) {
+    out.push(badge("highalert", "amber", "Informational tag from the app's drug classes. High-alert here means insulin, opioid, or anticoagulant. It does not add a flag."));
+  }
+  if (classes.includes("qt")) {
+    out.push(badge("qt", "amber", "Informational tag from the app's qt class. It does not add a flag."));
+  }
+  const raisesK = classes.includes("acei") || classes.includes("arb") || classes.includes("arni") || classes.includes("mra") || classes.includes("potassium") || classes.includes("potassium_sparing") || med.drugId === "smx-tmp" || med.drugId === "tacrolimus" || med.drugId === "cyclosporine";
+  if (raisesK) {
+    if (patient.k == null || patient.k === "") out.push(badge("k", "amber", "K+ . K not set. This medicine can raise potassium."));
+    else if (Number(patient.k) > 5) out.push(badge("k", "red", `K+ . K ${patient.k}`));
+    else out.push(badge("k", "neutral", `K+ . K ${patient.k} ok`));
+  }
+  return out;
+}
+
 function considerationBadges(med, patient = {}, flags = []) {
   const tags = (med && med.drug && med.drug.tags) || [];
-  if (!tags.length) return [];
   const out = [];
   if (tags.includes("renal")) {
     const renal = renalBadgeFor(med, patient.crcl, flags);
@@ -9251,6 +9601,7 @@ function considerationBadges(med, patient = {}, flags = []) {
   if (tags.includes("level")) out.push(levelBadge(med, patient));
   if (tags.includes("psych")) out.push(psychBadge(med, patient));
   if (tags.includes("duration")) out.push(durationBadge(med));
+  out.push(...classBadges(med, patient));
   return out;
 }
 
@@ -9266,6 +9617,31 @@ function considerationSummary(dcMeds, patient, flags) {
   return { counts, items };
 }
 
+/** Shared labels for risk tags and action tags. Both layouts use these words. */
+
+const ACTION_URGENCY = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
+
+function actionTagModel(card = {}) {
+  const category = card.category || "";
+  if (category === "Duplication") return { kind: "duplicate", text: "⇄ Duplicate" };
+  if (category === "Allergy") return { kind: "allergy", text: "⊘ Allergy" };
+  if (category === "DDI" && (card.action === "CLARIFY" || card.action === "STOP")) return { kind: "interaction", text: "↯ Interaction" };
+  if (card.action === "STOP") return { kind: "stop", text: "✕ Stop" };
+  if (card.action === "HOLD") return { kind: "hold", text: "❚❚ Hold" };
+  if (card.action === "CHANGE") return { kind: "dose", text: "▼ Dose" };
+  if (card.action === "MONITOR") return { kind: "monitor", text: "⟳ Monitor" };
+  if (card.action === "START" || card.action === "CONSIDER") return { kind: "start", text: card.action === "CONSIDER" ? "＋ Consider" : "＋ Start" };
+  if (card.action === "CONTINUE") return { kind: "continue", text: "✓ Continue" };
+  return { kind: "clarify", text: "? Clarify" };
+}
+
+function riskFirst(cards) {
+  const severity = { high: 0, moderate: 1, info: 2, none: 3 };
+  return (cards || []).slice().sort((a, b) => (ACTION_URGENCY[a.action] ?? 9) - (ACTION_URGENCY[b.action] ?? 9)
+    || (severity[a.severity] ?? 3) - (severity[b.severity] ?? 3)
+    || String(a.drug || "").localeCompare(String(b.drug || "")));
+}
+
 /**
  * Pharmacist-facing catalog. One entry per rule id the engine can emit.
  * The screen is for audit. The engine still decides from the patient in front of you.
@@ -9273,6 +9649,14 @@ function considerationSummary(dcMeds, patient, flags) {
 
 const TITLES = {
   "abx-indication": "Antibiotic indication",
+  "arni-sbp": "ARNI dose at low blood pressure",
+  "course-open": "Course has no end date",
+  "ddi-ach-chei": "Anticholinergic opposes AChEI",
+  "ddi-warfarin-inr": "Warfarin INR after antibiotic",
+  "dose-metoclopramide": "Metoclopramide older-adult dose",
+  "k-high-cni": "Calcineurin inhibitor and high K",
+  "switch-doac-crcl": "DOAC switched for low CrCl",
+  "valve-aspirin": "Aspirin with a mechanical valve",
   "adherence-100": "100-day supply",
   "allergy-acei": "ACE inhibitor allergy",
   "allergy-asa": "Aspirin allergy",
@@ -9398,7 +9782,9 @@ const TITLES = {
   "renal-cipro": "Ciprofloxacin renal dose",
   "renal-colchicine": "Colchicine renal dose",
   "renal-doac": "DOAC renal dose",
+  "ddi-dofetilide": "Dofetilide interaction",
   "renal-dofetilide": "Dofetilide renal dose",
+  "renal-fondaparinux": "Fondaparinux renal dose",
   "renal-duloxetine": "Duloxetine renal dose",
   "renal-enoxaparin": "Enoxaparin renal dose",
   "renal-famotidine": "Famotidine renal dose",
@@ -9477,6 +9863,14 @@ function R(id, trigger, action, basis) {
 
 const RULEBOOK = [
   R("abx-indication", "Antibiotic with no infection named in the sig or problems.", "CLARIFY the indication.", "TCP checklist: an antibiotic needs the infection, not only a duration."),
+  R("arni-sbp", "Sacubitril/valsartan at 49/51 mg or higher with systolic pressure at or under 100.", "CLARIFY a lower start.", "Per labeling — a low systolic pressure uses a lower ARNI start."),
+  R("course-open", "Systemic antibiotic or steroid with no end date.", "CLARIFY the stop date.", "A finite systemic course needs an end date."),
+  R("ddi-ach-chei", "An anticholinergic together with donepezil, rivastigmine, or galantamine.", "CLARIFY stopping the anticholinergic.", "The anticholinergic opposes the cholinesterase inhibitor. A Beers card does not replace this."),
+  R("ddi-warfarin-inr", "Warfarin plus an antibiotic that was not on the home list, other than the strong interactors.", "MONITOR the INR.", "A new antibiotic can move the INR. Strong interactors stay on their own check."),
+  R("dose-metoclopramide", "Metoclopramide above 5 mg a dose or about 15 mg/day after age 65.", "CLARIFY the older-adult ceiling.", "AGS Beers Criteria — avoid unless gastroparesis. Older-adult regimens are commonly capped near 5 mg three times daily."),
+  R("k-high-cni", "Tacrolimus or cyclosporine when potassium is above 5 and no RAS agent is listed.", "CLARIFY and name the calcineurin inhibitor.", "Per labeling — tacrolimus and cyclosporine can raise potassium."),
+  R("switch-doac-crcl", "A DOAC was switched to warfarin at CrCl 15 to 49 without a valve or antiphospholipid syndrome.", "CLARIFY the reason for the switch.", "Low CrCl at or above 15 is not, by itself, a reason to switch a DOAC to warfarin."),
+  R("valve-aspirin", "Aspirin plus warfarin when a mechanical valve is listed.", "CLARIFY whether aspirin should continue.", "AHA/ACC valve guidance — aspirin with warfarin is not automatic."),
   R("adherence-100", "Chronic maintenance medicine with no 90- or 100-day supply noted.", "Note a 100-day supply when coverage allows.", "TCP adherence step for maintenance medicines."),
   R("allergy-acei", "ACE inhibitor ordered against an ACE-inhibitor allergy.", "Stop unless prior tolerance is documented.", "TCP checklist: drug or class allergy."),
   R("allergy-asa", "Aspirin ordered against an aspirin allergy.", "Stop if the reaction was respiratory or anaphylactoid.", "TCP checklist: drug allergy."),
@@ -9561,7 +9955,9 @@ const RULEBOOK = [
   R("renal-cefazolin", "Cefazolin given more often than the labeled interval for the CrCl band.", "CLARIFY half the usual dose at the labeled interval. The aid does not halve an unconfirmed dose.", "Per labeling — CrCl 11–34: half dose every 12 hours; CrCl ≤ 10: half dose every 18–24 hours."),
   R("renal-cipro", "Ciprofloxacin interval too short for the CrCl.", "Lengthen the interval per the label.", "Per labeling — ciprofloxacin is renally adjusted."),
   R("renal-doac", "Rivaroxaban, dabigatran, or edoxaban outside the labeled renal range.", "CLARIFY or change to the labeled dose. Avoid when the label says avoid.", "Per labeling — each DOAC has its own CrCl cutoff."),
-  R("renal-dofetilide", "Dofetilide above the labeled CrCl cap, or CrCl under 20.", "STOP if CrCl < 20. Otherwise do not exceed 250 mcg BID (CrCl 40–60) or 125 mcg BID (CrCl 20–39).", "Per labeling — Tikosyn renal dosing table."),
+  R("ddi-dofetilide", "Dofetilide with verapamil, cimetidine, trimethoprim, ketoconazole, HCTZ, megestrol, prochlorperazine, or dolutegravir.", "CLARIFY stopping one of the pair. Do not combine them.", "Per labeling — those drugs are contraindicated with dofetilide."),
+  R("renal-dofetilide", "Dofetilide above the labeled CrCl cap, or CrCl under 20.", "STOP if CrCl < 20. Otherwise do not exceed 250 mcg BID (CrCl 40–60) or 125 mcg BID (CrCl 20–39).", "Per labeling — Tikosyn renal dosing table. CrCl uses actual body weight."),
+  R("renal-fondaparinux", "Fondaparinux at CrCl under 30, or prophylaxis under 50 kg.", "Stop it. Treatment doses are weight-banded when CrCl is 30 or higher.", "Per labeling — contraindicated at CrCl under 30 for every indication, and prophylaxis is contraindicated under 50 kg."),
   R("renal-duloxetine", "Duloxetine and CrCl under 30.", "Stop duloxetine.", "Per labeling — avoid duloxetine when CrCl is < 30 mL/min."),
   R("renal-enoxaparin", "Enoxaparin treatment or prophylaxis not adjusted for CrCl under 30, or a low-weight prophylactic dose.", "Use the labeled once-daily treatment dose or 30 mg prophylactic dose.", "Per labeling — CrCl < 30: treatment 1 mg/kg daily; prophylaxis 30 mg daily."),
   R("renal-famotidine", "Famotidine dose high for the CrCl.", "Reduce to the labeled renal dose.", "Per labeling — famotidine is renally cleared."),
@@ -9575,7 +9971,7 @@ const RULEBOOK = [
   R("renal-pregabalin", "Pregabalin above the labeled daily maximum for the CrCl.", "Change to the labeled regimen.", "Per labeling — pregabalin renal table."),
   R("renal-sitagliptin", "Sitagliptin dose high for the CrCl.", "Use 50 mg or 25 mg per the labeled band.", "Per labeling — sitagliptin 100 mg, 50 mg, or 25 mg by renal function."),
   R("renal-smx", "Trimethoprim/sulfamethoxazole dose or interval not adjusted, or CrCl under 15.", "Use the labeled renal interval, or avoid when CrCl is under 15.", "Per labeling — TMP-SMX renal dosing."),
-  R("renal-sotalol", "Sotalol and CrCl under 60. Under 40, atrial-fibrillation labeling contraindicates it.", "CLARIFY the indication. Do not invent a new milligram dose.", "Per labeling — Betapace AF is contraindicated at CrCl < 40. Ventricular labeling lengthens the interval."),
+  R("renal-sotalol", "Sotalol with CrCl under 60, potassium under 4, or asthma.", "CLARIFY the interval. Do not invent a new milligram dose.", "Per labeling — intervals lengthen as CrCl falls. Contraindicated when potassium is under 4, baseline QTc is over 450 ms for atrial fibrillation, or the patient has asthma."),
   R("renal-valacyclovir", "Valacyclovir and CrCl under 50.", "CLARIFY the indication-specific table. No single dose is encoded.", "Per labeling — valacyclovir renal rows differ for zoster, recurrent genital herpes, and labialis."),
   R("snf-psych", "SNF psychotropic order missing consent, diagnosis, behavior, or a 14-day PRN stop.", "Complete the CMS elements.", "CMS psychotropic requirements cited by the SNF reference."),
   R("steroid-taper", "Steroid taper, burst, or as-directed course without a written schedule.", "Write each day's dose.", "SNF reference: steroid tapers need a schedule."),
@@ -9597,7 +9993,7 @@ const RULEBOOK = [
   R("renal-colchicine", "Colchicine and CrCl under 30.", "CLARIFY the indication. Do not assign milligrams.", "Per labeling — treatment courses are limited to once every 2 weeks when CrCl is under 30."),
   R("su-older", "Sulfonylurea at age 65 or older, especially with low kidney function.", "CLARIFY hypoglycemia risk. Glyburide and glimepiride are higher risk.", "AGS Beers Criteria."),
   R("naloxone-coprescribe", "Opioid plus benzodiazepine, or an opioid at about 50 MME/day or more, and no naloxone.", "CLARIFY offering naloxone. No device or dose is chosen.", "CDC opioid guidance."),
-  R("ras-recheck", "New ACE inhibitor, ARB, ARNI, or MRA, even when potassium is normal.", "CLARIFY potassium and creatinine in 3 to 7 days.", "Standard monitoring after a new RAS agent or MRA."),
+  R("ras-recheck", "New ACE inhibitor, ARB, ARNI, or MRA, even when potassium is normal.", "MONITOR potassium and creatinine in 3 to 7 days.", "Standard monitoring after a new RAS agent or MRA."),
   R("mg-low", "Magnesium under 1.7 mg/dL.", "CLARIFY repletion. No dose is encoded.", "Usual reference range and QT or potassium replacement caution."),
   R("crcl-implausible", "Weight under 35 kg or 150 kg and above, or creatinine under 0.3 or over 12.", "Confirm the entry before trusting CrCl.", "Data check for Cockcroft-Gault, not a dose."),
   R("ddi-doac-parenteral", "Enoxaparin or another injectable anticoagulant with a DOAC such as dabigatran.", "Keep one anticoagulant. This is duplication, not an INR bridge.", "Overlapping anticoagulation."),
@@ -10566,7 +10962,7 @@ function howtoHtml() {
     <section class="howto-block" id="howto-chf">
       <h3>CHF discharges</h3>
       <ul>
-        <li>HFrEF (EF under 40%): ACEi/ARB/ARNI, plus a beta blocker, plus an MRA, plus an SGLT2 inhibitor.</li>
+        <li>HFrEF (EF ≤40%): ACEi/ARB/ARNI, plus a beta blocker, plus an MRA, plus an SGLT2 inhibitor.</li>
         <li>Never an ARNI with an ACEi. Allow a 36-hour washout.</li>
         <li>MRA plus KCl: check K and SCr, and confirm follow-up labs.</li>
         <li>Diuretic: one clear daily dose. Not “1–2 tabs PRN.”</li>
@@ -10619,16 +11015,22 @@ function howtoHtml() {
 
 /** UI helpers for layout B. No rule text and no doses. */
 
-function deriveHfReview({ ef, problemIds, override } = {}) {
+function hfHistoryText(text) {
+  return /\b(chf|hfref|hfpef|hfmref|heart failure)\b/i.test(String(text || ""));
+}
+
+function deriveHfReview({ ef, problemIds, problems, override } = {}) {
   const ids = problemIds || [];
   const hfProblem = ids.includes("hf");
+  const history = hfHistoryText(problems);
   const efNum = ef === "" || ef == null ? null : Number(ef);
   const lowEf = efNum != null && !Number.isNaN(efNum) && efNum <= 40;
-  if (override === "on") return { on: true, reason: "HF review on: turned on manually" };
-  if (override === "off") return { on: false, reason: "HF review off: turned off manually" };
-  if (lowEf) return { on: true, reason: `HF review on: EF ${efNum}%` };
-  if (hfProblem) return { on: true, reason: "HF review on: HF in problem list" };
-  return { on: false, reason: "HF review off" };
+  if (override === "off") return { on: false, gapReview: false, reason: "HF review off: turned off manually" };
+  if (override === "on") return { on: true, gapReview: true, reason: "HF review on: turned on manually" };
+  if (lowEf) return { on: true, gapReview: true, reason: `HF review on: EF ${efNum}%` };
+  if (hfProblem) return { on: true, gapReview: true, reason: "HF review on: HF in problem list" };
+  if (history) return { on: true, gapReview: true, reason: "HF review on: HF in the history" };
+  return { on: false, gapReview: true, reason: "HF review off" };
 }
 
 function bannerParts(patient = {}, crcl) {
@@ -10641,7 +11043,14 @@ function bannerParts(patient = {}, crcl) {
   if (crcl != null && crcl !== "") {
     const n = Number(crcl);
     const low = !Number.isNaN(n) && n < 30;
-    parts.push({ id: "crcl", text: low ? `CrCl ${crcl} low, C-G, actual wt` : `CrCl ${crcl}, C-G, actual wt`, alert: low });
+    const calc = patient.calc && patient.calc.rounded;
+    const override = calc != null && patient.crclOverride != null && patient.crclOverride !== "" && Number(patient.crclOverride) !== Number(calc);
+    const text = override
+      ? `CrCl ${crcl}${low ? " ▲ low" : ""} . override (calc ${calc})`
+      : (low ? `CrCl ${crcl} low, C-G, actual wt` : `CrCl ${crcl}, C-G, actual wt`);
+    parts.push({ id: "crcl", text, alert: low || override });
+  } else {
+    parts.push({ id: "crcl", text: "CrCl ◆ not set", alert: true });
   }
   if (patient.k != null && patient.k !== "") {
     const n = Number(patient.k);
@@ -10686,12 +11095,29 @@ function decisionPatch(choice) {
 }
 
 function segmentChoice(card) {
-  if (!card) return "";
+  if (!card || !card.chosen) return "";
   if (card.decision === "dismissed") return "dismiss";
   if (card.decision === "accepted" && !card.includeInMd) return "note";
   if (card.includeInMd) return "send";
   if (card.decision === "accepted") return "note";
   return "";
+}
+
+function cardsForRow(row, cards) {
+  const parts = [row && row.summary || ""];
+  for (const list of [row && row.ptaList, row && row.hospList, row && row.dcList]) {
+    for (const med of list || []) parts.push(med.raw || "", med.name || "", med.label || "");
+  }
+  const blob = parts.join(" ").toLowerCase();
+  return (cards || []).filter((card) => {
+    if (card.category === "Guideline gap" || card.action === "CONTINUE") return false;
+    const name = String(card.drug || "").toLowerCase();
+    return name.length > 2 && blob.includes(name);
+  });
+}
+
+function quietContinued(rows, cards) {
+  return (rows || []).filter((row) => row.status === "continued" && cardsForRow(row, cards).length === 0);
 }
 
 function undecidedCount(cards) {
@@ -11023,6 +11449,22 @@ function considerationMarksForMeds(meds) {
     }
   }
   return marksFromItems([...byTopic.values()]);
+}
+
+function renderImplied(result) {
+  const host = $("implied-problems");
+  if (!host || !result) return;
+  const meds = (result.dc || []).concat(result.pta || [], result.hosp || []);
+  host.replaceChildren();
+  for (const item of impliedProblems(meds, result.patient)) {
+    const button = el("button", { type: "button", class: "chip" }, `Possible missing problem: ${item.label}`);
+    button.addEventListener("click", () => {
+      const box = document.querySelector(`input[name="problem"][value="${item.id}"]`);
+      if (box && !box.checked) box.checked = true;
+      paint();
+    });
+    host.append(button);
+  }
 }
 
 function considerationMarks(med) {
@@ -11694,13 +12136,24 @@ function commitBuilder(listId) {
   paint();
 }
 
+function frequencyFromMed(med) {
+  const raw = `${(med && med.raw) || ""} ${(med && med.frequencyText) || ""}`;
+  if (/\bq\s*12\s*h|every\s+12\s*hours?/i.test(raw)) return "q12h";
+  if (/\bq\s*8\s*h|every\s+8\s*hours?/i.test(raw)) return "q8h";
+  if (/\bq\s*6\s*h|every\s+6\s*hours?/i.test(raw)) return "q6h";
+  if (/\bq\s*4\s*h|every\s+4\s*hours?/i.test(raw)) return "q4h";
+  if (med && med.frequencyText) return med.frequencyText;
+  const map = { bid: "BID", tid: "TID", qid: "QID", daily: "daily", nightly: "nightly", qam: "every morning", qpm: "every evening", weekly: "weekly" };
+  return (med && map[med.frequencyCode]) || "daily";
+}
+
 function beginEdit(listId, index, line, med) {
   openBuilder(listId, {
     label: med && med.label ? med.label : line,
     drugId: med && med.drugId ? med.drugId : "",
     strength: med && med.strengthText ? med.strengthText : "",
     route: med && med.route ? med.route.toUpperCase() : "PO",
-    frequency: med && med.frequencyText ? med.frequencyText : "daily",
+    frequency: frequencyFromMed(med),
     prn: !!(med && med.prn),
     indication: med && med.indication ? med.indication : "",
     editIndex: index,
@@ -11801,6 +12254,7 @@ function paint() {
   renderLineList("pta");
   renderLineList("hosp");
   renderLineList("dc");
+  renderImplied(result);
   renderRenal(result);
   renderSuggestions();
   renderCompare(result.rows);
@@ -11861,6 +12315,7 @@ function persistForm() {
 
 function forgetForm() {
   try { sessionStorage.removeItem("tcp-medrec-form"); } catch (error) { /* this tab cannot store the form */ }
+  try { sessionStorage.removeItem("tcp-medrec-b-form"); } catch (error) { /* this tab cannot store the other layout */ }
 }
 
 function restoreForm() {
@@ -11958,6 +12413,7 @@ function loadExample(id, silent) {
   renderBuilder("dc");
   releaseOcr();
   paint();
+  syncSnfHowto();
   const suggestions = $("suggestions");
   if (suggestions) suggestions.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -12001,6 +12457,7 @@ function clearAll() {
   renderBuilder("dc");
   releaseOcr();
   paint();
+  syncSnfHowto();
 }
 
 function addCustom() {
