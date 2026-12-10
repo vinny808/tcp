@@ -187,9 +187,12 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   font-size: 1.3rem;
   font-weight: 800;
 }
-.toast { position: fixed; top: 220px; right: 16px; bottom: auto; left: auto; width: max-content; max-width: min(22rem, calc(100% - 32px)); background: #1c2b33; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; z-index: 30; }
+.toast { position: static; top: auto; right: auto; bottom: auto; left: auto; transform: none; width: auto; max-width: 100%; margin: 0 0 8px; background: #1c2b33; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; z-index: auto; }
+.confirm-line { flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+.confirm-line .btn { flex: 0 0 auto; }
 #offline-state:empty { margin: 0; }
 .toast[hidden], [hidden] { display: none !important; }
+#dismissed-wrap:not([open]) #dismissed-list { display: none !important; }
 .lab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lab-chips button { min-height: 44px; }
 @media (max-width: 800px) {
@@ -332,14 +335,20 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="ob"] .review-layout > div,
 [data-design="ob"] #compare,
 [data-design="ob"] .ob-board { min-width: 0; max-width: 100%; }
-[data-design="ob"] .grow { width: 100%; grid-template-columns: 64px minmax(136px, 1fr) minmax(136px, 1fr) minmax(136px, 1fr) minmax(120px, 1fr); background: #fff; }
+@media (min-width: 801px) {
+  [data-design="ob"] .review-layout { grid-template-columns: minmax(0, 1fr) 240px; }
+}
+[data-design="ob"] .grow { width: 100%; grid-template-columns: 64px minmax(136px, 1fr) minmax(136px, 1fr) minmax(136px, 1fr) minmax(220px, 1.2fr); background: #fff; }
 [data-design="ob"] .grow > div:nth-child(2),
 [data-design="ob"] .grow > div:nth-child(3),
 [data-design="ob"] .grow > div:nth-child(4) { word-break: normal; overflow-wrap: normal; hyphens: none; }
-[data-design="ob"] .grow .action-tag { white-space: nowrap; }
-[data-design="ob"] .grow .tl-line { flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; row-gap: 2px; width: 100%; max-width: 100%; }
+[data-design="ob"] .grow .action-tag { white-space: nowrap; max-width: 100%; }
+[data-design="ob"] .grow .tl-line { flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; width: 100%; max-width: 100%; }
+[data-design="ob"] .tl-spark { flex: 1 1 auto; max-width: 100%; flex-wrap: nowrap; white-space: nowrap; }
+[data-design="ob"] .grow .tl-line > .action-tag,
+[data-design="ob"] .grow .tl-line > .gap-tag { flex: 1 1 100%; }
 [data-design="ob"] .grow > div:last-child { min-width: 0; overflow: hidden; }
-[data-design="ob"] .tl-status { display: block; flex: 1 1 100%; width: 100%; max-width: 100%; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+[data-design="ob"] .tl-status { display: inline; flex: none; width: auto; max-width: none; white-space: nowrap; overflow: visible; overflow-wrap: normal; line-height: 1.2; }
 [data-design="ob"] .grow.head { color: var(--muted); background: #f6f9fb; }
 [data-design="ob"] .detail { background: #fbfcfd; color: var(--ink); }
 [data-design="ob"] .risk { background: #fff; }
@@ -853,6 +862,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] .phone-card { margin-top: 0; }
   [data-design="sg"] .phone-card .phone-body { padding-bottom: 5.5rem; }
   [data-design="sg"] .phone-card .issue-read .why { margin-bottom: 0; padding-bottom: 12px; }
+  [data-design="sg"] #phone-review .detail { min-width: 0; max-width: 100%; }
+  [data-design="sg"] #phone-review .gap-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   [data-design="sg"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); }
 }
 @media (max-width: 360px) {
@@ -7053,10 +7064,11 @@ function analyze(input = {}) {
       const crclAvoid = patient.egfr == null && crcl != null && crcl < 30;
       const egfrAvoid = patient.egfr != null && patient.egfr < 30;
       if (egfrAvoid || crclAvoid || stageAvoid) {
+        const crclBasis = crclAvoid ? `based on CrCl ${crcl} mL/min (eGFR not entered)` : "";
         const whyBit = egfrAvoid
           ? `eGFR ${egfrPhrase()} mL/min/1.73 m²`
           : crclAvoid
-            ? `CrCl ${crcl} mL/min`
+            ? crclBasis
             : `${stage.label} is on the problem list and no eGFR was typed`;
         add({
           ruleId: "renal-metformin",
@@ -7067,7 +7079,9 @@ function analyze(input = {}) {
           title: `Stop metformin: ${whyBit} is in the contraindicated range`,
           why: `${lineLabel(med)} and ${whyBit}. Labeling contraindicates metformin when eGFR is under 30. A CrCl under 30, or CKD stage 4 or 5 when no eGFR was typed, is treated the same way here.`,
           recommendation: "Stop metformin. Do not wait for a typed eGFR when CrCl is under 30 or CKD stage 4 or 5 is already listed.",
-          basis: "Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m². This review also stops it at CrCl < 30 or at CKD stage 4–5 when eGFR was not entered.",
+          basis: crclAvoid
+            ? `Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m². This stop is ${crclBasis}.`
+            : "Per labeling — metformin is contraindicated at eGFR < 30 mL/min/1.73 m². This review also stops it at CrCl < 30 or at CKD stage 4–5 when eGFR was not entered.",
           rank: 1,
         });
       } else if (patient.egfr != null && patient.egfr < 45) {
@@ -7081,6 +7095,19 @@ function analyze(input = {}) {
           why: `${lineLabel(med)} and eGFR ${egfrPhrase()} mL/min/1.73 m². Labeling says not to start metformin in this band and to reassess benefit and risk if it is already in use.`,
           recommendation: "CLARIFY. Do not initiate metformin at eGFR 30–45. If it is already prescribed, reassess benefit and risk and consider a dose reduction per the label.",
           basis: "Per labeling — do not initiate metformin when eGFR is 30–45, reassess benefit if it falls below 45, and stop it when eGFR is under 30.",
+        });
+      } else if (patient.egfr == null && crcl != null && crcl < 45) {
+        const crclBasis = `based on CrCl ${crcl} mL/min (eGFR not entered)`;
+        add({
+          ruleId: "renal-metformin",
+          key: med.drugId,
+          category: "Dose adjustment",
+          severity: "moderate",
+          drug: lineLabel(med),
+          title: `Metformin at CrCl ${crcl} mL/min, ${crclBasis}`,
+          why: `${lineLabel(med)}, ${crclBasis}. Labeling says not to start metformin in this band and to reassess benefit and risk if it is already in use. Consider a dose reduction per the label.`,
+          recommendation: "CLARIFY. Do not initiate metformin at CrCl 30–45 when eGFR was not entered. If it is already prescribed, reassess benefit and risk and consider a dose reduction per the label.",
+          basis: `Per labeling — do not initiate metformin when eGFR is 30–45, reassess benefit if it falls below 45, and stop it when eGFR is under 30. This card is ${crclBasis}.`,
         });
       } else if (crcl == null && !stageAvoid) {
         add({
@@ -14274,6 +14301,9 @@ function gapTag(card) {
   node.append(icon, el("b", { text: "Gap in therapy" }));
   const trigger = gapTrigger(card);
   if (trigger) node.append(document.createTextNode(` · ${trigger}`));
+  const full = trigger ? `Gap in therapy · ${trigger}` : "Gap in therapy";
+  node.title = full;
+  node.setAttribute("aria-label", full);
   return node;
 }
 
@@ -14494,6 +14524,8 @@ function showActionToast(message, undo) {
   text.textContent = message;
   toast.hidden = false;
   toast._undo = undo || null;
+  const panel = document.querySelector("[data-step-panel]:not([hidden])");
+  if (panel) panel.insertBefore(toast, panel.firstChild);
   if (undoButton) undoButton.hidden = !undo;
   if (undo) {
     showActionToast.timer = setTimeout(() => {
@@ -14692,6 +14724,10 @@ function focusAfterDecision(cardId, choice) {
     }
     const phone = window.matchMedia("(max-width: 800px)").matches;
     const root = phone && $("phone-review") ? $("phone-review") : document;
+    if (phone) {
+      const undo = [...root.querySelectorAll(`[data-inline-undo="${safe}"]`)].find(shownControl);
+      if (undo && focusNode(undo)) return;
+    }
     if (ui.pendingIssueId) {
       const nextSafe = window.CSS && CSS.escape ? CSS.escape(ui.pendingIssueId) : ui.pendingIssueId;
       const send = [...root.querySelectorAll(`button[data-card="${nextSafe}"][data-choice="send"]`)].find(shownControl);
@@ -14715,7 +14751,114 @@ function focusAfterDecision(cardId, choice) {
   setTimeout(() => { place(); ui.pendingIssueId = ""; }, 0);
 }
 
+function confirmChoiceLabel(choice) {
+  return { send: "Sent to prescriber", note: "Noted only", dismiss: "Dismissed" }[choice] || "Saved";
+}
+
+function cardConfirmLine(card) {
+  const line = el("div", { class: "dec confirm-line", role: "status", "aria-live": "polite" });
+  line.append(document.createTextNode(`${confirmChoiceLabel(ui.cardConfirm && ui.cardConfirm.choice)} · `));
+  const undo = el("button", { type: "button", class: "btn", "data-inline-undo": card.id }, "Undo");
+  undo.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const toast = $("action-toast");
+    if (toast && toast._undo) toast._undo();
+  });
+  line.append(undo);
+  return line;
+}
+
+function ensureCardConfirm() {
+  if (!ui.cardConfirm || [...document.querySelectorAll("[data-inline-undo]")].some((node) => shownControl(node) && node.getClientRects().length)) return;
+  const card = (ui.cards || []).find((item) => item.id === ui.cardConfirm.id);
+  if (!card) return;
+  const line = cardConfirmLine(card);
+  const decisions = document.querySelector(".focus .decs3");
+  if (decisions && shownControl(decisions)) {
+    decisions.parentElement.insertBefore(line, decisions);
+    return;
+  }
+  const phone = document.querySelector("#phone-review .phone-card");
+  if (phone && shownControl(phone)) {
+    const sticky = phone.querySelector(".decs3, .actions");
+    if (sticky) phone.insertBefore(line, sticky);
+    else phone.append(line);
+    return;
+  }
+  const detail = [...document.querySelectorAll("#compare .detail")].find((node) => shownControl(node));
+  if (detail) detail.prepend(line);
+}
+
+function attachCardUndo(card, previous, choice) {
+  ui.cardConfirm = { id: card.id, choice };
+  const undo = () => {
+    ui.cardConfirm = null;
+    clearTimeout(showActionToast.timer);
+    const toast = $("action-toast");
+    if (toast) {
+      toast.hidden = true;
+      toast._undo = null;
+      const text = $("action-toast-text");
+      if (text) text.textContent = "";
+    }
+    if (previous) ui.decisions[card.id] = previous;
+    else delete ui.decisions[card.id];
+    ui.focusCard = card.id;
+    ui.stickyCard = "";
+    ui.stickyChoice = "";
+    ui.phoneHold = true;
+    if (window.matchMedia("(max-width: 800px)").matches && currentDesign() === "sg") {
+      const entries = signalPhoneEntries(ui.result, ui.cards || []);
+      const at = entries.findIndex((entry) => (entry.issues || []).some((item) => item.id === card.id));
+      if (at >= 0) ui.phoneIndex = at;
+    }
+    paint();
+    focusDecision(card.id, previous ? segmentChoice({ ...card, ...previous }) : "");
+  };
+  const toast = $("action-toast");
+  if (toast) {
+    toast.hidden = true;
+    toast._undo = undo;
+    const text = $("action-toast-text");
+    if (text) text.textContent = "";
+  }
+  clearTimeout(showActionToast.timer);
+  showActionToast.timer = setTimeout(() => {
+    const live = $("action-toast");
+    if (live && live._undo === undo) {
+      live._undo = null;
+      ui.cardConfirm = null;
+      paint();
+    }
+  }, UNDO_MS);
+}
+
 function decisionButtons(card) {
+  if (ui.cardConfirm && ui.cardConfirm.id === card.id) {
+    const line = cardConfirmLine(card);
+    const saved = (ui.decisions && ui.decisions[card.id]) || {};
+    if (saved.decision === "dismissed" && !saved.reason) {
+      const reasons = el("div", { class: "checks" });
+      for (const reason of ["Duplicate", "Intentional", "Other"]) {
+        const button = el("button", { type: "button", class: "btn secondary" }, reason);
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          ui.closedCards = keepRowOpen(ui.closedCards, card.id);
+          ui.decisions[card.id] = { ...decisionPatch("dismiss"), reason };
+          armNextFocus(card.id);
+          if (reason === "Intentional" && card.stopKey && !ui.intentionalStops.includes(card.stopKey)) ui.intentionalStops.push(card.stopKey);
+          ui.stickyCard = card.id;
+          ui.stickyChoice = "";
+          if (event.target.closest && event.target.closest("#phone-review")) ui.phoneHold = true;
+          paint();
+          focusAfterDecision(card.id, "dismiss");
+        });
+        reasons.append(button);
+      }
+      line.append(reasons);
+    }
+    return line;
+  }
   const issueName = card.reason || card.actionLabel || card.action || "issue";
   const wrap = el("div", { class: "dec", role: "group", "aria-label": `Decision for ${card.drug}: ${issueName}` });
   const current = segmentChoice(card);
@@ -14736,28 +14879,12 @@ function decisionButtons(card) {
       ui.justDecided = card.id;
       ui.decisions[card.id] = decisionPatch(choice);
       if (choice !== "dismiss") armNextFocus(card.id);
-      const said = { send: "sent to prescriber", note: "noted only", dismiss: "dismissed" };
-      const next = (ui.cards || []).map((item) => item.id === card.id ? { ...item, ...decisionPatch(choice) } : item);
-      const meter = decisionMeter((ui.result && ui.result.rows) || [], next);
+      ui.cardConfirm = { id: card.id, choice };
+      const toast = $("action-toast");
+      if (toast) toast.hidden = true;
       paint();
       focusAfterDecision(card.id, choice);
-      const issue = clipTrigger(card.reason || card.actionLabel || "");
-      showActionToast(`${card.drug}: ${said[choice]}${issue ? ` — ${issue}` : ""}`, () => {
-        clearActionToast();
-        if (previous) ui.decisions[card.id] = previous;
-        else delete ui.decisions[card.id];
-        ui.focusCard = card.id;
-        ui.stickyCard = "";
-        ui.stickyChoice = "";
-        ui.phoneHold = true;
-        if (window.matchMedia("(max-width: 800px)").matches && currentDesign() === "sg") {
-          const entries = signalPhoneEntries(ui.result, ui.cards || []);
-          const at = entries.findIndex((entry) => (entry.issues || []).some((item) => item.id === card.id));
-          if (at >= 0) ui.phoneIndex = at;
-        }
-        paint();
-        focusDecision(card.id, previous ? segmentChoice(previous) : "");
-      });
+      attachCardUndo(card, previous, choice);
     });
     wrap.append(button);
   }
@@ -15226,6 +15353,7 @@ function renderReview(result, cards) {
     }
   }
   ui.justDecided = "";
+  ensureCardConfirm();
   if (ui.focusGapToggle) {
     ui.focusGapToggle = false;
     const phone = window.matchMedia("(max-width: 800px)").matches;
