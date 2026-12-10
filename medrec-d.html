@@ -159,6 +159,7 @@ textarea { min-height: 88px; }
   body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 .phone-review { display: none; }
+.phone-card > .phone-confirm { position: sticky; top: 0; z-index: 30; background: var(--paper); margin: 0 0 8px; padding: 8px 0; border-bottom: 2px solid var(--ink); }
 .bottom-nav { display: none; }
 .type-menu { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
 .type-menu button { width: 100%; text-align: left; min-height: 44px; background: var(--paper); color: var(--ink); border: 0; border-bottom: 1px solid var(--line); }
@@ -199,6 +200,11 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   body { padding-bottom: 72px; }
   .keys { display: none; }
   .steps, .rail, .grid { display: none; }
+  [data-design="ob"] .review-layout > div { display: flex; flex-direction: column; }
+  [data-design="ob"] #phone-review { order: 1; }
+  [data-design="ob"] #compare.grid { display: block; order: 2; }
+  [data-design="ob"] #undecided-banner,
+  [data-design="ob"] .review-layout > div > .actions { order: 3; }
   .phone-review { display: block; }
   .lists, .fields, .review-layout { grid-template-columns: 1fr; }
   .back-top { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
@@ -339,6 +345,17 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   [data-design="ob"] .review-layout { grid-template-columns: minmax(0, 1fr) 240px; }
 }
 [data-design="ob"] .grow { width: 100%; grid-template-columns: 64px minmax(136px, 1fr) minmax(136px, 1fr) minmax(136px, 1fr) minmax(220px, 1.2fr); background: #fff; }
+@media (max-width: 800px) {
+  [data-design="ob"] .grow { grid-template-columns: 1fr; }
+  [data-design="ob"] .grow.head { display: none; }
+  [data-design="ob"] .review-layout,
+  [data-design="ob"] #compare,
+  [data-design="ob"] .ob-board,
+  [data-design="ob"] .guide-group,
+  [data-design="ob"] .detail.flag-row,
+  [data-design="ob"] .gap-tag { max-width: 100%; min-width: 0; }
+  [data-design="ob"] .gap-tag { overflow: hidden; }
+}
 [data-design="ob"] .grow > div:nth-child(2),
 [data-design="ob"] .grow > div:nth-child(3),
 [data-design="ob"] .grow > div:nth-child(4) { word-break: normal; overflow-wrap: normal; hyphens: none; }
@@ -350,7 +367,8 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="ob"] .grow > div:last-child { min-width: 0; overflow: hidden; }
 [data-design="ob"] .tl-status { display: inline; flex: none; width: auto; max-width: none; white-space: nowrap; overflow: visible; overflow-wrap: normal; line-height: 1.2; }
 [data-design="ob"] .grow.head { color: var(--muted); background: #f6f9fb; }
-[data-design="ob"] .detail { background: #fbfcfd; color: var(--ink); }
+[data-design="ob"] .detail { background: #fbfcfd; color: var(--ink); overflow: visible; }
+[data-design="ob"] .confirm-line { overflow: visible; padding: 1px 0 2px; }
 [data-design="ob"] .risk { background: #fff; }
 [data-design="ob"] .risk.red { color: #8e1b2c; border-color: #8e1b2c; }
 [data-design="ob"] .risk.amber { color: #8a4b08; border-color: #8a4b08; }
@@ -1870,6 +1888,16 @@ function lookupInText(line) {
   return matches[0].drug;
 }
 
+/** True when a table name or brand is the first word of the line. */
+function startsWithDrug(line) {
+  const hay = loose(line);
+  if (!hay) return false;
+  for (const alias of ALIASES) {
+    if (hay === alias.text || hay.startsWith(`${alias.text} `)) return true;
+  }
+  return false;
+}
+
 function hasClass(med, name) {
   return !!(med && med.classes && med.classes.includes(name));
 }
@@ -2793,13 +2821,15 @@ function stripEntryPrefix(line) {
     .trim();
 }
 
+const NOT_A_NEW_DRUG = /^(?:tartrate|succinate|er|xl|sr|xr|cr|dr|hcl|hydrochloride|sodium|potassium|maleate|mesylate|besylate|fumarate|acetate|phosphate|sulfate|citrate|bitartrate|gluconate|lactate|oxide|immediate|extended|sustained|release|tablets?|tabs?|capsules?|caps?|po|by|mouth|iv|im|subq|subcut|subcutaneous|sq|sc|topical|inh|pr|sl|daily|bid|tid|qid|qhs|qam|qpm|prn|q\d+\s*h|two|one|three|four|half|once|twice|nightly|weekly|monthly|hours?|every|with|food|meals|hold|then|and|or|take|takes|give|as|at|per)\b/i;
+
 function looksLikeNewDrug(segment) {
   const text = String(segment || "").trim();
-  if (!/^[A-Za-z]/.test(text)) return false;
-  if (/^(hold|then|for|with|if|and|or|but|to|as|on|at|per|after|before|until|while|when|take|takes|give)\b/i.test(text)) return false;
-  if (lookupInText(text)) return true;
-  return /\d+(?:\.\d+)?(?:\s*\/\s*\d+)?\s*(?:mg|mcg|g|ml|units?|meq|%)\b/i.test(text)
-    || /\b(?:po|by mouth|iv|im|subq|subcut|subcutaneous|sq|topical)\b/i.test(text);
+  if (!text || /^\d/.test(text) || NOT_A_NEW_DRUG.test(text)) return false;
+  if (startsWithDrug(text)) return true;
+  const word = text.split(/\s+/)[0] || "";
+  if (!/^[A-Z][A-Za-z][A-Za-z'-]*$/.test(word)) return false;
+  return /\d+(?:\.\d+)?\s*(?:mg|mcg|g|units?|ml|%)\b/i.test(text);
 }
 
 /** Split a comma list of drugs without breaking 1,000 or 5,325. */
@@ -9974,6 +10004,10 @@ function extraIssueCards(row, result, primary) {
   return extras;
 }
 
+function looseDrug(value) {
+  return String(value || "").toLowerCase().replace(/,/g, "").replace(/\s+/g, "");
+}
+
 function buildSuggestions(result) {
   const cards = [];
   for (const row of result.rows || []) {
@@ -10074,7 +10108,7 @@ for (const flag of result.flags || []) {
         continue;
       }
     }
-    if (cards.some((item) => item.ruleId === flag.ruleId && item.drug === (flag.drug || flag.title))) continue;
+    if (cards.some((item) => item.ruleId === flag.ruleId && looseDrug(item.drug) === looseDrug(flag.drug || flag.title))) continue;
     const flagKey = flag.key || "";
     if (cards.some((item) => item.ruleId === flag.ruleId && flagKey && String(item.id).includes(`|extra|${flag.ruleId}|${flagKey}`))) continue;
     cards.push(card({
@@ -10123,7 +10157,7 @@ for (const flag of result.flags || []) {
   const seenCards = new Set();
   const uniqueCards = [];
   for (const item of cards) {
-    const key = `${item.action}|${item.ruleId}|${String(item.drug || "").toLowerCase().replace(/\s+/g, "")}`;
+    const key = `${item.action}|${item.ruleId}|${looseDrug(item.drug)}`;
     if (seenCards.has(key)) continue;
     seenCards.add(key);
     uniqueCards.push(item);
@@ -13233,8 +13267,11 @@ function paintSignal(entries, selected, hosp) {
   const body = el("div", { class: "focus-body" });
   if (selected) {
     const top = selected.issues.find((card) => !card.chosen && card.decision !== "dismissed") || selected.issues[0];
-    const index = entries.indexOf(selected) + 1;
-    body.append(el("div", { class: "k" }, `Med ${index} of ${entries.length} · ${sevWord(top)}`));
+    const walk = signalPhoneEntries(ui.result, ui.cards || []);
+    const gapSelected = selected.kind === "card" || (selected.issues || []).every((card) => card.category === "Guideline gap");
+    const walkAt = walk.findIndex((entry) => entry.key === selected.key || (gapSelected && entry.kind === "gaps"));
+    const place = walkAt >= 0 ? walkAt + 1 : entries.indexOf(selected) + 1;
+    body.append(el("div", { class: "k" }, `Med ${place} of ${walk.length || entries.length} · ${sevWord(top)}`));
     const title = el("h1", { text: drugName(top, selected.item.row) });
     const gapItem = selected.kind === "card" || top.category === "Guideline gap";
     if (!gapItem) title.append(el("span", { text: ` → ${VERB_WORD[actionTagModel(top).kind] || "review"}` }));
@@ -13559,8 +13596,9 @@ function renderRound3Review(result, cards) {
   if (design === "qw" && !ui.selectedKey) {
     try { ui.selectedKey = sessionStorage.getItem("tcp-medrec-qw-selected") || ""; } catch (error) { ui.selectedKey = ""; }
   }
-  ui.entryCount = entries.length;
-  ui.entryLeft = entries.filter((entry) => entry.issues.some((card) => !card.chosen && card.decision !== "dismissed")).length;
+  const walk = design === "sg" ? signalPhoneEntries(result, cards) : entries;
+  ui.entryCount = walk.length;
+  ui.entryLeft = walk.filter((entry) => (entry.issues || []).some((card) => !card.chosen && card.decision !== "dismissed")).length;
   if (ui.focusCard && !(window.matchMedia("(max-width: 800px)").matches && design === "sg")) {
     const hit = entries.find((entry) => (entry.issues || []).some((card) => card.id === ui.focusCard));
     if (hit) {
@@ -14125,6 +14163,19 @@ function realAllergyNoted() {
   const otherReal = other && !/^nkda$/i.test(other);
   const notesReal = notes.split(/\n+/).some((line) => documentedAllergyLine(line));
   return !!(classes || otherReal || notesReal);
+}
+
+function allergyStillListed() {
+  const notes = ($("allergies") && $("allergies").value || "").trim();
+  const other = ($("allergy-other") && $("allergy-other").value || "").trim();
+  const notesReal = notes && !/^nkda$/i.test(notes);
+  const otherReal = other && !/^nkda$/i.test(other);
+  return !!(notesReal || otherReal || document.querySelector('input[name="allergy"]:checked'));
+}
+
+function hideNkdaNoticeIfCleared() {
+  const notice = $("allergy-notice");
+  if (notice && !allergyStillListed()) notice.hidden = true;
 }
 
 function clearNkda(notice) {
@@ -14898,8 +14949,48 @@ function padForActionBar() {
   block.before(spacer);
 }
 
+function pinPhoneConfirm() {
+  if (!window.matchMedia("(max-width: 800px)").matches || !ui.cardConfirm) return false;
+  const phone = $("phone-review");
+  if (!phone || !shownControl(phone)) return false;
+  const card = (ui.cards || []).find((item) => item.id === ui.cardConfirm.id);
+  if (!card) return false;
+  const line = cardConfirmLine(card);
+  const bar = [...phone.querySelectorAll(".phone-card .decs3")].find((node) => shownControl(node));
+  if (bar) {
+    const existing = bar.querySelector(":scope > .confirm-line");
+    if (existing) existing.replaceWith(line);
+    else bar.prepend(line);
+  } else {
+    const host = phone.querySelector(".phone-card") || phone;
+    let pin = host.querySelector(":scope > .phone-confirm");
+    if (!pin) {
+      pin = el("div", { class: "phone-confirm" });
+      host.prepend(pin);
+    }
+    const chrome = document.querySelector(".chrome");
+    const chromeBox = chrome ? chrome.getBoundingClientRect() : null;
+    const headerBottom = chromeBox && chromeBox.bottom > 0 ? Math.ceil(chromeBox.bottom) : 0;
+    pin.style.top = `${headerBottom}px`;
+    pin.replaceChildren(line);
+    const box = pin.getBoundingClientRect();
+    const nav = document.querySelector(".bottom-nav");
+    const navTop = nav && getComputedStyle(nav).display !== "none" ? nav.getBoundingClientRect().top : window.innerHeight;
+    if (box.top < headerBottom - 1 || box.bottom > navTop) {
+      pin.style.position = "fixed";
+      pin.style.left = "8px";
+      pin.style.right = "8px";
+      pin.style.top = `${headerBottom + 8}px`;
+      pin.style.zIndex = "30";
+    }
+  }
+  document.querySelectorAll("#compare .confirm-line").forEach((node) => node.remove());
+  return true;
+}
+
 function ensureCardConfirm() {
   if (!ui.cardConfirm) return;
+  if (pinPhoneConfirm()) return;
   const visibleUndo = () => [...document.querySelectorAll("[data-inline-undo]")].find((node) => shownControl(node) && node.getClientRects().length);
   if (currentDesign() === "sg") {
     const bar = [...document.querySelectorAll(".focus .decs3, #phone-review .phone-card .decs3")].find((node) => shownControl(node));
@@ -14949,6 +15040,10 @@ function attachCardUndo(card, previous, choice) {
     ui.stickyCard = "";
     ui.stickyChoice = "";
     ui.phoneHold = true;
+    if (window.matchMedia("(max-width: 800px)").matches && Number.isInteger(ui.confirmPhoneIndex)) {
+      ui.phoneIndex = ui.confirmPhoneIndex;
+      ui.phoneManual = true;
+    }
     if (window.matchMedia("(max-width: 800px)").matches && currentDesign() === "sg") {
       const entries = signalPhoneEntries(ui.result, ui.cards || []);
       const at = entries.findIndex((entry) => (entry.issues || []).some((item) => item.id === card.id));
@@ -15026,6 +15121,7 @@ function decisionButtons(card) {
       ui.stickyChoice = choice;
       ui.justDecided = card.id;
       ui.decisions[card.id] = decisionPatch(choice);
+      if (window.matchMedia("(max-width: 800px)").matches) ui.confirmPhoneIndex = ui.phoneIndex;
       if (choice !== "dismiss") armNextFocus(card.id);
       ui.cardConfirm = { id: card.id, choice };
       const toast = $("action-toast");
@@ -15044,6 +15140,7 @@ function decisionButtons(card) {
         event.stopPropagation();
         ui.closedCards = keepRowOpen(ui.closedCards, card.id);
         ui.decisions[card.id] = { ...decisionPatch("dismiss"), reason };
+        if (window.matchMedia("(max-width: 800px)").matches) ui.confirmPhoneIndex = ui.phoneIndex;
         armNextFocus(card.id);
         if (reason === "Intentional" && card.stopKey && !ui.intentionalStops.includes(card.stopKey)) ui.intentionalStops.push(card.stopKey);
         ui.stickyCard = card.id;
@@ -15261,10 +15358,10 @@ function renderReview(result, cards) {
     if (top) {
       const detail = el("div", { class: "detail" });
       detail.hidden = ui.closedCards.has(top.id);
+      detail.setAttribute("aria-hidden", detail.hidden ? "true" : "false");
       for (const issue of mine) {
         const block = el("div", { class: "issue" });
-        block.append(el("p", { text: issue.reason || issue.drug || "" }));
-        if (issue.basis) block.append(el("p", { class: "basis" }, `Basis: ${issue.basis}`));
+        block.append(issueReadout(issue));
         block.append(decisionButtons(issue));
         detail.append(block);
       }
@@ -15413,8 +15510,7 @@ function renderReview(result, cards) {
       if (issues.length > 1) cardBox.append(el("p", { class: "more-issues" }, `+${issues.length - 1} more issue${issues.length === 2 ? "" : "s"}`));
       for (const issue of issues) {
         const block = el("div", { class: "issue" });
-        block.append(el("p", { text: issue.reason || "" }));
-        if (issue.basis) block.append(el("p", { class: "basis" }, `Basis: ${issue.basis}`));
+        block.append(issueReadout(issue));
         block.append(decisionButtons(issue));
         cardBox.append(block);
       }
@@ -15533,6 +15629,7 @@ function guideBlock(gapCards) {
       if (event.target.closest("button, a, input")) return;
       focusGap();
     });
+    article.setAttribute("aria-hidden", "false");
     article.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }), reasonLine(card.reason || "", card.basis, "detail", card.drug));
     article.append(decisionButtons(card));
     body.append(article);
@@ -16086,8 +16183,8 @@ function init() {
     if (node.checked) {
       $("allergy-nkda").checked = false;
       $("allergies").value = $("allergies").value.replace(/\bNKDA\b/gi, " ").replace(/[ \t]{2,}/g, " ").replace(/\n\s*\n/g, "\n").trim();
-      if ($("allergy-notice")) $("allergy-notice").hidden = true;
     }
+    hideNkdaNoticeIfCleared();
     $("reaction-wrap").hidden = allergyState().classes.length === 0;
     paint();
   }));
@@ -16108,6 +16205,7 @@ function init() {
   if ($("allergy-other")) $("allergy-other").addEventListener("input", () => {
     const text = $("allergy-other").value.trim();
     if (text && !/^nkda$/i.test(text)) clearNkda("NKDA was cleared because an allergy is listed.");
+    hideNkdaNoticeIfCleared();
     paint();
   });
   $("allergies").addEventListener("input", () => {
@@ -16121,7 +16219,8 @@ function init() {
           ? "NKDA was cleared because an allergy is listed."
           : "NKDA was cleared because allergy text was entered. Review stays locked until you mark NKDA or choose an allergy.";
       }
-    } else if (notice && !text) notice.hidden = true;
+    }
+    hideNkdaNoticeIfCleared();
     const lock = $("review-lock");
     if (lock) {
       const reason = allergyLocked(allergyState());
