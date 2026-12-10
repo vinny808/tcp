@@ -8504,6 +8504,14 @@ const STOP_RULES = new Set([
   "problem-parkinson-block",
 ]);
 
+function stripSupply(text) {
+  return String(text || "")
+    .replace(/Continue\. Consider a 100-day supply if coverage allows\./gi, "Continue, no issues found.")
+    .replace(/Consider a 100-day supply[^.]*\./gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function sevRank(value) {
   return SUGGEST_SEV[value] ?? 3;
 }
@@ -9016,16 +9024,34 @@ for (const flag of result.flags || []) {
     }));
   }
   const stoppedIds = new Set();
+  const stoppedNames = [];
   for (const item of cards) {
     if (item.action !== "STOP" && item.action !== "HOLD") continue;
     for (const med of item.meds || []) if (med.drugId) stoppedIds.add(med.drugId);
-    item.reason = String(item.reason || "").replace(/Consider a 100-day supply[^.]*\./gi, "").trim();
+    if (item.drug) stoppedNames.push(String(item.drug).toLowerCase());
+    item.reason = stripSupply(item.reason);
+    item.basis = stripSupply(item.basis);
+  }
+  for (const med of (result.dc || []).concat(result.pta || [], result.hosp || [])) {
+    const short = (med.durationDays && med.durationDays < 30) || hasClass(med, "antibiotic") || hasClass(med, "antifungal") || hasClass(med, "steroid");
+    if (short && med.drugId) stoppedIds.add(med.drugId);
   }
   for (const item of cards) {
     const blocked = (item.meds || []).some((med) => stoppedIds.has(med.drugId));
-    if ((blocked || item.action === "STOP" || item.action === "HOLD") && /100-day supply/.test(item.reason || "")) {
-      item.reason = item.reason.replace(/Continue\. Consider a 100-day supply if coverage allows\./, "Continue, no issues found.").replace(/Consider a 100-day supply[^.]*\./gi, "").trim();
+    if (blocked || item.action === "STOP" || item.action === "HOLD") {
+      item.reason = stripSupply(item.reason);
+      item.basis = stripSupply(item.basis);
     }
+  }
+  if (result && Array.isArray(result.flags)) {
+    result.flags = result.flags.filter((flag) => {
+      if (flag.ruleId !== "adherence-100") return true;
+      const key = String(flag.key || "");
+      const name = String(flag.drug || "").toLowerCase();
+      if (stoppedIds.has(key)) return false;
+      if (stoppedNames.some((label) => label.includes(name) && name.length > 2)) return false;
+      return true;
+    });
   }
   const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
   cards.sort((a, b) => (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
@@ -9308,6 +9334,36 @@ function mdy(iso) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
   if (!match) return "";
   return `${Number(match[2])}/${Number(match[3])}/${match[1]}`;
+}
+
+const LIST_IDS = ["pta", "hosp", "dc"];
+
+const LIST_LABELS = { pta: "PTA", hosp: "Hospital", dc: "Discharge" };
+
+function normalizeMedLine(line) {
+  return String(line || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** Add one line to each selected list. An identical line already there is left as it is. */
+function addLineToLists(lists, line, targets) {
+  const next = {
+    pta: [...((lists && lists.pta) || [])],
+    hosp: [...((lists && lists.hosp) || [])],
+    dc: [...((lists && lists.dc) || [])],
+  };
+  const text = String(line || "").trim().replace(/\s+/g, " ");
+  const key = normalizeMedLine(text);
+  if (!key) return next;
+  for (const id of LIST_IDS) {
+    if (!(targets || []).includes(id)) continue;
+    if (next[id].some((item) => normalizeMedLine(item) === key)) continue;
+    next[id].push(text);
+  }
+  return next;
+}
+
+function copyTargets(fromId) {
+  return LIST_IDS.filter((id) => id !== fromId);
 }
 
 /** A single line the existing free-text parser can read. */
@@ -12020,13 +12076,15 @@ function renderLineList(listId) {
     }
     const edit = el("button", { type: "button", class: "btn ghost" }, "Edit");
     const remove = el("button", { type: "button", class: "btn ghost" }, "Remove");
+    const copy = el("button", { type: "button", class: "btn ghost", "aria-label": `Copy ${line} to the other lists` }, "Copy to…");
     edit.addEventListener("click", () => beginEdit(listId, index, line, med));
+    copy.addEventListener("click", () => copyLineToOtherLists(listId, line));
     remove.addEventListener("click", () => {
       const next = lines.filter((_, i) => i !== index);
       $(listId).value = next.join("\n");
       paint();
     });
-    li.append(text, edit, remove);
+    li.append(text, edit, copy, remove);
     ul.append(li);
   });
 }
@@ -12045,6 +12103,7 @@ function openBuilder(listId, spec) {
     start: "",
     end: "",
     editIndex: spec.editIndex == null ? null : spec.editIndex,
+    targets: (spec.targets && spec.targets.length) ? spec.targets.slice() : [listId],
   };
   renderBuilder(listId);
 }
@@ -12118,19 +12177,59 @@ function renderBuilder(listId) {
   dates.append(el("label", { class: "field" }, "Start", start));
   dates.append(el("label", { class: "field" }, "End", end));
   host.append(dates);
+  host.append(el("div", { class: "k" }, "Add to"));
+  host.append(listTargetRow(spec, listId, () => renderBuilder(listId)));
   const add = el("button", { type: "button", class: "btn" }, spec.editIndex == null ? "Add to list" : "Update line");
   add.addEventListener("click", () => commitBuilder(listId));
   host.append(el("div", { class: "actions" }, add));
+}
+
+function linesOf(listId) {
+  return $(listId).value.split("\n").map((item) => item.trim()).filter(Boolean);
+}
+
+function writeLists(lists) {
+  for (const id of LIST_IDS) $(id).value = (lists[id] || []).join("\n");
+}
+
+function currentLists() {
+  return { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") };
+}
+
+function listTargetRow(spec, listId, rerender) {
+  const wrap = el("div", { class: "chip-row", role: "group", "aria-label": "Add this medicine to" });
+  for (const id of LIST_IDS) {
+    const on = spec.targets.includes(id);
+    const button = el("button", { type: "button", class: "chip", "aria-pressed": on ? "true" : "false", "aria-label": `Add to ${LIST_LABELS[id]}` }, LIST_LABELS[id]);
+    button.addEventListener("click", () => {
+      spec.targets = on ? spec.targets.filter((item) => item !== id) : spec.targets.concat(id);
+      if (!spec.targets.length) spec.targets = [listId];
+      rerender();
+    });
+    wrap.append(button);
+  }
+  const allOn = LIST_IDS.every((id) => spec.targets.includes(id));
+  const all = el("button", { type: "button", class: "chip", "aria-pressed": allOn ? "true" : "false", "aria-label": "Add to all three lists" }, "All 3");
+  all.addEventListener("click", () => {
+    spec.targets = allOn ? [listId] : LIST_IDS.slice();
+    rerender();
+  });
+  wrap.append(all);
+  return wrap;
+}
+
+function copyLineToOtherLists(listId, line) {
+  writeLists(addLineToLists(currentLists(), line, copyTargets(listId)));
+  paint();
 }
 
 function commitBuilder(listId) {
   const spec = builders[listId];
   if (!spec || !spec.label) return;
   const line = composeMedLine(spec);
-  const current = $(listId).value.split("\n").map((item) => item.trim()).filter(Boolean);
-  if (spec.editIndex != null && spec.editIndex >= 0 && spec.editIndex < current.length) current[spec.editIndex] = line;
-  else current.push(line);
-  $(listId).value = current.join("\n");
+  const lists = currentLists();
+  if (spec.editIndex != null && spec.editIndex >= 0 && spec.editIndex < lists[listId].length) lists[listId][spec.editIndex] = line;
+  writeLists(addLineToLists(lists, line, spec.targets && spec.targets.length ? spec.targets : [listId]));
   builders[listId] = null;
   renderBuilder(listId);
   paint();

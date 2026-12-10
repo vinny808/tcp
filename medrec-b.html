@@ -81,6 +81,7 @@ textarea { min-height: 88px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .note, .help { color: var(--muted); font-size: 0.9rem; }
 .crcl-chip, .hf-reason { font-weight: 800; }
+.mdcalc-link a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; font-size: 16px; font-weight: 700; color: var(--blue-d); overflow-wrap: anywhere; }
 .weight-row { display: flex; gap: 6px; }
 .weight-row input { flex: 1; }
 .lists { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
@@ -133,6 +134,7 @@ textarea { min-height: 88px; }
 .type-menu button:active, .type-menu button[aria-pressed="true"] { background: var(--blue); color: #fff; }
 .builder .k { margin: 8px 0 4px; font-size: 0.82rem; font-weight: 800; color: var(--muted); }
 .builder .btn[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue-d); box-shadow: inset 0 -3px 0 #06364d; }
+.lines .btn, .line-editor .btn { min-height: 44px; }
 dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, calc(100% - 24px)); }
 .toast { position: fixed; left: 12px; right: 12px; bottom: 72px; background: #1c2b33; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; z-index: 30; }
 .toast[hidden], [hidden] { display: none !important; }
@@ -208,12 +210,17 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
           </div>
           <label class="field">BP <input id="bp" inputmode="numeric" autocomplete="off" placeholder="100 / 62" aria-label="Blood pressure, systolic slash diastolic"></label>
         </div>
+        <h3>Cockcroft-Gault</h3>
         <p class="crcl-chip" id="crcl-chip">CrCl</p>
-        <button type="button" class="btn secondary" id="crcl-override">Override CrCl</button>
-        <label class="field" id="crcl-wrap" hidden>CrCl used for checks (mL/min)
-          <input id="crcl" inputmode="decimal" autocomplete="off">
+        <label class="field" id="crcl-wrap">CrCl used for checks (mL/min)
+          <input id="crcl" inputmode="decimal" autocomplete="off" placeholder="Calculated, or type a value">
         </label>
-        <p class="note" id="crcl-note"></p>
+        <div class="actions">
+          <button type="button" class="btn secondary" id="use-calc">Use calculated CrCl</button>
+          <button type="button" class="btn secondary" id="crcl-override">Override CrCl</button>
+        </div>
+        <p class="note" id="crcl-note">Enter age, sex, weight, and SCr. Cockcroft-Gault uses the weight in kilograms. It is not an eGFR.</p>
+        <p class="note mdcalc-link"><a href="https://www.mdcalc.com/calc/43/creatinine-clearance-cockcroft-gault-equation" target="_blank" rel="noopener">Open MDCalc CrCl (needs internet)</a></p>
       </div>
       <div class="group" id="allergy-group">
         <h3>Allergies</h3>
@@ -8017,6 +8024,14 @@ const STOP_RULES = new Set([
   "problem-parkinson-block",
 ]);
 
+function stripSupply(text) {
+  return String(text || "")
+    .replace(/Continue\. Consider a 100-day supply if coverage allows\./gi, "Continue, no issues found.")
+    .replace(/Consider a 100-day supply[^.]*\./gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function sevRank(value) {
   return SUGGEST_SEV[value] ?? 3;
 }
@@ -8529,16 +8544,34 @@ for (const flag of result.flags || []) {
     }));
   }
   const stoppedIds = new Set();
+  const stoppedNames = [];
   for (const item of cards) {
     if (item.action !== "STOP" && item.action !== "HOLD") continue;
     for (const med of item.meds || []) if (med.drugId) stoppedIds.add(med.drugId);
-    item.reason = String(item.reason || "").replace(/Consider a 100-day supply[^.]*\./gi, "").trim();
+    if (item.drug) stoppedNames.push(String(item.drug).toLowerCase());
+    item.reason = stripSupply(item.reason);
+    item.basis = stripSupply(item.basis);
+  }
+  for (const med of (result.dc || []).concat(result.pta || [], result.hosp || [])) {
+    const short = (med.durationDays && med.durationDays < 30) || hasClass(med, "antibiotic") || hasClass(med, "antifungal") || hasClass(med, "steroid");
+    if (short && med.drugId) stoppedIds.add(med.drugId);
   }
   for (const item of cards) {
     const blocked = (item.meds || []).some((med) => stoppedIds.has(med.drugId));
-    if ((blocked || item.action === "STOP" || item.action === "HOLD") && /100-day supply/.test(item.reason || "")) {
-      item.reason = item.reason.replace(/Continue\. Consider a 100-day supply if coverage allows\./, "Continue, no issues found.").replace(/Consider a 100-day supply[^.]*\./gi, "").trim();
+    if (blocked || item.action === "STOP" || item.action === "HOLD") {
+      item.reason = stripSupply(item.reason);
+      item.basis = stripSupply(item.basis);
     }
+  }
+  if (result && Array.isArray(result.flags)) {
+    result.flags = result.flags.filter((flag) => {
+      if (flag.ruleId !== "adherence-100") return true;
+      const key = String(flag.key || "");
+      const name = String(flag.drug || "").toLowerCase();
+      if (stoppedIds.has(key)) return false;
+      if (stoppedNames.some((label) => label.includes(name) && name.length > 2)) return false;
+      return true;
+    });
   }
   const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
   cards.sort((a, b) => (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
@@ -8821,6 +8854,36 @@ function mdy(iso) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
   if (!match) return "";
   return `${Number(match[2])}/${Number(match[3])}/${match[1]}`;
+}
+
+const LIST_IDS = ["pta", "hosp", "dc"];
+
+const LIST_LABELS = { pta: "PTA", hosp: "Hospital", dc: "Discharge" };
+
+function normalizeMedLine(line) {
+  return String(line || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** Add one line to each selected list. An identical line already there is left as it is. */
+function addLineToLists(lists, line, targets) {
+  const next = {
+    pta: [...((lists && lists.pta) || [])],
+    hosp: [...((lists && lists.hosp) || [])],
+    dc: [...((lists && lists.dc) || [])],
+  };
+  const text = String(line || "").trim().replace(/\s+/g, " ");
+  const key = normalizeMedLine(text);
+  if (!key) return next;
+  for (const id of LIST_IDS) {
+    if (!(targets || []).includes(id)) continue;
+    if (next[id].some((item) => normalizeMedLine(item) === key)) continue;
+    next[id].push(text);
+  }
+  return next;
+}
+
+function copyTargets(fromId) {
+  return LIST_IDS.filter((id) => id !== fromId);
 }
 
 /** A single line the existing free-text parser can read. */
@@ -10891,6 +10954,27 @@ function setLines(id, lines) {
   $(id).value = lines.join("\n");
 }
 
+function applyCalculatedCrcl() {
+  if (ui.crclManual) return;
+  const kg = kgFromEntry($("weight") && $("weight").value, ui.weightUnit);
+  const calc = cockcroftGault({ age: $("age").value, sex: checkedSex(), weightKg: kg, scr: $("scr").value });
+  $("crcl").value = calc ? String(calc.rounded) : "";
+}
+
+function syncCrclNote(patient) {
+  const calc = patient.calc || cockcroftGault(patient);
+  const typed = $("crcl").value.trim();
+  const bits = [];
+  if (calc) bits.push(`Cockcroft-Gault is ${calc.rounded} mL/min (${calc.formula} = ${calc.exact.toFixed(1)}).`);
+  else if (!patient.sex) bits.push("Choose female or male to calculate Cockcroft-Gault, or type a CrCl.");
+  else bits.push("Need age, weight in kilograms, and SCr to calculate Cockcroft-Gault, or type a CrCl.");
+  if (ui.crclManual && typed) bits.push(`Checks are using ${typed} mL/min because that box was edited.`);
+  else if (typed && calc) bits.push("Checks use that calculated value until you edit the box.");
+  if (Number(patient.weightKg) > 140) bits.push("If the weight is in pounds, convert it (pounds ÷ 2.2).");
+  bits.push("This is not an eGFR. The weight is used as you typed it.");
+  $("crcl-note").textContent = bits.join(" ");
+}
+
 function renderBanner(patient) {
   const host = $("banner");
   host.replaceChildren();
@@ -11016,12 +11100,14 @@ function renderLines(listId) {
     else if (med && !med.drugId) li.append(el("span", { class: "tag moderate" }, "Not in drug table"));
     const edit = el("button", { type: "button", class: "icon-btn", "aria-label": `Edit ${line}` }, "✎");
     const remove = el("button", { type: "button", class: "icon-btn", "aria-label": `Remove ${line}` }, "×");
+    const copy = el("button", { type: "button", class: "btn secondary", "aria-label": `Copy ${line} to the other lists` }, "Copy to…");
     edit.addEventListener("click", () => openBuilder(listId, line, index, med));
+    copy.addEventListener("click", () => copyLineToOtherLists(listId, line));
     remove.addEventListener("click", () => {
       setLines(listId, lines.filter((_, i) => i !== index));
       paint();
     });
-    li.append(edit, remove);
+    li.append(edit, copy, remove);
     ul.append(li);
   });
   const builder = ui.builder[listId];
@@ -11034,13 +11120,14 @@ function renderLines(listId) {
   if (strengths.length) host.append(choiceRow("Strength", strengths, builder.strength, (value) => { builder.strength = value; renderLines(listId); }));
   host.append(choiceRow("Route", ROUTE_CHIPS, builder.route, (value) => { builder.route = value; renderLines(listId); }));
   host.append(choiceRow("Frequency", FREQ_OPTIONS, builder.frequency, (value) => { builder.frequency = value; renderLines(listId); }));
-  const add = el("button", { type: "button", class: "btn" }, "Add this line");
+  host.append(listTargetRow(builder, listId, () => renderLines(listId)));
+  const add = el("button", { type: "button", class: "btn" }, builder.editIndex == null ? "Add to list" : "Update line");
   add.addEventListener("click", () => {
     const line = composeMedLine(builder);
-    const next = linesOf(listId);
-    if (builder.editIndex == null) next.push(line);
-    else next[builder.editIndex] = line;
-    setLines(listId, next);
+    const lists = { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") };
+    if (builder.editIndex != null && builder.editIndex >= 0 && builder.editIndex < lists[listId].length) lists[listId][builder.editIndex] = line;
+    const merged = addLineToLists(lists, line, builder.targets && builder.targets.length ? builder.targets : [listId]);
+    for (const id of LIST_IDS) setLines(id, merged[id]);
     ui.builder[listId] = null;
     paint();
   });
@@ -11120,8 +11207,38 @@ function startBuilder(listId, spec) {
     prn: false,
     indication: "",
     editIndex: spec.editIndex == null ? null : spec.editIndex,
+    targets: (spec.targets && spec.targets.length) ? spec.targets.slice() : [listId],
   };
   renderLines(listId);
+}
+
+function listTargetRow(spec, listId, rerender) {
+  const wrap = el("div", { class: "checks", role: "group", "aria-label": "Add this medicine to" });
+  for (const id of LIST_IDS) {
+    const on = (spec.targets || []).includes(id);
+    const button = el("button", { type: "button", class: on ? "btn" : "btn secondary", "aria-pressed": on ? "true" : "false", "aria-label": `Add to ${LIST_LABELS[id]}` }, on ? `✓ ${LIST_LABELS[id]}` : LIST_LABELS[id]);
+    button.addEventListener("click", () => {
+      const current = spec.targets || [];
+      spec.targets = on ? current.filter((item) => item !== id) : current.concat(id);
+      if (!spec.targets.length) spec.targets = [listId];
+      rerender();
+    });
+    wrap.append(button);
+  }
+  const allOn = LIST_IDS.every((id) => (spec.targets || []).includes(id));
+  const all = el("button", { type: "button", class: allOn ? "btn" : "btn secondary", "aria-pressed": allOn ? "true" : "false", "aria-label": "Add to all three lists" }, allOn ? "✓ All 3" : "All 3");
+  all.addEventListener("click", () => {
+    spec.targets = allOn ? [listId] : LIST_IDS.slice();
+    rerender();
+  });
+  wrap.append(all);
+  return wrap;
+}
+
+function copyLineToOtherLists(listId, line) {
+  const merged = addLineToLists({ pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") }, line, copyTargets(listId));
+  for (const id of LIST_IDS) setLines(id, merged[id]);
+  paint();
 }
 
 function openBuilder(listId, line, index, med) {
@@ -11459,12 +11576,14 @@ function outputs(result, cards) {
 }
 
 function paint() {
+  if (!ui.crclManual) applyCalculatedCrcl();
   const patient = readPatient();
   renderBanner(patient);
   renderHf(patient);
   const calc = patient.calc;
-  $("crcl-chip").textContent = calc ? `CrCl ${calc.rounded} mL/min, C-G, actual wt` : "CrCl needs age, sex, weight, and SCr";
-  $("crcl-note").textContent = ui.crclManual ? "CrCl is overridden. Checks use the value you typed." : "CrCl is calculated and used until you override it. This is not an eGFR.";
+  const used = patient.crclOverride;
+  $("crcl-chip").textContent = used ? `CrCl ${used} mL/min, C-G, actual wt` : (calc ? `CrCl ${calc.rounded} mL/min, C-G, actual wt` : "CrCl needs age, sex, weight, and SCr");
+  syncCrclNote(patient);
   const snf = patient.disposition === "snf";
   if ($("snf-banner")) $("snf-banner").hidden = !snf;
   if ($("howto-snf")) $("howto-snf").classList.toggle("is-current", snf);
@@ -11535,7 +11654,6 @@ function applyCapture(data) {
   $("scr").value = data.scr || "";
   ui.crclManual = !!data.crclManual;
   $("crcl").value = data.crcl || "";
-  $("crcl-wrap").hidden = !ui.crclManual;
   $("bp").value = data.bp || "";
   for (const id of ["k", "mg", "egfr", "inr", "ef", "discharge", "allergies", "problems", "notes", "pta", "hosp", "dc"]) $(id).value = data[id] || "";
   $("childpugh").value = data.childpugh || "";
@@ -11564,7 +11682,6 @@ function loadExample(id) {
   $("scr").value = patient.scr;
   ui.crclManual = patient.crclOverride !== "" && patient.crclOverride != null;
   $("crcl").value = ui.crclManual ? patient.crclOverride : "";
-  $("crcl-wrap").hidden = !ui.crclManual;
   const sbp = patient.sbp === "" || patient.sbp == null ? "" : patient.sbp;
   const dbp = patient.dbp === "" || patient.dbp == null ? "" : patient.dbp;
   $("bp").value = sbp ? `${sbp}${dbp ? ` / ${dbp}` : ""}` : "";
@@ -11744,9 +11861,14 @@ function init() {
   });
   $("crcl-override").addEventListener("click", () => {
     ui.crclManual = true;
-    $("crcl-wrap").hidden = false;
     $("crcl").focus();
   });
+  $("use-calc").addEventListener("click", () => {
+    ui.crclManual = false;
+    applyCalculatedCrcl();
+    paint();
+  });
+  $("crcl").addEventListener("input", () => { ui.crclManual = true; paint(); });
   $("hf-override").addEventListener("change", () => { ui.hfOverride = $("hf-override").value; paint(); });
   $("allergy-nkda").addEventListener("change", () => {
     if ($("allergy-nkda").checked) {
@@ -11773,7 +11895,7 @@ function init() {
     paint();
   });
   $("problem-find").addEventListener("input", () => { $("problem-groups").replaceChildren(); renderProblems(); });
-  for (const id of ["age", "weight", "scr", "crcl", "bp", "k", "mg", "egfr", "inr", "ef", "problems", "notes", "discharge"]) {
+  for (const id of ["age", "weight", "scr", "bp", "k", "mg", "egfr", "inr", "ef", "problems", "notes", "discharge"]) {
     $(id).addEventListener("input", paint);
   }
   $("allergies").addEventListener("input", () => {
@@ -11789,6 +11911,7 @@ function init() {
     node.addEventListener("change", () => {
       if (node.id === "include-info") ui.includeLow = node.checked;
       if (node.id === "note-guidelines") ui.includeGuidelines = node.checked;
+      if (node.name === "sex") applyCalculatedCrcl();
       paint();
     });
   });
