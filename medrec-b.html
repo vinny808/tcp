@@ -545,6 +545,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="sg"] .qi.cur { background: var(--blue-s); }
 [data-design="sg"] .focus { padding: 10px 36px 0; display: flex; flex-direction: column; height: auto; min-height: 0; max-height: none; overflow: visible; }
 [data-design="sg"] .focus-body { flex: none; min-height: 0; overflow: visible; padding-bottom: 7.5rem; }
+[data-design="sg"] .focus-body { padding-bottom: 9rem; }
 [data-design="sg"] .focus h1 { font-size: 60px; line-height: 1; font-weight: 900; margin: 0; letter-spacing: -0.02em; }
 [data-design="sg"] .focus .sig { font-size: 24px; font-weight: 700; }
 [data-design="sg"] .focus .why,
@@ -554,10 +555,15 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="sg"] .phone-card .issue-read {
   font-size: 18px; font-weight: 600; line-height: 1.5; overflow: visible; max-height: none;
 }
-[data-design="sg"] .chain { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: center; margin: 4px 0; }
-[data-design="sg"] .chain .box { border: 2px solid var(--ink); padding: 10px 12px; }
-[data-design="sg"] .chain b { display: block; font-size: 12px; letter-spacing: 0.08em; color: var(--muted); }
-[data-design="sg"] .chain span { font-size: 18px; font-weight: 800; }
+[data-design="sg"] .chain { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr); align-items: stretch; margin: 16px 0; }
+[data-design="sg"] .chain.two { grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr); }
+[data-design="sg"] .chain .box { border: 2px solid var(--ink); padding: 10px 14px; min-height: 64px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+[data-design="sg"] .chain b { display: block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+[data-design="sg"] .chain span { font-size: 20px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+[data-design="sg"] .chain .box.empty span { color: var(--muted); font-weight: 600; }
+[data-design="sg"] .chain .ar { text-align: center; font-size: 24px; font-weight: 900; align-self: center; }
+[data-design="sg"] .phone-card .plist.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-design="sg"] .phone-card .plist > div { min-width: 0; }
 [data-design="sg"] .decs3 { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: auto -36px 0; padding: 12px 36px 16px; position: sticky; bottom: 0; z-index: 4; background: var(--paper); border-top: 2px solid var(--ink); }
 [data-design="sg"] .decs3 .acting { margin: 0; }
 [data-design="sg"] .decs3 .dec { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; border: 0; background: transparent; }
@@ -834,6 +840,11 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 .tl-line { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .tl-spark { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .tl-status { font-size: 12px; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
+[data-design="sg"] .tl-spark { gap: 6px; }
+[data-design="sg"] .tl-status { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: visible; text-overflow: clip; max-width: none; flex: none; }
+[data-design="sg"] .tl-spark:has(svg[data-status="Stopped"]) .tl-status { color: #B42318; }
+[data-design="sg"] .tl-spark:has(svg[data-status="Dose changed"]) .tl-status { color: #B54708; }
+[data-design="sg"] .tl-spark:has(svg[data-status="New"]) .tl-status { color: var(--blue); }
 .timeline { display: block; flex: none; overflow: visible; }
 [data-design="sg"] .timeline { color: #0B0B0F; }
 [data-design="ob"] .timeline { color: var(--blue-d); }
@@ -902,6 +913,9 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] #phone-review .gap-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   [data-design="sg"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); flex-direction: row; gap: 0; }
   [data-design="sg"] .phone-card .decs3:has(.confirm-line) { flex-direction: column; align-items: stretch; }
+  /* v64: keep the rationale readable above the sticky action row */
+  [data-design="sg"] .phone-card .phone-body { padding-bottom: 9rem; }
+  [data-design="sg"] #phone-review { scroll-padding-bottom: 9rem; }
   [data-design="sg"] .phone-card .decs3 .confirm-line { width: 100%; }
   [data-design="sg"] .phone-card .decs3 .dec { flex-wrap: nowrap; gap: 4px; }
   [data-design="sg"] .phone-card .decs3 button { flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; max-height: 44px; padding: 0 4px; font-size: 12px; }
@@ -918,6 +932,13 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] .keys { white-space: normal; overflow: visible; text-overflow: clip; }
 }
 
+@media (max-width: 800px) {
+  /* v64: keep the progress strip on screen on phone (the banner scrolls sideways otherwise) */
+  [data-design="sg"] #banner { display: flex; flex-wrap: wrap; overflow-x: visible; white-space: normal; max-height: none; align-items: center; }
+  [data-design="sg"] #banner > * { flex: 0 0 auto; }
+  [data-design="sg"] #banner > #review-meter { flex: 1 0 100%; }
+  [data-design="sg"] #review-meter { flex: 1 0 100%; width: 100%; flex-wrap: wrap; }
+}
 </style>
 </head>
 <body>
@@ -5217,7 +5238,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
       const dText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
       const nyha4 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:iv|4)\b|\bclass\s+(?:iv|4)\b/i.test(dText);
       const decomp = /\bdecompensat\w*|\badhf\b|\b(?:recent|current|this)\s+(?:hf|chf|heart failure)\s+(?:admission|exacerbation|hospitali[sz]ation)\b|\b(?:hf|chf|heart failure)\s+exacerbation\b|\bacute\s+(?:on\s+chronic\s+)?(?:systolic\s+|diastolic\s+)?(?:hf|chf|heart failure)\b/i.test(dText);
-      const permanentAf = /\bpermanent\s+(?:af|afib|a-?fib|atrial fibrillation)\b/i.test(dText);
+      const permanentAf = /\bpermanent\s+(?:af|afib|a-?fib|atrial fibrillation)\b/i.test(dText) && !/\b(?:not|non|no longer)\s+permanent\b/i.test(dText);
       const why = [nyha4 ? "NYHA class IV" : "", decomp ? "recent decompensation" : "", permanentAf ? "permanent atrial fibrillation" : ""].filter(Boolean);
       add({
         ruleId: "problem-hf-dronedarone",
@@ -5229,6 +5250,27 @@ function applyProblemRules({ add, patient, pta, dc }) {
         why: `${names(dron)} is on the list and heart failure is on the problem list${why.length ? `, with ${why.join(", ")} documented` : ""}. Dronedarone is contraindicated in NYHA class IV or recently decompensated heart failure, and in permanent atrial fibrillation. It can worsen heart failure in other patients too.`,
         recommendation: why.length ? "CLARIFY stopping dronedarone. Do not invent a substitute antiarrhythmic or dose." : "CLARIFY whether dronedarone should stay, and confirm the heart-failure class and recent course. Do not invent a substitute antiarrhythmic or dose.",
         basis: "Per labeling (boxed warning) — dronedarone increases the risk of death, stroke, and heart failure in decompensated heart failure or permanent AF.",
+      });
+    }
+  }
+
+  // dronedarone in permanent AF without heart failure: contraindicated by labeling
+  {
+    const dronNoHf = on(list, (med) => med.drugId === "dronedarone");
+    const hfHere = !hfResolvedOnly(patient) && (problemOn(patient, "hf") || (patient.ef != null && patient.ef !== "" && Number(patient.ef) <= 40) || /\bhfref\b/i.test(`${patient.problems || ""}`) || /\bhfpef\b|preserved ejection fraction/i.test(`${patient.problems || ""}`));
+    const pText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+    const permAf = /\bpermanent\s+(?:af|afib|a-?fib|atrial fibrillation)\b/i.test(pText) && !/\b(?:not|non|no longer)\s+permanent\b/i.test(pText);
+    if (dronNoHf.length && permAf && !hfHere) {
+      add({
+        ruleId: "problem-af-dronedarone-permanent",
+        key: "dronedarone",
+        category: "DDI",
+        severity: "high",
+        drug: names(dronNoHf),
+        title: "Dronedarone in permanent atrial fibrillation",
+        why: `${names(dronNoHf)} is on the list and permanent atrial fibrillation is documented. Dronedarone is contraindicated in permanent AF (patients who will not or cannot be restored to sinus rhythm).`,
+        recommendation: "CLARIFY stopping dronedarone. Do not invent a substitute antiarrhythmic or dose.",
+        basis: "Per labeling (boxed warning) — dronedarone doubles the risk of death, stroke, and hospitalization for heart failure in permanent AF.",
       });
     }
   }
@@ -5993,7 +6035,7 @@ function addHeartFailure(ctx) {
 
 function albuminuriaState(patient) {
   const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const re = /\b(?:uacr|acr|urine albumin(?:[- ]to[- ]|\/)creatinine(?: ratio)?|microalbumin\w*)\b/gi;
+  const re = /\b(?:uacr|acr|(?:urine\s+)?albumin(?:[- ]to[- ]|\s*\/\s*)creatinine(?:\s+ratio)?|microalbumin\w*)\b/gi;
   let match;
   let value = null;
   while ((match = re.exec(text))) {
@@ -6045,12 +6087,12 @@ function addHypertension(ctx, skipRas) {
           ? "CLARIFY before considering an ACE inhibitor or ARB."
           : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
       basis: HTN_BASIS,
-      clarify: reasons.length > 0,
+      clarify: reasons.length > 0 || albuminuria,
     });
   }
-  // CKD plus HTN with a documented UACR under 30 and no diabetes: an ACEi or ARB is reasonable, not required.
+  // CKD plus HTN with a documented UACR under 30 (with or without diabetes): an ACEi or ARB is reasonable, not required.
   const lowAlbText = "No albuminuria (UACR <30). An ACEi or ARB is a reasonable BP agent in CKD (ACC/AHA 2017, stage 3+), but is not required; other first-line agents are acceptable.";
-  if (albState === "no" && hasCkd(patient) && !hasT2(patient) && !hasT1(patient) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+  if (albState === "no" && hasCkd(patient) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
     const ciRas = angioedema(patient) || guideMention(patient, "angioedema") || problemOn(patient, "pregnancy")
       || (patient.k != null && patient.k > 5.5) || guideMention(patient, "bilateral (?:renal artery stenosis|ras)\\b|bilateral renal artery");
     if (!ciRas) {
@@ -6230,7 +6272,7 @@ function addDiabetes(ctx, skipRas) {
         ? "CLARIFY before considering an ACE inhibitor or ARB."
         : "Consider an ACE inhibitor or ARB. This is a suggestion, not an order.",
       basis: DM_BASIS,
-      clarify: reasons.length > 0,
+      clarify: true,
     });
   }
   if (ckd && albuminuria && !hasAny(meds, (med) => med.drugId === "finerenone") && !hasAny(meds, isHfMra) && !guideStopped(patient, ctx.pta, ["finerenone", "kerendia"])) {
@@ -6290,7 +6332,7 @@ function addCkd(ctx, skipRas, lipidFlags) {
         ? (ckdDmOnly ? "CLARIFY: check UACR. KDIGO recommends an ACE inhibitor or ARB for diabetes and CKD with albuminuria." : "CLARIFY before considering an ACE inhibitor or ARB.")
         : "Consider an ACE inhibitor or ARB, titrated as tolerated. This card does not pick the dose.",
       basis: CKD_BASIS,
-      clarify: reasons.length > 0,
+      clarify: reasons.length > 0 || albuminuria,
     });
   }
   if ((dm || albuminuria) && !hasAny(meds, isSglt) && !guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "jardiance", "farxiga"])) {
@@ -11210,6 +11252,32 @@ const EXAMPLES = {
     ptaText: [].join("\n"),
     dcText: ["amlodipine 5 mg daily", "atorvastatin 40 mg daily"].join("\n"),
   },
+  "tc-ckd-dm-lowalb": {
+    id: "tc-ckd-dm-lowalb",
+    signalOnly: true,
+    title: "Test case: CKD + DM + HTN, UACR 12: expect ACEi/ARB consider (info)",
+    blurb: "Fictional test case (K3). CKD + DM + HTN, UACR 12, amlodipine: expect ACEi/ARB consider (info)",
+    patient: {
+      age: 62,
+      sex: "m",
+      weightKg: 80,
+      scr: 1.0,
+      k: 4.2,
+      egfr: 50,
+      ef: "",
+      sbp: 128,
+      dbp: 76,
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["ckd", "dm2", "htn"],
+      problems: "UACR 12",
+      disposition: "home",
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [].join("\n"),
+    dcText: ["amlodipine 5 mg daily", "atorvastatin 40 mg daily"].join("\n"),
+  },
   "tc-ras-merged": {
     id: "tc-ras-merged",
     signalOnly: true,
@@ -12513,7 +12581,7 @@ for (const flag of result.flags || []) {
     "hhs-art-booster-statin", "hhs-art-booster-steroid", "hhs-art-booster-doac", "hhs-art-booster-amiodarone", "hhs-art-booster-sildenafil",
     "cdc-prep-missing", "cdc-prep-tdf-crcl", "chest-vte-apixaban-leadin", "chest-vte-apixaban-phase", "chest-vte-rivaroxaban-phase",
     "chest-vte-duration", "chest-vte-no-anticoag", "chest-doac-antiplatelet", "gina-laba-no-ics", "stopp-thiazide-gout", "stopp-theophylline",
-    "dm1-insulin-missing", "label-cilostazol-hf", "problem-af-anticoag", "problem-af-anticoag-ci", "problem-af-anticoag-hold",
+    "dm1-insulin-missing", "label-cilostazol-hf", "problem-af-dronedarone-permanent", "problem-af-anticoag", "problem-af-anticoag-ci", "problem-af-anticoag-hold",
   ]);
   for (const flag of result.flags || []) {
     if (!OWN_CARD.has(flag.ruleId) || flag.severity === "info" || flag.severity === "none") continue;
@@ -13776,6 +13844,7 @@ const TITLES = {
   "problem-hf-nondhp": "Non-DHP calcium blocker in heart failure",
   "problem-hf-tzd": "Thiazolidinedione in heart failure",
   "problem-hf-dronedarone": "Dronedarone in heart failure",
+  "problem-af-dronedarone-permanent": "Dronedarone in permanent atrial fibrillation",
   "problem-urinary": "Drug that can worsen urinary symptoms",
   "problem-osa-sedative": "Sedative with sleep apnea",
   "problem-valve-doac": "DOAC with a mechanical valve",
@@ -13998,6 +14067,7 @@ const RULEBOOK = [
   R("problem-hf-nondhp", "Heart failure plus diltiazem or verapamil. The NSAID heart-failure rule is separate.", "CLARIFY stopping it.", "AHA/ACC heart-failure guidance."),
   R("problem-hf-tzd", "Heart failure plus a thiazolidinedione.", "CLARIFY stopping it.", "Per labeling — pioglitazone is contraindicated in symptomatic heart failure."),
   R("problem-hf-dronedarone", "Heart failure plus dronedarone (Multaq). High when NYHA class IV, recent decompensation, or permanent AF is documented; otherwise moderate.", "CLARIFY stopping or confirming dronedarone.", "Per labeling (boxed warning)."),
+  R("problem-af-dronedarone-permanent", "Dronedarone (Multaq) with permanent atrial fibrillation and no heart failure.", "CLARIFY stopping dronedarone.", "Per labeling (boxed warning)."),
   R("problem-urinary", "BPH, retention, or incontinence plus an anticholinergic, a decongestant, or a diuretic when incontinence is the problem.", "CLARIFY whether it should stay.", "AGS Beers Criteria 2023. Decongestants can worsen retention. Diuretics can worsen incontinence."),
   R("problem-osa-sedative", "OSA or sleep apnea plus an opioid, benzodiazepine, sedative-hypnotic, or gabapentinoid.", "CLARIFY whether it can stop.", "American Academy of Sleep Medicine caution."),
   R("problem-valve-doac", "Mechanical heart valve plus a DOAC.", "Stop the DOAC and CLARIFY warfarin. Do not invent the dose.", "AHA/ACC valve guidance and DOAC labeling."),
@@ -15355,6 +15425,7 @@ function timelineModel(ptaList, hospList, dcList, showHospital = true) {
     dischargeColumn.state = discharge.dose > home.dose ? "up" : "down";
   }
   return {
+    sgLabel: columns.map((column) => `${column.key}: ${column.state === "new" ? "not on list" : column.state === "stopped" || column.state === "empty" ? (column.phrase === "not on list" ? "not on list" : "stopped") : "on list"}`).join(", "),
     columns: columns.map((column) => ({ key: column.key, state: column.state, phrase: column.phrase })),
     label: columns.map((column) => `${column.key} ${column.phrase}`).join(" → "),
   };
@@ -15426,7 +15497,8 @@ function sparklineFor(row, hosp) {
   if (!row) return null;
   const model = timelineModel(row.ptaList, row.hospList, row.dcList, !!hosp);
   const wrap = el("span", { class: "tl-spark" });
-  wrap.append(timelineDots(row, hosp), el("span", { class: "tl-status", text: timelineStatusWord(model) }));
+  const sg = document.documentElement.getAttribute("data-design") === "sg";
+  wrap.append(sg ? signalSparkline(model) : timelineDots(row, hosp), el("span", { class: "tl-status", text: timelineStatusWord(model) }));
   return wrap;
 }
 
@@ -15511,6 +15583,57 @@ function timelineDots(row, hosp) {
   });
   const title = document.createElementNS(ns, "title");
   title.textContent = model.label;
+  svg.append(title);
+  return svg;
+}
+
+function signalSparkline(model) {
+  const ns = "http://www.w3.org/2000/svg";
+  const columns = model.columns;
+  const count = columns.length;
+  const width = count === 2 ? 40 : 56;
+  const xs = count === 2 ? [6, 34] : [6, 28, 50];
+  const word = timelineStatusWord(model);
+  const color = word === "Stopped" ? "#B42318" : word === "Dose changed" ? "#B54708" : word === "New" ? "var(--blue)" : "currentColor";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "timeline sg-spark");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("focusable", "false");
+  svg.setAttribute("aria-label", model.sgLabel || model.label);
+  svg.setAttribute("width", String(width));
+  svg.setAttribute("height", "14");
+  svg.setAttribute("viewBox", `0 0 ${width} 14`);
+  svg.setAttribute("overflow", "visible");
+  svg.dataset.states = columns.map((column) => column.state).join(" ");
+  svg.dataset.status = word;
+  svg.style.color = color;
+  const mk = (tag, attrs) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
+  const last = count - 1;
+  const dState = columns[last].state;
+  const stopped = dState === "stopped";
+  const dose = dState === "up" || dState === "down";
+  const isNew = columns[0].state === "new";
+  for (let i = 1; i < count; i++) {
+    const dashed = stopped && i === last;
+    const attrs = { x1: xs[i - 1], x2: xs[i], y1: 7, y2: 7, stroke: "currentColor", "stroke-width": 1.5 };
+    if (dashed) attrs["stroke-dasharray"] = "2 2";
+    // New: no line into the hollow Home dot
+    if (isNew && i === 1) continue;
+    svg.append(mk("line", attrs));
+  }
+  columns.forEach((column, index) => {
+    const x = xs[index];
+    const hollow = (isNew && index === 0) || (stopped && index === last) || column.state === "empty" && !(stopped && index === last);
+    if (dose && index === last) svg.append(mk("circle", { cx: x, cy: 7, r: 6, fill: "none", stroke: "currentColor", "stroke-width": 1.5 }));
+    if (hollow && !(dose && index === last)) svg.append(mk("circle", { cx: x, cy: 7, r: 3.5, fill: "var(--paper, #fff)", stroke: "currentColor", "stroke-width": 1.5 }));
+    else svg.append(mk("circle", { cx: x, cy: 7, r: 3.5, fill: "currentColor" }));
+    if (stopped && index === last) {
+      svg.append(mk("line", { x1: x - 4, y1: 3, x2: x + 4, y2: 11, stroke: "currentColor", "stroke-width": 1.5 }));
+      svg.append(mk("line", { x1: x + 4, y1: 3, x2: x - 4, y2: 11, stroke: "currentColor", "stroke-width": 1.5 }));
+    }
+  });
+  const title = mk("title", {});
+  title.textContent = model.sgLabel || model.label;
   svg.append(title);
   return svg;
 }
@@ -15776,10 +15899,14 @@ function paintSignal(entries, selected, hosp) {
     body.append(tags);
     const listsEmpty = !sigOnly(selected.item.row.ptaList) && !sigOnly(selected.item.row.hospList) && !sigOnly(selected.item.row.dcList);
     if (!gapItem && !listsEmpty) {
-      const chain = el("div", { class: "chain" });
-      const cell = (label, list) => el("div", { class: "box" }, el("b", { text: label }), el("span", { text: sigOnly(list) || "—" }));
-      chain.append(cell("Home", selected.item.row.ptaList), el("div", { class: "ar", text: "→" }), cell("Hospital", selected.item.row.hospList), el("div", { class: "ar", text: "→" }), cell("Discharge", selected.item.row.dcList));
-      if (!hosp) chain.children[2].hidden = true;
+      const chain = el("div", { class: "chain" + (hosp ? "" : " two") });
+      const cell = (label, list) => {
+        const v = sigOnly(list);
+        return el("div", { class: "box" + (v ? "" : " empty") }, el("b", { text: label }), el("span", { text: v || "—" }));
+      };
+      chain.append(cell("Home", selected.item.row.ptaList), el("div", { class: "ar", text: "→" }));
+      if (hosp) chain.append(cell("Hospital", selected.item.row.hospList), el("div", { class: "ar", text: "→" }));
+      chain.append(cell("Discharge", selected.item.row.dcList));
       body.append(chain);
     }
     const heading = (title.textContent || "").replace(/\s+/g, " ").trim();
@@ -16016,7 +16143,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
   head.append(richTag(top, true));
   card.append(head, el("p", { class: "sev", text: sevWord(top) }), el("h3", { text: drugName(top, entry.item.row) }));
   card.append(el("p", { class: "sig", text: sigLine(top, entry.item.row) }));
-  const lists = el("div", { class: "plist" });
+  const lists = el("div", { class: "plist" + (hosp ? "" : " two") });
   for (const [label, value] of [["Home", sigOnly(entry.item.row.ptaList)], ["Hospital", hosp ? sigOnly(entry.item.row.hospList) : ""], ["Discharge", sigOnly(entry.item.row.dcList)]]) {
     if (!value && label === "Hospital" && !hosp) continue;
     lists.append(el("div", {}, el("b", { text: label }), el("span", { text: value || "—" })));
