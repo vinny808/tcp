@@ -5779,10 +5779,30 @@ function hfCongested(patient) {
   return false;
 }
 
+/* v71: bare "Stage B" counts only with heart-failure context or an EF, and never beside cancer, CKD, or other staging. */
+const STAGE_B_OTHER_RE = /\b(?:cancer|carcinoma|ca|lymphoma|leuk[a]?emia|melanoma|myeloma|colon|colorectal|rectal|breast|prostate|lung|ovarian|cervical|bladder|gastric|pancrea\w*|hodgkin|dukes|binet|rai|bclc|ann arbor|tnm|tumou?r|neoplasm|malignan\w*|ckd|kidney|renal|liver|hepatic|hepatitis|cirrhosis|copd|gold|ulcer|pressure|injury|retinopathy|glaucoma|macular|dementia|parkinson\w*)\b/i;
+const STAGE_B_CTX_RE = /\b(?:hf|chf|heart|cardiomyopathy|cardiac|lv|lvef|ef|ejection|asymptomatic|nyha|acc|aha|dysfunction|structural|ischemic|systolic)\b/i;
+function stageBBare(patient, text) {
+  const re = /\bstage\s*b\b/gi;
+  let m;
+  while ((m = re.exec(text))) {
+    const beforeAll = text.slice(Math.max(0, m.index - 24), m.index);
+    const afterAll = text.slice(m.index + m[0].length, m.index + m[0].length + 24);
+    const before = beforeAll.slice(Math.max(beforeAll.lastIndexOf(","), beforeAll.lastIndexOf(";"), beforeAll.lastIndexOf("."), beforeAll.lastIndexOf("\n")) + 1);
+    const after = afterAll.split(/[,;.\n]/)[0];
+    if (STAGE_B_OTHER_RE.test(before) || STAGE_B_OTHER_RE.test(after)) continue;
+    if (STAGE_B_CTX_RE.test(`${beforeAll} ${afterAll}`)) return true;
+    if (patient.ef != null || problemOn(patient, "hf") || patient.chf) return true;
+  }
+  return false;
+}
+
 /* v69: Stage B (asymptomatic structural heart disease / LV dysfunction). */
 function hfAsymptomatic(patient) {
   const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const stageB = /\bstage\s*b\s+(?:congestive\s+)?(?:heart failure|hf|chf)\b|\b(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*b\b|\bacc\/aha\s+stage\s*b\b|\bpre-?\s?heart failure\b|\basymptomatic\s+(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction\b|\basymptomatic\s+(?:heart failure|hf|cardiomyopathy|reduced ef|low ef)\b/i.test(text);
+  const stageB = /\bstage\s*b[ \t]+(?:congestive[ \t]+)?(?:heart failure|hf|chf)\b|\b(?:heart failure|hf|chf)[ \t]*[,:(-]?[ \t]*stage\s*b\b|\b(?:acc\/)?aha\s+stage\s*b\b|\bacc\/aha\s+stage\s*b\b|\bpre-?\s?heart failure\b|\basymptomatic\s+(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction\b|\basymptomatic\s+(?:(?:ischemic|ischaemic|nonischemic|non-ischemic|dilated|idiopathic|hypertensive)\s+)?(?:heart failure|hf|cardiomyopathy|reduced ef|low ef)\b|\b(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction[\s,;(:-]*(?:with\s+)?(?:no|without)\s+(?:hf\s+|heart failure\s+)?symptoms/i.test(text)
+    || stageBBare(patient, text)
+    || (!problemOn(patient, "hf") && /\basymptomatic\b[\s,;:(-]*(?:with\s+|and\s+)?(?:an?\s+)?(?:lv\s*ef|lvef|ef|ejection fraction)\b|\b(?:lv\s*ef|lvef|ef|ejection fraction)\s*(?:of|is|was|=|:|~)?\s*\d{1,2}\s*%?[\s,;(-]+(?:and\s+)?asymptomatic\b/i.test(text));
   const nyha1 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:i|1)\b(?![\s-]*(?:i|v|\/|-\s*ii))/i.test(text) && /\b(?:asymptomatic|no (?:hf |heart failure )?symptoms|without (?:hf |heart failure )?symptoms)\b/i.test(text);
   if (!stageB && !nyha1) return false;
   if (/\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:ii|iii|iv|2|3|4)\b|\bdecompensat\w*|\badhf\b|\bsymptomatic heart failure\b/i.test(text.replace(/\basymptomatic\b/gi, ""))) return false;
@@ -5794,7 +5814,13 @@ function hfAsymptomatic(patient) {
 function hfImproved(patient) {
   if (patient.ef != null && patient.ef <= 40) return false;
   const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  return /\bhfimpef\b|\bhfrecef\b|\b(?:hf|heart failure)\s+(?:with|w\/)\s+(?:improved|recovered)\s+(?:ef|ejection fraction)\b|\b(?:improved|recovered)\s+(?:lv\s*)?(?:ef|ejection fraction)\b/i.test(text);
+  if (/\bhfimpef\b|\bhfrecef\b|\b(?:hf|heart failure)\s+(?:with|w\/)\s+(?:improved|recovered)\s+(?:ef|ejection fraction)\b|\b(?:improved|recovered)\s+(?:lv\s*)?(?:ef|ejection fraction)\b/i.test(text)) return true;
+  // v71: "EF recovered to 55%", "history of HFrEF, EF now 55%", "prior EF 25%, now 55%", "EF 25% improved to 55%".
+  if (/\b(?:lv\s*ef|lvef|ef|ejection fraction)\s+(?:has\s+|have\s+)?(?:improved|recovered|normali[sz]ed)\b/i.test(text)) return true;
+  const above = patient.ef != null && patient.ef > 40;
+  if (above && /\b(?:history of|hx of|h\/o|prior|previous(?:ly)?|former(?:ly)?|known|old)\s+(?:hfref|hf with reduced ef|heart failure with reduced (?:ef|ejection fraction)|systolic (?:hf|heart failure|dysfunction)|reduced ef|cardiomyopathy|lv dysfunction)\b/i.test(text)) return true;
+  if (/\bhfref\b[^.\n]{0,25}\b(?:now\s+|currently\s+)?(?:recovered|improved|normali[sz]ed)\b/i.test(text)) return true;
+  return above && efParse(text).priorLow;
 }
 
 function isHfSglt(med) {
@@ -5925,6 +5951,18 @@ function addHeartFailure(ctx) {
   const kind = phenotype(ctx.patient);
   if (!kind) return;
   const { meds, patient, crcl, barriers } = ctx;
+  if (patient.efRange && patient.efFromText) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-ef-range",
+      drug: "Ejection fraction",
+      title: "EF was typed as a range that crosses 40%: confirm the EF",
+      why: `The typed EF range is ${patient.efRange.lo}\u2013${patient.efRange.hi}%, and it crosses 40%. The lower number (${patient.efRange.lo}%) is used, so this reads as HFrEF (EF 40% or less). If the true EF is above 40%, the HFrEF checks may not apply.`,
+      recommendation: "CONFIRM the EF. Enter a single EF value in the EF box. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: false,
+      missing: false,
+    });
+  }
   const sgltOn = hasAny(meds, isSglt) || guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin", "jardiance", "farxiga"]);
   if (hfAsymptomatic(patient)) {
     addStageB(ctx, kind);
@@ -6190,7 +6228,7 @@ function addHeartFailure(ctx) {
   const rasIntolerant = angioedema(patient) || (patient.allergyClasses || []).includes("acei") || rasStopped;
   const pairOn = hasAny(meds, (med) => med.drugId === "hydralazine") && hasAny(meds, (med) => med.drugId === "isosorbide-dinitrate");
   const hfText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const nyha34 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:iii|iv|3|4)\b|\bnyha\s*(?:class\s*)?(?:ii|2)\s*[-\u2013\/]\s*(?:iii|3)\b|\bclass\s+(?:iii|iv)\s+(?:hf|heart failure|symptoms)\b/i.test(hfText);
+  const nyha34 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:iii|iv|3|4)\b|\bclass\s+(?:iii|iv)\s+(?:hf|heart failure|symptoms)\b/i.test(hfText);
   const hidnQualified = black && nyha34 && rasOn && evidence.length > 0 && mraOn;
   const hidnAlt = !rasOn && rasIntolerant;
   if (hidnQualified || hidnAlt) addHidn();
@@ -6222,12 +6260,17 @@ function addAdvancedHfref(ctx, { rasOn, rasStopped, evidence, mraOn }) {
   const arniOn = hasAny(meds, (med) => hasClass(med, "arni"));
   if (rasOn && !arniOn && !rasStopped && !angioedema(patient) && !pregnant(patient) && !guideStopped(patient, ctx.pta, ["entresto", "sacubitril", "arni"])) {
     const aceOn = hasAny(meds, (med) => hasClass(med, "acei"));
+    const sbpText = [...text.matchAll(/\b(?:sbp|systolic(?:\s+bp)?|bp|blood pressure)\s*(?:of|is|was|=|:|~)?\s*(\d{2,3})\b/gi)];
+    const sbpNow = patient.sbp != null ? patient.sbp : (sbpText.length ? Number(sbpText[sbpText.length - 1][1]) : null);
+    const lowBp = sbpNow != null && sbpNow >= 50 && sbpNow < 100;
     pushGuide(ctx.add, {
       ruleId: "guide-hf-arni-switch",
       drug: "ARNI",
       title: "HFrEF on an ACE inhibitor or ARB: consider switching to an ARNI",
-      why: `${named(meds, isRas).join(", ")} is on the list and no ARNI is. Replacing an ACE inhibitor or ARB with sacubitril/valsartan is recommended in HFrEF (class 1) to further reduce death and hospitalization. ${aceOn ? "Stop the ACE inhibitor at least 36 hours before the first ARNI dose." : "An ARB can be switched without a washout."}`,
-      recommendation: "Consider switching to an ARNI (class 1), with a 36 hour washout after an ACE inhibitor. This is a suggestion, not an order.",
+      why: `${named(meds, isRas).join(", ")} is on the list and no ARNI is. Replacing an ACE inhibitor or ARB with sacubitril/valsartan is recommended in HFrEF (class 1) to further reduce death and hospitalization. ${aceOn ? "Stop the ACE inhibitor at least 36 hours before the first ARNI dose." : "An ARB can be switched without a washout."}${lowBp ? ` Low blood pressure: SBP is ${sbpNow}. An ARNI lowers blood pressure more than an ACE inhibitor or ARB, and PARADIGM-HF did not enroll SBP under 100.` : ""}`,
+      recommendation: lowBp
+        ? "CAUTION, SBP is under 100. Check for dizziness or symptomatic low blood pressure before switching. If the switch goes ahead, consider the 24/26 mg twice daily starting dose, with a 36 hour washout after an ACE inhibitor. This is a suggestion, not an order."
+        : "Consider switching to an ARNI (class 1), with a 36 hour washout after an ACE inhibitor. This is a suggestion, not an order.",
       basis: HF_BASIS,
       clarify: false,
       missing: false,
@@ -8012,28 +8055,95 @@ function realAllergyListed(p = {}) {
 }
 
 const HF_WORD_RE = /\b(?:chf|hf|hfref|hfpef|hfmref|hfrecef|hfimpef|heart failure|congestive heart failure)\b/i;
-const HF_STAGE_A_RE = /\b(?:(?:acc\/aha\s+)?stage\s*a\s+(?:congestive\s+)?(?:heart failure|hf|chf)|(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*a\b\)?|at[\s-]+risk\s+(?:for|of)\s+(?:developing\s+)?(?:congestive\s+)?(?:heart failure|hf|chf))/i;
+const HF_STAGE_A_RE = /\b(?:(?:acc\/aha\s+)?stage\s*a\s+(?:congestive\s+)?(?:heart failure|hf|chf)|(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*a\b\)?|(?:(?:at|high|increased)[\s-]+)?risk\s+(?:for|of)\s+(?:developing\s+)?(?:congestive\s+)?(?:heart failure|hf|chf)(?!\s+(?:readmission|re-?admission|hospitali[sz]ation|admission|exacerbation|decompensation|death|mortality|events?))|pre-?\s?(?:hf|chf)\b)/i;
 
 function stripHfStageA(text) {
   return String(text || "").replace(new RegExp(HF_STAGE_A_RE.source, "gi"), "risk state");
 }
 
-function efFromText(text) {
+/* v71: EF typed in free text. Reads "EF approximately 35%", "EF 35→55%", "EF improved from 25% to 55%",
+   "prior EF 25%, now 55%", and a dated series ("EF 25% on 3/2026, 40% on 11/2026": the latest date wins).
+   A range uses the LOWER number and records whether it crosses 40 (confirm the EF). */
+function efDateKey(text) {
+  const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const str = String(text || "").trim();
+  let m = str.match(/^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{4})$/);
+  if (m) {
+    const mi = months.indexOf(m[1].toLowerCase());
+    return mi < 0 ? null : Number(m[2]) * 12 + mi;
+  }
+  m = str.match(/^(?:[A-Za-z]{3,9}\.?\s+)?(\d{1,2})[\/.-](?:(\d{1,2})[\/.-])?(\d{2,4})$/);
+  if (m) {
+    let y = Number(m[3]);
+    if (y < 100) y += 2000;
+    const mo = Number(m[1]);
+    if (mo < 1 || mo > 12) return null;
+    return y * 12 + mo - 1;
+  }
+  return null;
+}
+
+const EF_DATE_SRC = "(?:(?:[A-Za-z]{3,9}\\.?\\s+)?\\d{1,2}[\\/.-](?:\\d{1,2}[\\/.-])?\\d{2,4}|[A-Za-z]{3,9}\\.?\\s+\\d{4})";
+const EF_ARROW_RE = /^\s*%?\s*(?:→|->|=>|➔|>>)\s*(?:ef\s*)?(\d{1,2})(?!\d)\s*%?/i;
+const EF_WORD_RE = /^\s*%?\s*[,;(]?\s*(?:(?:has\s+)?(?:improved|increased|recovered|normali[sz]ed|rose|decreased|dropped|fell|declined)\s+(?:up\s+|down\s+)?to|(?:now|currently|today|latest|most recently)(?:\s+(?:is|at))?\s*[=:]?|to)\s*(?:ef\s*)?(\d{1,2})\s*%/i;
+const EF_DATED_RE = new RegExp(`^\\s*%?\\s*(?:(?:on|in|at|as of|from)\\s+(${EF_DATE_SRC})|\\((${EF_DATE_SRC})\\))?\\s*[,;]\\s*(?:then\\s+|and\\s+|later\\s+)?(\\d{1,2})\\s*%\\s*(?:(?:on|in|at|as of)\\s+(${EF_DATE_SRC})|\\((${EF_DATE_SRC})\\))`, "i");
+
+function efParse(text) {
   const s = String(text || "");
-  const re = /\b(?:lv\s*ef|lvef|ef|ejection fraction)\b\s*(?:of|is|was|now|=|:|~|at|\(?estimated\)?)?\s*(?:of\s*)?(<|>|≤|≥|less than|greater than)?\s*(\d{1,2})(?:\s*(?:-|–|to)\s*(\d{1,2}))?\s*%?/gi;
+  const re = /\b(?:lv\s*ef|lvef|ef|ejection fraction)\b\s*(?:(?:of|is|was|now|=|:|~|at|approximately|approx\.?|about|around|roughly|\(?estimated\)?|(?:has\s+)?(?:improved|recovered|increased|normali[sz]ed|rose|decreased|dropped|fell|declined)(?:\s+(?:up\s+|down\s+)?(?:to|from))?)\s*)*(<|>|≤|≥|less than|greater than)?\s*(\d{1,2})(?:\s*(?:-|–|to)\s*(\d{1,2}))?\s*%?/gi;
   let match;
   let value = null;
+  let chainLow = false;
+  let sawPriorLow = false;
+  let range = null;
   while ((match = re.exec(s))) {
-    const tail = s.slice(match.index + match[0].length, match.index + match[0].length + 30);
+    let tail = s.slice(match.index + match[0].length);
     const before = s.slice(Math.max(0, match.index - 24), match.index);
     if (/\b(?:not|no|unknown|pending)\s*$/i.test(before)) continue;
     let n = Number(match[2]);
-    if (match[3]) n = Math.round((n + Number(match[3])) / 2);
-    const later = tail.match(/^\s*(?:%\s*)?(?:,\s*)?(?:improved|increased|recovered|decreased|dropped|fell|now)?\s*(?:up\s+|down\s+)?to\s+(\d{1,2})\s*%/i);
-    if (later) n = Number(later[1]);
-    if (n >= 5 && n <= 85) value = n;
+    let thisRange = null;
+    if (match[3]) {
+      const hi = Number(match[3]);
+      const lo = Math.min(n, hi);
+      const top = Math.max(n, hi);
+      n = lo;
+      thisRange = { lo, hi: top, crosses: lo <= 40 && top > 40 };
+    }
+    const prior = /\b(?:prior|previous|previously|former|formerly|nadir|baseline|peak|admission|initial)\s+(?:lv\s*)?$/i.test(before) || /\bwas\b/i.test(match[0]);
+    const chain = [{ n, key: null }];
+    let guard = 0;
+    while (guard++ < 6) {
+      let m = EF_ARROW_RE.exec(tail) || EF_WORD_RE.exec(tail);
+      if (m) {
+        chain.push({ n: Number(m[1]), key: null });
+        tail = tail.slice(m[0].length);
+        thisRange = null;
+        continue;
+      }
+      m = EF_DATED_RE.exec(tail);
+      if (m) {
+        if (chain.length === 1 && chain[0].key == null) chain[0].key = efDateKey(m[1] || m[2]);
+        chain.push({ n: Number(m[3]), key: efDateKey(m[4] || m[5]) });
+        tail = tail.slice(m[0].length);
+        thisRange = null;
+        continue;
+      }
+      break;
+    }
+    let pick = chain[chain.length - 1];
+    if (chain.length > 1 && chain.every((c) => c.key != null)) pick = chain.reduce((best, c) => (c.key >= best.key ? c : best), chain[0]);
+    if (pick.n >= 5 && pick.n <= 85) {
+      value = pick.n;
+      range = thisRange;
+      chainLow = pick.n > 40 && chain.some((c) => c !== pick && c.n <= 40 && c.n >= 5);
+    }
+    if (prior && n <= 40) sawPriorLow = true;
   }
-  return value;
+  return { value, priorLow: chainLow || (sawPriorLow && value != null && value > 40), range: value != null ? range : null };
+}
+
+function efFromText(text) {
+  return efParse(text).value;
 }
 
 function normPatient(p = {}) {
@@ -8080,10 +8190,12 @@ function normPatient(p = {}) {
   }
   // v69: EF typed in free text ("EF 30%", "LVEF 35", "ejection fraction of 25%") when the EF field is blank.
   if (patient.ef == null) {
-    const typed = efFromText(`${patient.problemOther}\n${patient.problems}\n${patient.monitoringNotes}`);
+    const typedParse = efParse(`${patient.problemOther}\n${patient.problems}\n${patient.monitoringNotes}`);
+    const typed = typedParse.value;
     if (typed != null) {
       patient.ef = typed;
       patient.efFromText = true;
+      if (typedParse.range && typedParse.range.crosses) patient.efRange = typedParse.range;
       if (typed <= 40 && patient.hfGapReview !== false) patient.chf = true;
     }
   }
@@ -14096,6 +14208,7 @@ const TITLES = {
   "guide-hf-arni-switch": "Switch an ACE inhibitor or ARB to an ARNI",
   "guide-hf-ivabradine": "Ivabradine for heart rate 70 or more",
   "guide-hf-vericiguat": "Vericiguat after worsening heart failure",
+  "guide-hf-ef-range": "EF typed as a range that crosses 40%",
   "guide-hf-sglt2-agent": "SGLT2 inhibitor without heart-failure data",
   "problem-hf-class1": "Class I antiarrhythmic in heart failure",
   "problem-hf-dpp4": "Saxagliptin or alogliptin in heart failure",
@@ -14464,8 +14577,9 @@ const RULEBOOK = [
   R("guide-impef-ras", "HFimpEF with no ARNI, ACE inhibitor, or ARB on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-impef-bb", "HFimpEF with no evidence-based beta blocker on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-impef-mra", "HFimpEF with no MRA on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-arni-switch", "HFrEF on an ACE inhibitor or ARB and no ARNI.", "Consider switching to an ARNI (class 1), 36 hour ACE inhibitor washout.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-arni-switch", "HFrEF on an ACE inhibitor or ARB and no ARNI.", "Consider switching to an ARNI (class 1), 36 hour ACE inhibitor washout. Caution when SBP is under 100.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-hf-ivabradine", "EF 35% or less, sinus rhythm, resting heart rate 70 or more, on an evidence-based beta blocker.", "Consider ivabradine once the beta blocker is at the maximally tolerated dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-ef-range", "The typed EF is a range that crosses 40%.", "Confirm the EF. The lower number is used.", "2022 AHA/ACC/HFSA heart failure guideline (EF classes)."),
   R("guide-hf-vericiguat", "HFrEF with a recent worsening heart-failure event.", "Consider vericiguat after the four pillars are optimized.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-hf-sglt2-agent", "Heart failure with canagliflozin, ertugliflozin, or bexagliflozin as the only SGLT2 inhibitor.", "Consider switching to dapagliflozin, empagliflozin, or sotagliflozin.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("problem-hf-class1", "Heart failure plus flecainide, propafenone, or disopyramide. High in HFrEF, moderate otherwise.", "CLARIFY stopping it.", "2022 AHA/ACC/HFSA heart failure guideline (class 3: Harm in HFrEF)."),
