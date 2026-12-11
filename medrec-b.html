@@ -5810,20 +5810,44 @@ function hfCongested(patient) {
   return false;
 }
 
-/* v71: bare "Stage B" counts only with heart-failure context or an EF, and never beside cancer, CKD, or other staging. */
+/* v72: bare "Stage B" counts only beside a heart-failure term (HF, CHF, heart failure, cardiomyopathy, LV dysfunction, ACC/AHA, AHA).
+   A "Stage B" line that holds nothing else (or only "asymptomatic" / an EF) still counts when an EF or HF is on the chart.
+   "colon cancer, stage B" never counts, even with an EF 40 or less. */
 const STAGE_B_OTHER_RE = /\b(?:cancer|carcinoma|ca|lymphoma|leuk[a]?emia|melanoma|myeloma|colon|colorectal|rectal|breast|prostate|lung|ovarian|cervical|bladder|gastric|pancrea\w*|hodgkin|dukes|binet|rai|bclc|ann arbor|tnm|tumou?r|neoplasm|malignan\w*|ckd|kidney|renal|liver|hepatic|hepatitis|cirrhosis|copd|gold|ulcer|pressure|injury|retinopathy|glaucoma|macular|dementia|parkinson\w*)\b/i;
-const STAGE_B_CTX_RE = /\b(?:hf|chf|heart|cardiomyopathy|cardiac|lv|lvef|ef|ejection|asymptomatic|nyha|acc|aha|dysfunction|structural|ischemic|systolic)\b/i;
+const STAGE_B_HF_RE = /\b(?:hf|chf|heart failure|cardiomyopathy|(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction|acc\/?aha|aha)\b/i;
 function stageBBare(patient, text) {
   const re = /\bstage\s*b\b/gi;
   let m;
   while ((m = re.exec(text))) {
-    const beforeAll = text.slice(Math.max(0, m.index - 24), m.index);
-    const afterAll = text.slice(m.index + m[0].length, m.index + m[0].length + 24);
-    const before = beforeAll.slice(Math.max(beforeAll.lastIndexOf(","), beforeAll.lastIndexOf(";"), beforeAll.lastIndexOf("."), beforeAll.lastIndexOf("\n")) + 1);
-    const after = afterAll.split(/[,;.\n]/)[0];
+    const end = m.index + m[0].length;
+    const segStart = text.lastIndexOf("\n", m.index - 1) + 1;
+    let segEnd = text.slice(end).search(/\n/);
+    segEnd = segEnd < 0 ? text.length : end + segEnd;
+    const line = text.slice(segStart, segEnd);
+    const beforeAll = text.slice(Math.max(segStart, m.index - 24), m.index);
+    const afterAll = text.slice(end, Math.min(segEnd, end + 24));
+    const before = beforeAll.slice(Math.max(beforeAll.lastIndexOf(","), beforeAll.lastIndexOf("."), 0));
+    const after = afterAll.split(/[,.]/)[0];
     if (STAGE_B_OTHER_RE.test(before) || STAGE_B_OTHER_RE.test(after)) continue;
-    if (STAGE_B_CTX_RE.test(`${beforeAll} ${afterAll}`)) return true;
-    if (patient.ef != null || problemOn(patient, "hf") || patient.chf) return true;
+    const near = `${beforeAll} ${afterAll}`;
+    if (STAGE_B_HF_RE.test(near)) {
+      const hb = new RegExp(STAGE_B_HF_RE.source, "gi");
+      let close = false;
+      let hm;
+      while ((hm = hb.exec(beforeAll))) if (beforeAll.length - (hm.index + hm[0].length) <= 6) close = true;
+      const ha = afterAll.search(STAGE_B_HF_RE);
+      if (ha >= 0 && ha <= 12) close = true;
+      if (close || !STAGE_B_OTHER_RE.test(beforeAll)) return true;
+      continue;
+    }
+    const left = line
+      .replace(/\bstage\s*b\b/gi, " ")
+      .replace(/\basymptomatic\b|\bno (?:hf |heart failure )?symptoms\b|\bwithout (?:hf |heart failure )?symptoms\b/gi, " ")
+      .replace(/\b(?:lv\s*ef|lvef|ef|ejection fraction)\b\s*(?:of|is|was|=|:|~|approximately|approx\.?|about)?\s*[<>≤≥]?\s*\d{1,2}(?:\s*(?:-|–|to)\s*\d{1,2})?\s*%?/gi, " ")
+      .replace(/\b(?:lv\s*ef|lvef|ef|ejection fraction)\b/gi, " ")
+      .replace(/[^A-Za-z]+/g, " ")
+      .trim();
+    if (!left && (patient.ef != null || problemOn(patient, "hf") || patient.chf)) return true;
   }
   return false;
 }
@@ -5836,7 +5860,7 @@ function hfAsymptomatic(patient) {
     || (!problemOn(patient, "hf") && /\basymptomatic\b[\s,;:(-]*(?:with\s+|and\s+)?(?:an?\s+)?(?:lv\s*ef|lvef|ef|ejection fraction)\b|\b(?:lv\s*ef|lvef|ef|ejection fraction)\s*(?:of|is|was|=|:|~)?\s*\d{1,2}\s*%?[\s,;(-]+(?:and\s+)?asymptomatic\b/i.test(text));
   const nyha1 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:i|1)\b(?![\s-]*(?:i|v|\/|-\s*ii))/i.test(text) && /\b(?:asymptomatic|no (?:hf |heart failure )?symptoms|without (?:hf |heart failure )?symptoms)\b/i.test(text);
   if (!stageB && !nyha1) return false;
-  if (/\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:ii|iii|iv|2|3|4)\b|\bdecompensat\w*|\badhf\b|\bsymptomatic heart failure\b/i.test(text.replace(/\basymptomatic\b/gi, ""))) return false;
+  if (/\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:ii[ab]?|iii[ab]?|iv|2|3[ab]?|4)\b|\bdecompensat\w*|\badhf\b|\bsymptomatic heart failure\b/i.test(text.replace(/\basymptomatic\b/gi, ""))) return false;
   if (hfCongested(patient)) return false;
   return true;
 }
@@ -6259,7 +6283,7 @@ function addHeartFailure(ctx) {
   const rasIntolerant = angioedema(patient) || (patient.allergyClasses || []).includes("acei") || rasStopped;
   const pairOn = hasAny(meds, (med) => med.drugId === "hydralazine") && hasAny(meds, (med) => med.drugId === "isosorbide-dinitrate");
   const hfText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const nyha34 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:iii|iv|3|4)\b|\bclass\s+(?:iii|iv)\s+(?:hf|heart failure|symptoms)\b/i.test(hfText);
+  const nyha34 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:iii[ab]?|iv|3[ab]?|4)\b|\bclass\s+(?:iii[ab]?|iv)\s+(?:hf|heart failure|symptoms)\b/i.test(hfText);
   const hidnQualified = black && nyha34 && rasOn && evidence.length > 0 && mraOn;
   const hidnAlt = !rasOn && rasIntolerant;
   if (hidnQualified || hidnAlt) addHidn();
@@ -8086,10 +8110,29 @@ function realAllergyListed(p = {}) {
 }
 
 const HF_WORD_RE = /\b(?:chf|hf|hfref|hfpef|hfmref|hfrecef|hfimpef|heart failure|congestive heart failure)\b/i;
-const HF_STAGE_A_RE = /\b(?:(?:acc\/aha\s+)?stage\s*a\s+(?:congestive\s+)?(?:heart failure|hf|chf)|(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*a\b\)?|(?:(?:at|high|increased)[\s-]+)?risk\s+(?:for|of)\s+(?:developing\s+)?(?:congestive\s+)?(?:heart failure|hf|chf)(?!\s+(?:readmission|re-?admission|hospitali[sz]ation|admission|exacerbation|decompensation|death|mortality|events?))|pre-?\s?(?:hf|chf)\b)/i;
+const HF_STAGE_A_RE = /\b(?:(?:acc\/aha\s+)?stage\s*a\s+(?:congestive\s+)?(?:heart failure|hf|chf)|(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*a\b\)?|(?:(?:at|high|increased)[\s-]+)?risk(?:\s+factors?)?\s+(?:for|of)\s+(?:developing\s+)?(?:congestive\s+)?(?:heart failure|hf|chf)(?!\s+(?:readmission|re-?admission|hospitali[sz]ation|admission|exacerbation|decompensation|death|mortality|events?))|(?:congestive\s+)?(?:heart failure|hf|chf)\s+risk\s+factors?\b|pre-?\s?(?:hf|chf)\b)/i;
 
 function stripHfStageA(text) {
   return String(text || "").replace(new RegExp(HF_STAGE_A_RE.source, "gi"), "risk state");
+}
+
+const HF_TERM_SRC = "(?:congestive\\s+heart\\s+failure|heart\\s+failure|chf|hfref|hfpef|hfmref|hfrecef|hfimpef|hf)";
+const HF_NEG_CUE = "(?:no|not|without|w\\/o|denies|denied|denying|negative\\s+for|neg\\s+for|r\\/o|rule\\s+out|rule-out|absence\\s+of|free\\s+of|never\\s+had|never\\s+diagnosed\\s+with)";
+const HF_NEG_FILL = "(?:\\s+(?:known|evidence\\s+of|signs?\\s+of|symptoms?\\s+of|history\\s+of|hx\\s+of|h\\/o|diagnosis\\s+of|dx\\s+of|clinical|clinically|prior|previous|any|current|acute|chronic|findings\\s+of|suspicion\\s+of|concern\\s+for|a|an|the|of|in))*";
+const HF_NEG_AFTER_STOP = "(?!\\s*(?:exacerbations?|decompensat\\w*|flares?|admissions?|readmissions?|hospitali[sz]\\w*|symptoms?|signs?|episodes?|events?|worsening|sx|meds?|medications?|therapy|regimen|drugs?|clinic|program|protocol|pathway|order\\s*set|education|follow-?up)\\b)";
+const HF_NONPATIENT_RES = [
+  new RegExp(`\\b${HF_NEG_CUE}${HF_NEG_FILL}\\s+${HF_TERM_SRC}\\b${HF_NEG_AFTER_STOP}`, "gi"),
+  new RegExp(`\\b${HF_TERM_SRC}\\b[ \\t(-]*(?:(?:was|is|has\\s+been|been|being|are)[ \\t]+)?(?:ruled[ \\t]+out|excluded|negative|not[ \\t]+present|absent|not[ \\t]+suspected|not[ \\t]+seen|not[ \\t]+found|not[ \\t]+confirmed|unlikely|r\\/o)\\b`, "gi"),
+  new RegExp(`\\b(?:mother|father|mom|dad|sister|brother|sibling|parent|grandmother|grandfather|aunt|uncle|maternal|paternal)\\b[^;.\\n,]{0,30}?\\b(?:with|has|had|died\\s+of|dx\\s+with|diagnosed\\s+with|history\\s+of|hx\\s+of|h\\/o)\\s+(?:a\\s+)?${HF_TERM_SRC}\\b`, "gi"),
+];
+const HF_FAMILY_RE = new RegExp(`\\b(?:family[ \\t]+(?:history|hx)|fam[ \\t]*hx|fhx|fh)\\b[ \\t:\\-–]*(?:of|is|significant[ \\t]+for|positive[ \\t]+for|notable[ \\t]+for)?[ \\t:\\-–]*((?:[A-Za-z0-9/'’-]+(?:[ \\t]+(?:and|or|&)[ \\t]+|[ \\t]+)){0,6}?)${HF_TERM_SRC}\\b`, "gi");
+/* v72: strips HF mentions that are not about this patient: negated ("no CHF", "without heart failure", "no history of heart failure",
+   "heart failure ruled out"), family history, and risk-factor wording. "no CHF exacerbation" and "family history of CAD; HFrEF" are not stripped. */
+function stripHfNonPatient(text) {
+  let out = String(text || "");
+  for (const re of HF_NONPATIENT_RES) out = out.replace(re, " ");
+  out = out.replace(HF_FAMILY_RE, (m, gap) => (/\b(?:patient|pt|he|she|currently|now|has|have|had|present|ef|admitted|on|his|her)\b/i.test(gap || "") ? m : " "));
+  return out;
 }
 
 /* v71: EF typed in free text. Reads "EF approximately 35%", "EF 35→55%", "EF improved from 25% to 55%",
@@ -8098,6 +8141,7 @@ function stripHfStageA(text) {
 function efDateKey(text) {
   const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const str = String(text || "").trim();
+  if (/^(?:19|20)\d{2}$/.test(str)) return Number(str) * 12;
   let m = str.match(/^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{4})$/);
   if (m) {
     const mi = months.indexOf(m[1].toLowerCase());
@@ -8114,7 +8158,7 @@ function efDateKey(text) {
   return null;
 }
 
-const EF_DATE_SRC = "(?:(?:[A-Za-z]{3,9}\\.?\\s+)?\\d{1,2}[\\/.-](?:\\d{1,2}[\\/.-])?\\d{2,4}|[A-Za-z]{3,9}\\.?\\s+\\d{4})";
+const EF_DATE_SRC = "(?:(?:[A-Za-z]{3,9}\\.?\\s+)?\\d{1,2}[\\/.-](?:\\d{1,2}[\\/.-])?\\d{2,4}|[A-Za-z]{3,9}\\.?\\s+\\d{4}|(?:19|20)\\d{2})";
 const EF_ARROW_RE = /^\s*%?\s*(?:→|->|=>|➔|>>)\s*(?:ef\s*)?(\d{1,2})(?!\d)\s*%?/i;
 const EF_WORD_RE = /^\s*%?\s*[,;(]?\s*(?:(?:has\s+)?(?:improved|increased|recovered|normali[sz]ed|rose|decreased|dropped|fell|declined)\s+(?:up\s+|down\s+)?to|(?:now|currently|today|latest|most recently)(?:\s+(?:is|at))?\s*[=:]?|to)\s*(?:ef\s*)?(\d{1,2})\s*%/i;
 const EF_DATED_RE = new RegExp(`^\\s*%?\\s*(?:(?:on|in|at|as of|from)\\s+(${EF_DATE_SRC})|\\((${EF_DATE_SRC})\\))?\\s*[,;]\\s*(?:then\\s+|and\\s+|later\\s+)?(\\d{1,2})\\s*%\\s*(?:(?:on|in|at|as of)\\s+(${EF_DATE_SRC})|\\((${EF_DATE_SRC})\\))`, "i");
@@ -8218,6 +8262,18 @@ function normPatient(p = {}) {
     const efField = patient.ef;
     if (!patient.problemIds.includes("hf") && !HF_WORD_RE.test(rest) && !(efField != null && efField <= 40)) patient.chf = false;
     patient.hfStageA = true;
+  }
+  // v72: negated / family-history HF ("no CHF", "heart failure ruled out", "family history of heart failure") is not HF.
+  {
+    const rawHf = `${patient.problems}\n${patient.problemOther}\n${patient.monitoringNotes}`;
+    if (HF_WORD_RE.test(rawHf)) {
+      patient.problems = stripHfNonPatient(patient.problems);
+      const rest = `${patient.problems}\n${stripHfNonPatient(patient.problemOther)}\n${stripHfNonPatient(patient.monitoringNotes)}`;
+      if (!HF_WORD_RE.test(stripHfStageA(rest)) && !patient.problemIds.includes("hf") && !(patient.ef != null && patient.ef <= 40)) {
+        patient.chf = false;
+        patient.hfNotPatient = true;
+      }
+    }
   }
   // v69: EF typed in free text ("EF 30%", "LVEF 35", "ejection fraction of 25%") when the EF field is blank.
   if (patient.ef == null) {
@@ -12745,6 +12801,110 @@ const EXAMPLES = {
     ptaText: [].join("\n"),
     dcText: ["lisinopril 20 mg daily", "Toprol XL 25 mg daily", "spironolactone 25 mg daily", "Jardiance 10 mg daily", "furosemide 40 mg daily"].join("\n"),
   },
+  "tc-hf-negated-family": {
+    id: "tc-hf-negated-family",
+    signalOnly: true,
+    title: "Test case: \"no CHF\" and \"family history of heart failure\" typed with hypertension: expect no heart-failure review and no heart-failure SGLT2i card",
+    blurb: "Fictional test case (v72-1). \"no CHF\" and \"family history of heart failure\" typed with hypertension: expect no heart-failure review and no heart-failure SGLT2i card",
+    patient: {
+      age: 66,
+      sex: "m",
+      weightKg: 80,
+      scr: 1.0,
+      k: 4.2,
+      egfr: 60,
+      ef: "",
+      sbp: 124,
+      dbp: 74,
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["htn"],
+      problems: "no CHF; family history of heart failure",
+      disposition: "home",
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [].join("\n"),
+    dcText: ["lisinopril 10 mg daily"].join("\n"),
+  },
+  "tc-hf-risk-factors": {
+    id: "tc-hf-risk-factors",
+    signalOnly: true,
+    title: "Test case: \"HF risk factors\" and \"risk factors for heart failure\" typed with hypertension and diabetes: expect no heart-failure review and no heart-failure SGLT2i card",
+    blurb: "Fictional test case (v72-2). \"HF risk factors\" and \"risk factors for heart failure\" typed with hypertension and diabetes: expect no heart-failure review and no heart-failure SGLT2i card",
+    patient: {
+      age: 66,
+      sex: "m",
+      weightKg: 80,
+      scr: 1.0,
+      k: 4.2,
+      egfr: 60,
+      ef: "",
+      sbp: 124,
+      dbp: 74,
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["htn", "dm2"],
+      problems: "HF risk factors; risk factors for heart failure",
+      disposition: "home",
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [].join("\n"),
+    dcText: ["lisinopril 10 mg daily", "metformin 500 mg bid"].join("\n"),
+  },
+  "tc-hf-hidn-nyha-3b": {
+    id: "tc-hf-hidn-nyha-3b",
+    signalOnly: true,
+    title: "Test case: Self-identified Black, \"NYHA IIIb\", HFrEF on all four pillars: NYHA IIIb counts as class III, so expect the H-ISDN card",
+    blurb: "Fictional test case (v72-3). Self-identified Black, \"NYHA IIIb\", HFrEF on all four pillars: NYHA IIIb counts as class III, so expect the H-ISDN card",
+    patient: {
+      age: 66,
+      sex: "m",
+      weightKg: 80,
+      scr: 1.0,
+      k: 4.2,
+      egfr: 60,
+      ef: "30",
+      sbp: 124,
+      dbp: 74,
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["hf"],
+      problems: "",
+      disposition: "home",
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "self-identified African American, NYHA IIIb",
+    },
+    ptaText: [].join("\n"),
+    dcText: ["Entresto 24/26 mg bid", "Toprol XL 25 mg daily", "spironolactone 25 mg daily", "Jardiance 10 mg daily", "furosemide 40 mg daily"].join("\n"),
+  },
+  "tc-hf-year-ef-series": {
+    id: "tc-hf-year-ef-series",
+    signalOnly: true,
+    title: "Test case: HF with \"EF 25% in 2025, 45% in 2026\" typed: the latest year (45) is used, so expect the HFimpEF continue-GDMT card and no HFrEF pillar gaps",
+    blurb: "Fictional test case (v72-5). HF with \"EF 25% in 2025, 45% in 2026\" typed: the latest year (45) is used, so expect the HFimpEF continue-GDMT card and no HFrEF pillar gaps",
+    patient: {
+      age: 66,
+      sex: "m",
+      weightKg: 80,
+      scr: 1.0,
+      k: 4.2,
+      egfr: 60,
+      ef: "",
+      sbp: 124,
+      dbp: 74,
+      allergiesText: "NKDA",
+      allergyClasses: [],
+      problemIds: ["hf"],
+      problems: "EF 25% in 2025, 45% in 2026",
+      disposition: "home",
+      dischargeDate: "2026-12-08",
+      monitoringNotes: "",
+    },
+    ptaText: [].join("\n"),
+    dcText: ["Entresto 24/26 mg bid", "Toprol XL 25 mg daily", "spironolactone 25 mg daily", "Jardiance 10 mg daily", "furosemide 40 mg daily"].join("\n"),
+  },
   "tc-hfref-alone": {
     id: "tc-hfref-alone",
     signalOnly: true,
@@ -16252,7 +16412,7 @@ function howtoHtml() {
 
 
 function hfHistoryText(text) {
-  return /\b(chf|hfref|hfpef|hfmref|hfrecef|hfimpef|heart failure)\b/i.test(stripHfStageA(String(text || "")));
+  return /\b(chf|hfref|hfpef|hfmref|hfrecef|hfimpef|heart failure)\b/i.test(stripHfNonPatient(stripHfStageA(String(text || ""))));
 }
 
 function deriveHfReview({ ef, problemIds, problems, override } = {}) {
