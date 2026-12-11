@@ -5782,7 +5782,7 @@ function hfCongested(patient) {
 /* v69: Stage B (asymptomatic structural heart disease / LV dysfunction). */
 function hfAsymptomatic(patient) {
   const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const stageB = /\bstage\s*b\s+(?:congestive\s+)?(?:heart failure|hf|chf)\b|\b(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*b\b|\bpre-?\s?heart failure\b|\basymptomatic\s+(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction\b|\basymptomatic\s+(?:heart failure|hf|cardiomyopathy|reduced ef|low ef)\b/i.test(text);
+  const stageB = /\bstage\s*b\s+(?:congestive\s+)?(?:heart failure|hf|chf)\b|\b(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*b\b|\bacc\/aha\s+stage\s*b\b|\bpre-?\s?heart failure\b|\basymptomatic\s+(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction\b|\basymptomatic\s+(?:heart failure|hf|cardiomyopathy|reduced ef|low ef)\b/i.test(text);
   const nyha1 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:i|1)\b(?![\s-]*(?:i|v|\/|-\s*ii))/i.test(text) && /\b(?:asymptomatic|no (?:hf |heart failure )?symptoms|without (?:hf |heart failure )?symptoms)\b/i.test(text);
   if (!stageB && !nyha1) return false;
   if (/\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:ii|iii|iv|2|3|4)\b|\bdecompensat\w*|\badhf\b|\bsymptomatic heart failure\b/i.test(text.replace(/\basymptomatic\b/gi, ""))) return false;

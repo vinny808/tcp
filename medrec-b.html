@@ -5813,7 +5813,7 @@ function hfCongested(patient) {
 /* v69: Stage B (asymptomatic structural heart disease / LV dysfunction). */
 function hfAsymptomatic(patient) {
   const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const stageB = /\bstage\s*b\s+(?:congestive\s+)?(?:heart failure|hf|chf)\b|\b(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*b\b|\bpre-?\s?heart failure\b|\basymptomatic\s+(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction\b|\basymptomatic\s+(?:heart failure|hf|cardiomyopathy|reduced ef|low ef)\b/i.test(text);
+  const stageB = /\bstage\s*b\s+(?:congestive\s+)?(?:heart failure|hf|chf)\b|\b(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*b\b|\bacc\/aha\s+stage\s*b\b|\bpre-?\s?heart failure\b|\basymptomatic\s+(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction\b|\basymptomatic\s+(?:heart failure|hf|cardiomyopathy|reduced ef|low ef)\b/i.test(text);
   const nyha1 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:i|1)\b(?![\s-]*(?:i|v|\/|-\s*ii))/i.test(text) && /\b(?:asymptomatic|no (?:hf |heart failure )?symptoms|without (?:hf |heart failure )?symptoms)\b/i.test(text);
   if (!stageB && !nyha1) return false;
   if (/\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:ii|iii|iv|2|3|4)\b|\bdecompensat\w*|\badhf\b|\bsymptomatic heart failure\b/i.test(text.replace(/\basymptomatic\b/gi, ""))) return false;
@@ -17869,7 +17869,7 @@ function readPatient() {
     allergyClasses: allergyState().classes,
     problemIds: ids,
     problemOther: $("problems").value,
-    problems: mergeProblems(ids, $("problems").value),
+    problems: [mergeProblems(ids, $("problems").value), hfStageText()].filter(Boolean).join("\n"),
     disposition: disposition(),
     chf: !!hf.on,
     hfGapReview: hf.gapReview === false ? false : undefined,
@@ -17965,6 +17965,113 @@ function renderLabs(patient) {
   $("lab-prompts").textContent = prompts.join(" ");
 }
 
+const HF_STAGES = [
+  ["A", "Heart failure stage A (at risk, no symptoms)", "ACC/AHA stage A (at risk, no structural disease)"],
+  ["B", "Heart failure stage B (pre-HF: heart changes, no symptoms)", "ACC/AHA stage B (structural heart disease or LV dysfunction, no symptoms)"],
+  ["C", "Heart failure stage C (symptoms now or before)", ""],
+  ["D", "Heart failure stage D (advanced, refractory)", "heart failure stage D (advanced)"],
+];
+const HF_TYPES = [
+  ["HFrEF", "HFrEF (EF 40% or less)"],
+  ["HFmrEF", "HFmrEF (EF 41–49%)"],
+  ["HFpEF", "HFpEF (EF 50% or more)"],
+  ["HFimpEF", "HFimpEF (EF was 40% or less, now above 40%)"],
+];
+const HF_FIND_WORDS = ["heart failure", "heart", "hf", "chf", "stage", "hfref", "hfmref", "hfpef", "hfimpef", "systolic", "diastolic"];
+
+function hfStageValue() {
+  const node = document.querySelector('input[name="hf-stage"]:checked');
+  return node ? node.value : "";
+}
+
+function hfTypeValue() {
+  const node = document.querySelector('input[name="hf-type"]:checked');
+  return node ? node.value : "";
+}
+
+function hfStageText() {
+  const stage = hfStageValue();
+  const row = HF_STAGES.find((item) => item[0] === stage);
+  const parts = [];
+  if (row && row[2]) parts.push(row[2]);
+  if ((stage === "C" || stage === "D") && hfTypeValue()) parts.push(hfTypeValue());
+  return parts.join("\n");
+}
+
+function hfPickOne(input, name) {
+  if (input.checked) document.querySelectorAll(`input[name="${name}"]`).forEach((node) => { if (node !== input) node.checked = false; });
+}
+
+function hfStageBlock() {
+  const wrap = el("div", { class: "hfs", id: "hf-stage-block" });
+  const hidden = el("input", { type: "checkbox", name: "problem", value: "hf", class: "hfs-hidden", tabindex: "-1", "aria-hidden": "true" });
+  hidden.addEventListener("change", paint);
+  const stages = el("div", { class: "hfs-grid checks", role: "group", "aria-label": "Heart failure stage" });
+  for (const [id, label] of HF_STAGES) {
+    const input = el("input", { type: "checkbox", name: "hf-stage", value: id });
+    input.addEventListener("change", () => {
+      hfPickOne(input, "hf-stage");
+      const stage = hfStageValue();
+      hidden.checked = stage === "C" || stage === "D";
+      paint();
+    });
+    const info = id === "A" || id === "B";
+    stages.append(el("label", { class: info ? "info" : "" }, input, document.createTextNode(label), info ? el("small", { text: "Info only" }) : null));
+  }
+  const types = el("div", { class: "hfs-grid checks", role: "group", "aria-label": "Heart failure type" });
+  for (const [id, label] of HF_TYPES) {
+    const input = el("input", { type: "checkbox", name: "hf-type", value: id });
+    input.addEventListener("change", () => { hfPickOne(input, "hf-type"); paint(); });
+    types.append(el("label", {}, input, document.createTextNode(label)));
+  }
+  wrap.append(
+    hidden,
+    el("div", { class: "hfs-h" }, el("b", { text: "Heart failure" })),
+    el("div", { class: "hfs-sub", text: "Stage" }),
+    stages,
+    el("p", { class: "hfs-help", id: "hfs-help", hidden: "hidden", text: "Stage A and B are not heart failure. They do not turn on the heart failure checks." }),
+    el("div", { id: "hfs-type", hidden: "hidden" }, el("div", { class: "hfs-sub", text: "Type" }), types),
+    el("p", { class: "hfs-note", id: "hfs-note", hidden: "hidden", role: "status" }),
+    el("a", { class: "hfs-link", href: "cheatsheets.html#hf" }, "HF stages cheat sheet"),
+  );
+  return wrap;
+}
+
+function syncHfStage() {
+  const block = $("hf-stage-block");
+  if (!block) return;
+  const hidden = block.querySelector('input[name="problem"][value="hf"]');
+  let stage = hfStageValue();
+  if (hidden.checked && stage !== "C" && stage !== "D") {
+    block.querySelectorAll('input[name="hf-stage"]').forEach((node) => { node.checked = node.value === "C"; });
+    stage = "C";
+  }
+  if (!hidden.checked && (stage === "C" || stage === "D")) {
+    block.querySelectorAll('input[name="hf-stage"]').forEach((node) => { node.checked = false; });
+    stage = "";
+  }
+  const ab = stage === "A" || stage === "B";
+  const cd = stage === "C" || stage === "D";
+  if (!cd) block.querySelectorAll('input[name="hf-type"]').forEach((node) => { node.checked = false; });
+  block.classList.toggle("ab", ab);
+  block.querySelectorAll('input[name="hf-stage"]').forEach((node) => {
+    const label = node.closest("label");
+    const on = node.checked ? (node.value === "C" ? "c-on" : node.value === "D" ? "d-on" : "ab-on") : "";
+    for (const cls of ["ab-on", "c-on", "d-on"]) label.classList.toggle(cls, cls === on);
+  });
+  block.querySelectorAll('input[name="hf-type"]').forEach((node) => node.closest("label").classList.toggle("t-on", node.checked));
+  $("hfs-help").hidden = !ab;
+  $("hfs-type").hidden = !cd;
+  const raw = String($("ef").value || "").trim();
+  const ef = raw === "" ? NaN : Number(raw);
+  const type = hfTypeValue();
+  const kind = Number.isFinite(ef) ? (ef <= 40 ? "HFrEF" : ef < 50 ? "HFmrEF" : "HFpEF") : "";
+  const mismatch = cd && type && kind && (type === "HFimpEF" ? ef <= 40 : kind !== type);
+  const note = $("hfs-note");
+  note.hidden = !mismatch;
+  note.textContent = mismatch ? `EF ${raw}% is entered, so this reads as ${kind}.` : "";
+}
+
 function renderProblems() {
   const host = $("problem-groups");
   if (host.childElementCount) return;
@@ -17975,6 +18082,12 @@ function renderProblems() {
     let shown = 0;
     for (const item of group.items) {
       if (item.signalOnly && document.documentElement.getAttribute("data-design") === "ob") continue;
+      if (item.id === "hf") {
+        if (query && !problemMatches(item, query) && !HF_FIND_WORDS.some((word) => word.startsWith(query) || query.startsWith(word))) continue;
+        shown += 1;
+        box.append(hfStageBlock());
+        continue;
+      }
       if (query && !problemMatches(item, query)) continue;
       shown += 1;
       const input = el("input", { type: "checkbox", name: "problem", value: item.id });
@@ -19353,6 +19466,7 @@ function focusSelectedRow(key) {
 }
 
 function paint() {
+  syncHfStage();
   const saved = captureListScroll();
   scrollSnapshot = saved;
   if (!ui.crclManual) applyCalculatedCrcl();
@@ -19450,7 +19564,7 @@ function capture() {
     k: $("k").value, mg: $("mg").value, egfr: $("egfr").value, inr: $("inr").value, ef: $("ef").value,
     childpugh: $("childpugh").value, lfts: $("lfts").value, discharge: $("discharge").value,
     disposition: disposition(), nkda: $("allergy-nkda").checked, classes: allergyState().classes,
-    allergies: $("allergies").value, problemIds: problemIds(), problems: $("problems").value,
+    allergies: $("allergies").value, problemIds: problemIds(), hfStage: hfStageValue(), hfType: hfTypeValue(), problems: $("problems").value,
     notes: $("notes").value, pta: $("pta").value, hosp: $("hosp").value, dc: $("dc").value,
     allergyOther: $("allergy-other") ? $("allergy-other").value : "",
     reaction: $("reaction") ? $("reaction").value : "",
@@ -19478,6 +19592,8 @@ function applyCapture(data) {
   document.querySelectorAll('input[name="allergy"]').forEach((node) => { node.checked = classes.has(node.value); });
   const ids = new Set(data.problemIds || []);
   document.querySelectorAll('input[name="problem"]').forEach((node) => { node.checked = ids.has(node.value); });
+  document.querySelectorAll('input[name="hf-stage"]').forEach((node) => { node.checked = node.value === (data.hfStage || ""); });
+  document.querySelectorAll('input[name="hf-type"]').forEach((node) => { node.checked = node.value === (data.hfType || ""); });
   ui.hfOverride = data.hfOverride || "auto";
   $("hf-override").value = ui.hfOverride;
   if ($("allergy-other")) $("allergy-other").value = data.allergyOther || "";
@@ -19513,6 +19629,7 @@ function loadExample(id) {
   document.querySelectorAll('input[name="allergy"]').forEach((node) => { node.checked = classes.has(node.value); });
   const ids = new Set(patient.problemIds || []);
   document.querySelectorAll('input[name="problem"]').forEach((node) => { node.checked = ids.has(node.value); });
+  document.querySelectorAll('input[name="hf-stage"], input[name="hf-type"]').forEach((node) => { node.checked = false; });
   $("problems").value = patient.problemOther || "";
   $("notes").value = patient.monitoringNotes || "";
   $("pta").value = example.ptaText || "";
@@ -19581,7 +19698,7 @@ function finishNewPatient() {
   for (const id of ["note-out", "sum-out", "md-out", "rail-md"]) if ($(id)) $(id).value = "";
   $("allergy-nkda").checked = false;
   if ($("allergy-notice")) $("allergy-notice").hidden = true;
-  document.querySelectorAll('input[name="allergy"], input[name="problem"], input[name="sex"]').forEach((node) => { node.checked = false; });
+  document.querySelectorAll('input[name="allergy"], input[name="problem"], input[name="hf-stage"], input[name="hf-type"], input[name="sex"]').forEach((node) => { node.checked = false; });
   const home = document.querySelector('input[name="disposition"][value="home"]');
   if (home) home.checked = true;
   ui.decisions = {};
@@ -20349,6 +20466,36 @@ init();
   #va-page.va-bw .va-sec { font-weight:700 !important; display:block !important; border-bottom:1px solid #0b0b0f !important; border-left:0 !important; background:none !important; padding:0 0 1px !important; margin:3pt 0 2pt !important; }
   #va-page.va-bw .va-flag { border-left:1px solid #0b0b0f !important; }
 }
+</style>
+<style id="v70-style">
+/* ===== Problem list: Heart failure block (Signal, Cardiac group, first item) ===== */
+.hfs{flex:1 1 100%;border:2px solid #0B0B0F;border-left:8px solid #B54708;border-radius:10px;background:#FFFCF8;padding:8px 12px 10px;margin:2px 0 4px}
+.hfs.ab{border-left-color:#6B7280;background:#F7F8FA}
+.hfs-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.hfs-h b{font-size:1.05rem;font-weight:800}
+.hfs-sub{font-size:.8rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#3F4652;margin:8px 0 4px}
+.hfs-grid.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hfs-grid.checks label{border-radius:12px;min-height:44px;align-items:center}
+.hfs-grid.checks label.info{border-style:dashed;border-color:#6B7280;background:#fff}
+.hfs-grid.checks label.info small{margin-left:auto;font-size:.68rem;font-weight:800;letter-spacing:.03em;color:#4B5563;background:#E5E7EB;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.hfs-grid.checks label.c-on{background:#FFF1DE;border-color:#B54708;box-shadow:0 0 0 1px #B54708}
+.hfs-grid.checks label.d-on{background:#FDE9E7;border-color:#B42318;box-shadow:0 0 0 1px #B42318}
+.hfs-grid.checks label.t-on{background:#FDE9E7;border-color:#B42318;box-shadow:0 0 0 1px #B42318}
+.hfs-grid.checks label.ab-on{background:#EEF0F3;border-color:#6B7280;box-shadow:0 0 0 1px #6B7280}
+.hfs-help{margin:6px 0 0;font-size:.86rem;color:#3F4652;font-style:italic}
+.hfs-note{margin:6px 0 0;font-size:.88rem;color:#7a3205;background:#FFF1DE;border-radius:8px;padding:4px 10px}
+.hfs-link{display:inline-block;margin-top:8px;font-weight:700;font-size:.95rem;color:#0A3FC9;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:700px){
+ .hfs{border-left-width:6px;padding:8px 8px 10px}
+ .hfs-grid.checks{gap:5px}
+ .hfs-grid.checks label{font-size:13.5px;line-height:1.2;padding:4px 7px;gap:6px;border-radius:10px;align-items:flex-start;padding-top:7px;padding-bottom:7px}
+ .hfs-grid.checks label small{display:none}
+ .hfs-grid.checks label.info{position:relative}
+ .hfs-grid.checks label.info::after{content:"info";position:absolute;right:5px;top:-8px;font-size:.62rem;font-weight:800;background:#E5E7EB;color:#4B5563;border-radius:999px;padding:0 6px}
+}
+
+.hfs-hidden{display:none !important}
+.hfs [hidden]{display:none !important}
 </style>
 <script>
 (function () {
