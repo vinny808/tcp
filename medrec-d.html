@@ -3417,7 +3417,7 @@ function problemPhrase(id) {
 }
 
 const SYNONYMS = {
-  hf: ["chf", "hf", "hfref", "hfpef", "heart failure", "congestive heart failure"],
+  hf: ["chf", "hf", "hfref", "hfpef", "hfrecef", "hfimpef", "heart failure", "congestive heart failure"],
   htn: ["htn", "hypertension", "high blood pressure"],
   cad: ["cad", "mi", "myocardial infarction", "coronary artery disease"],
   afib: ["af", "afib", "a-fib", "a fib", "atrial fibrillation", "atrial flutter"],
@@ -3529,7 +3529,7 @@ function ruledOutAfterPattern(phrase, flags) {
 }
 
 function isHeartFailurePhrase(phrase) {
-  return /^(?:chf|hf|hfref|hfpef|hfmref|heart failure|congestive heart failure)$/i.test(String(phrase || "").trim());
+  return /^(?:chf|hf|hfref|hfpef|hfmref|hfrecef|hfimpef|heart failure|congestive heart failure)$/i.test(String(phrase || "").trim());
 }
 
 function idsMatching(text, patternFor) {
@@ -4650,7 +4650,8 @@ function applyProblemRules({ add, patient, pta, dc }) {
     if (guideCad(patient) || problemOn(patient, "pad")) parts.push("vascular disease (1)");
     const score = parts.reduce((sum, part) => sum + Number(part.match(/\((\d)\)$/)[1]), 0);
     const nonSex = score - (female ? 1 : 0);
-    const ciText = guideMention(patient, "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|\\bgi bleed\\w*|\\bgib\\b|gastrointestinal (?:bleed\\w*|hemorrhage)|major bleed\\w*|\\bbrbpr\\b|bright red blood per rectum|\\bhematemesis\\b|coffee[- ]ground (?:emesis|vomit\\w*)|\\b(?:gi|upper gi|lower gi|gastrointestinal|upper gastrointestinal|lower gastrointestinal) (?:bleed\\w*|hemorrhage)|\\b(?:d/?c(?:\\'?d)?|dc(?:\\'?d)?)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:d/?c(?:\\'?d)?|dc\\'?d)\\b|\\bmelena\\b|h(?:a)?ematochezia|\\brectal bleed\\w*|\\b[ul]gib\\b|(?:upper|lower) gastrointestinal bleed\\w*|\\b(?:off|taken off|came off|coming off)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\bno longer (?:on|taking)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:dc|d/c|stopped|held|discontinued|withdrawn)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|warfarin|dabigatran|pradaxa|edoxaban|savaysa|coumadin|jantoven)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:held|on hold|stopped|discontinued)|\\bheld by (?:cardiology|gi|gastroenterology|hematology|the team|neurology)\\b");
+    const ciPattern = "anticoagula\\w*\\s+(?:is\\s+)?contraindicated|contraindicat\\w*\\s+(?:to|for)\\s+anticoag\\w*|\\bich\\b|intracranial hemorrhage|intracerebral hemorrhage|\\blaao\\b|watchman|left atrial appendage (?:occlusion|closure)|declin\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|refus\\w*\\s+(?:\\w+\\s+)?anticoag\\w*|\\bgi bleed\\w*|\\bgib\\b|gastrointestinal (?:bleed\\w*|hemorrhage)|major bleed\\w*|\\bbrbpr\\b|bright red blood per rectum|\\bhematemesis\\b|coffee[- ]ground (?:emesis|vomit\\w*)|\\b(?:gi|upper gi|lower gi|gastrointestinal|upper gastrointestinal|lower gastrointestinal) (?:bleed\\w*|hemorrhage)|\\b(?:d/?c(?:\\'?d)?|dc(?:\\'?d)?)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:d/?c(?:\\'?d)?|dc\\'?d)\\b|\\bmelena\\b|h(?:a)?ematochezia|\\brectal bleed\\w*|\\b[ul]gib\\b|(?:upper|lower) gastrointestinal bleed\\w*|\\b(?:off|taken off|came off|coming off)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\bno longer (?:on|taking)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:dc|d/c|stopped|held|discontinued|withdrawn)\\s+(?:the\\s+)?(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)\\b|\\b(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|warfarin|dabigatran|pradaxa|edoxaban|savaysa|coumadin|jantoven)\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:held|on hold|stopped|discontinued)|\\bheld by (?:cardiology|gi|gastroenterology|hematology|the team|neurology)\\b";
+    const ciText = guideMention(patient, ciPattern);
     const scoreText = `CHA2DS2-VASc from the entered fields is ${score}${parts.length ? ` (${parts.join(", ")})` : ""}.`;
     const drug = aspirinOnly ? names(antiplatelets) : (names(on(list, (med) => !hasClass(med, "anticoagulant")).slice(0, 2)) || "Atrial fibrillation");
     const basis = "AHA/ACC atrial fibrillation guideline: anticoagulation is guided by CHA2DS2-VASc, not by aspirin monotherapy.";
@@ -4658,20 +4659,34 @@ function applyProblemRules({ add, patient, pta, dc }) {
     const acDrug = "(?:anticoag\\w*|apixaban|eliquis|rivaroxaban|xarelto|dabigatran|pradaxa|edoxaban|savaysa|warfarin|coumadin|jantoven)";
     const procWord = "(?:procedure|surgery|operation|colonoscopy|endoscopy|egd|dental|extraction|biopsy|ablation|cardioversion|cath\\w*|pci|pre-?op\\w*|peri-?op\\w*|peri-?procedural)";
     const stopWord = "(?:held|hold|on hold|stopped|discontinued|d/?c'?d?|dc'?d|off|paused|interrupt\\w*)";
-    const periHold = new RegExp(`\\b${stopWord}\\b[^.;\\n]{0,40}\\b${procWord}\\b|\\b${procWord}\\b[^.;\\n]{0,40}\\b${stopWord}\\b|\\b(?:restart|resume)\\w*\\b`, "i").test(afText);
-    const reasonGiven = /\b(?:per|by)\s+(?:gi|gastroenterology|cardiology|hematology|neurology|the team)\b|\b(?:bleed\w*|hemorrhage|melena|contraindicat\w*|watchman|laao)\b/i.test(afText);
-    const bareHold = new RegExp(`\\b(?:held|hold)\\s+(?:the\\s+)?${acDrug}\\b|\\b${acDrug}\\s+(?:is\\s+|was\\s+)?(?:held|on hold)\\b`, "i").test(afText) && !reasonGiven && !/\bheld by\b/i.test(afText);
+    const afClauses = afText.split(/[.;\n]+/);
+    const hasAcIn = (clause) => new RegExp(acDrug, "i").test(clause) || /\bAC\b/.test(clause);
+    const stopRe = new RegExp(`\\b${stopWord}\\b`, "i");
+    const procRe = new RegExp(`\\b${procWord}\\b`, "i");
+    // a hold or restart only counts when an anticoagulant is named in the same clause ("restart home meds" does not)
+    const periHold = afClauses.some((clause) => hasAcIn(clause) && ((stopRe.test(clause) && procRe.test(clause)) || /\b(?:restart|resum)\w*\b/i.test(clause)));
+    const reasonGiven = /\b(?:per|by)\s+(?:gi|gastroenterology|cardiology|hematology|neurology|the team)\b|\b(?:bleed\w*|hemorrhage|melena|contraindicat\w*|watchman|laao|due to|secondary to|because|d\/t)\b/i.test(afText);
+    const bareStop = "(?:held|hold|d/?c(?:'?d)?|dc(?:'?d)?|discontinued|stopped|off|taken off|withdrawn)";
+    const bareHold = new RegExp(`\\b${bareStop}\\s+(?:the\\s+)?${acDrug}\\b|\\b${acDrug}\\s+(?:is\\s+|was\\s+|being\\s+|currently\\s+)?(?:held|on hold|stopped|discontinued|d/?c(?:'?d)?|dc(?:'?d)?|off)\\b`, "i").test(afText) && !reasonGiven && !/\bheld by\b/i.test(afText);
     const bareNoLonger = new RegExp(`\\bno longer (?:on|taking)\\s+(?:the\\s+)?${acDrug}\\b`, "i").test(afText) && !reasonGiven;
-    const remoteResolvedBleed = /\b(?:rectal bleed\w*|melena|h(?:a)?ematochezia|gi bleed\w*|gib|brbpr|[ul]gib)\b[^.;\n]{0,25}\b(?:19|20)\d{2}\b[^.;\n]{0,20}\bresolved\b|\b(?:19|20)\d{2}\b[^.;\n]{0,25}\b(?:rectal bleed\w*|melena|gi bleed\w*)\b[^.;\n]{0,20}\bresolved\b/i.test(afText)
-      && !/\b(?:melena|h(?:a)?ematochezia|brbpr)\b(?![^.;\n]{0,25}\b(?:19|20)\d{2}\b)/i.test(afText.replace(/\b(?:19|20)\d{2}\b[^.;\n]{0,20}\bresolved\b/gi, ""));
+    // a dated, resolved remote bleed is history, not a contraindication, unless another active bleed or reason remains
+    const remoteBleedWord = /\b(?:rectal bleed\w*|melena|h(?:a)?ematochezia|gi bleed\w*|gib|brbpr|[ul]gib|gi hemorrhage|gastrointestinal (?:bleed\w*|hemorrhage)|hematemesis|bright red blood per rectum)\b/i;
+    const isRemoteResolved = (clause) => {
+      if (!remoteBleedWord.test(clause) || !/\bresolved\b/i.test(clause)) return false;
+      const years = clause.match(/\b(?:19|20)\d{2}\b/g) || [];
+      return years.length > 0 && years.every((year) => Number(year) < new Date().getFullYear());
+    };
+    const dropRemote = (text) => String(text || "").split(/(?<=[.;\n])/).filter((clause) => !isRemoteResolved(clause)).join("");
+    const remoteResolvedBleed = afClauses.some(isRemoteResolved)
+      && !guideMention({ problems: dropRemote(patient.problems), problemOther: dropRemote(patient.problemOther), monitoringNotes: dropRemote(patient.monitoringNotes) }, ciPattern);
     const holdKind = periHold ? "procedure" : (bareHold || bareNoLonger) ? "reason" : "";
-    const ciEffective = (ciText && !remoteResolvedBleed && !holdKind) || problemOn(patient, "gib");
+    const ciEffective = (ciText && !remoteResolvedBleed && !holdKind) || (problemOn(patient, "gib") && ((patient.problemIds || []).includes("gib") || (!remoteResolvedBleed && guideMention(patient, phrasesFor("gib").map(escapeReg).join("|")))));
     if (holdKind && !valve && !problemOn(patient, "gib")) {
       add({
         ruleId: "problem-af-anticoag-hold",
         key: "af-hold",
         category: "Optimization",
-        severity: "moderate",
+        severity: score >= (female ? 3 : 2) ? "high" : "moderate",
         drug,
         title: holdKind === "procedure" ? "Atrial fibrillation: anticoagulant hold documented; confirm the restart plan" : "Atrial fibrillation: anticoagulant stopped or not listed; confirm the reason",
         why: `No oral anticoagulant is on the discharge list, and the chart notes a hold or stop ${holdKind === "procedure" ? "around a procedure" : "without a stated reason"}. This is not treated as a contraindication. ${scoreText}`,
@@ -5197,6 +5212,25 @@ function applyProblemRules({ add, patient, pta, dc }) {
         basis: "Per labeling — pioglitazone is contraindicated in symptomatic heart failure.",
       });
     }
+    const dron = on(list, (med) => med.drugId === "dronedarone");
+    if (dron.length) {
+      const dText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+      const nyha4 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:iv|4)\b|\bclass\s+(?:iv|4)\b/i.test(dText);
+      const decomp = /\bdecompensat\w*|\badhf\b|\b(?:recent|current|this)\s+(?:hf|chf|heart failure)\s+(?:admission|exacerbation|hospitali[sz]ation)\b|\b(?:hf|chf|heart failure)\s+exacerbation\b|\bacute\s+(?:on\s+chronic\s+)?(?:systolic\s+|diastolic\s+)?(?:hf|chf|heart failure)\b/i.test(dText);
+      const permanentAf = /\bpermanent\s+(?:af|afib|a-?fib|atrial fibrillation)\b/i.test(dText);
+      const why = [nyha4 ? "NYHA class IV" : "", decomp ? "recent decompensation" : "", permanentAf ? "permanent atrial fibrillation" : ""].filter(Boolean);
+      add({
+        ruleId: "problem-hf-dronedarone",
+        key: dron.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: why.length ? "high" : "moderate",
+        drug: names(dron),
+        title: "Dronedarone in heart failure",
+        why: `${names(dron)} is on the list and heart failure is on the problem list${why.length ? `, with ${why.join(", ")} documented` : ""}. Dronedarone is contraindicated in NYHA class IV or recently decompensated heart failure, and in permanent atrial fibrillation. It can worsen heart failure in other patients too.`,
+        recommendation: why.length ? "CLARIFY stopping dronedarone. Do not invent a substitute antiarrhythmic or dose." : "CLARIFY whether dronedarone should stay, and confirm the heart-failure class and recent course. Do not invent a substitute antiarrhythmic or dose.",
+        basis: "Per labeling (boxed warning) — dronedarone increases the risk of death, stroke, and heart failure in decompensated heart failure or permanent AF.",
+      });
+    }
   }
 
   if ((problemOn(patient, "bph") || problemOn(patient, "incontinence")) && on(list, (med) => URINARY_ANTICHOLINERGIC.has(med.drugId) || hasClass(med, "tca") || hasClass(med, "anticholinergic") || hasClass(med, "decongestant") || (problemOn(patient, "incontinence") && hasClass(med, "diuretic"))).length) {
@@ -5703,7 +5737,7 @@ function addHeartFailure(ctx) {
   const sgltOn = hasAny(meds, isSglt) || guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin", "jardiance", "farxiga"]);
   if (kind === "unknown") {
     const hfBox = (patient.problemIds || []).includes("hf") || !!patient.chf;
-    const hfResolved = !hfBox && /\b(?:h\/o|hx of|history of|prior|remote|resolved|resolution of)\b[^.\n]{0,30}\b(?:heart failure|chf|hf)\b|\b(?:heart failure|chf|hf)\b[^.\n]{0,30}\b(?:resolved|resolution|history)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
+    const hfResolved = !hfBox && hfResolvedOnly(patient) || /\b(?:h\/o|hx of|history of|prior|remote)\b[^.\n]{0,30}\b(?:heart failure|chf|hf)\b|\b(?:heart failure|chf|hf)\b[^.\n]{0,30}\bhistory\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
     if (!sgltOn && !hfResolved) {
       queueSglt(ctx, {
         ruleId: "guide-hf-sglt2",
@@ -6013,6 +6047,24 @@ function addHypertension(ctx, skipRas) {
       basis: HTN_BASIS,
       clarify: reasons.length > 0,
     });
+  }
+  // CKD plus HTN with a documented UACR under 30 and no diabetes: an ACEi or ARB is reasonable, not required.
+  const lowAlbText = "No albuminuria (UACR <30). An ACEi or ARB is a reasonable BP agent in CKD (ACC/AHA 2017, stage 3+), but is not required; other first-line agents are acceptable.";
+  if (albState === "no" && hasCkd(patient) && !hasT2(patient) && !hasT1(patient) && !hasAny(meds, isRas) && !skipRas && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+    const ciRas = angioedema(patient) || guideMention(patient, "angioedema") || problemOn(patient, "pregnancy")
+      || (patient.k != null && patient.k > 5.5) || guideMention(patient, "bilateral (?:renal artery stenosis|ras)\\b|bilateral renal artery");
+    if (!ciRas) {
+      pushGuide(ctx.add, {
+        ruleId: "guide-htn-ckd-lowalb",
+        drug: "ACE inhibitor or ARB",
+        title: "CKD with hypertension and no albuminuria",
+        why: lowAlbText,
+        brief: lowAlbText,
+        barriers,
+        recommendation: "Optional. This is a suggestion, not an order.",
+        basis: HTN_BASIS,
+      });
+    }
   }
 }
 
@@ -7016,7 +7068,7 @@ function applyV58Rules({ add, patient, pta, dc, crcl, design }) {
   if (missingArt.length) {
     const switched = dcComplete;
     addFlag(add, {
-      ruleId: "hhs-art-missing",
+      ruleId: switched ? "hhs-art-changed" : "hhs-art-missing",
       key: missingArt.map((med) => med.drugId).join("+"),
       category: "Omission",
       severity: switched ? "moderate" : "high",
@@ -7561,22 +7613,26 @@ function isHfref(patient) {
 function hfResolvedOnly(patient) {
   if (!patient) return false;
   if ((patient.problemIds || []).includes("hf") || patient.chf) return false;
-  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
-  const hfWord = "(?:heart failure|chf|hf|hfref|hfpef)";
-  // only "h/o|history of heart failure ... resolved" or "resolved heart failure"; "resolved" must not modify edema/congestion/symptoms
-  const notModifier = "(?!\\s+(?:\\w+\\s+){0,2}(?:edema|oedema|congestion|symptoms?|swelling|sob|dyspnea|crackles|fluid)\\b)";
-  const hist = new RegExp(`\\b(?:h\\/o|hx of|history of)\\s+(?:\\w+\\s+){0,2}${hfWord}\\b[^.;\\n]{0,30}\\b(?:resolved|resolution)\\b${notModifier}`, "i");
-  const before = new RegExp(`\\b(?:resolved|resolution of)\\s+(?:\\w+\\s+){0,1}${hfWord}\\b`, "i");
-  if (!(hist.test(text) || before.test(text))) return false;
-  // a later active-HF word overrides the resolved wording
-  if (/\b(?:exacerbation|recurrent|recurrence|acute|new|now|decompensat\w*|readmi\w*)\b/i.test(text)) return false;
+  const lines = [...new Set(`${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`.split("\n").map((line) => line.trim()).filter(Boolean))];
+  const text = lines.join("\n");
+  const hfWord = "(?:congestive heart failure|heart failure|chf|hf|hfref|hfpef|hfmref|hfrecef|hfimpef)";
+  // HF itself must be the subject of "resolved": "h/o heart failure resolved", "HF resolved", "resolved heart failure".
+  // "resolved" next to a symptom (edema, congestion, symptoms...) never turns HF off, before or after the symptom word.
+  const symptom = "(?:edema|oedema|congestion|symptoms?|swelling|sob|dyspnea|crackles|fluid|volume|overload|pulmonary|orthopnea|effusions?)";
+  const gap = "[ \\t,:\\-\u2013(]*(?:(?:has|is|was|now|fully|completely|been)[ \\t]+)*";
+  const subject = new RegExp(`\\b${hfWord}\\b${gap}(?:resolved|resolution)\\b(?![ \\t]+(?:\\w+[ \\t]+){0,2}${symptom}\\b)`, "i");
+  const before = new RegExp(`\\b(?:resolved|resolution of)[ \\t]+(?:(?!${symptom}\\b)\\w+[ \\t]+){0,1}${hfWord}\\b`, "i");
+  if (!(subject.test(text) || before.test(text))) return false;
+  // a documented return of HF overrides the resolved wording
+  if (/\b(?:exacerbation|recurren\w*|decompensat\w*|readmi\w*|acute|new|adhf)\b/i.test(text)) return false;
+  if (/\bnow[ \t]+(?:admitted|with|in|having|presenting|on)\b/i.test(text)) return false;
   return true;
 }
 
 function hasChf(patient) {
   if (hfResolvedOnly(patient)) return false;
   if (patient.chf) return true;
-  return /\b(chf|hfref|hfpef|hfmref|heart failure)\b/i.test(patient.problems || "");
+  return problemOn(patient, "hf") || /\b(chf|hf|hfref|hfpef|hfmref|hfrecef|hfimpef|heart failure)\b/i.test(patient.problems || "");
 }
 
 function listedAllergyText(patient = {}) {
@@ -8991,11 +9047,12 @@ function analyze(input = {}) {
       }
       const critical = ["loop", "diuretic", "anticoagulant", "insulin", "anticonvulsant", "immunosuppressant"].some((c) => hasClass(med, c))
         || (hfref && hasClass(med, "evidence_bb"));
+      const stopDocumented = critical && !!documentedStopClause(patient, [med]);
       add({
         ruleId: "omission",
         key: med.drugId || med.label,
         category: "Omission",
-        severity: critical ? "high" : "moderate",
+        severity: critical && !stopDocumented ? "high" : "moderate",
         drug: lineLabel(med),
         title: critical
           ? `${med.label} is not on the discharge list`
@@ -11130,8 +11187,8 @@ const EXAMPLES = {
   "tc-ckd-ras-clarify": {
     id: "tc-ckd-ras-clarify",
     signalOnly: true,
-    title: "Test case: CKD + diabetes + HTN, UACR 12, amlodipine: expect ACEi/ARB CLARIFY (moderate)",
-    blurb: "Fictional test case (K3). CKD + diabetes + HTN, UACR 12, amlodipine: expect ACEi/ARB CLARIFY (moderate)",
+    title: "Test case: CKD + HTN, UACR 12: expect ACEi/ARB consider (info)",
+    blurb: "Fictional test case (K3). CKD + HTN, UACR 12, amlodipine: expect ACEi/ARB consider (info)",
     patient: {
       age: 62,
       sex: "m",
@@ -11144,14 +11201,14 @@ const EXAMPLES = {
       dbp: 76,
       allergiesText: "NKDA",
       allergyClasses: [],
-      problemIds: ["ckd", "dm2", "htn"],
+      problemIds: ["ckd", "htn"],
       problems: "UACR 12",
       disposition: "home",
       dischargeDate: "2026-12-08",
       monitoringNotes: "",
     },
     ptaText: [].join("\n"),
-    dcText: ["amlodipine 5 mg daily", "Jardiance 10 mg daily", "atorvastatin 40 mg daily"].join("\n"),
+    dcText: ["amlodipine 5 mg daily", "atorvastatin 40 mg daily"].join("\n"),
   },
   "tc-ras-merged": {
     id: "tc-ras-merged",
@@ -11825,6 +11882,28 @@ function card(partial) {
   };
 }
 
+const BRAND_PAIRS = { rivaroxaban: "xarelto", apixaban: "eliquis", dabigatran: "pradaxa", edoxaban: "savaysa", warfarin: "coumadin|jantoven", clopidogrel: "plavix", ticagrelor: "brilinta", prasugrel: "effient", xarelto: "rivaroxaban", eliquis: "apixaban", pradaxa: "dabigatran", savaysa: "edoxaban", coumadin: "warfarin", jantoven: "warfarin", plavix: "clopidogrel", brilinta: "ticagrelor" };
+
+/** A documented stop (D/C, discontinued, stopped, held, off) for this medicine in the problem or note text. */
+function documentedStopClause(patient, meds) {
+  if (!patient) return "";
+  const aliases = new Set();
+  for (const med of meds || []) {
+    for (const raw of [med.drugId, med.label, String(med.raw || "").split(/\s+/)[0]]) {
+      const word = String(raw || "").toLowerCase().replace(/[^a-z-]/g, "");
+      if (word.length < 4) continue;
+      aliases.add(word);
+      if (BRAND_PAIRS[word]) BRAND_PAIRS[word].split("|").forEach((alt) => aliases.add(alt));
+    }
+  }
+  if (!aliases.size) return "";
+  const nameRe = new RegExp(`\\b(?:${[...aliases].map(escapeReg).join("|")})\\b`, "i");
+  const stopRe = /\b(?:d\/?c(?:'?d)?|dc(?:'?d)?|discontinu\w*|stopp\w*|held|hold|off|withdrawn|ceased)\b/i;
+  const notStop = /\b(?:not|never|unintentional\w*|omitted|omission|missed|forgot\w*)\b/i;
+  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+  return text.split(/[.;\n]+/).map((clause) => clause.trim()).find((clause) => clause && nameRe.test(clause) && stopRe.test(clause) && !notStop.test(clause)) || "";
+}
+
 function decideRow(row, result) {
   const flags = result.flags || [];
   const meds = medsOf(row);
@@ -11877,12 +11956,13 @@ function decideRow(row, result) {
         basis: "SNF reference example: a home medicine held in the hospital, such as furosemide, has to be resumed, held, or stopped on purpose.",
       });
     }
+    const docStop = heOmitted ? "" : documentedStopClause(result.patient, meds);
     return card({
       ...base,
       action: "CLARIFY",
       actionLabel: "CLARIFY WITH MD",
-      reason: heOmitted ? "Hepatic encephalopathy treatment is missing: lactulose or rifaximin was omitted." : "Omitted without a documented reason.",
-      severity: high ? "high" : "moderate",
+      reason: heOmitted ? "Hepatic encephalopathy treatment is missing: lactulose or rifaximin was omitted." : docStop ? `A stop is documented in the notes ("${docStop.slice(0, 90)}"). Confirm the stop is intended and the reason still applies.` : "Omitted without a documented reason.",
+      severity: docStop ? "moderate" : high ? "high" : "moderate",
       basis: (top && top.basis) || "TCP checklist: a home medicine missing from the discharge list needs an explicit resume, hold, or stop.",
       ruleId: heOmitted ? "problem-he-treatment" : (top && top.ruleId) || "",
     });
@@ -12210,6 +12290,7 @@ function extraIssueCards(row, result, primary) {
     if (!flag || !flag.ruleId || used.has(flag.ruleId)) continue;
     if (flag.category === "Guideline gap" || flag.severity === "info" || flag.severity === "none") continue;
     if (flag.ruleId === "adherence-100" || flag.ruleId === "course-open") continue;
+    if (flag.ruleId === "omission" && row.status === "omitted") continue;
     if (!touches(flag, row)) continue;
     if (primary.reason && flag.title && String(primary.reason).includes(flag.title)) continue;
     used.add(flag.ruleId);
@@ -12294,7 +12375,7 @@ function buildSuggestions(result) {
   function stopKeyFor(ruleId) {
   if (/sglt|dm-organ/.test(ruleId || "")) return "sglt2";
   if (/statin/.test(ruleId || "")) return "statin";
-  if (/hf-ras|cad-ras|ckd-ras|dm-ace|htn-compelling/.test(ruleId || "")) return "ras";
+  if (/hf-ras|cad-ras|ckd-ras|dm-ace|htn-compelling|htn-ckd-lowalb/.test(ruleId || "")) return "ras";
   if (/hf-bb|cad-bb/.test(ruleId || "")) return "bb";
   if (/mra|finerenone/.test(ruleId || "")) return "mra";
   if (/loop/.test(ruleId || "")) return "loop";
@@ -12411,6 +12492,7 @@ for (const flag of result.flags || []) {
       }
     }
     if (cards.some((item) => item.ruleId === flag.ruleId && looseDrug(item.drug) === looseDrug(flag.drug || flag.title))) continue;
+    if (flag.key && cards.some((item) => item.ruleId === flag.ruleId && (item.meds || []).some((med) => med && med.drugId === flag.key))) continue;
     const flagKey = flag.key || "";
     if (cards.some((item) => item.ruleId === flag.ruleId && flagKey && String(item.id).includes(`|extra|${flag.ruleId}|${flagKey}`))) continue;
     cards.push(card({
@@ -12427,7 +12509,7 @@ for (const flag of result.flags || []) {
     }));
   }
   const OWN_CARD = new Set([
-    "hhs-art-none", "hhs-art-missing", "hhs-art-incomplete", "hhs-oi-pjp", "hhs-art-insti-cation", "hhs-art-acid-ppi", "hhs-art-acid-h2",
+    "hhs-art-none", "hhs-art-missing", "hhs-art-changed", "hhs-art-incomplete", "hhs-oi-pjp", "hhs-art-insti-cation", "hhs-art-acid-ppi", "hhs-art-acid-h2",
     "hhs-art-booster-statin", "hhs-art-booster-steroid", "hhs-art-booster-doac", "hhs-art-booster-amiodarone", "hhs-art-booster-sildenafil",
     "cdc-prep-missing", "cdc-prep-tdf-crcl", "chest-vte-apixaban-leadin", "chest-vte-apixaban-phase", "chest-vte-rivaroxaban-phase",
     "chest-vte-duration", "chest-vte-no-anticoag", "chest-doac-antiplatelet", "gina-laba-no-ics", "stopp-thiazide-gout", "stopp-theophylline",
@@ -13580,6 +13662,7 @@ const TITLES = {
   "guide-hf-hidn": "Hydralazine and isosorbide dinitrate",
   "guide-htn-none": "Hypertension without an antihypertensive",
   "guide-htn-compelling": "Hypertension compelling indication",
+  "guide-htn-ckd-lowalb": "CKD with hypertension, no albuminuria",
   "guide-htn-dual": "ACE inhibitor plus ARB or ARNI",
   "guide-statin-ascvd": "High-intensity statin for ASCVD",
   "guide-statin-dm": "Statin for diabetes age 40–75",
@@ -13692,6 +13775,7 @@ const TITLES = {
   "problem-airway-bb": "Nonselective beta blocker in airway disease",
   "problem-hf-nondhp": "Non-DHP calcium blocker in heart failure",
   "problem-hf-tzd": "Thiazolidinedione in heart failure",
+  "problem-hf-dronedarone": "Dronedarone in heart failure",
   "problem-urinary": "Drug that can worsen urinary symptoms",
   "problem-osa-sedative": "Sedative with sleep apnea",
   "problem-valve-doac": "DOAC with a mechanical valve",
@@ -13704,6 +13788,7 @@ const TITLES = {
   "problem-pah": "Pulmonary hypertension regimen",
   "problem-sensory": "Hearing or vision counseling",
   "hhs-art-missing": "Home antiretroviral missing",
+  "hhs-art-changed": "Home antiretroviral changed",
   "hhs-art-incomplete": "Incomplete antiretroviral regimen",
   "hhs-art-booster-statin": "Booster with simvastatin or lovastatin",
   "hhs-art-booster-steroid": "Booster with an inhaled steroid",
@@ -13912,6 +13997,7 @@ const RULEBOOK = [
   R("problem-airway-bb", "Asthma or COPD plus propranolol, nadolol, carvedilol, labetalol, or sotalol.", "CLARIFY a cardioselective alternative if a beta blocker is required.", "Per labeling — nonselective beta blockers can provoke bronchospasm."),
   R("problem-hf-nondhp", "Heart failure plus diltiazem or verapamil. The NSAID heart-failure rule is separate.", "CLARIFY stopping it.", "AHA/ACC heart-failure guidance."),
   R("problem-hf-tzd", "Heart failure plus a thiazolidinedione.", "CLARIFY stopping it.", "Per labeling — pioglitazone is contraindicated in symptomatic heart failure."),
+  R("problem-hf-dronedarone", "Heart failure plus dronedarone (Multaq). High when NYHA class IV, recent decompensation, or permanent AF is documented; otherwise moderate.", "CLARIFY stopping or confirming dronedarone.", "Per labeling (boxed warning)."),
   R("problem-urinary", "BPH, retention, or incontinence plus an anticholinergic, a decongestant, or a diuretic when incontinence is the problem.", "CLARIFY whether it should stay.", "AGS Beers Criteria 2023. Decongestants can worsen retention. Diuretics can worsen incontinence."),
   R("problem-osa-sedative", "OSA or sleep apnea plus an opioid, benzodiazepine, sedative-hypnotic, or gabapentinoid.", "CLARIFY whether it can stop.", "American Academy of Sleep Medicine caution."),
   R("problem-valve-doac", "Mechanical heart valve plus a DOAC.", "Stop the DOAC and CLARIFY warfarin. Do not invent the dose.", "AHA/ACC valve guidance and DOAC labeling."),
@@ -13932,6 +14018,7 @@ const RULEBOOK = [
   R("guide-hf-hidn", "HFrEF and self-identified African American, or ACE/ARB/ARNI not tolerated, without hydralazine plus isosorbide dinitrate.", "Consider the pair. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-htn-none", "Hypertension and no antihypertensive on the discharge list.", "CLARIFY. Preferred first-line classes are a thiazide, an ACE inhibitor or ARB, and a dihydropyridine calcium blocker.", "2025 AHA/ACC guideline for high blood pressure."),
   R("guide-htn-compelling", "Hypertension with diabetes, CKD, or albuminuria and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Heart failure uses GDMT.", "2025 AHA/ACC guideline for high blood pressure."),
+  R("guide-htn-ckd-lowalb", "CKD with hypertension, no diabetes, and a documented UACR under 30, with no ACE inhibitor or ARB and no contraindication.", "Optional. An ACE inhibitor or ARB is reasonable, not required.", "ACC/AHA 2017 hypertension guideline (CKD stage 3 or higher)."),
   R("guide-htn-dual", "An ACE inhibitor is combined with an ARB or an ARNI on the discharge list.", "CLARIFY which single RAS agent should remain. An ACE inhibitor needs a 36 hour washout before an ARNI.", "2025 AHA/ACC guideline for high blood pressure."),
   R("guide-statin-ascvd", "CAD, stroke, TIA, or PAD without a high-intensity statin, unless age is over 75 or intolerance is documented.", "Consider a high-intensity statin. Classify intensity from the parsed dose. CLARIFY an unparsed dose.", "2018 AHA/ACC/multisociety cholesterol guideline and the 2022 ACC expert consensus on nonstatin therapies."),
   R("guide-statin-dm", "Diabetes and age 40–75 without at least a moderate-intensity statin.", "Consider a moderate-intensity statin. CLARIFY a missing age or an unparsed dose.", "2018 AHA/ACC/multisociety cholesterol guideline and the 2022 ACC expert consensus on nonstatin therapies."),
@@ -13953,6 +14040,7 @@ const RULEBOOK = [
   R("guide-copd-laba", "COPD and only a short-acting bronchodilator, or no inhaler, on the discharge list.", "Consider a LAMA or LABA. CLARIFY when no inhaler was listed.", "GOLD 2025 report."),
   R("guide-osteo", "Osteoporosis or a fragility fracture and no bisphosphonate or other agent.", "Consider calcium with vitamin D and a treatment agent. CLARIFY a missing eGFR.", "2020 AACE/ACE postmenopausal osteoporosis algorithm and the Bone Health and Osteoporosis Foundation clinician's guide."),
   R("hhs-art-missing", "An antiretroviral on the home list is not on the discharge list.", "CLARIFY that ART was continued or replaced. Do not drop it from this aid.", "HHS adult and adolescent antiretroviral guidelines."),
+  R("hhs-art-changed", "An antiretroviral on the home list is not fully matched by the discharge regimen, and the discharge regimen looks complete (a planned switch).", "CLARIFY that the switch was intended and the old agents should stop. Do not drop it from this aid.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-incomplete", "Discharge antiretrovirals do not form a complete regimen.", "CLARIFY the full regimen. Do not invent the missing agent.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-booster-statin", "Ritonavir or cobicistat with simvastatin or lovastatin.", "CLARIFY stopping that statin. Do not invent a replacement dose.", "HHS adult and adolescent antiretroviral guidelines."),
   R("hhs-art-booster-steroid", "Ritonavir or cobicistat with inhaled or intranasal fluticasone or budesonide.", "CLARIFY an alternative inhaled steroid. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
@@ -14937,7 +15025,7 @@ function howtoHtml() {
 
 
 function hfHistoryText(text) {
-  return /\b(chf|hfref|hfpef|hfmref|heart failure)\b/i.test(String(text || ""));
+  return /\b(chf|hfref|hfpef|hfmref|hfrecef|hfimpef|heart failure)\b/i.test(String(text || ""));
 }
 
 function deriveHfReview({ ef, problemIds, problems, override } = {}) {
