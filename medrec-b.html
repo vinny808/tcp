@@ -19154,5 +19154,226 @@ function init() {
 init();
 
 </script>
+<style id="va-style">
+/* v65 View all (Signal only). Compact layout approved by Vince 8:30 PM. */
+[data-design="sg"] .va-open { border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; font-weight: 800; font-size: 13px; padding: 3px 11px; min-height: 32px; cursor: pointer; }
+[data-design="sg"] .va-open.phone { display: none; }
+#va-page { position: fixed; inset: 0; z-index: 1000; background: #fff; color: #0b0b0f; overflow: auto; font-family: inherit; }
+#va-page[hidden] { display: none; }
+.va-wrap { max-width: 980px; margin: 0 auto; padding: 10px 20px 32px; }
+.va-bar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 6px; }
+.va-bar button { border: 2px solid #0b0b0f; background: #fff; color: #0b0b0f; font: inherit; font-weight: 800; padding: 4px 12px; min-height: 36px; cursor: pointer; }
+.va-bar button.primary { background: #0b0b0f; color: #fff; }
+.va-head { border-bottom: 2px solid #0b0b0f; padding-bottom: 5px; margin-bottom: 6px; }
+.va-head h1 { margin: 0 0 2px; font-size: 20px; }
+.va-meta { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; }
+.va-meta b { font-weight: 800; }
+.va-counts { margin-top: 2px; font-size: 14px; font-weight: 800; }
+.va-sec { margin: 8px 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid #0b0b0f; padding-bottom: 1px; }
+.va-flag { border: 1.5px solid #0b0b0f; padding: 4px 8px 3px; margin: 0 0 6px; break-inside: avoid; page-break-inside: avoid; font-size: 13.5px; line-height: 1.28; }
+.va-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.va-n { font-weight: 800; min-width: 1.4em; }
+.va-sev { font-weight: 900; font-size: 11px; letter-spacing: .06em; border: 1.5px solid currentColor; padding: 0 5px; }
+.va-sev.high { color: #B42318; }
+.va-sev.moderate { color: #B54708; }
+.va-sev.info { color: #1f4fd1; }
+.va-drug { font-size: 15.5px; font-weight: 800; }
+.va-trig { font-size: 12px; font-weight: 700; border: 1px solid #0b0b0f; padding: 0 5px; }
+.va-spark { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.va-title { margin: 2px 0 0; font-weight: 700; }
+.va-why { margin: 1px 0 2px; font-size: 13px; line-height: 1.28; }
+.va-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 18px; margin-top: 1px; }
+.va-lists { font-size: 12px; color: #333; }
+.va-dec { font-size: 13px; white-space: nowrap; }
+.va-dec .box { display: inline-block; width: 11px; height: 11px; border: 1.5px solid #0b0b0f; vertical-align: -1px; margin: 0 3px 0 8px; }
+.va-notes { flex: 1 1 160px; min-width: 140px; align-self: flex-end; border-bottom: 1px solid #999; font-size: 11px; color: #555; line-height: 1.3; min-height: 15px; }
+.va-done { border: 1px solid #0b0b0f; }
+.va-done td, .va-done th { border-bottom: 1px solid #ccc; padding: 2px 6px; text-align: left; font-size: 12px; }
+.va-empty { border: 2px solid #0b0b0f; padding: 20px; text-align: center; font-size: 18px; font-weight: 700; }
+.va-edu { font-size: 10.5px; margin: 8px 0 0; }
+@media (max-width: 800px) {
+  [data-design="sg"] .va-open.desk { display: none; }
+  [data-design="sg"] .va-open.phone { display: inline-flex; align-items: center; }
+  [data-design="sg"] #va-open-phone { margin-left: auto; min-height: 28px; }
+  .va-wrap { padding: 8px 10px 24px; }
+  .va-head h1 { font-size: 18px; }
+  .va-spark { margin-left: 0; }
+  .va-drug { font-size: 15px; }
+  .va-dec { white-space: normal; }
+}
+@media print {
+  @page { size: letter; margin: 0.35in; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body > *:not(#va-page) { display: none !important; }
+  #va-page { position: static; overflow: visible; background: #fff; color: #000; }
+  .va-bar { display: none !important; }
+  .va-wrap { max-width: none; padding: 0; }
+  #va-page, #va-page * { color: #000 !important; box-shadow: none !important; text-shadow: none !important; overflow: visible !important; text-overflow: clip !important; white-space: normal !important; }
+  #va-page .va-dec { white-space: nowrap !important; }
+  #va-page svg, #va-page svg * { color: #000 !important; }
+  .va-head h1 { font-size: 14pt; }
+  .va-meta { font-size: 9.5pt; }
+  .va-counts { font-size: 10.5pt; }
+  .va-sec { font-size: 9pt; margin: 3pt 0 2pt; }
+  .va-flag { font-size: 10pt; line-height: 1.12; padding: 1pt 6pt 1pt; margin-bottom: 2pt; border-width: 1px; break-inside: avoid; page-break-inside: avoid; }
+  .va-drug { font-size: 11pt; }
+  .va-sev { font-size: 8.5pt; border-width: 1px; }
+  .va-trig { font-size: 9pt; }
+  .va-spark { font-size: 9.5pt; }
+  .va-why { font-size: 10pt; line-height: 1.15; margin: 0.5pt 0 1pt; }
+  .va-lists { font-size: 9pt; }
+  .va-dec { font-size: 10pt; }
+  .va-notes { font-size: 8pt; min-height: 7.5pt; margin-top: 0.5pt; border-bottom-color: #000; }
+  .va-done td, .va-done th { font-size: 9pt; }
+  .va-head { break-after: avoid; }
+  .va-sec { break-after: avoid; }
+}
+</style>
+<script>
+(function () {
+  if (document.documentElement.getAttribute("data-design") !== "sg") return;
+  const isOpen = (c) => c.decision !== "dismissed" && c.decision !== "stopped" && !c.chosen;
+  const rank = { high: 0, moderate: 1, info: 2 };
+  function decisionWord(c) {
+    if (c.decision === "dismissed") return "Dismissed" + (c.reason ? ` (${c.reason})` : "");
+    if (c.includeInMd) return "Sent to prescriber";
+    if (c.chosen) return "Note only";
+    return "Decided";
+  }
+  function entryFor(card, entries) {
+    return entries.find((e) => e.kind !== "gaps" && (e.issues || []).some((i) => i.id === card.id)) || null;
+  }
+  function listsText(row, hosp) {
+    if (!row) return "";
+    const parts = [];
+    for (const [label, list] of [["Home", row.ptaList], ["Hospital", row.hospList], ["Discharge", row.dcList]]) {
+      if (label === "Hospital" && !hosp) continue;
+      const v = columnText(list);
+      parts.push(`${label}: ${v || "—"}`);
+    }
+    return parts.join("  ·  ");
+  }
+  function build() {
+    const result = ui.result, cards = ui.cards || [];
+    const all = decisionCards((result && result.rows) || [], cards);
+    const hosp = linesOf("hosp").length > 0;
+    const pack = reviewEntries(result, cards, { keepDecided: true });
+    const open = all.filter(isOpen).slice().sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3));
+    const done = all.filter((c) => !isOpen(c));
+    const page = document.createElement("div");
+    page.id = "va-page";
+    page.setAttribute("role", "dialog");
+    page.setAttribute("aria-modal", "true");
+    page.setAttribute("aria-label", "All flags that need decisions");
+    const wrap = el("div", { class: "va-wrap" });
+    const bar = el("div", { class: "va-bar" });
+    const back = el("button", { type: "button", id: "va-close" }, "← Back to queue");
+    const print = el("button", { type: "button", class: "primary", id: "va-print" }, "Print");
+    back.addEventListener("click", close);
+    print.addEventListener("click", () => window.print());
+    bar.append(back, print);
+    wrap.append(bar);
+    const head = el("header", { class: "va-head" });
+    head.append(el("h1", { text: "Discharge Med Rec: flags that need decisions" }));
+    const meta = el("div", { class: "va-meta" });
+    const patient = (result && result.patient) || {};
+    const parts = bannerParts(patient, result && result.crcl);
+    const who = parts.map((p) => p.text).join(" · ");
+    const exSel = document.getElementById("load-example");
+    const exLabel = exSel && exSel.value ? (exSel.options[exSel.selectedIndex] || {}).text : "";
+    if (exLabel) meta.append(el("span", {}, el("b", { text: "Example: " }), exLabel));
+    meta.append(el("span", {}, el("b", { text: "Patient: " }), who || "—"));
+    meta.append(el("span", {}, el("b", { text: "Printed: " }), new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" })));
+    head.append(meta);
+    const n = open.length;
+    head.append(el("div", { class: "va-counts", text: `${n} flag${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} decisions, ${done.length} decided` }));
+    wrap.append(head);
+    if (!n) wrap.append(el("div", { class: "va-empty", text: "No flags need decisions." }));
+    let lastSev = null, idx = 0;
+    for (const card of open) {
+      const sev = card.severity === "high" ? "high" : card.severity === "moderate" ? "moderate" : "info";
+      if (sev !== lastSev) {
+        const count = open.filter((c) => (c.severity === "high" ? "high" : c.severity === "moderate" ? "moderate" : "info") === sev).length;
+        wrap.append(el("h2", { class: "va-sec", text: `${sev.toUpperCase()} · ${count}` }));
+        lastSev = sev;
+      }
+      idx += 1;
+      const entry = entryFor(card, pack.entries);
+      const row = entry && entry.item && entry.item.row;
+      const box = el("article", { class: "va-flag" });
+      const top = el("div", { class: "va-top" });
+      top.append(el("span", { class: "va-n", text: `${idx}.` }), el("span", { class: `va-sev ${sev}`, text: sevWord(card) }));
+      top.append(el("span", { class: "va-drug", text: drugName(card, row) }));
+      const gap = card.category === "Guideline gap";
+      const model = actionTagModel(card);
+      let trig = triggerText(card);
+      if (/…$/.test(trig)) trig = String(card.trigger || card.reason || trig).replace(/\s+/g, " ").trim();
+      trig = gap ? "Gap in therapy" : `${VERB_WORD[model.kind] || "Review"}: ${trig}`;
+      top.append(el("span", { class: "va-trig", text: trig }));
+      if (entry && entry.kind !== "card") { const sp = rowSparkline(entry, hosp); if (sp) { const w = el("span", { class: "va-spark" }); w.append(sp); top.append(w); } }
+      box.append(top);
+      const title = String(card.reason || "").replace(/\s+/g, " ").trim();
+      const why = issueRationale(card);
+      if (title) box.append(el("p", { class: "va-title", text: title }));
+      if (why) box.append(el("p", { class: "va-why", text: why }));
+      const foot = el("div", { class: "va-foot" });
+      if (entry && entry.kind !== "card") { const lt = listsText(row, hosp); if (lt) foot.append(el("div", { class: "va-lists", text: lt })); }
+      const dec = el("div", { class: "va-dec" });
+      dec.append(document.createTextNode("Decision:"));
+      for (const w of ["Accept", "Modify", "Dismiss"]) { dec.append(el("span", { class: "box" }), document.createTextNode(w)); }
+      foot.append(dec);
+      foot.append(el("div", { class: "va-notes", text: "Notes:" }));
+      box.append(foot);
+      wrap.append(box);
+    }
+    if (done.length) {
+      wrap.append(el("h2", { class: "va-sec", text: `Decided · ${done.length}` }));
+      const t = el("table", { class: "va-done", style: "width:100%;border-collapse:collapse" });
+      t.append(el("tr", {}, el("th", { text: "Severity" }), el("th", { text: "Drug" }), el("th", { text: "Flag" }), el("th", { text: "Decision" })));
+      for (const c of done) { const e = entryFor(c, pack.entries); t.append(el("tr", {}, el("td", { text: sevWord(c) }), el("td", { text: drugName(c, e && e.item && e.item.row) }), el("td", { text: c.reason || "" }), el("td", { text: decisionWord(c) }))); }
+      wrap.append(t);
+    }
+    wrap.append(el("p", { class: "va-edu", text: "For educational use only — not medical advice." }));
+    page.append(wrap);
+    return page;
+  }
+  let savedScroll = 0, opener = null;
+  function open(ev) {
+    opener = ev && ev.currentTarget;
+    savedScroll = window.scrollY;
+    const old = document.getElementById("va-page");
+    if (old) old.remove();
+    document.body.append(build());
+    window.scrollTo(0, 0);
+    const c = document.getElementById("va-close");
+    if (c) c.focus();
+  }
+  function close() {
+    const p = document.getElementById("va-page");
+    if (p) p.remove();
+    window.scrollTo(0, savedScroll);
+    if (opener && opener.isConnected) opener.focus();
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.getElementById("va-page")) close(); });
+  function place() {
+    const side = document.getElementById("qw-sidebar");
+    if (side && !document.getElementById("va-open-desk")) {
+      const b = el("button", { type: "button", class: "va-open desk", id: "va-open-desk" }, "View all");
+      b.addEventListener("click", open);
+      side.parentNode.insertBefore(b, side);
+    }
+    const meter = document.getElementById("review-meter");
+    if (meter && !document.getElementById("va-open-phone")) {
+      const b = el("button", { type: "button", class: "va-open phone", id: "va-open-phone" }, "View all");
+      b.addEventListener("click", open);
+      meter.append(b);
+    }
+  }
+  const mo = new MutationObserver(() => place());
+  mo.observe(document.body, { childList: true, subtree: true });
+  place();
+  window.__vaOpen = open;
+})();
+</script>
 </body>
 </html>
