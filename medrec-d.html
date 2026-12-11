@@ -1530,6 +1530,8 @@ const DRUGS = [
   D("repaglinide-metformin", "Repaglinide/metformin", ["prandimet", "repaglinide metformin"], ["diabetes_noninsulin", "metformin"]),
   D("sitagliptin", "Sitagliptin", ["januvia"], ["diabetes_noninsulin", "dpp4"]),
   D("saxagliptin", "Saxagliptin", ["onglyza"], ["diabetes_noninsulin", "dpp4"]),
+  D("alogliptin", "Alogliptin", ["nesina"], ["diabetes_noninsulin", "dpp4"]),
+  D("alogliptin-pioglitazone", "Alogliptin/pioglitazone", ["oseni", "alogliptin pioglitazone"], ["diabetes_noninsulin", "dpp4", "tzd"]),
   D("linagliptin", "Linagliptin", ["tradjenta"], ["diabetes_noninsulin", "dpp4"]),
   D("glipizide", "Glipizide", ["glucotrol"], ["diabetes_noninsulin", "sulfonylurea"]),
   D("glimepiride", "Glimepiride", ["amaryl"], ["diabetes_noninsulin", "sulfonylurea"]),
@@ -1845,6 +1847,7 @@ const DRUGS = [
   D("hydroxychloroquine", "Hydroxychloroquine", ["plaquenil"], ["dmard", "qt"]),
   D("propafenone", "Propafenone", ["rythmol"], ["antiarrhythmic", "qt"]),
   D("flecainide", "Flecainide", ["tambocor"], ["antiarrhythmic"]),
+  D("disopyramide", "Disopyramide", ["norpace", "norpace cr"], ["antiarrhythmic", "qt"]),
   D("ferrous-sulfate", "Ferrous sulfate", ["iron sulfate", "ferrous", "iron"], ["supplement"]),
   D("calcium-vitamin-d", "Calcium/vitamin D", ["calcium vitamin d", "oscal", "calcium with vitamin d"], ["supplement"]),
   D("vitamin-d", "Vitamin D", ["cholecalciferol", "ergocalciferol", "vitamin d3", "vitamin d2"], ["supplement"]),
@@ -1884,6 +1887,7 @@ const DRUGS = [
   D("vardenafil", "Vardenafil", ["levitra", "staxyn"], ["pde5"]),
   D("riociguat", "Riociguat", ["adempas"], ["sogc"]),
   D("ivabradine", "Ivabradine", ["corlanor"], ["hf-adjunct"]),
+  D("vericiguat", "Vericiguat", ["verquvo"], ["sgc", "hf-adjunct"]),
   D("midodrine", "Midodrine", ["proamatine"], ["vasopressor"]),
   D("fludrocortisone", "Fludrocortisone", ["florinef"], ["steroid"]),
   D("ipratropium", "Ipratropium", ["atrovent"], ["respiratory"]),
@@ -5203,7 +5207,7 @@ function applyProblemRules({ add, patient, pta, dc }) {
   const hfrefByEf = hfEf != null && !Number.isNaN(hfEf) && hfEf <= 40;
   const hfrefNamed = /\bhfref\b/i.test(hfText);
   const hfpefNamed = /\bhfpef\b|preserved ejection fraction/i.test(hfText);
-  if (!hfResolvedOnly(patient) && (problemOn(patient, "hf") || hfrefByEf || hfrefNamed || hfpefNamed)) {
+  if (!hfResolvedOnly(patient) && (problemOn(patient, "hf") || patient.chf || hfrefByEf || hfrefNamed || hfpefNamed)) {
     const nondhp = on(list, (med) => hasClass(med, "nondhp_ccb") && !med.topical && !["topical", "pr", "td", "ophth", "otic"].includes(med.route) && !/ointment|rectal|per rectum/i.test(med.raw || ""));
     if (nondhp.length) {
       const ef = hfEf;
@@ -5258,6 +5262,71 @@ function applyProblemRules({ add, patient, pta, dc }) {
         why: `${names(dron)} is on the list and heart failure is on the problem list${why.length ? `, with ${why.join(", ")} documented` : ""}. Dronedarone is contraindicated in NYHA class IV or recently decompensated heart failure, and in permanent atrial fibrillation. It can worsen heart failure in other patients too.`,
         recommendation: why.length ? "CLARIFY stopping dronedarone. Do not invent a substitute antiarrhythmic or dose." : "CLARIFY whether dronedarone should stay, and confirm the heart-failure class and recent course. Do not invent a substitute antiarrhythmic or dose.",
         basis: "Per labeling (boxed warning) — dronedarone increases the risk of death, stroke, and heart failure in decompensated heart failure or permanent AF.",
+      });
+    }
+    // v69: avoid-in-HF list additions
+    const hfrefHere = hfrefByEf || hfrefNamed;
+    const class1 = on(list, (med) => ["flecainide", "propafenone", "disopyramide"].includes(med.drugId));
+    if (class1.length) {
+      add({
+        ruleId: "problem-hf-class1",
+        key: class1.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: hfrefHere ? "high" : "moderate",
+        drug: names(class1),
+        title: hfrefHere ? "Class I antiarrhythmic in HFrEF" : "Class I antiarrhythmic in heart failure",
+        why: `${names(class1)} is on the list and heart failure is in this review${hfrefHere ? " with a reduced EF" : ""}. Class IC agents (flecainide, propafenone) and disopyramide are negative inotropes and raise the risk of death and worsening heart failure, especially in HFrEF or structural heart disease.`,
+        recommendation: hfrefHere
+          ? "CLARIFY stopping it. These agents are harmful in HFrEF. Do not invent a substitute antiarrhythmic or dose."
+          : "CLARIFY whether it should stay, and confirm the EF and any structural heart disease. Do not invent a substitute antiarrhythmic or dose.",
+        basis: "2022 AHA/ACC/HFSA heart failure guideline — class IC antiarrhythmics and disopyramide are harmful in HFrEF (class 3: Harm). Per labeling (CAST; disopyramide negative inotropy).",
+      });
+    }
+    const dpp4 = on(list, (med) => /^(?:saxagliptin|alogliptin|saxagliptin-metformin|alogliptin-metformin|alogliptin-pioglitazone|dapagliflozin-saxagliptin)$/.test(med.drugId || ""));
+    if (dpp4.length) {
+      add({
+        ruleId: "problem-hf-dpp4",
+        key: dpp4.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "moderate",
+        drug: names(dpp4),
+        title: "Saxagliptin or alogliptin in heart failure",
+        why: `${names(dpp4)} is on the list and heart failure is in this review. Saxagliptin and alogliptin carry a label warning for heart-failure hospitalization (SAVOR-TIMI 53, EXAMINE).`,
+        recommendation: "CLARIFY a switch. Sitagliptin or linagliptin are DPP-4 options without this signal, and an SGLT2 inhibitor treats both diabetes and heart failure. Do not invent a dose.",
+        basis: "Per labeling (FDA 2016 heart-failure warning for saxagliptin and alogliptin). 2022 AHA/ACC/HFSA heart failure guideline.",
+      });
+    }
+    const itra = on(list, (med) => med.drugId === "itraconazole" && !med.topical && !["topical", "td", "ophth", "otic"].includes(med.route));
+    if (itra.length) {
+      add({
+        ruleId: "problem-hf-itraconazole",
+        key: "itraconazole",
+        category: "DDI",
+        severity: "moderate",
+        drug: names(itra),
+        title: "Itraconazole in heart failure",
+        why: `${names(itra)} is on the list and heart failure is in this review. Itraconazole is a negative inotrope; the label warns against use in heart failure or a history of it, especially for onychomycosis. It is also a strong CYP3A4 inhibitor.`,
+        recommendation: "CLARIFY whether itraconazole is needed. For onychomycosis it should not be used in heart failure. Check CYP3A4 interactions. Do not invent a substitute or dose.",
+        basis: "Per labeling (boxed warning) — itraconazole: congestive heart failure, negative inotropy; do not use for onychomycosis in CHF or a history of CHF.",
+      });
+    }
+  }
+
+  // v69: vericiguat with a nitrate, riociguat, or a PDE5 inhibitor
+  {
+    const veri = on(list, (med) => med.drugId === "vericiguat");
+    const partner = on(list, (med) => hasClass(med, "nitrate") || hasClass(med, "pde5") || med.drugId === "riociguat");
+    if (veri.length && partner.length) {
+      add({
+        ruleId: "ddi-vericiguat",
+        key: ["vericiguat", ...partner.map((med) => med.drugId)].sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: `${names(veri)} + ${names(partner)}`,
+        title: "Vericiguat with a nitrate, riociguat, or a PDE5 inhibitor",
+        why: `${names(veri)} is on the list with ${names(partner)}. Vericiguat with another soluble guanylate cyclase stimulator (riociguat) is contraindicated, and use with a nitrate or a PDE5 inhibitor is not recommended because of hypotension.`,
+        recommendation: "CLARIFY which agent stays. Do not combine them. Do not invent a dose.",
+        basis: "Per labeling — Verquvo (vericiguat): contraindicated with other sGC stimulators; concomitant PDE5 inhibitors and nitrates not recommended.",
       });
     }
   }
@@ -5667,6 +5736,78 @@ function hasAscvd(patient) {
   return guideCad(patient) || problemOn(patient, "stroke") || problemOn(patient, "pad");
 }
 
+const HF_CONGEST_RE = "\\b(?:edema|oedema|congestion|congested|(?:volume|fluid)\\s+overload(?:ed)?|hypervolemi\\w*|orthopnea|pnd|paroxysmal nocturnal dyspnea|jvd|jugular venous (?:distension|distention)|elevated jvp|rales|crackles|weight gain|decompensated\\s+(?:hf|chf|heart failure)|acute decompensated|adhf|anasarca)\\b";
+
+/* v69: congestion signs for the loop-diuretic prompt at any EF. Negation reaches back across a wrapped
+   line ("No\nedema", "Denies orthopnea,\nedema", "resolved:\nedema") and forward ("edema\nresolved"). */
+function hfCongested(patient) {
+  const blob = `${patient.problemOther || ""}\n${patient.problems || ""}\n${patient.monitoringNotes || ""}`;
+  const re = new RegExp(HF_CONGEST_RE, "ig");
+  const cue = /\b(?:no|not|denies|denied|without|w\/o|ruled out|negative for|no evidence of|no history of|no known|resolved|resolution of|absent)\b/gi;
+  let match;
+  while ((match = re.exec(blob))) {
+    const pre = blob.slice(Math.max(0, match.index - 90), match.index);
+    if (/\b(?:macular|cerebral|corneal|laryngeal|airway|scrotal|bone marrow|vasogenic)\s*$/i.test(pre)) continue;
+    // sentence window: back to the last . or ; and back over line breaks only when the earlier line
+    // is unfinished (ends with a comma, a cue word, or "and"/"or") or holds nothing but a cue
+    let seg = pre.slice(Math.max(pre.lastIndexOf("."), pre.lastIndexOf(";")) + 1);
+    const lines = seg.split("\n");
+    let keep = lines.pop();
+    while (lines.length) {
+      const prev = lines.pop();
+      if (/(?:,|\b(?:and|or|of|for|no|not|denies|denied|without|resolved|negative)\s*:?)\s*$/i.test(prev) || /^\s*(?:no|denies|denied|resolved|negative|absent|none)\s*:?\s*$/i.test(prev)) keep = `${prev}\n${keep}`;
+      else break;
+    }
+    let negated = false;
+    let c;
+    cue.lastIndex = 0;
+    while ((c = cue.exec(keep))) {
+      const between = keep.slice(c.index + c[0].length);
+      if (/^(?:resolved|resolution of)$/i.test(c[0])) {
+        // "edema resolved, now with orthopnea": the cue belongs to the earlier word
+        if (/^\s*:/.test(between)) negated = true;
+        else negated = !/[,]|\b(?:now|but|with|new|however)\b/i.test(between);
+      } else {
+        negated = !/\b(?:but|however|now|with|has|have|had|reports?)\b/i.test(between);
+      }
+    }
+    if (negated) continue;
+    const after = blob.slice(match.index + match[0].length, match.index + match[0].length + 30);
+    if (/^\s*(?:[:\-\u2013\u2014(]\s*)?(?:(?:has|is|now|fully|completely|been)\s+)*(?:resolved|ruled out|negative|none|absent|gone|denied)\b/i.test(after)) continue;
+    return true;
+  }
+  return false;
+}
+
+/* v69: Stage B (asymptomatic structural heart disease / LV dysfunction). */
+function hfAsymptomatic(patient) {
+  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+  const stageB = /\bstage\s*b\s+(?:congestive\s+)?(?:heart failure|hf|chf)\b|\b(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*b\b|\bpre-?\s?heart failure\b|\basymptomatic\s+(?:lv|left ventricular)\s+(?:systolic\s+)?dysfunction\b|\basymptomatic\s+(?:heart failure|hf|cardiomyopathy|reduced ef|low ef)\b/i.test(text);
+  const nyha1 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:i|1)\b(?![\s-]*(?:i|v|\/|-\s*ii))/i.test(text) && /\b(?:asymptomatic|no (?:hf |heart failure )?symptoms|without (?:hf |heart failure )?symptoms)\b/i.test(text);
+  if (!stageB && !nyha1) return false;
+  if (/\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:ii|iii|iv|2|3|4)\b|\bdecompensat\w*|\badhf\b|\bsymptomatic heart failure\b/i.test(text.replace(/\basymptomatic\b/gi, ""))) return false;
+  if (hfCongested(patient)) return false;
+  return true;
+}
+
+/* v69: heart failure with improved EF (HFimpEF): prior EF 40% or less, now above 40%. */
+function hfImproved(patient) {
+  if (patient.ef != null && patient.ef <= 40) return false;
+  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+  return /\bhfimpef\b|\bhfrecef\b|\b(?:hf|heart failure)\s+(?:with|w\/)\s+(?:improved|recovered)\s+(?:ef|ejection fraction)\b|\b(?:improved|recovered)\s+(?:lv\s*)?(?:ef|ejection fraction)\b/i.test(text);
+}
+
+function isHfSglt(med) {
+  return isSglt(med) && !/^(?:canagliflozin|ertugliflozin|bexagliflozin)/.test(med.drugId || "");
+}
+
+function hfLoopGap(patient, pta, meds) {
+  if (!phenotype(patient) || hfAsymptomatic(patient)) return false;
+  if ((meds || []).some(isLoop)) return false;
+  if (guideStopped(patient, pta, ["furosemide", "bumetanide", "torsemide", "ethacrynic", "loop"])) return false;
+  return hfCongested(patient);
+}
+
 function hasHf(patient) {
   if (hfResolvedOnly(patient)) return false;
   if (patient.hfGapReview === false) return false;
@@ -5785,6 +5926,45 @@ function addHeartFailure(ctx) {
   if (!kind) return;
   const { meds, patient, crcl, barriers } = ctx;
   const sgltOn = hasAny(meds, isSglt) || guideStopped(patient, ctx.pta, ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin", "jardiance", "farxiga"]);
+  if (hfAsymptomatic(patient)) {
+    addStageB(ctx, kind);
+    return;
+  }
+  const loopOn = hasAny(meds, isLoop);
+  const loopStopped = guideStopped(patient, ctx.pta, ["furosemide", "bumetanide", "torsemide", "ethacrynic", "loop"]);
+  const congested = hfCongested(patient);
+  if (congested && !loopOn && !loopStopped) {
+    const loopReasons = clarifyReasons(patient, crcl, { sbp: true, sbpBelow: 90 });
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-loop",
+      drug: "Loop diuretic",
+      title: "Congestion is noted and no loop diuretic is on the discharge list",
+      why: `Signs of congestion are noted (edema, volume overload, orthopnea, JVD, rales, weight gain, or decompensation). A loop diuretic for congestion is recommended at every EF (class 1). Examples: furosemide, bumetanide, torsemide, or ethacrynic acid. ${loopReasons.length ? `Needs clarification: ${loopReasons.join("; ")}.` : "No pressure barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: loopReasons.length
+        ? "CLARIFY volume status and blood pressure before considering a loop diuretic."
+        : "Consider a loop diuretic if the patient is still congested. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: loopReasons.length > 0,
+      moderate: true,
+    });
+  }
+  if (hasAny(meds, isSglt) && !hasAny(meds, isHfSglt)) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-sglt2-agent",
+      drug: "SGLT2 inhibitor",
+      title: "Switch to an SGLT2 inhibitor studied in heart failure",
+      why: `${named(meds, isSglt).join(", ")} is on the list. It treats diabetes but is not an SGLT2 inhibitor with heart-failure outcome data, so it does not count as the heart-failure SGLT2 inhibitor.`,
+      recommendation: "Consider switching to dapagliflozin, empagliflozin, or sotagliflozin. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: false,
+      missing: false,
+    });
+  }
+  if (hfImproved(patient)) {
+    addImproved(ctx);
+    return;
+  }
   if (kind === "unknown") {
     const hfBox = (patient.problemIds || []).includes("hf") || !!patient.chf;
     const hfResolved = !hfBox && hfResolvedOnly(patient) || /\b(?:h\/o|hx of|history of|prior|remote)\b[^.\n]{0,30}\b(?:heart failure|chf|hf)\b|\b(?:heart failure|chf|hf)\b[^.\n]{0,30}\bhistory\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""}`);
@@ -5839,9 +6019,7 @@ function addHeartFailure(ctx) {
   const bbStopped = guideStopped(patient, ctx.pta, ["carvedilol", "metoprolol", "bisoprolol", "beta blocker"]);
   const mraOn = hasAny(meds, isHfMra);
   const mraStopped = guideStopped(patient, ctx.pta, ["spironolactone", "eplerenone", "aldactone", "mra"]);
-  const loopOn = hasAny(meds, isLoop);
-  const loopStopped = guideStopped(patient, ctx.pta, ["furosemide", "bumetanide", "torsemide", "loop"]);
-  const present = [rasOn, evidence.length > 0, mraOn, hasAny(meds, isSglt)].filter(Boolean).length;
+  const present = [rasOn, evidence.length > 0, mraOn, hasAny(meds, isHfSglt)].filter(Boolean).length;
   const rasNames = named(meds, isRas).join(", ");
   const aceAndArni = hasAny(meds, (med) => hasClass(med, "acei")) && hasAny(meds, (med) => hasClass(med, "arni"));
   const arbAndArni = hasAny(meds, (med) => hasClass(med, "arb") && !hasClass(med, "arni")) && hasAny(meds, (med) => hasClass(med, "arni"));
@@ -5864,8 +6042,10 @@ function addHeartFailure(ctx) {
       : mraStopped
         ? "MRA not on the discharge list (intentionally not started)."
         : "MRA missing (spironolactone or eplerenone).",
-    hasAny(meds, isSglt)
-      ? `SGLT2 inhibitor present (${named(meds, isSglt).join(", ")}).`
+    hasAny(meds, isHfSglt)
+      ? `SGLT2 inhibitor present (${named(meds, isHfSglt).join(", ")}).`
+      : hasAny(meds, isSglt)
+        ? `SGLT2 inhibitor on the list (${named(meds, isSglt).join(", ")}) is not one with heart-failure data; dapagliflozin, empagliflozin, or sotagliflozin count.`
       : sgltOn
         ? "SGLT2 inhibitor not on the discharge list (intentionally not started)."
         : "SGLT2 inhibitor missing (dapagliflozin, empagliflozin, or sotagliflozin).",
@@ -5873,10 +6053,12 @@ function addHeartFailure(ctx) {
       ? `Loop diuretic present (${named(meds, isLoop).join(", ")}).`
       : loopStopped
         ? "Loop diuretic not on the discharge list (intentionally not started)."
-        : "Loop diuretic missing.",
-    "This is the 5-medicine checklist (4 pillars plus a diuretic).",
+        : congested
+          ? "Loop diuretic missing, and congestion is noted."
+          : "Loop diuretic: only if congested.",
+    "This is the 4-pillar checklist. A loop diuretic is added only for congestion.",
   ];
-  if (present < 4 || !loopOn) {
+  if (present < 4 || (!loopOn && congested)) {
     pushGuide(ctx.add, {
       ruleId: "guide-hf-summary",
       drug: "GDMT summary",
@@ -6004,33 +6186,25 @@ function addHeartFailure(ctx) {
     });
   }
 
-  const congested = guideMention(patient, "edema|congestion|volume overload|fluid overload");
-  if (congested && !loopOn && !loopStopped) {
-    const loopReasons = clarifyReasons(patient, crcl, { sbp: true, sbpBelow: 90 });
-    pushGuide(ctx.add, {
-      ruleId: "guide-hf-loop",
-      drug: "Loop diuretic",
-      title: "Congestion is noted and no loop diuretic is on the discharge list",
-      why: `Edema, congestion, or volume overload is noted. Examples: furosemide, bumetanide, or torsemide. ${loopReasons.length ? `Held as a clarification because ${loopReasons.join("; ")}.` : "No pressure barrier was found in the entered fields."}`,
-      barriers,
-      recommendation: loopReasons.length
-        ? "CLARIFY volume status and blood pressure before considering a loop diuretic."
-        : "Consider a loop diuretic if the patient is still congested. This is a suggestion, not an order.",
-      basis: HF_BASIS,
-      clarify: loopReasons.length > 0,
-    });
-  }
-
   const black = guideMention(patient, "african american|self-identified black");
   const rasIntolerant = angioedema(patient) || (patient.allergyClasses || []).includes("acei") || rasStopped;
   const pairOn = hasAny(meds, (med) => med.drugId === "hydralazine") && hasAny(meds, (med) => med.drugId === "isosorbide-dinitrate");
-  if ((black || (!rasOn && rasIntolerant)) && !pairOn && !guideStopped(patient, ctx.pta, ["hydralazine", "isosorbide"])) {
-    const hidnReasons = clarifyReasons(patient, crcl, { sbp: true, sbpBelow: 100 });
+  const hfText = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+  const nyha34 = /\bnyha\s*(?:functional\s*)?(?:class\s*)?(?:iii|iv|3|4)\b|\bnyha\s*(?:class\s*)?(?:ii|2)\s*[-\u2013\/]\s*(?:iii|3)\b|\bclass\s+(?:iii|iv)\s+(?:hf|heart failure|symptoms)\b/i.test(hfText);
+  const hidnQualified = black && nyha34 && rasOn && evidence.length > 0 && mraOn;
+  const hidnAlt = !rasOn && rasIntolerant;
+  if (hidnQualified || hidnAlt) addHidn();
+  addAdvancedHfref(ctx, { rasOn, rasStopped, evidence, mraOn });
+  return;
+
+  function addHidn() {
+  if (!pairOn && !guideStopped(patient, ctx.pta, ["hydralazine", "isosorbide"])) {
+    const hidnReasons = hidnQualified ? clarifyReasons(patient, crcl, { sbp: true, sbpBelow: 100 }) : [];
     pushGuide(ctx.add, {
       ruleId: "guide-hf-hidn",
       drug: "Hydralazine and isosorbide dinitrate",
       title: "HFrEF may need hydralazine plus isosorbide dinitrate",
-      why: `${black ? "Self-identified African American is documented. " : ""}${!rasOn && rasIntolerant ? "An ACE inhibitor, ARB, or ARNI is not on the list and intolerance, allergy, or an intentional stop is documented. " : ""}The pair is hydralazine plus isosorbide dinitrate, including after other GDMT is optimized. ${hidnReasons.length ? `Held as a clarification because ${hidnReasons.join("; ")}.` : "No pressure barrier was found in the entered fields."}`,
+      why: `${hidnQualified ? "Self-identified African American, NYHA class III–IV, and an ARNI, ACE inhibitor, or ARB, an evidence-based beta blocker, and an MRA are documented. " : ""}${!rasOn && rasIntolerant ? "An ACE inhibitor, ARB, or ARNI is not on the list and intolerance, allergy, or an intentional stop is documented. " : ""}The pair is hydralazine plus isosorbide dinitrate, including after other GDMT is optimized. ${hidnReasons.length ? `Held as a clarification because ${hidnReasons.join("; ")}.` : "No pressure barrier was found in the entered fields."}`,
       barriers,
       recommendation: hidnReasons.length
         ? "CLARIFY blood pressure before considering hydralazine plus isosorbide dinitrate."
@@ -6038,6 +6212,139 @@ function addHeartFailure(ctx) {
       basis: HF_BASIS,
       clarify: hidnReasons.length > 0,
     });
+  }
+  }
+}
+
+function addAdvancedHfref(ctx, { rasOn, rasStopped, evidence, mraOn }) {
+  const { meds, patient, crcl } = ctx;
+  const text = `${patient.problems || ""}\n${patient.problemOther || ""}\n${patient.monitoringNotes || ""}`;
+  const arniOn = hasAny(meds, (med) => hasClass(med, "arni"));
+  if (rasOn && !arniOn && !rasStopped && !angioedema(patient) && !pregnant(patient) && !guideStopped(patient, ctx.pta, ["entresto", "sacubitril", "arni"])) {
+    const aceOn = hasAny(meds, (med) => hasClass(med, "acei"));
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-arni-switch",
+      drug: "ARNI",
+      title: "HFrEF on an ACE inhibitor or ARB: consider switching to an ARNI",
+      why: `${named(meds, isRas).join(", ")} is on the list and no ARNI is. Replacing an ACE inhibitor or ARB with sacubitril/valsartan is recommended in HFrEF (class 1) to further reduce death and hospitalization. ${aceOn ? "Stop the ACE inhibitor at least 36 hours before the first ARNI dose." : "An ARB can be switched without a washout."}`,
+      recommendation: "Consider switching to an ARNI (class 1), with a 36 hour washout after an ACE inhibitor. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: false,
+      missing: false,
+    });
+  }
+  const hrMatches = [...text.matchAll(/\b(?:resting\s+)?(?:hr|heart rate|pulse)\s*(?:of|is|was|=|:|~)?\s*(\d{2,3})\b/gi)];
+  const hr = hrMatches.length ? Number(hrMatches[hrMatches.length - 1][1]) : null;
+  const af = problemOn(patient, "afib") || /\batrial fibrillation\b|\ba-?fib\b|\baf\b|\batrial flutter\b|\bpaced rhythm\b|\bpacemaker[- ]dependent\b/i.test(text);
+  if (patient.ef != null && patient.ef <= 35 && hr != null && hr >= 70 && !af && evidence.length && !hasAny(meds, (med) => med.drugId === "ivabradine") && !guideStopped(patient, ctx.pta, ["ivabradine", "corlanor"])) {
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-ivabradine",
+      drug: "Ivabradine",
+      title: "HFrEF with a resting heart rate of 70 or more on a beta blocker: ivabradine may help",
+      why: `EF is ${patient.ef}%, resting heart rate is ${hr}, an evidence-based beta blocker is on the list (${evidence.join(", ")}), and atrial fibrillation is not listed. Ivabradine can reduce HF hospitalization in sinus rhythm with a heart rate of 70 or more on the maximally tolerated beta-blocker dose (class 2a).`,
+      recommendation: "Confirm sinus rhythm and that the beta blocker is at the maximally tolerated dose, then consider ivabradine. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: false,
+      missing: false,
+    });
+  }
+  const worsening = guideMention(patient, "decompensat\\w*|\\badhf\\b|\\b(?:hf|chf|heart failure)\\s+(?:admission|exacerbation|hospitali[sz]ation|readmission)|hospitali[sz]ed for (?:hf|chf|heart failure)|\\biv (?:diuretics?|furosemide|lasix|bumetanide)|worsening (?:hf|chf|heart failure)|\\bacute (?:on chronic )?(?:systolic )?(?:hf|chf|heart failure)");
+  const veriOn = hasAny(meds, (med) => med.drugId === "vericiguat");
+  const blocker = hasAny(meds, (med) => hasClass(med, "nitrate") || hasClass(med, "pde5") || med.drugId === "riociguat");
+  if (worsening && !veriOn && !blocker && !guideStopped(patient, ctx.pta, ["vericiguat", "verquvo"])) {
+    const renal = guideRenalNumber(patient, crcl);
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-vericiguat",
+      drug: "Vericiguat",
+      title: "HFrEF after a recent worsening event: vericiguat may be considered",
+      why: `A recent worsening heart-failure event is documented. Vericiguat can reduce HF hospitalization or cardiovascular death in high-risk HFrEF after a worsening event, on top of GDMT (class 2b). It is not used with a nitrate, a PDE5 inhibitor, or riociguat, or in pregnancy.${renal != null && renal < 15 ? " eGFR or CrCl is under 15, where it was not studied." : ""}`,
+      recommendation: "Optimize the four pillars first, then consider vericiguat. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: false,
+      missing: false,
+    });
+  }
+}
+
+/* v69: Stage B — asymptomatic LV dysfunction. Only ACE inhibitor/ARB, evidence-based beta blocker (EF 40% or less), and a statin after MI. */
+function addStageB(ctx, kind) {
+  const { meds, patient, crcl, barriers } = ctx;
+  pushGuide(ctx.add, {
+    ruleId: "guide-hf-stageb",
+    drug: "Stage B heart failure",
+    title: "Stage B (asymptomatic LV dysfunction): prevention medicines only",
+    why: `Asymptomatic LV dysfunction (Stage B) is documented${patient.ef != null ? ` with EF ${patient.ef}%` : " and EF was not entered"}. For EF 40% or less, an ACE inhibitor (an ARB if intolerant) and an evidence-based beta blocker are recommended, and a statin after MI or ACS. The MRA and SGLT2 inhibitor heart-failure pillars are for symptomatic heart failure and are not suggested here.`,
+    recommendation: "Reassess if heart-failure symptoms develop. This is a suggestion, not an order.",
+    basis: HF_BASIS,
+    clarify: false,
+    missing: false,
+  });
+  if (kind !== "hfref") return;
+  const rasOn = hasAny(meds, (med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni"));
+  if (!rasOn && !guideStopped(patient, ctx.pta, STOP_RAS)) {
+    const reasons = clarifyReasons(patient, crcl, { k: true, kHigh: 5, renal: true, sbp: true, sbpBelow: 100, pregnancy: true, extra: angioedema(patient) ? ["angioedema history"] : [] });
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-ras",
+      drug: "ACE inhibitor or ARB",
+      title: "Asymptomatic LV dysfunction (EF 40% or less) without an ACE inhibitor or ARB",
+      why: `An ACE inhibitor is recommended in Stage B with EF 40% or less to prevent symptomatic heart failure (class 1); an ARB if an ACE inhibitor is not tolerated. ${reasons.length ? `Needs clarification: ${reasons.join("; ")}.` : "No potassium, renal, pressure, or pregnancy barrier was found in the entered fields."}`,
+      recommendation: reasons.length ? "CLARIFY before considering an ACE inhibitor or ARB." : "Consider an ACE inhibitor, or an ARB if an ACE inhibitor is not tolerated. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+  if (!hasAny(meds, isEvidenceBb) && !guideStopped(patient, ctx.pta, ["carvedilol", "metoprolol", "bisoprolol", "beta blocker"])) {
+    const reasons = clarifyReasons(patient, crcl, { sbp: true, sbpBelow: 100, pregnancy: true });
+    pushGuide(ctx.add, {
+      ruleId: "guide-hf-bb",
+      drug: "Evidence-based beta blocker",
+      title: "Asymptomatic LV dysfunction (EF 40% or less) without an evidence-based beta blocker",
+      why: `An evidence-based beta blocker is recommended in Stage B with EF 40% or less (class 1). Examples: carvedilol, metoprolol succinate, or bisoprolol. ${reasons.length ? `Needs clarification: ${reasons.join("; ")}.` : "No pressure or pregnancy barrier was found in the entered fields."}`,
+      barriers,
+      recommendation: reasons.length ? "CLARIFY before considering an evidence-based beta blocker." : "Consider an evidence-based beta blocker. This is a suggestion, not an order.",
+      basis: HF_BASIS,
+      clarify: reasons.length > 0,
+    });
+  }
+}
+
+/* v69: HFimpEF — continue GDMT after EF improvement (TRED-HF). */
+function addImproved(ctx) {
+  const { meds, patient, pta } = ctx;
+  pushGuide(ctx.add, {
+    ruleId: "guide-hf-impef",
+    drug: "GDMT after EF improvement",
+    title: "Continue GDMT after EF improvement (class 1; TRED-HF)",
+    why: `Heart failure with improved EF is documented${patient.ef != null ? ` (EF now ${patient.ef}%)` : ""}. Stopping GDMT after recovery led to relapse in TRED-HF, so the HFrEF medicines are continued (class 1).`,
+    recommendation: "Continue the ARNI, ACE inhibitor, or ARB, the evidence-based beta blocker, the MRA, and the SGLT2 inhibitor. Do not withdraw them because the EF improved.",
+    basis: HF_BASIS,
+    clarify: false,
+    missing: false,
+  });
+  const pillars = [
+    { id: "ras", pred: isRas, stop: STOP_RAS, drug: "ARNI, ACE inhibitor, or ARB", name: "an ARNI, ACE inhibitor, or ARB" },
+    { id: "bb", pred: isEvidenceBb, stop: ["carvedilol", "metoprolol", "bisoprolol", "beta blocker"], drug: "Evidence-based beta blocker", name: "an evidence-based beta blocker (carvedilol, metoprolol succinate, or bisoprolol)" },
+    { id: "mra", pred: isHfMra, stop: ["spironolactone", "eplerenone", "aldactone", "mra"], drug: "Mineralocorticoid receptor antagonist", name: "an MRA (spironolactone or eplerenone)" },
+    { id: "sglt2", pred: isHfSglt, stop: ["sglt2", "dapagliflozin", "empagliflozin", "sotagliflozin", "jardiance", "farxiga"], drug: "SGLT2 inhibitor", name: "an SGLT2 inhibitor (dapagliflozin, empagliflozin, or sotagliflozin)" },
+  ];
+  for (const pillar of pillars) {
+    if (hasAny(meds, pillar.pred)) continue;
+    if (pillar.id === "sglt2" && hasAny(meds, isSglt)) continue;
+    const stopped = guideStopped(patient, pta, pillar.stop);
+    const onHome = (pta || []).some((med) => med && med.drugId && pillar.pred(med));
+    if (onHome && !stopped) continue; // the omitted-home-medicine card already covers it
+    const spec = {
+      ruleId: pillar.id === "sglt2" ? "guide-hf-sglt2" : `guide-impef-${pillar.id}`,
+      drug: pillar.drug,
+      title: `HFimpEF: ${pillar.name.replace(/ \(.*\)$/, "")} is not on the discharge list`,
+      why: `Heart failure with improved EF is documented and ${pillar.name} is not on the discharge list.${stopped ? " An intentional stop is noted; withdrawing GDMT after improvement led to relapse in TRED-HF." : " GDMT is continued after EF improvement."}`,
+      recommendation: stopped ? "Confirm the reason for stopping. Withdrawal after EF improvement is not recommended." : `Consider restarting or continuing ${pillar.name}. This is a suggestion, not an order.`,
+      basis: HF_BASIS,
+      clarify: false,
+      moderate: true,
+    };
+    if (pillar.id === "sglt2") queueSglt(ctx, { ...spec, also: "HFimpEF" });
+    else pushGuide(ctx.add, spec);
   }
 }
 
@@ -7704,6 +8011,31 @@ function realAllergyListed(p = {}) {
   return [p.allergiesText, p.allergyOther, p.allergyNotes].some((part) => String(part || "").split(/\n+/).some((line) => documentedAllergyLine(line)));
 }
 
+const HF_WORD_RE = /\b(?:chf|hf|hfref|hfpef|hfmref|hfrecef|hfimpef|heart failure|congestive heart failure)\b/i;
+const HF_STAGE_A_RE = /\b(?:(?:acc\/aha\s+)?stage\s*a\s+(?:congestive\s+)?(?:heart failure|hf|chf)|(?:heart failure|hf|chf)\s*[,:(-]?\s*stage\s*a\b\)?|at[\s-]+risk\s+(?:for|of)\s+(?:developing\s+)?(?:congestive\s+)?(?:heart failure|hf|chf))/i;
+
+function stripHfStageA(text) {
+  return String(text || "").replace(new RegExp(HF_STAGE_A_RE.source, "gi"), "risk state");
+}
+
+function efFromText(text) {
+  const s = String(text || "");
+  const re = /\b(?:lv\s*ef|lvef|ef|ejection fraction)\b\s*(?:of|is|was|now|=|:|~|at|\(?estimated\)?)?\s*(?:of\s*)?(<|>|≤|≥|less than|greater than)?\s*(\d{1,2})(?:\s*(?:-|–|to)\s*(\d{1,2}))?\s*%?/gi;
+  let match;
+  let value = null;
+  while ((match = re.exec(s))) {
+    const tail = s.slice(match.index + match[0].length, match.index + match[0].length + 30);
+    const before = s.slice(Math.max(0, match.index - 24), match.index);
+    if (/\b(?:not|no|unknown|pending)\s*$/i.test(before)) continue;
+    let n = Number(match[2]);
+    if (match[3]) n = Math.round((n + Number(match[3])) / 2);
+    const later = tail.match(/^\s*(?:%\s*)?(?:,\s*)?(?:improved|increased|recovered|decreased|dropped|fell|now)?\s*(?:up\s+|down\s+)?to\s+(\d{1,2})\s*%/i);
+    if (later) n = Number(later[1]);
+    if (n >= 5 && n <= 85) value = n;
+  }
+  return value;
+}
+
 function normPatient(p = {}) {
   const allergyClasses = Array.isArray(p.allergyClasses) ? p.allergyClasses.slice() : [];
   const patient = {
@@ -7738,6 +8070,23 @@ function normPatient(p = {}) {
     nkda: realAllergyListed(p) ? false : !!p.nkda,
   };
   if (p.allergyNotes != null) patient.allergyNotes = String(p.allergyNotes);
+  // v69: "Stage A heart failure" / "at risk for HF" is a risk state, not heart failure.
+  if (HF_STAGE_A_RE.test(`${patient.problems}\n${patient.problemOther}`)) {
+    patient.problems = stripHfStageA(patient.problems);
+    const rest = `${patient.problems}\n${stripHfStageA(patient.problemOther)}`;
+    const efField = patient.ef;
+    if (!patient.problemIds.includes("hf") && !HF_WORD_RE.test(rest) && !(efField != null && efField <= 40)) patient.chf = false;
+    patient.hfStageA = true;
+  }
+  // v69: EF typed in free text ("EF 30%", "LVEF 35", "ejection fraction of 25%") when the EF field is blank.
+  if (patient.ef == null) {
+    const typed = efFromText(`${patient.problemOther}\n${patient.problems}\n${patient.monitoringNotes}`);
+    if (typed != null) {
+      patient.ef = typed;
+      patient.efFromText = true;
+      if (typed <= 40 && patient.hfGapReview !== false) patient.chf = true;
+    }
+  }
   return patient;
 }
 
@@ -7822,6 +8171,9 @@ function specificOmissionCovers(patient, med) {
 function fallContext(patient) {
   return /delirium|fall|dementia|cognitive impairment/i.test(patient.problems || "");
 }
+
+/* v69: medicines to avoid in heart failure. Each reuses its existing harm card; the Signal row tag reads result.hfAvoid. */
+const HF_AVOID_RULES = new Set(["problem-hf-nondhp", "problem-hf-tzd", "problem-hf-dronedarone", "label-cilostazol-hf", "ddi-nsaid-chf", "problem-hf-class1", "problem-hf-dpp4", "problem-hf-itraconazole"]);
 
 function analyze(input = {}) {
   const patient = normPatient(input.patient || {});
@@ -9510,7 +9862,7 @@ function analyze(input = {}) {
   if (chf || hfref) {
     const loops = dcMeds.filter((m) => hasClass(m, "loop"));
     const omittedLoop = rows.some((r) => r.status === "omitted" && r.ptaList.some((m) => hasClass(m, "loop")));
-    if (!loops.length && !omittedLoop) {
+    if (!loops.length && !omittedLoop && !hfAsymptomatic(patient) && !hfLoopGap(patient, pta.filter((m) => !m.unparsed), dcMeds)) {
       add({
         ruleId: "chf-no-loop",
         key: "loop",
@@ -9654,7 +10006,8 @@ function analyze(input = {}) {
   if (threeWay) addThreeWay(add, { rows, patient, crcl, chf });
 
   sortFlags(flags);
-  return { patient, pta, hosp, dc, threeWay, rows, flags, crcl, crclCalc, hfref, chf, snf };
+  const hfAvoid = [...new Set(flags.filter((flag) => HF_AVOID_RULES.has(flag.ruleId)).flatMap((flag) => String(flag.key || "").split("+")).filter(Boolean))];
+  return { patient, pta, hosp, dc, threeWay, rows, flags, crcl, crclCalc, hfref, chf, snf, hfAvoid };
 }
 
 function activeHospital(row) {
@@ -13735,6 +14088,19 @@ const TITLES = {
   "guide-hf-mra": "HFrEF mineralocorticoid receptor antagonist",
   "guide-hf-sglt2": "HFrEF, HFmrEF, or HFpEF SGLT2 inhibitor",
   "guide-hf-loop": "Loop diuretic for congestion",
+  "guide-hf-stageb": "Stage B heart failure note",
+  "guide-hf-impef": "Continue GDMT after EF improvement",
+  "guide-impef-ras": "HFimpEF ARNI, ACE inhibitor, or ARB",
+  "guide-impef-bb": "HFimpEF evidence-based beta blocker",
+  "guide-impef-mra": "HFimpEF mineralocorticoid receptor antagonist",
+  "guide-hf-arni-switch": "Switch an ACE inhibitor or ARB to an ARNI",
+  "guide-hf-ivabradine": "Ivabradine for heart rate 70 or more",
+  "guide-hf-vericiguat": "Vericiguat after worsening heart failure",
+  "guide-hf-sglt2-agent": "SGLT2 inhibitor without heart-failure data",
+  "problem-hf-class1": "Class I antiarrhythmic in heart failure",
+  "problem-hf-dpp4": "Saxagliptin or alogliptin in heart failure",
+  "problem-hf-itraconazole": "Itraconazole in heart failure",
+  "ddi-vericiguat": "Vericiguat with a nitrate, riociguat, or PDE5 inhibitor",
   "guide-hf-hidn": "Hydralazine and isosorbide dinitrate",
   "guide-htn-none": "Hypertension without an antihypertensive",
   "guide-htn-compelling": "Hypertension compelling indication",
@@ -14092,7 +14458,20 @@ const RULEBOOK = [
   R("guide-hf-bb", "HFrEF without carvedilol, metoprolol succinate, or bisoprolol, or with tartrate or atenolol instead.", "Consider an evidence-based beta blocker. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-hf-mra", "HFrEF and no spironolactone or eplerenone on the discharge list.", "Consider an MRA unless K is above 5.0 or eGFR is under 30.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-hf-sglt2", "HFrEF, HFmrEF, or HFpEF and no SGLT2 inhibitor on the discharge list.", "Consider dapagliflozin, empagliflozin, or sotagliflozin unless eGFR is under 20 or type 1 diabetes is listed.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-loop", "HFrEF with congestion or edema noted and no loop diuretic on the discharge list.", "Consider a loop diuretic. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-loop", "Heart failure at any EF with congestion noted (edema, volume overload, orthopnea, JVD, rales, weight gain, decompensation) and no loop diuretic on the discharge list. Negated or resolved wording is ignored.", "Consider a loop diuretic (class 1). Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-stageb", "Stage B heart failure (asymptomatic LV dysfunction) documented.", "ACE inhibitor or ARB and an evidence-based beta blocker when EF is 40% or less; statin after MI. No MRA or SGLT2 inhibitor heart-failure card.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-impef", "Heart failure with improved EF (HFimpEF) documented.", "Continue GDMT after EF improvement (class 1; TRED-HF).", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-impef-ras", "HFimpEF with no ARNI, ACE inhibitor, or ARB on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-impef-bb", "HFimpEF with no evidence-based beta blocker on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-impef-mra", "HFimpEF with no MRA on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-arni-switch", "HFrEF on an ACE inhibitor or ARB and no ARNI.", "Consider switching to an ARNI (class 1), 36 hour ACE inhibitor washout.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-ivabradine", "EF 35% or less, sinus rhythm, resting heart rate 70 or more, on an evidence-based beta blocker.", "Consider ivabradine once the beta blocker is at the maximally tolerated dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-vericiguat", "HFrEF with a recent worsening heart-failure event.", "Consider vericiguat after the four pillars are optimized.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("guide-hf-sglt2-agent", "Heart failure with canagliflozin, ertugliflozin, or bexagliflozin as the only SGLT2 inhibitor.", "Consider switching to dapagliflozin, empagliflozin, or sotagliflozin.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
+  R("problem-hf-class1", "Heart failure plus flecainide, propafenone, or disopyramide. High in HFrEF, moderate otherwise.", "CLARIFY stopping it.", "2022 AHA/ACC/HFSA heart failure guideline (class 3: Harm in HFrEF)."),
+  R("problem-hf-dpp4", "Heart failure plus saxagliptin or alogliptin.", "CLARIFY a switch to sitagliptin, linagliptin, or an SGLT2 inhibitor.", "Per labeling — heart-failure hospitalization warning."),
+  R("problem-hf-itraconazole", "Heart failure plus systemic itraconazole.", "CLARIFY whether it is needed; avoid for onychomycosis in heart failure.", "Per labeling (boxed warning)."),
+  R("ddi-vericiguat", "Vericiguat plus a nitrate, riociguat, or a PDE5 inhibitor.", "CLARIFY which agent stays; do not combine.", "Per labeling — Verquvo."),
   R("guide-hf-hidn", "HFrEF and self-identified African American, or ACE/ARB/ARNI not tolerated, without hydralazine plus isosorbide dinitrate.", "Consider the pair. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
   R("guide-htn-none", "Hypertension and no antihypertensive on the discharge list.", "CLARIFY. Preferred first-line classes are a thiazide, an ACE inhibitor or ARB, and a dihydropyridine calcium blocker.", "2025 AHA/ACC guideline for high blood pressure."),
   R("guide-htn-compelling", "Hypertension with diabetes, CKD, or albuminuria and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Heart failure uses GDMT.", "2025 AHA/ACC guideline for high blood pressure."),
