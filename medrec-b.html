@@ -911,7 +911,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] .phone-card .issue-read .why { margin-bottom: 0; padding-bottom: 12px; }
   [data-design="sg"] #phone-review .detail { min-width: 0; max-width: 100%; }
   [data-design="sg"] #phone-review .gap-tag { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  [data-design="sg"] .phone-card .decs3 { position: sticky; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); flex-direction: row; gap: 0; }
+  /* v67: phone action buttons follow the rationale instead of sticking over it */
+  [data-design="sg"] .phone-card .decs3 { position: static; bottom: 48px; z-index: 6; margin: 8px -12px -12px; padding: 8px 12px; background: var(--paper); border-top: 2px solid var(--ink); flex-direction: row; gap: 0; }
   [data-design="sg"] .phone-card .decs3:has(.confirm-line) { flex-direction: column; align-items: stretch; }
   /* v64: keep the rationale readable above the sticky action row */
   [data-design="sg"] .phone-card .phone-body { padding-bottom: 9rem; }
@@ -940,14 +941,42 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] #review-meter { flex: 1 0 100%; width: 100%; flex-wrap: wrap; }
 }
 </style>
+<style id="v67-style">
+/* v67: gap tags wrap instead of clipping their trigger */
+@media screen {
+  [data-design="sg"] .qi .gap-tag, [data-design="sg"] #phone-review .gap-tag, [data-design="sg"] .gap-tag { white-space: normal; height: auto; max-width: 100%; overflow: visible; text-overflow: clip; }
+  [data-design="sg"] .qi .gap-tag { line-height: 16px; padding-top: 3px; padding-bottom: 3px; }
+}
+
+/* v67: desktop queue second line never runs under the timeline status word.
+   The spark keeps its full width; a trigger that does not fit beside it moves to its own line below. */
+@media screen {
+  [data-design="sg"] #med-list .qi .tl-line { flex-wrap: wrap; justify-content: flex-start; row-gap: 2px; }
+  [data-design="sg"] #med-list .qi .tl-spark { flex: none; min-width: auto; }
+  [data-design="sg"] #med-list .qi .tl-line > .q-trigger { flex: 1 1 auto; min-width: min-content; max-width: 100%; }
+  [data-design="sg"] #med-list .qi .tl-line > .gap-tag { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+}
+
+/* v67: Signal phone header on one row (390 and 375) */
+.brand-short, .np-short { display: none; }
+@media (max-width: 800px) {
+  [data-design="sg"] .chrome .top-row { flex-wrap: nowrap; gap: 4px; }
+  [data-design="sg"] .top-row .brand-full, [data-design="sg"] .top-row .np-full { display: none; }
+  [data-design="sg"] .top-row .brand-short, [data-design="sg"] .top-row .np-short { display: inline; }
+  [data-design="sg"] .top-row h1 { white-space: nowrap; flex: none; }
+  [data-design="sg"] .top-row .menu-btn { padding: 8px 7px; min-width: 36px; }
+  [data-design="sg"] .top-row .themes-wrap { gap: 2px; flex: none; }
+  [data-design="sg"] .top-row #new-patient { flex: none; }
+}
+</style>
 </head>
 <body>
 <div class="wrap">
 <div class="chrome">
   <header class="top">
     <div class="top-row">
-      <h1>Discharge Med Rec</h1>
-      <button type="button" class="btn ghost menu-btn" id="new-patient">New patient</button>
+      <h1><span class="brand-full">Discharge Med Rec</span><span class="brand-short" aria-hidden="true">Med Rec</span></h1>
+      <button type="button" class="btn ghost menu-btn" id="new-patient" aria-label="New patient"><span class="np-full" aria-hidden="true">New patient</span><span class="np-short" aria-hidden="true">New</span></button>
       <button type="button" class="btn ghost menu-btn" id="howto-top" aria-label="How to"><svg class="tool-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H5zM19 5h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="menu-label">How to</span></button>
       <a class="btn ghost menu-btn layout-switch" href="cheatsheets.html" aria-label="Cheat sheets"><svg class="tool-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v4h4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="menu-label">Cheat sheets</span></a>
       <div class="themes-wrap">
@@ -15465,8 +15494,110 @@ function sigLine(card, row) {
 }
 
 function triggerText(card) {
-  if (card && card.trigger) return clipTrigger(card.trigger);
-  return shortTrigger((card && (card.reason || card.actionLabel)) || "", (card && card.drug) || "");
+  const base = card && card.trigger ? clipTrigger(card.trigger) : shortTrigger((card && (card.reason || card.actionLabel)) || "", (card && card.drug) || "");
+  if (currentDesign() !== "sg") return base;
+  return sgCompleteTrigger(base, card);
+}
+
+/* v67 (Signal display only): a short trigger must be a complete phrase, never cut mid-phrase
+   and never ending on an article, preposition or other linking word. */
+const SG_TRIG_TAIL = new Set(["the", "a", "an", "to", "of", "until", "or", "is", "and", "in", "on", "for", "with", "at", "by", "from", "as", "be", "if", "that", "not", "no", "while", "unless", "when", "than", "into", "over", "after", "before", "its", "this", "these", "are", "was", "were", "has", "have", "do", "does", "it", "plus", "but", "so", "which", "who", "whose", "their", "his", "her", "\u2014", "-"]);
+function sgTrigBadEnd(text) {
+  const s = String(text || "").replace(/\u2026$/, "").trim().replace(/[,;:.]+$/, "");
+  const w = s.split(/\s+/).filter(Boolean);
+  if (!w.length) return true;
+  const last = w[w.length - 1].toLowerCase().replace(/^["'\u201c\u201d\u2018\u2019(:]+|["'\u201c\u201d\u2018\u2019():]+$/g, "");
+  if (SG_TRIG_TAIL.has(last)) return true;
+  if ((s.match(/'/g) || []).length % 2 === 1 && /'\S*$/.test(s) && !/\w'\w/.test(s.slice(s.lastIndexOf("'") - 1))) return true;
+  if ((s.match(/"/g) || []).length % 2 === 1) return true;
+  if ((s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length) return true;
+  return false;
+}
+function sgTrigTrimTail(text) {
+  let s = String(text || "").trim().replace(/[,;:]+$/, "");
+  let guard = 0;
+  while (s && sgTrigBadEnd(s) && guard++ < 12) {
+    const w = s.split(/\s+/);
+    if (w.length <= 1) break;
+    s = w.slice(0, -1).join(" ").replace(/[,;:]+$/, "");
+  }
+  return s;
+}
+function sgTrigClean(reason, drug) {
+  let text = String(reason || "").replace(/\s+/g, " ").trim();
+  const name = String(drug || "").trim();
+  if (name && text.toLowerCase().startsWith(name.toLowerCase())) text = text.slice(name.length).replace(/^[:\s-]+/, "");
+  text = text.replace(/^(stop|hold|dose|clarify|monitor|check|confirm|interaction)\b[:\s-]*/i, "");
+  text = text.replace(/^[a-z][^:]{0,48}:\s*/i, "");
+  return text;
+}
+function sgTrigLocate(cur, card) {
+  const base = String(cur || "").replace(/\u2026$/, "").trim();
+  const reason = String((card && (card.reason || card.actionLabel)) || "").replace(/\s+/g, " ").trim();
+  const full = sgTrigClean(reason, card && card.drug);
+  for (const src of [full, reason]) {
+    const i = base ? src.toLowerCase().indexOf(base.toLowerCase()) : -1;
+    if (i >= 0) return { src, i, base };
+  }
+  return { src: null, i: -1, base };
+}
+function sgTrigTruncated(cur, card) {
+  if (sgTrigBadEnd(cur) || /\u2026$/.test(cur)) return true;
+  if (/\?$/.test(String(cur).trim())) return false;
+  const { src, i, base } = sgTrigLocate(cur, card);
+  if (src == null) return false;
+  // Deliberate short forms from shortTrigger (CrCl/K values) and other short phrases that end
+  // on a content word are complete even if the reason continues.
+  if (/^(CrCl|eGFR|K)\s*[\d~.]/i.test(base) && !/\($/.test(base) && base.length < 14) return false;
+  if (base.length < 12 && !/\b(can|and|or|the|a|an|of|to|in|with)$/i.test(base)) return false;
+  const rest = src.slice(i + base.length);
+  if (!rest.trim()) return false;
+  if (/^[?!]/.test(rest)) return false;
+  if (/^\s*[.;?!](\s|$)/.test(rest)) return false;
+  return true;
+}
+function sgCompleteTrigger(cur, card, limit = 40) {
+  const c = String(cur || "").trim();
+  if (!c) return cur;
+  const sgCapOnly = !sgTrigTruncated(c, card);
+  if (sgCapOnly && c.length <= limit) return cur;
+  let { src, i, base } = sgTrigLocate(c, card);
+  if (sgCapOnly) {
+    base = c;
+    if (src == null) { src = c; i = 0; }
+  } else if (src == null) return sgTrigTrimTail(base) || cur;
+  let rest = src.slice(i);
+  let lead = "";
+  const inner = base.search(/[.?]\s+\S/);
+  if (inner >= 0) {
+    const cut = base.slice(0, inner + 1);
+    if (/\?$/.test(cut)) return `${lead}${cut}`.replace(/^\s+/, "");
+    lead = `${cut} `;
+    rest = rest.slice(inner + 1).replace(/^\s+/, "");
+  }
+  const m = rest.match(/[.;?!](?=\s|$)|\s\(|:\s/);
+  const clause = (m ? rest.slice(0, m.index) : rest).trim().replace(/[,;:]+$/, "");
+  if (lead && clause.length + lead.length <= limit && !sgTrigBadEnd(clause)) return lead + clause;
+  if (clause.length <= limit && !sgTrigBadEnd(clause)) return clause;
+  // v67: cap the displayed tag at `limit` characters including the lead and the ellipsis.
+  const budget = limit - lead.length - 1;
+  let best = "";
+  const re = /,|\s(?=(?:until|while|unless|when|because|with|at|for|in|on|after|before|from|to|of|and|or|if)\b)/g;
+  let mm;
+  while ((mm = re.exec(clause))) {
+    const seg = sgTrigTrimTail(clause.slice(0, mm.start));
+    if (seg && seg.length <= budget && !sgTrigBadEnd(seg)) best = seg;
+  }
+  if (best && best.length >= 12) return `${lead}${best}\u2026`;
+  let out = "";
+  for (const w of clause.split(/\s+/)) {
+    const nx = out ? `${out} ${w}` : w;
+    if (nx.length > budget) break;
+    out = nx;
+  }
+  out = sgTrigTrimTail(out);
+  if (!out || out.length > budget) return cur;
+  return lead + (out.toLowerCase() !== clause.toLowerCase() ? `${out}\u2026` : out);
 }
 
 function sevWord(card) {
@@ -15821,6 +15952,34 @@ function issueRationale(issue) {
   return why;
 }
 
+// v67: Signal display only. Drop a rationale opening that repeats the drug's sig line
+// (already shown in the card header) and a following "Stop <drug>:" style action prefix.
+function sgDedupRationale(text, issue) {
+  const full = String(text || "");
+  const flat = full.replace(/\s+/g, " ").trim();
+  if (!flat || !issue) return text;
+  const names = String(issue.drug || "").split(/→|;|\+/).map((part) => part.trim().split(/\s+/)[0].toLowerCase().replace(/[(),]/g, "")).filter((n) => n.length > 2);
+  if (!names.length) return text;
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let rest = flat;
+  const m = rest.match(/^(.{3,80}?)\.\s+(\S.*)$/);
+  if (m) {
+    const first = m.group ? m.group(1) : m[1];
+    const low = first.toLowerCase();
+    const sigOnly = names.some((n) => low.startsWith(n)) && /\d/.test(first) && /\b(mg|mcg|g|units?|mEq|mL)\b/i.test(first)
+      && !/\b(is|was|are|were|and|or|with|can|says|does|blocks|depresses|has|needs|replaces|changes|blocks)\b/i.test(first) && !/[:;]/.test(first);
+    if (sigOnly) rest = m[2];
+  }
+  // If the issue title already repeats the rest of the opening, let trimTitleFact drop the title instead.
+  const titleText = String(issue.reason || "").replace(/\s+/g, " ").trim().toLowerCase();
+  if (titleText && rest.toLowerCase().includes(titleText)) return rest || text;
+  const act = rest.match(/^(stop|hold|clarify|change|monitor|consider|start|continue|dose)\s+([^:]{1,40}):\s+(\S.*)$/i);
+  if (act && names.some((n) => act[2].toLowerCase().includes(n))) {
+    rest = act[3].charAt(0).toUpperCase() + act[3].slice(1);
+  }
+  return rest || text;
+}
+
 function trimTitleFact(title, rationale) {
   const headingText = String(title || "").replace(/\s+/g, " ").trim();
   const why = String(rationale || "").replace(/\s+/g, " ").trim();
@@ -15837,7 +15996,8 @@ function issueReadout(issue, heading) {
   const block = el("div", { class: "issue-read" });
   const confirming = ui.cardConfirm && issue && issue.id === ui.cardConfirm.id;
   const title = !confirming && (issue.chosen || issue.decision === "dismissed") ? `Decided. ${issue.reason || ""}` : (issue.reason || "");
-  const rationale = issue.chosen || issue.decision === "dismissed" ? "" : issueRationale(issue);
+  const rationaleRaw = issue.chosen || issue.decision === "dismissed" ? "" : issueRationale(issue);
+  const rationale = currentDesign() === "sg" ? sgDedupRationale(rationaleRaw, issue) : rationaleRaw;
   const head = String(heading || "").replace(/\s+/g, " ").trim();
   const repeated = head && title && (title === head || head.startsWith(title) || title.startsWith(head));
   const shownTitle = trimTitleFact(title, rationale);
@@ -17065,7 +17225,9 @@ function gapTrigger(card) {
   const found = blob.match(/HFrEF|HFpEF|HFmrEF|CKD|ASCVD|\bCAD\b|diabetes|hypertension/i);
   if (drug && found) return `${drug} for ${found[0]}`;
   const short = String((card && (card.reason || card.drug)) || "").split(".")[0].replace(/\s+/g, " ").trim();
-  return short.length > 48 ? `${short.slice(0, 46).trim()}…` : short;
+  const cut = short.length > 48 ? `${short.slice(0, 46).trim()}…` : short;
+  if (currentDesign() !== "sg") return cut;
+  return sgCompleteTrigger(cut, { reason: short, drug: "" }, 40);
 }
 
 function gapTag(card) {
@@ -17498,9 +17660,23 @@ function focusAfterDecision(cardId, choice) {
     }
     const phone = window.matchMedia("(max-width: 800px)").matches;
     const root = phone && $("phone-review") ? $("phone-review") : document;
+    const sg = currentDesign() === "sg";
     if (phone) {
+      if (sg) {
+        // v67: on phone, land on the heading of the card now shown instead of Undo.
+        const head = [...root.querySelectorAll(".phone-card h3, .phone-card h2")].find((node) => node.getClientRects().length);
+        if (head) {
+          head.tabIndex = -1;
+          if (focusNode(head)) return;
+        }
+      }
       const undo = [...root.querySelectorAll(`[data-inline-undo="${safe}"]`)].find(shownControl);
       if (undo && focusNode(undo)) return;
+    }
+    if (sg) {
+      // v67: on desktop, return focus to the selected queue row.
+      const row = [...document.querySelectorAll("#med-list .flag-row.cur")].find((node) => node.getClientRects().length);
+      if (row && focusNode(row)) return;
     }
     if (ui.pendingIssueId) {
       const nextSafe = window.CSS && CSS.escape ? CSS.escape(ui.pendingIssueId) : ui.pendingIssueId;
@@ -19186,7 +19362,8 @@ init();
 .va-lists { font-size: 12px; color: #333; }
 .va-dec { font-size: 13px; white-space: nowrap; }
 .va-dec .box { display: inline-block; width: 11px; height: 11px; border: 1.5px solid #0b0b0f; vertical-align: -1px; margin: 0 3px 0 8px; }
-.va-notes { flex: 1 1 160px; min-width: 140px; align-self: flex-end; border-bottom: 1px solid #999; font-size: 11px; color: #555; line-height: 1.3; min-height: 15px; }
+/* v67: Notes gets its own full-width line (about two lines tall) below Decision. */
+.va-notes { flex: 1 1 100%; width: 100%; min-width: 100%; box-sizing: border-box; align-self: stretch; border-bottom: 1px solid #999; font-size: 11px; color: #555; line-height: 1.3; min-height: 30px; margin-top: 2px; }
 .va-done { border: 1px solid #0b0b0f; }
 .va-done td, .va-done th { border-bottom: 1px solid #ccc; padding: 2px 6px; text-align: left; font-size: 12px; }
 .va-empty { border: 2px solid #0b0b0f; padding: 20px; text-align: center; font-size: 18px; font-weight: 700; }
@@ -19223,7 +19400,7 @@ init();
   .va-why { font-size: 10pt; line-height: 1.15; margin: 0.5pt 0 1pt; }
   .va-lists { font-size: 9pt; }
   .va-dec { font-size: 10pt; }
-  .va-notes { font-size: 8pt; min-height: 7.5pt; margin-top: 0.5pt; border-bottom-color: #000; }
+  .va-notes { font-size: 8pt; flex: 1 1 100% !important; width: 100% !important; min-width: 100% !important; min-height: 20pt; margin-top: 1.5pt; border-bottom-color: #000; }
   .va-done td, .va-done th { font-size: 9pt; }
   .va-head { break-after: avoid; }
   .va-sec { break-after: avoid; }
@@ -19558,7 +19735,7 @@ init();
         if (it.spark) { const w = el("span", { class: "va-spark" }); w.append(it.spark); top.append(w); }
         box.append(top);
         const title = String(card.reason || "").replace(/\s+/g, " ").trim();
-        const why = issueRationale(card);
+        const why = currentDesign() === "sg" ? sgDedupRationale(issueRationale(card), card) : issueRationale(card);
         if (title) box.append(el("p", { class: "va-title", text: title }));
         if (why) box.append(el("p", { class: "va-why", text: why }));
         const foot = el("div", { class: "va-foot" });
