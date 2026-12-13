@@ -572,6 +572,12 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 [data-design="sg"] .decs3:has(.confirm-line) { padding-top: 6px; padding-bottom: 6px; gap: 0; }
 [data-design="sg"] .decs3 .confirm-line { width: 100%; max-width: 100%; margin: 0; background: var(--paper); min-height: 0; }
 [data-design="sg"] .filters { position: relative; }
+.qt-panel { border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); padding: 8px 12px; margin: 8px 0; }
+.qt-panel summary { font-weight: 700; cursor: pointer; }
+.qt-panel h4 { margin: 8px 0 4px; font-size: 14px; }
+.qt-panel ul { margin: 0 0 6px; padding-left: 18px; }
+.qt-panel li { margin: 2px 0; }
+.qt-panel .qt-labs, .qt-panel .qt-count { margin: 6px 0; }
 [data-design="sg"] #dismissed-wrap { position: absolute; right: 0; bottom: 0; z-index: 3; margin: 0; background: var(--paper); }
 [data-design="sg"] .focus .decs3 button, [data-design="sg"] .phone-card .dec button { flex: 1 1 11rem; min-width: min(100%, 11rem); max-width: 100%; min-height: 64px; border: 3px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 18px; white-space: normal; overflow: visible; }
 [data-design="sg"] .decs3 .confirm-line button { flex: 0 0 auto; min-width: 0; min-height: 32px; height: 32px; max-height: 32px; padding: 0 12px; font-size: 16px; }
@@ -1273,6 +1279,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
             </div>
             <details id="dismissed-wrap" hidden><summary>Dismissed</summary><div id="dismissed-list"></div></details>
           </div>
+          <details class="qt-panel" id="qt-panel" hidden><summary id="qt-panel-title">QT-risk medications on this patient's lists</summary><div id="qt-panel-body"></div></details>
+          <details class="qt-panel" id="ckd-panel" hidden><summary id="ckd-panel-title">Kidney (CKD) medication flags</summary><div id="ckd-panel-body"></div></details>
           <div class="grid" id="compare" role="region" aria-label="Reconciliation"></div>
           <div class="phone-review" id="phone-review"></div>
           <p class="guard" id="undecided-banner" hidden></p>
@@ -1341,7 +1349,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   </nav>
   <dialog id="legend" aria-label="Legend">
     <h2>Legend</h2>
-    <p>Risk tags describe the drug: ▲ problem, ◆ missing fact, ✓ checked. High-alert means insulin, opioid, or anticoagulant. QT comes from the qt class. Neither tag adds a flag.</p>
+    <p>Risk tags describe the drug: ▲ problem, ◆ missing fact, ✓ checked. High-alert means insulin, opioid, or anticoagulant. QT comes from the qt class. High-risk QT marks CredibleMeds Known Risk drugs. These tags do not add a flag.</p>
     <p>Action tags describe the change: ✕ Stop, ❚❚ Hold, ▼ Dose, ? Clarify, ⟳ Monitor, ↯ Interaction, ⇄ Duplicate, ＋ Start. A dotted value jumps to the matching banner chip.</p>
     <p>Gap in therapy: a guideline-recommended drug that isn't on the list.</p>
     <button type="button" class="btn" id="legend-close">Close</button>
@@ -1520,7 +1528,7 @@ const DRUGS = [
   D("propranolol", "Propranolol", ["inderal"], ["beta_blocker", "nonselective_bb"], { switch: "beta_blocker" }),
   D("labetalol", "Labetalol", ["trandate"], ["beta_blocker", "nonselective_bb"], { switch: "beta_blocker" }),
   D("nadolol", "Nadolol", ["corgard"], ["beta_blocker", "nonselective_bb"], { switch: "beta_blocker" }),
-  D("sotalol", "Sotalol", ["betapace"], ["beta_blocker", "nonselective_bb", "antiarrhythmic", "qt"], { switch: "beta_blocker" }),
+  D("sotalol", "Sotalol", ["betapace", "sotylize"], ["beta_blocker", "nonselective_bb", "antiarrhythmic", "qt", "qt_high_risk"], { switch: "beta_blocker" }),
 
   D("spironolactone", "Spironolactone", ["aldactone"], ["mra", "diuretic", "potassium_sparing"]),
   D("eplerenone", "Eplerenone", ["inspra"], ["mra", "diuretic", "potassium_sparing"]),
@@ -1606,8 +1614,8 @@ const DRUGS = [
 
   D("amlodipine", "Amlodipine", ["norvasc"], ["ccb", "dihydropyridine"]),
   D("nifedipine", "Nifedipine", ["procardia", "adalat"], ["ccb", "dihydropyridine"]),
-  D("diltiazem", "Diltiazem", ["cardizem"], ["ccb", "nondhp_ccb"]),
-  D("verapamil", "Verapamil", ["calan"], ["ccb", "nondhp_ccb"]),
+  D("diltiazem", "Diltiazem", ["cardizem", "tiazac"], ["ccb", "nondhp_ccb"]),
+  D("verapamil", "Verapamil", ["calan", "verelan", "verelan pm"], ["ccb", "nondhp_ccb"]),
   D("hydralazine", "Hydralazine", ["apresoline"], ["vasodilator"]),
   D("isosorbide-mononitrate", "Isosorbide mononitrate", ["imdur"], ["nitrate"]),
   D("nitroglycerin", "Nitroglycerin", ["ntg", "nitrostat"], ["nitrate"]),
@@ -1615,9 +1623,9 @@ const DRUGS = [
   D("sevelamer", "Sevelamer", ["renagel", "renvela"], ["phosphate_binder"]),
   D("calcitriol", "Calcitriol", ["rocaltrol"], ["vitamin_d"]),
   D("digoxin", "Digoxin", ["lanoxin"], ["antiarrhythmic"]),
-  D("amiodarone", "Amiodarone", ["pacerone", "cordarone"], ["antiarrhythmic", "qt"]),
-  D("dofetilide", "Dofetilide", ["tikosyn"], ["antiarrhythmic", "qt"]),
-  D("dronedarone", "Dronedarone", ["multaq"], ["antiarrhythmic", "qt"]),
+  D("amiodarone", "Amiodarone", ["pacerone", "cordarone", "nexterone"], ["antiarrhythmic", "qt", "qt_high_risk"]),
+  D("dofetilide", "Dofetilide", ["tikosyn"], ["antiarrhythmic", "qt", "qt_high_risk"]),
+  D("dronedarone", "Dronedarone", ["multaq"], ["antiarrhythmic", "qt", "qt_high_risk"]),
 
   D("ibuprofen", "Ibuprofen", ["motrin", "advil"], ["nsaid", "analgesic"]),
   D("naproxen", "Naproxen", ["aleve", "naprosyn"], ["nsaid", "analgesic"]),
@@ -1677,20 +1685,20 @@ const DRUGS = [
   D("aripiprazole", "Aripiprazole", ["abilify"], ["antipsychotic"], { cms: "antipsychotic" }),
   D("clozapine", "Clozapine", ["clozaril"], ["antipsychotic"], { cms: "antipsychotic" }),
   D("ziprasidone", "Ziprasidone", ["geodon"], ["antipsychotic", "qt"], { cms: "antipsychotic" }),
-  D("haloperidol", "Haloperidol", ["haldol"], ["antipsychotic", "beers", "qt"], { cms: "antipsychotic" }),
+  D("haloperidol", "Haloperidol", ["haldol"], ["antipsychotic", "beers", "qt", "qt_high_risk"], { cms: "antipsychotic" }),
   D("risperidone", "Risperidone", ["risperdal"], ["antipsychotic", "beers"], { cms: "antipsychotic" }),
   D("olanzapine", "Olanzapine", ["zyprexa"], ["antipsychotic", "beers"], { cms: "antipsychotic" }),
   D("lurasidone", "Lurasidone", ["latuda"], ["antipsychotic"], { cms: "antipsychotic" }),
   D("paliperidone", "Paliperidone", ["invega"], ["antipsychotic"], { cms: "antipsychotic" }),
   D("brexpiprazole", "Brexpiprazole", ["rexulti"], ["antipsychotic"], { cms: "antipsychotic" }),
-  D("chlorpromazine", "Chlorpromazine", ["thorazine"], ["antipsychotic", "qt"], { cms: "antipsychotic" }),
+  D("chlorpromazine", "Chlorpromazine", ["thorazine"], ["antipsychotic", "qt", "qt_high_risk"], { cms: "antipsychotic" }),
   D("loxapine", "Loxapine", ["loxitane"], ["antipsychotic"], { cms: "antipsychotic" }),
   D("asenapine", "Asenapine", ["saphris"], ["antipsychotic"], { cms: "antipsychotic" }),
   D("cariprazine", "Cariprazine", ["vraylar"], ["antipsychotic"], { cms: "antipsychotic" }),
-  D("pimozide", "Pimozide", ["orap"], ["antipsychotic", "qt"], { cms: "antipsychotic" }),
+  D("pimozide", "Pimozide", ["orap"], ["antipsychotic", "qt", "qt_high_risk"], { cms: "antipsychotic" }),
   D("lumateperone", "Lumateperone", ["caplyta"], ["antipsychotic"], { cms: "antipsychotic" }),
-  D("citalopram", "Citalopram", ["celexa"], ["antidepressant", "ssri", "serotonin", "qt"], { cms: "antidepressant" }),
-  D("escitalopram", "Escitalopram", ["lexapro"], ["antidepressant", "ssri", "serotonin", "qt"], { cms: "antidepressant" }),
+  D("citalopram", "Citalopram", ["celexa"], ["antidepressant", "ssri", "serotonin", "qt", "qt_high_risk"], { cms: "antidepressant" }),
+  D("escitalopram", "Escitalopram", ["lexapro"], ["antidepressant", "ssri", "serotonin", "qt", "qt_high_risk"], { cms: "antidepressant" }),
   D("sertraline", "Sertraline", ["zoloft"], ["antidepressant", "ssri", "serotonin"], { cms: "antidepressant" }),
   D("fluoxetine", "Fluoxetine", ["prozac"], ["antidepressant", "ssri", "serotonin"], { cms: "antidepressant" }),
   D("paroxetine", "Paroxetine", ["paxil"], ["antidepressant", "ssri", "serotonin", "beers"], { cms: "antidepressant" }),
@@ -1746,12 +1754,12 @@ const DRUGS = [
     "sulfamethoxazole tmp", "tmp sulfamethoxazole",
   ], ["antibiotic", "sulfonamide_abx"]),
   D("nitrofurantoin", "Nitrofurantoin", ["macrobid", "macrodantin", "furadantin"], ["antibiotic"]),
-  D("levofloxacin", "Levofloxacin", ["levaquin"], ["antibiotic", "quinolone", "qt"]),
-  D("ciprofloxacin", "Ciprofloxacin", ["cipro"], ["antibiotic", "quinolone", "qt"]),
-  D("moxifloxacin", "Moxifloxacin", ["avelox"], ["antibiotic", "quinolone", "qt"]),
-  D("azithromycin", "Azithromycin", ["zithromax", "zpak", "z pak"], ["antibiotic", "macrolide", "qt"]),
-  D("erythromycin", "Erythromycin", [], ["antibiotic", "macrolide", "qt"]),
-  D("clarithromycin", "Clarithromycin", ["biaxin"], ["antibiotic", "macrolide", "qt"]),
+  D("levofloxacin", "Levofloxacin", ["levaquin"], ["antibiotic", "quinolone", "qt", "qt_high_risk"]),
+  D("ciprofloxacin", "Ciprofloxacin", ["cipro"], ["antibiotic", "quinolone", "qt", "qt_high_risk"]),
+  D("moxifloxacin", "Moxifloxacin", ["avelox"], ["antibiotic", "quinolone", "qt", "qt_high_risk"]),
+  D("azithromycin", "Azithromycin", ["zithromax", "zpak", "z pak"], ["antibiotic", "macrolide", "qt", "qt_high_risk"]),
+  D("erythromycin", "Erythromycin", [], ["antibiotic", "macrolide", "qt", "qt_high_risk"]),
+  D("clarithromycin", "Clarithromycin", ["biaxin"], ["antibiotic", "macrolide", "qt", "qt_high_risk"]),
   D("doxycycline", "Doxycycline", ["vibramycin"], ["antibiotic", "tetracycline"]),
   D("tetracycline", "Tetracycline", ["sumycin"], ["antibiotic", "tetracycline"]),
   D("metronidazole", "Metronidazole", ["flagyl"], ["antibiotic"]),
@@ -1761,7 +1769,7 @@ const DRUGS = [
   D("amikacin", "Amikacin", [], ["antibiotic", "aminoglycoside"]),
   D("clindamycin", "Clindamycin", ["cleocin"], ["antibiotic"]),
   D("linezolid", "Linezolid", ["zyvox"], ["antibiotic", "serotonin"]),
-  D("fluconazole", "Fluconazole", ["diflucan"], ["antifungal", "azole", "qt"]),
+  D("fluconazole", "Fluconazole", ["diflucan"], ["antifungal", "azole", "qt", "qt_high_risk"]),
   D("voriconazole", "Voriconazole", ["vfend"], ["antifungal", "azole", "qt"]),
   D("itraconazole", "Itraconazole", ["sporanox"], ["antifungal", "azole", "qt"]),
   D("posaconazole", "Posaconazole", ["noxafil"], ["antifungal", "azole", "qt"]),
@@ -1789,7 +1797,7 @@ const DRUGS = [
   D("lamivudine-hbv", "Lamivudine (Epivir-HBV)", ["epivir hbv"], ["antiretroviral", "art_nrti", "art_hbv"]),
   D("tenofovir-af-hbv", "Tenofovir alafenamide (Vemlidy)", ["vemlidy"], ["antiretroviral", "art_nrti", "art_taf", "art_hbv"]),
   D("entecavir", "Entecavir", ["baraclude"], ["antiviral", "antiviral_hbv"]),
-  D("pentamidine", "Pentamidine", ["nebupent", "pentam", "pentamidine inhaled"], ["antiprotozoal"]),
+  D("pentamidine", "Pentamidine", ["nebupent", "pentam", "pentamidine inhaled"], ["antiprotozoal", "qt", "qt_high_risk"]),
   D("ritonavir", "Ritonavir", ["norvir"], ["antiretroviral", "art_booster"]),
   D("cobicistat", "Cobicistat", ["tybost"], ["antiretroviral", "art_booster"]),
   D("emtricitabine", "Emtricitabine", ["emtriva"], ["antiretroviral", "art_nrti"]),
@@ -1830,11 +1838,11 @@ const DRUGS = [
   D("hydrocodone-apap", "Hydrocodone/acetaminophen", ["norco", "vicodin", "lortab", "hydrocodone acetaminophen"], ["opioid", "analgesic"], { apapSecond: true }),
   D("morphine", "Morphine", ["ms contin", "roxanol"], ["opioid", "analgesic"]),
   D("hydromorphone", "Hydromorphone", ["dilaudid"], ["opioid", "analgesic"]),
-  D("tramadol", "Tramadol", ["ultram"], ["opioid", "analgesic", "serotonin"]),
+  D("tramadol", "Tramadol", ["ultram", "conzip", "ultram er"], ["opioid", "analgesic", "serotonin"]),
   D("codeine", "Codeine", [], ["opioid", "analgesic"]),
   D("fentanyl", "Fentanyl", ["duragesic"], ["opioid", "analgesic"]),
   D("meperidine", "Meperidine", ["demerol"], ["opioid", "analgesic", "beers"]),
-  D("methadone", "Methadone", ["dolophine", "methadose"], ["opioid", "analgesic", "qt", "moud"]),
+  D("methadone", "Methadone", ["dolophine", "methadose"], ["opioid", "analgesic", "qt", "moud", "qt_high_risk"]),
   D("buprenorphine", "Buprenorphine", ["subutex", "sublocade", "brixadi", "buprenorphine er", "buprenorphine extended release"], ["opioid", "moud"]),
   D("buprenorphine-naloxone", "Buprenorphine/naloxone", ["suboxone", "zubsolv", "bunavail", "buprenorphine naloxone"], ["opioid", "moud"]),
   D("buprenorphine-pain", "Buprenorphine (pain patch or film)", ["butrans", "belbuca"], ["opioid", "analgesic"]),
@@ -1873,12 +1881,12 @@ const DRUGS = [
   D("levothyroxine", "Levothyroxine", ["synthroid", "levoxyl"], ["thyroid"]),
   D("allopurinol", "Allopurinol", ["zyloprim"], ["gout"]),
   D("colchicine", "Colchicine", ["colcrys"], ["gout"]),
-  D("ondansetron", "Ondansetron", ["zofran"], ["antiemetic", "qt"]),
-  D("donepezil", "Donepezil", ["aricept"], ["cognitive", "qt"]),
-  D("hydroxychloroquine", "Hydroxychloroquine", ["plaquenil"], ["dmard", "qt"]),
+  D("ondansetron", "Ondansetron", ["zofran"], ["antiemetic", "qt", "qt_high_risk"]),
+  D("donepezil", "Donepezil", ["aricept"], ["cognitive", "qt", "qt_high_risk"]),
+  D("hydroxychloroquine", "Hydroxychloroquine", ["plaquenil"], ["dmard", "qt", "qt_high_risk"]),
   D("propafenone", "Propafenone", ["rythmol"], ["antiarrhythmic", "qt"]),
-  D("flecainide", "Flecainide", ["tambocor"], ["antiarrhythmic"]),
-  D("disopyramide", "Disopyramide", ["norpace", "norpace cr"], ["antiarrhythmic", "qt"]),
+  D("flecainide", "Flecainide", ["tambocor"], ["antiarrhythmic", "qt", "qt_high_risk"]),
+  D("disopyramide", "Disopyramide", ["norpace", "norpace cr"], ["antiarrhythmic", "qt", "qt_high_risk"]),
   D("ferrous-sulfate", "Ferrous sulfate", ["iron sulfate", "ferrous", "iron"], ["supplement"]),
   D("calcium-vitamin-d", "Calcium/vitamin D", ["calcium vitamin d", "oscal", "calcium with vitamin d"], ["supplement"]),
   D("vitamin-d", "Vitamin D", ["cholecalciferol", "ergocalciferol", "vitamin d3", "vitamin d2"], ["supplement"]),
@@ -1894,7 +1902,7 @@ const DRUGS = [
   D("solifenacin", "Solifenacin", ["vesicare"], ["anticholinergic"]),
   D("darifenacin", "Darifenacin", ["enablex"], ["anticholinergic"]),
   D("trospium", "Trospium", ["sanctura"], ["anticholinergic"]),
-  D("droperidol", "Droperidol", ["inapsine"], ["antipsychotic", "qt"]),
+  D("droperidol", "Droperidol", ["inapsine"], ["antipsychotic", "qt", "qt_high_risk"]),
   D("perphenazine", "Perphenazine", ["trilafon"], ["antipsychotic"]),
   D("fluphenazine", "Fluphenazine", ["prolixin"], ["antipsychotic"]),
   D("pramipexole", "Pramipexole", ["mirapex"], ["dopamine_agonist"]),
@@ -1917,7 +1925,7 @@ const DRUGS = [
   D("tadalafil", "Tadalafil", ["cialis", "adcirca"], ["pde5"]),
   D("vardenafil", "Vardenafil", ["levitra", "staxyn"], ["pde5"]),
   D("riociguat", "Riociguat", ["adempas"], ["sogc"]),
-  D("ivabradine", "Ivabradine", ["corlanor"], ["hf-adjunct"]),
+  D("ivabradine", "Ivabradine", ["corlanor"], ["hf-adjunct", "qt", "qt_high_risk"]),
   D("vericiguat", "Vericiguat", ["verquvo"], ["sgc", "hf-adjunct"]),
   D("midodrine", "Midodrine", ["proamatine"], ["vasopressor"]),
   D("fludrocortisone", "Fludrocortisone", ["florinef"], ["steroid"]),
@@ -1948,14 +1956,14 @@ const DRUGS = [
   D("nalmefene", "Nalmefene", ["opvee", "zurnai"], ["opioid-reversal"]),
   D("naloxegol", "Naloxegol", ["movantik"], ["bowel"]),
   D("methylnaltrexone", "Methylnaltrexone", ["relistor"], ["bowel"]),
-  D("cilostazol", "Cilostazol", ["pletal"], ["pad_symptom"]),
+  D("cilostazol", "Cilostazol", ["pletal"], ["pad_symptom", "qt", "qt_high_risk"]),
   D("iron-sucrose", "Iron sucrose", ["venofer", "iron sucrose"], ["iron_iv"]),
   D("ferric-carboxymaltose", "Ferric carboxymaltose", ["injectafer"], ["iron_iv"]),
   D("ferumoxytol", "Ferumoxytol", ["feraheme"], ["iron_iv"]),
   D("iron-dextran", "Iron dextran", ["infed", "iron dextran"], ["iron_iv"]),
   D("ferric-derisomaltose", "Ferric derisomaltose", ["monoferric"], ["iron_iv"]),
   D("sodium-ferric-gluconate", "Sodium ferric gluconate", ["ferrlecit", "ferric gluconate"], ["iron_iv"]),
-  D("lidocaine", "Lidocaine", ["lidoderm"], ["analgesic", "topical_anesthetic"]),
+  D("lidocaine", "Lidocaine", ["lidoderm", "xylocaine"], ["analgesic", "topical_anesthetic"]),
   D("icosapent", "Icosapent ethyl", ["vascepa"], ["lipid"]),
   D("calcium-carbonate", "Calcium carbonate", ["tums"], ["antacid"]),
   D("cetirizine", "Cetirizine", ["zyrtec"], ["antihistamine"]),
@@ -2001,6 +2009,34 @@ const DRUGS = [
   D("fenofibrate", "Fenofibrate", ["tricor", "lipofen"], ["lipid"]),
   D("sumatriptan", "Sumatriptan", ["imitrex"], ["migraine"]),
   D("rizatriptan", "Rizatriptan", ["maxalt"], ["migraine"]),
+  // v73 (Signal only). qt_high_risk = CredibleMeds "Known Risk of TdP" exactly: the Dec 12, 2023 list
+  // ("Drugs to be avoided by congenital long QT patients"), plus the Apr 2024 (ivabradine, quizartinib) and
+  // Aug 2024 (osimertinib) KR changes. qt alone = conditional or possible risk. Re-check against the live
+  // CredibleMeds list when a registered account is available.
+  D("quinidine", "Quinidine", ["quinidine sulfate", "quinidine gluconate", "quinidine polygalacturonate", "quinidex", "quinaglute"], ["antiarrhythmic", "qt", "qt_high_risk"]),
+  D("procainamide", "Procainamide", ["pronestyl", "procanbid"], ["antiarrhythmic", "qt", "qt_high_risk"]),
+  D("mexiletine", "Mexiletine", ["mexitil"], ["antiarrhythmic"]),
+  D("ibutilide", "Ibutilide", ["corvert"], ["antiarrhythmic", "qt", "qt_high_risk"]),
+  D("adenosine", "Adenosine", ["adenocard", "adenoscan"], ["antiarrhythmic"]),
+  D("esmolol", "Esmolol", ["brevibloc"], ["beta_blocker", "antiarrhythmic"]),
+  D("thioridazine", "Thioridazine", ["mellaril"], ["antipsychotic", "beers", "qt", "qt_high_risk"], { cms: "antipsychotic" }),
+  D("chloroquine", "Chloroquine", ["aralen"], ["antimalarial", "qt", "qt_high_risk"]),
+  D("anagrelide", "Anagrelide", ["agrylin"], ["platelet_reducing", "qt", "qt_high_risk"]),
+  D("vandetanib", "Vandetanib", ["caprelsa"], ["antineoplastic", "qt", "qt_high_risk"]),
+  D("osimertinib", "Osimertinib", ["tagrisso"], ["antineoplastic", "qt", "qt_high_risk"]),
+  D("quizartinib", "Quizartinib", ["vanflyta"], ["antineoplastic", "qt", "qt_high_risk"]),
+  D("mobocertinib", "Mobocertinib", ["exkivity"], ["antineoplastic", "qt", "qt_high_risk"]),
+  D("oxaliplatin", "Oxaliplatin", ["eloxatin"], ["antineoplastic", "qt", "qt_high_risk"]),
+  D("arsenic-trioxide", "Arsenic trioxide", ["trisenox"], ["antineoplastic", "qt", "qt_high_risk"]),
+  D("propofol", "Propofol", ["diprivan"], ["anesthetic", "qt", "qt_high_risk"]),
+  // v73 (Signal only): CKD-SPEC section 6 additions.
+  D("fosfomycin", "Fosfomycin", ["monurol", "fosfomycin tromethamine"], ["antibiotic"]),
+  D("sodium-phosphate-enema", "Sodium phosphate enema", ["fleet enema", "fleet sodium phosphate enema", "fleet sodium phosphates enema", "fleet saline enema", "sodium phosphates enema", "sodium phosphate enema"], ["bowel", "phosphate"]),
+  D("aluminum-hydroxide", "Aluminum hydroxide", ["amphojel", "alternagel"], ["antacid", "aluminum"]),
+  D("aluminum-magnesium-hydroxide", "Aluminum hydroxide/magnesium hydroxide", ["aluminum hydroxide magnesium hydroxide", "aluminum hydroxide/magnesium hydroxide", "aluminum magnesium hydroxide", "maalox", "mylanta"], ["antacid", "aluminum", "magnesium"]),
+  D("aluminum-magnesium-carbonate", "Aluminum hydroxide/magnesium carbonate", ["gaviscon", "aluminum hydroxide magnesium carbonate"], ["antacid", "aluminum", "magnesium"]),
+  D("exenatide", "Exenatide", ["byetta", "bydureon", "bydureon bcise"], ["diabetes_noninsulin", "glp1"]),
+  D("probenecid", "Probenecid", ["probalan"], ["uricosuric"]),
 ];
 
 const ALIASES = [];
@@ -2923,6 +2959,7 @@ function parseLine(rawLine) {
     drugId: drug ? drug.id : null,
     drug: drug || null,
     classes: drug ? drug.classes.slice() : [],
+    extendedRelease: !!(drug && drug.id === "tramadol" && /\b(?:er|xr|xl|sr|extended[\s-]*release|ext\.?\s*rel\w*|conzip)\b/i.test(stripped)),
     switch: drug ? (drug.switch || null) : null,
     cms: drug ? (drug.cms || null) : null,
     unparsed: !drug && !strength.strengthText,
@@ -3914,7 +3951,7 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
         basis: "Per labeling — digoxin toxicity is more likely with hypokalemia. TCP labs step: potassium matters for digoxin. The dose change, if any, is the prescriber's.",
       });
     }
-    const qt = dcMeds.filter((med) => hasClass(med, "qt"));
+    const qt = dcMeds.filter((med) => hasClass(med, "qt") || hasClass(med, "qt_high_risk"));
     if (qt.length) {
       add({
         ruleId: "ddi-qt-lowk",
@@ -5017,11 +5054,11 @@ function applyProblemRules({ add, patient, pta, dc }) {
   }
 
   if (problemOn(patient, "qt")) {
-    const hits = on(list, (med) => !QT_MODERATE.has(med.drugId) && (QT_HIGH.has(med.drugId) || hasClass(med, "macrolide") || hasClass(med, "quinolone") || hasClass(med, "azole")));
-    const moderate = on(list, (med) => QT_MODERATE.has(med.drugId));
+    const hits = on(list, (med) => !QT_MODERATE.has(med.drugId) && (QT_HIGH.has(med.drugId) || hasClass(med, "qt_high_risk") || hasClass(med, "macrolide") || hasClass(med, "quinolone") || hasClass(med, "azole")));
+    const moderate = on(list, (med) => !hits.includes(med) && (QT_MODERATE.has(med.drugId) || hasClass(med, "qt")));
     for (const med of on(list, (item) => item.drugId === "citalopram")) {
       const daily = dailyMg(med);
-      if (patient.age != null && patient.age >= 60 && daily != null && daily > 20) hits.push(med);
+      if (patient.age != null && patient.age >= 60 && daily != null && daily > 20 && !hits.includes(med)) hits.push(med);
     }
     if (hits.length) {
       add({
@@ -9316,7 +9353,7 @@ function analyze(input = {}) {
       });
     }
 
-    if ((med.drugId === "morphine" || med.drugId === "tramadol") && crcl != null && crcl < 30) {
+    if ((med.drugId === "morphine" || (med.drugId === "tramadol" && !med.extendedRelease)) && crcl != null && crcl < 30) {
       add({
         ruleId: "renal-opioid",
         key: med.drugId,
@@ -9504,8 +9541,134 @@ function analyze(input = {}) {
     }
   }
 
-  const qt = dcMeds.filter((m) => hasClass(m, "qt"));
-  if (qt.length >= 2) {
+  // ----- v73 (Signal only): CKD flags per CKD-SPEC.md. Tiers stay separate: renal-ckd-avoid (Avoid / contraindicated),
+  // renal-ckd-dose (dose adjustment), renal-ckd-review (review), renal-ckd-caution (caution), renal-ckd-check (CKD listed, no number).
+  {
+    const ckdListed = ["ckd", "ckd3a", "ckd3b", "ckd4", "ckd5", "esrd"].some((id) => problemOn(patient, id));
+    const dialysis = problemOn(patient, "esrd") || /\b(?:dialysis|hemodialysis|esrd|eskd)\b/i.test(`${patient.problems || ""}\n${patient.problemOther || ""}`);
+    const crV = crcl != null ? crcl : patient.egfr;
+    const egV = patient.egfr != null ? patient.egfr : crcl;
+    const crWhat = crcl != null
+      ? (patient.crclEstimated ? `CrCl ~${crcl} mL/min (stage estimate, not a measured value)` : `CrCl ${crcl} mL/min (${patient.crclOverride != null ? "entered" : "Cockcroft-Gault"})`)
+      : patient.egfr != null ? `eGFR ${egfrPhrase()} mL/min/1.73 m² (CrCl not available, so eGFR was used)` : "";
+    const egWhat = patient.egfr != null
+      ? `eGFR ${egfrPhrase()} mL/min/1.73 m²${patient.egfrEstimated ? " (stage estimate, not a measured value)" : ""}`
+      : crcl != null ? `CrCl ${crcl} mL/min (eGFR not entered)` : "";
+    const sglt = (word) => (med) => (med.drugId || "").split("-").includes(word);
+    const ids = (...list) => (med) => list.includes(med.drugId);
+    const T = [
+      { m: ids("eplerenone"), tier: "avoid", on: "cr", hit: (v) => v <= 30, thr: "CrCl ≤30", verb: "contraindicated", src: "Inspra label", note: "For hypertension the label also contraindicates SCr >2.0 (men) or >1.8 (women), or CrCl <50." },
+      { m: ids("spironolactone"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "2023 Beers Table 6", beers: true, note: "The Aldactone label has no numeric renal cutoff; it warns that impaired renal function raises hyperkalemia risk." },
+      { m: ids("amiloride"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "2023 Beers Table 6", beers: true },
+      { m: ids("triamterene", "triamterene-hctz"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "2023 Beers Table 6", beers: true },
+      { m: (med) => med.drugId === "tramadol" && med.extendedRelease, label: "Tramadol ER", tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "should not be used", src: "tramadol ER label; 2023 Beers Table 6", note: "Beers: avoid ER and reduce the IR dose at CrCl <30." },
+      { m: ids("alendronate"), tier: "avoid", on: "cr", hit: (v) => v < 35, thr: "CrCl <35", verb: "not recommended", src: "Fosamax label" },
+      { m: ids("risedronate"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "not recommended", src: "risedronate label" },
+      { m: ids("zoledronic-acid"), tier: "avoid", on: "cr", hit: (v) => v < 35, thr: "CrCl <35", verb: "contraindicated", src: "zoledronic acid label (osteoporosis product)" },
+      { m: ids("ibandronate"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "app cheat sheet (Unverified: label not checked)" },
+      { m: ids("lithium"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "Lithobid label" },
+      { m: ids("exenatide"), tier: "avoid", on: "cr", hit: (v) => v < 30 || dialysis, thr: "CrCl <30 or ESRD", verb: "not recommended", src: "Byetta label" },
+      { m: ids("sodium-phosphate-enema"), tier: "avoid", on: "cr", any: true, hit: (v) => v < 60, thr: "kidney disease (CKD listed or kidney number under 60)", verb: "do not use", src: "Fleet sodium phosphates enema OTC label (no number on the label; cutoff 60 pending Vince)" },
+      { m: ids("rivaroxaban"), tier: "avoid", on: "cr", hit: (v) => v < 15, thr: "CrCl <15", verb: "avoid", src: "Xarelto label; 2023 Beers Table 6" },
+      { m: ids("edoxaban"), tier: "avoid", on: "cr", hit: (v) => v < 15, thr: "CrCl <15", verb: "avoid", src: "2023 Beers Table 6; app cheat sheet (Unverified: label lines not checked)" },
+      { m: ids("dabigatran"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "2023 Beers Table 6; Pradaxa capsule label", beers: true, note: "Label: AFib CrCl 15–30 is 75 mg BID; CrCl <15 or dialysis, recommendations cannot be provided. VTE treatment at CrCl ≤30: recommendations cannot be provided." },
+      { m: ids("probenecid"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "2023 Beers Table 6", beers: true },
+      { m: ids("apixaban"), tier: "review", on: "cr", hit: (v) => v < 15 || dialysis, thr: "CrCl <15 or dialysis", verb: "review", src: "Eliquis label", note: "Trials did not enroll ESRD on dialysis or CrCl <15; dosing rests on PK data. There is no renal contraindication on the label. NVAF: 2.5 mg BID if 2 or more of age ≥80, weight ≤60 kg, SCr ≥1.5." },
+      { m: sglt("dapagliflozin"), tier: "review", on: "eg", hit: (v) => v < 25, thr: "eGFR <25", verb: "initiation not recommended", src: "Farxiga label", note: "An SGLT2 inhibitor already started can continue. KDIGO 2022 treats T2D and CKD with an SGLT2 inhibitor at eGFR ≥20, so this is a review of the indication, not an avoid flag." },
+      { m: sglt("dapagliflozin"), tier: "review", info: true, on: "eg", hit: (v) => v >= 25 && v < 45, thr: "eGFR <45", verb: "glycemic use not recommended", src: "Farxiga label", note: "Heart failure and CKD indications still apply." },
+      { m: sglt("empagliflozin"), tier: "review", on: "eg", hit: (v) => v < 20, thr: "eGFR <20", verb: "trials did not enroll", src: "Jardiance label", note: "Glycemic use is not recommended at eGFR <30." },
+      { m: sglt("empagliflozin"), tier: "review", info: true, on: "eg", hit: (v) => v >= 20 && v < 30, thr: "eGFR <30", verb: "glycemic use not recommended", src: "Jardiance label", note: "Heart failure and CKD indications still apply." },
+      { m: sglt("canagliflozin"), tier: "review", info: true, on: "eg", hit: (v) => v < 30, thr: "eGFR <30", verb: "glycemic use not recommended", src: "Invokana label" },
+      { m: ids("levetiracetam"), tier: "dose", on: "cr", hit: (v) => v <= 80, thr: "CrCl ≤80", verb: "reduce the dose", src: "2023 Beers Table 6", beers: true },
+      { m: ids("lithium"), tier: "dose", on: "cr", hit: (v) => v >= 30 && v < 60, hitCkd: (v) => v >= 30 && v < 90, thr: "CrCl 30–89", verb: "start lower", src: "Lithobid label" },
+      { m: ids("glipizide"), tier: "dose", on: "cr", hit: (v) => v < 60, thr: "renal impairment", verb: "start 2.5 mg", src: "glipizide ER label" },
+      { m: ids("fenofibrate"), tier: "dose", on: "cr", hit: (v) => v < 60, thr: "CrCl <60", verb: "start low; avoid in severe renal impairment", src: "Tricor label (Unverified: exact wording)" },
+      { m: ids("cimetidine"), tier: "dose", on: "cr", hit: (v) => v < 50, thr: "CrCl <50", verb: "reduce the dose", src: "2023 Beers Table 6", beers: true },
+      { m: ids("glyburide", "glyburide-metformin"), tier: "caution", on: "cr", any: true, hit: (v) => v < 60, thr: "CKD", verb: "caution (hypoglycemia); glipizide preferred", src: "glyburide label (conservative dosing in renal impairment)", note: "Beers avoids glyburide because of age, not kidney function. Not contraindicated." },
+      { m: ids("glimepiride"), tier: "caution", on: "cr", any: true, hit: (v) => v < 60, thr: "CKD", verb: "caution (hypoglycemia)", src: "no renal cutoff checked" },
+      { m: ids("meperidine"), tier: "caution", on: "cr", any: true, hit: (v) => v < 60, thr: "CKD", verb: "caution: normeperidine accumulates", src: "Demerol label; Beers avoids meperidine at any age" },
+      { m: ids("fosfomycin"), tier: "caution", on: "cr", any: true, hit: (v) => v < 60, thr: "CKD", verb: "caution: half-life is longer at low CrCl", src: "Monurol label (PK only, no contraindication)" },
+      { m: ids("digoxin"), tier: "caution", on: "cr", any: true, hit: (v) => v < 60, thr: "CKD", verb: "dose by level", src: "Lanoxin label; Beers avoids doses >0.125 mg/day" },
+      { m: (med) => hasClass(med, "magnesium") && med.drugId !== "magnesium-sulfate", tier: "caution", on: "cr", any: true, hit: (v) => v < 30, thr: "CKD", verb: "avoid or use with caution", src: "app cheat sheet (Unverified: numeric threshold)" },
+      { m: (med) => hasClass(med, "aluminum"), tier: "caution", on: "cr", any: true, hit: (v) => v < 30, thr: "CKD", verb: "use with caution or avoid", src: "Unverified: no label checked" },
+    ];
+    const TIER = {
+      avoid: { ruleId: "renal-ckd-avoid", severity: "high" },
+      review: { ruleId: "renal-ckd-review", severity: "moderate" },
+      dose: { ruleId: "renal-ckd-dose", severity: "moderate" },
+      caution: { ruleId: "renal-ckd-caution", severity: "info" },
+    };
+    const done = new Set();
+    for (const r of T) {
+      for (const med of dcMeds) {
+        if (!r.m(med)) continue;
+        const name = r.label || med.label;
+        const v = r.on === "eg" ? egV : crV;
+        const what = r.on === "eg" ? egWhat : crWhat;
+        const beersNote = r.beers && patient.age != null && patient.age < 65 ? " Beers (age ≥65): this threshold comes from the Beers Criteria, which are written for older adults." : "";
+        const note = r.note ? ` ${r.note}` : "";
+        let tier = TIER[r.tier];
+        let title = "";
+        let why = "";
+        if (v != null && (r.hit(v) || (ckdListed && r.hitCkd && r.hitCkd(v)))) {
+          why = `${lineLabel(med)}: ${r.verb} at ${r.thr} (${r.src}). Patient ${what}.${note}${beersNote}`;
+        } else if (v == null && r.any && ckdListed) {
+          why = `${lineLabel(med)}: ${r.verb} in ${r.thr === "CKD" ? "CKD" : r.thr} (${r.src}). CKD is on the problem list; eGFR/CrCl not entered.${note}`;
+        } else if (v == null && ckdListed && !r.info && (r.tier === "avoid" || r.tier === "review")) {
+          tier = { ruleId: "renal-ckd-check", severity: "moderate" };
+          title = `CKD on problem list; eGFR/CrCl not entered. Check ${name.toLowerCase()}, ${r.verb} at ${r.thr}.`;
+          why = `CKD on problem list; eGFR/CrCl not entered. Check ${name.toLowerCase()}, ${r.verb} at ${r.thr} (${r.src}). This does not claim the threshold is crossed.${note}`;
+        } else continue;
+        const key = `${tier.ruleId}|${med.drugId}|${r.thr}`;
+        if (done.has(key)) continue;
+        done.add(key);
+        if (!title) {
+          if (r.tier === "avoid") title = /contraindicated/.test(r.verb) ? `Renal: contraindicated at ${r.thr}: ${name}` : `Avoid in CKD: ${name}, ${r.thr} (${r.src.split(";")[0].replace(/\s*\(.*$/, "")})`;
+          else if (r.tier === "review") title = `Renal review: ${name}, ${r.verb} at ${r.thr}`;
+          else if (r.tier === "dose") title = `Renal dose adjustment: ${name}, ${r.verb} at ${r.thr}`;
+          else title = `Caution in CKD: ${name}`;
+        }
+        add({
+          ruleId: tier.ruleId,
+          key: `${med.drugId}${r.info ? "-note" : ""}`,
+          category: "Dose adjustment",
+          severity: r.info ? "info" : tier.severity,
+          drug: lineLabel(med),
+          title,
+          why,
+          recommendation: tier.ruleId === "renal-ckd-avoid"
+            ? "CLARIFY with the prescriber: stop or replace it, or document why it stays. Do not invent a dose."
+            : tier.ruleId === "renal-ckd-check"
+              ? "Enter eGFR or CrCl (age, sex, weight, SCr), then re-check this medicine against the threshold."
+              : tier.ruleId === "renal-ckd-dose"
+                ? "Confirm the dose fits the kidney function, or ask the prescriber. Do not invent a dose."
+                : "Review the indication and kidney function with the prescriber and document the plan.",
+          basis: `${r.src}. Threshold: ${r.thr}.`,
+        });
+      }
+    }
+  }
+
+  const qt = dcMeds.filter((m) => hasClass(m, "qt") || hasClass(m, "qt_high_risk"));
+  // v73: 2+ distinct CredibleMeds Known Risk drugs on the discharge list -> one high card (each drug once, PRN counts).
+  const qtHighIds = [...new Set(dcMeds.filter((m) => hasClass(m, "qt_high_risk")).map((m) => m.drugId))];
+  if (qtHighIds.length >= 2) {
+    const qtHigh = qtHighIds.map((id) => dcMeds.find((m) => m.drugId === id));
+    const qtOther = [...new Set(qt.filter((m) => !hasClass(m, "qt_high_risk")).map((m) => m.drugId))].map((id) => dcMeds.find((m) => m.drugId === id));
+    const kBit = patient.k != null ? `Potassium is ${patient.k} mEq/L.` : "Potassium was not entered.";
+    const mgBit = patient.mg != null ? `Magnesium is ${patient.mg} mg/dL.` : "Magnesium was not entered.";
+    add({
+      ruleId: "ddi-qt-highrisk",
+      key: qtHighIds.slice().sort().join("+"),
+      category: "DDI",
+      severity: "high",
+      drug: qtHigh.map((m) => m.label).join(" + "),
+      title: "Two or more high-risk QT (torsades) medicines",
+      why: `${qtHigh.map((m) => lineLabel(m)).join("; ")} are each on the CredibleMeds Known Risk of torsades list.${qtOther.length ? ` ${qtOther.map((m) => m.label).join(", ")} also ${qtOther.length > 1 ? "prolong" : "prolongs"} QT (conditional or possible risk).` : ""} ${kBit} ${mgBit}`,
+      recommendation: "Review whether one agent can be stopped or replaced. Check a recent ECG/QTc, serum potassium and magnesium, and correct low K/Mg. Watch for bradycardia and for CYP3A4 inhibitors that raise levels of QT drugs (for example clarithromycin, erythromycin, azole antifungals).",
+      basis: "CredibleMeds Known Risk of TdP list; additive QT risk.",
+    });
+  } else if (qt.length >= 2) {
     add({
       ruleId: "ddi-qt",
       key: qt.map((m) => m.drugId).sort().join("+"),
@@ -14605,6 +14768,7 @@ const TOPIC_LABELS = {
   k: "K+",
   highalert: "High-alert",
   qt: "QT",
+  qthigh: "High-risk QT",
   inr: "INR",
   level: "Level",
   psych: "Psych",
@@ -14758,7 +14922,9 @@ function classBadges(med, patient) {
   if (classes.includes("insulin") || classes.includes("opioid") || classes.includes("anticoagulant")) {
     out.push(badge("highalert", "amber", "Informational tag from the app's drug classes. High-alert here means insulin, opioid, or anticoagulant. It does not add a flag."));
   }
-  if (classes.includes("qt")) {
+  if (classes.includes("qt_high_risk")) {
+    out.push(badge("qthigh", "amber", "CredibleMeds: known risk of torsades de pointes. Check QTc, K, and Mg, and avoid combining with other QT drugs."));
+  } else if (classes.includes("qt")) {
     out.push(badge("qt", "amber", "Informational tag from the app's qt class. It does not add a flag."));
   }
   const raisesK = classes.includes("acei") || classes.includes("arb") || classes.includes("arni") || classes.includes("mra") || classes.includes("potassium") || classes.includes("potassium_sparing") || med.drugId === "smx-tmp" || med.drugId === "tacrolimus" || med.drugId === "cyclosporine";
@@ -14988,6 +15154,12 @@ const TITLES = {
   "ddi-nsaid-ckd": "NSAID and low kidney function",
   "ddi-opioid-benzo": "Opioid plus a benzodiazepine",
   "ddi-qt": "QT combination",
+  "ddi-qt-highrisk": "Two or more high-risk QT medicines",
+  "renal-ckd-avoid": "Avoid in CKD",
+  "renal-ckd-dose": "CKD dose adjustment",
+  "renal-ckd-review": "CKD review",
+  "renal-ckd-caution": "Caution in CKD",
+  "renal-ckd-check": "CKD listed, kidney number missing",
   "ddi-qt-lowk": "QT medicine and low potassium",
   "ddi-serotonin": "Serotonin combination",
   "ddi-statin-cyp": "Statin and clarithromycin",
@@ -15252,6 +15424,12 @@ const RULEBOOK = [
   R("ddi-nsaid-chf", "NSAID and heart failure.", "Stop the NSAID.", "TCP guide: no NSAIDs in heart failure."),
   R("ddi-nsaid-ckd", "NSAID and low kidney function or CKD.", "Stop the NSAID unless a short monitored course is documented.", "Per labeling and standard drug-disease caution."),
   R("ddi-opioid-benzo", "Opioid plus a benzodiazepine.", "CLARIFY which agent can stop.", "Per labeling — boxed warning against using opioids and benzodiazepines together."),
+  R("ddi-qt-highrisk", "Two or more distinct CredibleMeds Known Risk (High-risk QT) medicines on the discharge list. Replaces the moderate QT-combination card for that list.", "Review whether one can be stopped or replaced. Check ECG/QTc, K, and Mg; correct low K/Mg.", "CredibleMeds Known Risk of TdP list (Dec 2023 plus 2024 KR changes); additive QT risk."),
+  R("renal-ckd-avoid", "A medicine to avoid, or contraindicated, below a kidney threshold (CKD-SPEC): eplerenone, spironolactone, amiloride, triamterene, tramadol ER, bisphosphonates, lithium, exenatide, sodium phosphate enema, rivaroxaban, edoxaban, dabigatran, probenecid.", "CLARIFY: stop or replace, or document why it stays. The card shows the threshold, source, and the patient value.", "Product labels and 2023 Beers Table 6."),
+  R("renal-ckd-dose", "A CKD dose adjustment (levetiracetam, lithium 30–89, glipizide, fenofibrate, cimetidine). Separate from Avoid.", "Confirm the dose fits the kidney function.", "Product labels and 2023 Beers Table 6."),
+  R("renal-ckd-review", "Apixaban at CrCl <15 or dialysis; SGLT2 inhibitor initiation or glycemic-use limits. Review, not avoid.", "Review the indication with the prescriber.", "Eliquis, Farxiga, Jardiance, Invokana labels; KDIGO 2022."),
+  R("renal-ckd-caution", "Caution in CKD with no numeric cutoff: glyburide, glimepiride, meperidine, fosfomycin, digoxin, magnesium and aluminum products.", "Review and document the plan.", "Labels and app cheat sheet; numeric thresholds marked Unverified where not checked."),
+  R("renal-ckd-check", "CKD is on the problem list and no eGFR or CrCl was entered, with a medicine that has a kidney threshold.", "Enter the kidney number and re-check. The card does not claim the threshold is crossed.", "CKD-SPEC trigger logic."),
   R("ddi-qt", "Two or more medicines in the QT class.", "Drop one if possible and check K, Mg, and QTc.", "TCP labs step: additive QT risk."),
   R("ddi-qt-lowk", "A QT-prolonging medicine and potassium under 3.5.", "CLARIFY repletion and a QTc. Do not add another QT medicine.", "TCP labs step. Hypokalemia increases torsades risk."),
   R("ddi-serotonin", "Two different serotonergic medicines (SSRI, SNRI, tramadol, trazodone, linezolid).", "CLARIFY which one remains.", "Per labeling — serotonin-syndrome warnings when these are combined."),
@@ -17412,7 +17590,7 @@ function facetCount(entries, kind, id) {
     if (kind === "action") return actionTagModel(top).kind === id;
     if (kind === "severity") return top.severity === id;
     if (id === "problem") return riskItems((entry.item.row.dcList || []).concat(entry.item.row.ptaList || []), ui.result, true).some((tag) => tag.tone === "red");
-    return riskItems((entry.item.row.dcList || []).concat(entry.item.row.ptaList || []), ui.result, false).some((tag) => tag.topic === id);
+    return riskItems((entry.item.row.dcList || []).concat(entry.item.row.ptaList || []), ui.result, false).some((tag) => tag.topic === id || (id === "qt" && tag.topic === "qthigh"));
   }).length;
 }
 
@@ -19471,7 +19649,7 @@ function rowPassesFilters(item, cards, result) {
   if (ui.severitySet && ui.severitySet.size && (!top || !ui.severitySet.has(top.severity))) return false;
   if (ui.riskSet && ui.riskSet.size) {
     const tags = riskItems((item.row.dcList || []).concat(item.row.ptaList || []), result, false);
-    const hit = [...ui.riskSet].some((id) => id === "problem" ? tags.some((tag) => tag.tone === "red") : tags.some((tag) => tag.topic === id));
+    const hit = [...ui.riskSet].some((id) => id === "problem" ? tags.some((tag) => tag.tone === "red") : tags.some((tag) => tag.topic === id || (id === "qt" && tag.topic === "qthigh")));
     if (!hit) return false;
   }
   if (ui.categoryFilter === "high" && !mine.some((card) => card.severity === "high")) return false;
@@ -19479,7 +19657,7 @@ function rowPassesFilters(item, cards, result) {
   if (ui.riskFilter) {
     const tags = riskItems((item.row.dcList || []).concat(item.row.ptaList || []), result, ui.riskFilter !== "any");
     if (ui.riskFilter === "problem" && !tags.some((tag) => tag.tone === "red")) return false;
-    if (ui.riskFilter !== "problem" && ui.riskFilter !== "any" && !tags.some((tag) => tag.topic === ui.riskFilter)) return false;
+    if (ui.riskFilter !== "problem" && ui.riskFilter !== "any" && !tags.some((tag) => tag.topic === ui.riskFilter || (ui.riskFilter === "qt" && tag.topic === "qthigh"))) return false;
   }
   return true;
 }
@@ -19514,7 +19692,98 @@ function renderImplied(result) {
   }
 }
 
+/* v73 (Signal only): grouped QT-risk and CKD panels in Review. Informational; the cards stay the decision points. */
+const QT_STOP_RE = /\b(?:stopped|stop|discontinued|d\/c(?:'?d)?|dc'?d|held|hold|on hold|off)\b/i;
+function qtLabValue(result) {
+  const patient = (result && result.patient) || {};
+  const text = `${patient.monitoringNotes || ""}\n${patient.problems || ""}\n${patient.problemOther || ""}`;
+  const m = text.match(/\bqtc\b\s*(?:of|is|was|=|:|~)?\s*(\d{3})\s*(?:ms)?/i);
+  return { k: patient.k, mg: patient.mg, qtc: m ? Number(m[1]) : null };
+}
+function renderQtPanel(result, cards) {
+  const panel = $("qt-panel");
+  const body = $("qt-panel-body");
+  if (!panel || !body) return;
+  const lists = [["PTA", (result && result.pta) || []], ["Hospital", (result && result.hosp) || []], ["Discharge", (result && result.dc) || []]];
+  const byId = new Map();
+  for (const [where, meds] of lists) {
+    for (const med of meds) {
+      if (!med || med.unparsed || !(hasClass(med, "qt") || hasClass(med, "qt_high_risk"))) continue;
+      const row = byId.get(med.drugId) || { label: med.label, high: hasClass(med, "qt_high_risk"), where: [], stopped: false, onDc: false };
+      if (!row.where.includes(where)) row.where.push(where);
+      if (where === "Discharge") row.onDc = true;
+      if (med.held || QT_STOP_RE.test(med.raw || "")) row.stopped = true;
+      byId.set(med.drugId, row);
+    }
+  }
+  body.replaceChildren();
+  if (!byId.size) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const labs = qtLabValue(result);
+  const labLine = el("p", { class: "qt-labs" });
+  const lab = (name, value, low, unit) => {
+    if (value == null || value === "") return el("span", { class: "risk neutral", "data-lab": name }, `${name} not entered`);
+    const isLow = low != null && Number(value) < low;
+    return el("span", { class: `risk ${isLow ? "red" : "neutral"}`, "data-lab": name, "data-low": isLow ? "1" : "0" }, `${name} ${value}${unit}`);
+  };
+  labLine.append(el("b", { text: "Latest: " }), lab("K", labs.k, 4.0, ""), " ", lab("Mg", labs.mg, 2.0, " mg/dL"), " ", lab("QTc", labs.qtc, null, " ms"));
+  body.append(labLine);
+  const groups = [["High-risk QT (CredibleMeds Known Risk)", true], ["Conditional or possible risk", false]];
+  for (const [title, high] of groups) {
+    const rows = [...byId.values()].filter((row) => row.high === high);
+    if (!rows.length) continue;
+    const ul = el("ul", { "data-group": high ? "high" : "conditional" });
+    for (const row of rows) {
+      const status = row.stopped ? "stopped" : !row.onDc ? "not on discharge list" : "";
+      ul.append(el("li", { "data-drug": row.label }, el("b", { text: row.label }), ` · ${high ? "High-risk QT" : "Conditional or possible"} · ${row.where.join(" / ")}${status ? ` · ${status}` : ""}`));
+    }
+    body.append(el("h4", { text: title }), ul);
+  }
+  const dcHigh = [...byId.values()].filter((row) => row.high && row.onDc).length;
+  const count = el("p", { class: "qt-count" }, `${dcHigh} high-risk QT ${dcHigh === 1 ? "drug" : "drugs"} on the discharge list.`);
+  const combo = (cards || []).find((card) => card.ruleId === "ddi-qt-highrisk");
+  if (dcHigh >= 2 && combo) {
+    const jump = el("button", { type: "button", class: "btn ghost", id: "qt-combo-link" }, "See the combination alert");
+    jump.addEventListener("click", () => { ui.focusCard = combo.id; renderReview(ui.result, ui.cards); });
+    count.append(" ", jump);
+  }
+  body.append(count);
+  body.append(el("p", {}, el("a", { href: "cheatsheets.html#qt", id: "qt-guide-link" }, "When not to use high-risk QT drugs, and what to monitor")));
+  $("qt-panel-title").textContent = `QT-risk medications on this patient's lists (${byId.size})`;
+}
+const CKD_AVOID_EXISTING = /^(?:renal-metformin|ddi-nsaid-ckd|renal-fondaparinux|renal-nitrofurantoin|renal-dofetilide|renal-duloxetine|renal-baclofen)$/;
+function renderCkdPanel(result) {
+  const panel = $("ckd-panel");
+  const body = $("ckd-panel-body");
+  if (!panel || !body) return;
+  const flags = ((result && result.flags) || []).filter((flag) => /^renal-|^ddi-nsaid-ckd$/.test(flag.ruleId));
+  const tierOf = (flag) => {
+    if (flag.ruleId === "renal-ckd-avoid" || (CKD_AVOID_EXISTING.test(flag.ruleId) && flag.severity === "high")) return "avoid";
+    if (flag.ruleId === "renal-ckd-review") return "review";
+    if (flag.ruleId === "renal-ckd-caution") return "caution";
+    if (flag.ruleId === "renal-ckd-check") return "check";
+    return "dose";
+  };
+  body.replaceChildren();
+  const groups = [["avoid", "Avoid in CKD / contraindicated"], ["dose", "Renal dose adjustment"], ["review", "Review"], ["caution", "Caution"], ["check", "CKD listed, kidney number not entered"]];
+  let n = 0;
+  for (const [id, title] of groups) {
+    const rows = flags.filter((flag) => tierOf(flag) === id);
+    if (!rows.length) continue;
+    n += rows.length;
+    const ul = el("ul", { "data-group": id });
+    for (const flag of rows) ul.append(el("li", { "data-rule": flag.ruleId }, flag.title));
+    body.append(el("h4", { text: title }), ul);
+  }
+  panel.hidden = !n;
+  $("ckd-panel-title").textContent = `Kidney (CKD) medication flags (${n})`;
+}
+
 function renderReview(result, cards) {
+  try { renderQtPanel(result, cards); renderCkdPanel(result); } catch (err) { /* panels are informational */ }
   const rows = (result && result.rows) || [];
   const hosp = linesOf("hosp").length > 0;
   const { rest, continued } = visibleRows(rows, cards);
