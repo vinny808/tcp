@@ -588,6 +588,9 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 .qt-labs .risk { display: inline-flex; align-items: center; white-space: nowrap; }
 #qt-guide-link { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; font-size: 12.5px; line-height: 16px; color: #0A3FC9; font-weight: 700; text-decoration: underline; }
 .qt-panel summary { min-height: 32px; display: flex; align-items: center; }
+/* v76: SNF order reference link tap area */
+#snf-ref-link{white-space:nowrap}
+#snf-ref-link::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
 [data-design="sg"] #dismissed-wrap { position: absolute; right: 0; bottom: 0; z-index: 3; margin: 0; background: var(--paper); }
 [data-design="sg"] .focus .decs3 button, [data-design="sg"] .phone-card .dec button { flex: 1 1 11rem; min-width: min(100%, 11rem); max-width: 100%; min-height: 64px; border: 3px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 18px; white-space: normal; overflow: visible; }
 [data-design="sg"] .decs3 .confirm-line button { flex: 0 0 auto; min-width: 0; min-height: 32px; height: 32px; max-height: 32px; padding: 0 12px; font-size: 16px; }
@@ -1065,7 +1068,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
             </div>
           </div>
           <div class="callout" id="snf-banner" hidden>
-            <p>SNF discharge. SNFs do not use KPHC. Nurses enter orders by hand and follow them as written.</p>
+            <p>SNF discharge. SNFs do not use the hospital's EHR. Nurses enter orders by hand and follow them as written. <a class="source-link" id="snf-ref-link" href="cheatsheets.html#snf">SNF order reference</a></p>
           </div>
           <label class="field">BP <input id="bp" inputmode="numeric" autocomplete="off" placeholder="100 / 62" aria-label="Blood pressure, systolic slash diastolic"></label>
         </div>
@@ -16220,7 +16223,7 @@ const HOWTO_STEPS = [
       "Personal patient lists can miss changes. Recheck the dashboard during the shift for new discharge orders.",
       "Skip, with no documentation needed: discharged from ED/CDA, ACAH, hospice, ED observation, acute rehab, MCH/pediatrics, PACU, deceased, or transfer to another acute facility or hospital.",
     ],
-    app: "This app does not open the KPHC dashboard. Build the worklist there, then bring one de-identified patient here.",
+    app: "This app does not open the EHR dashboard. Build the worklist there, then bring one de-identified patient here.",
   },
   {
     id: "2",
@@ -16232,13 +16235,13 @@ const HOWTO_STEPS = [
       "Leave the note open and fill it in as you go. Use only .TCPDISCHARGENOTE2026. If it is not in the smartphrase, it is not counted.",
     ],
     check: [
-      "The training deck says to enter the patient’s medical record number and open the chart in KPHC so you have the clinical information needed for reconciliation.",
+      "The training deck says to enter the patient’s medical record number and open the chart in the EHR so you have the clinical information needed for reconciliation.",
     ],
     misses: [
       "A personal smartphrase will not be counted.",
       "A separate i-Vent is not needed. The TCP note covers it.",
     ],
-    app: "Draft the note from the lists and findings already on this page. The app does not file .TCPDISCHARGENOTE2026 in KPHC.",
+    app: "Draft the note from the lists and findings already on this page. The app does not file .TCPDISCHARGENOTE2026 in the EHR.",
     jumps: [{ label: "Note draft", panel: "output", focus: "note-out" }],
   },
   {
@@ -16300,7 +16303,7 @@ const HOWTO_STEPS = [
       "Practice cases: prednisone “take as directed,” insulin glargine “use as directed,” furosemide “1 to 2 tablets daily PRN swelling,” and oxycodone “1–2 tabs.”",
       "Manual Hold with no plan to resume, hold, or stop.",
     ],
-    app: "Put hospital orders in the Hospital list and the AVS list in Discharge. This page does not sign or change KPHC orders.",
+    app: "Put hospital orders in the Hospital list and the AVS list in Discharge. This page does not sign or change EHR orders.",
     jumps: [
       { label: "Hospital list", panel: "", focus: "hosp" },
       { label: "Discharge list", panel: "", focus: "dc" },
@@ -16400,7 +16403,7 @@ const HOWTO_STEPS = [
       "Leaving a Medication Review drop-down blank. The checklist rows are those drop-downs.",
       "Filing a personal smartphrase, or a separate i-Vent, instead of the TCP note.",
     ],
-    app: "The note draft can start the recommendation text. Paste the parts you want into .TCPDISCHARGENOTE2026. Finish every smartphrase section in KPHC.",
+    app: "The note draft can start the recommendation text. Paste the parts you want into .TCPDISCHARGENOTE2026. Finish every smartphrase section in the EHR.",
     jumps: [{ label: "Note draft", panel: "output", focus: "note-out" }],
   },
   {
@@ -16420,7 +16423,7 @@ const HOWTO_STEPS = [
       "Closing the chart without Mark as Reviewed. The dashboard will still show the patient as not reviewed.",
       "Signing before a safety issue is escalated, if the patient has not left yet.",
     ],
-    app: "Mark as Reviewed and the signature are in KPHC, not in this app.",
+    app: "Mark as Reviewed and the signature are in the EHR, not in this app.",
   },
 ];
 
@@ -16507,7 +16510,7 @@ function howtoHtml() {
     </article>`
   )).join("");
   return `<p class="help">A guided walkthrough of a TCP discharge medication reconciliation. The steps follow the TCP Quick Guide for OCS Pharmacists, in that order. Paths and the smartphrase name are quoted from the sources. Anything the sources do not specify is marked per local workflow.</p>
-    <p id="howto-snf-now" class="callout" hidden>This discharge is to a SNF. Nurses there do not use KPHC. They enter orders by hand and follow them as written. Use the SNF box below.</p>
+    <p id="howto-snf-now" class="callout" hidden>This discharge is to a SNF. Nurses there do not use the hospital's EHR. They enter orders by hand and follow them as written. Use the SNF box below.</p>
     <section class="howto-block" id="howto-qualify">
       <h3>Who qualifies, and who to skip</h3>
       <p>TCP score greater than 1. 10 points each: anticoagulant discharge order, CHF, High TSL, Medium TSL plus age 75 or older, SNF discharge, and BPC 4118.5 (readmit within 30 days plus 10 or more meds). 1 point: anticoagulant at admission only.</p>
@@ -16528,7 +16531,7 @@ function howtoHtml() {
     </section>
     <section class="howto-block" id="howto-snf">
       <h3>SNF discharges</h3>
-      <p>SNFs do not use KPHC. Nurses enter orders by hand and follow them as written. Unclear or inaccurate orders can delay therapy or lead to readmission. This box stays on this page. It is also highlighted when Disposition is SNF.</p>
+      <p>SNFs do not use the hospital's EHR. Nurses enter orders by hand and follow them as written. Unclear or inaccurate orders can delay therapy or lead to readmission. This box stays on this page. It is also highlighted when Disposition is SNF.</p>
       <ul>
         <li>Start and end dates on antibiotics, anticoagulants, and steroid tapers.</li>
         <li>Warfarin: indication, INR goal, last INR, next draw, and anticoag clinic.</li>
