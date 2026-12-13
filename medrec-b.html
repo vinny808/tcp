@@ -578,6 +578,16 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 .qt-panel ul { margin: 0 0 6px; padding-left: 18px; }
 .qt-panel li { margin: 2px 0; }
 .qt-panel .qt-labs, .qt-panel .qt-count { margin: 6px 0; }
+/* v74 polish (CSS only) */
+.risk.qthigh { white-space: nowrap; }
+@media (max-width: 700px) {
+  .lines li:has(.risk.qthigh) { flex-wrap: wrap; }
+  .lines li:has(.risk.qthigh) > .risk-row { order: 1; flex-basis: 100%; }
+  .lines li:has(.risk.qthigh) > .sig { flex: 1 1 0; }
+}
+.qt-labs .risk { display: inline-flex; align-items: center; white-space: nowrap; }
+#qt-guide-link { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; font-size: 12.5px; line-height: 16px; color: #0A3FC9; font-weight: 700; text-decoration: underline; }
+.qt-panel summary { min-height: 32px; display: flex; align-items: center; }
 [data-design="sg"] #dismissed-wrap { position: absolute; right: 0; bottom: 0; z-index: 3; margin: 0; background: var(--paper); }
 [data-design="sg"] .focus .decs3 button, [data-design="sg"] .phone-card .dec button { flex: 1 1 11rem; min-width: min(100%, 11rem); max-width: 100%; min-height: 64px; border: 3px solid var(--ink); background: var(--paper); font-weight: 900; font-size: 18px; white-space: normal; overflow: visible; }
 [data-design="sg"] .decs3 .confirm-line button { flex: 0 0 auto; min-width: 0; min-height: 32px; height: 32px; max-height: 32px; padding: 0 12px; font-size: 16px; }
@@ -18783,7 +18793,7 @@ function riskRow(items) {
   const row = el("span", { class: "risk-row" });
   const symbol = { red: "▲", amber: "◆", neutral: "✓" };
   for (const item of items) {
-    const button = el("button", { type: "button", class: `risk ${item.tone}`, "aria-expanded": "false" }, `${symbol[item.tone] || "◆"} ${item.label}`);
+    const button = el("button", { type: "button", class: `risk ${item.tone}${item.topic === "qthigh" ? " qthigh" : ""}`, "aria-expanded": "false" }, `${symbol[item.tone] || "◆"} ${item.label}`);
     button.addEventListener("click", () => {
       const open = button.getAttribute("aria-expanded") === "true";
       button.setAttribute("aria-expanded", open ? "false" : "true");
