@@ -12558,7 +12558,7 @@ function decideRow(row, result) {
   const primary = (row.dcList && row.dcList[0]) || (row.ptaList && row.ptaList[0]) || (row.hospList && row.hospList[0]);
   if (!primary) return null;
   const touchRow = isSwitchIn(row) ? (switchedRows(result.rows).find((g) => g.switchGroup === row.switchGroup) || row) : row;
-  let related = flags.filter((flag) => touches(flag, touchRow))
+  let related = (isSwitchIn(row) ? switchMemberFlags(row, result) : flags.filter((flag) => touches(flag, touchRow)))
     .slice()
     .sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
   if (related.some((flag) => flag.ruleId !== "course-open" && flag.severity !== "info" && flag.ruleId !== "adherence-100")) {
@@ -12946,6 +12946,25 @@ function decideRow(row, result) {
   });
 }
 
+// v78a: a swap group with 2+ discharge-side drugs used to hand the whole group's flags to every member row.
+// Now each flag goes to exactly one member: the first whose own meds it touches (else the first member).
+function switchMemberFlags(row, result) {
+  const flags = result.flags || [];
+  const merged = switchedRows(result.rows).find((g) => g.switchGroup === row.switchGroup) || row;
+  const members = (result.rows || []).filter((r) => r.switchGroup === row.switchGroup && (r.dcList || []).length)
+    .sort((a, b) => (a.switchSeq || 0) - (b.switchSeq || 0));
+  if (members.length < 2) return flags.filter((flag) => touches(flag, merged));
+  const claimed = new Map();
+  return flags.filter((flag) => {
+    if (!touches(flag, merged)) return false;
+    const owner = members.find((member) => touches(flag, member)) || members[0];
+    // A rule that fires for several drugs in the group is carded once for the group (as before the split).
+    if (flag.ruleId && claimed.has(flag.ruleId) && claimed.get(flag.ruleId) !== owner) return false;
+    if (flag.ruleId) claimed.set(flag.ruleId, owner);
+    return owner === row;
+  });
+}
+
 function extraIssueCards(row, result, primary) {
   if (!primary) return [];
   if (row.switchGroup && !(row.dcList || []).length) return [];
@@ -12957,7 +12976,7 @@ function extraIssueCards(row, result, primary) {
     if (flag.category === "Guideline gap" || flag.severity === "info" || flag.severity === "none") continue;
     if (flag.ruleId === "adherence-100" || flag.ruleId === "course-open") continue;
     if (flag.ruleId === "omission" && row.status === "omitted") continue;
-    if (!touches(flag, touchRow)) continue;
+    if (isSwitchIn(row) ? !switchMemberFlags(row, result).includes(flag) : !touches(flag, touchRow)) continue;
     if (primary.reason && flag.title && String(primary.reason).includes(flag.title)) continue;
     used.add(flag.ruleId);
     const monitor = flag.actionType === "MONITOR";
