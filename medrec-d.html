@@ -3115,20 +3115,15 @@ function compareTwo(pta, dc) {
   for (const p of ptaLeft) if (!p.used) bucket(p, "pta");
   for (const d of dcLeft) if (!d.used) bucket(d, "dc");
 
+  // v77: a same-class swap is NOT one row. Each drug keeps its own row (stopped / new); the rows share a switchGroup tag.
+  let swN = 0;
   for (const group of groups.values()) {
     if (!group.pta.length || !group.dc.length) continue;
-    for (const p of group.pta) p.used = true;
-    for (const d of group.dc) d.used = true;
-    const ptaList = group.pta.map((p) => p.m);
-    const dcList = group.dc.map((d) => d.m);
-    rows.push(withHosp({
-      status: "switched",
-      ptaList,
-      dcList,
-      summary: listLabel(ptaList) === listLabel(dcList) ? listLabel(dcList) : `${listLabel(ptaList)} → ${listLabel(dcList)}`,
-      diffs: ["class"],
-    }));
+    swN += 1;
+    for (const p of group.pta) p.sw = { id: `sw${swN}`, seq: p.i };
+    for (const d of group.dc) d.sw = { id: `sw${swN}`, seq: 1000 + d.i };
   }
+  const swInfo = (x) => (x.sw ? { switchGroup: x.sw.id, switchSeq: x.sw.seq } : {});
 
   for (const p of ptaLeft) {
     if (p.used) continue;
@@ -3138,6 +3133,7 @@ function compareTwo(pta, dc) {
       dcList: [],
       summary: p.m.raw,
       diffs: [],
+      ...swInfo(p),
     }));
   }
   for (const d of dcLeft) {
@@ -3148,6 +3144,7 @@ function compareTwo(pta, dc) {
       dcList: [d.m],
       summary: d.m.raw,
       diffs: [],
+      ...swInfo(d),
     }));
   }
 
@@ -3255,6 +3252,7 @@ function compareThree(pta, dc, hosp) {
 
   const groups = new Map();
   const kept = [];
+  let swN = 0;
   for (const row of rows) {
     const med = row.ptaList.concat(row.hospList, row.dcList).find((item) => switchKey(item));
     const key = med ? switchKey(med) : null;
@@ -3274,13 +3272,13 @@ function compareThree(pta, dc, hosp) {
       if (row.dcList.length) multiSide.add("d");
     }
     if (group.length > 1 && multiSide.size >= 2) {
-      const merged = blankRow();
+      // v77: keep one row per drug; tag them as a same-class swap instead of merging them into one "continued" row.
+      swN += 1;
       for (const row of group) {
-        merged.ptaList.push(...row.ptaList);
-        merged.hospList.push(...row.hospList);
-        merged.dcList.push(...row.dcList);
+        row.switchGroup = `sw${swN}`;
+        row.switchSeq = rows.indexOf(row);
       }
-      kept.push(finalize(merged));
+      kept.push(...group);
     } else if (group.length > 1 && span < 2) {
       kept.push(...group);
     } else {
@@ -3316,6 +3314,58 @@ function compareThree(pta, dc, hosp) {
 function compareLists(pta, dc, hosp) {
   if (!hosp || !hosp.length) return compareTwo(pta, dc);
   return compareThree(pta, dc, hosp);
+}
+
+// v77: rows that belong to a same-class swap carry a switchGroup tag.
+function isSwitchIn(row) {
+  return !!(row && row.switchGroup && (row.dcList || []).length);
+}
+
+// The merged "switched" pseudo-row for each swap group. Used only by rules/notes that reason about the swap as a whole.
+function switchedRows(rows) {
+  const groups = new Map();
+  for (const row of rows || []) {
+    if (!row.switchGroup) continue;
+    if (!groups.has(row.switchGroup)) groups.set(row.switchGroup, []);
+    groups.get(row.switchGroup).push(row);
+  }
+  const out = [];
+  for (const [id, members] of groups) {
+    members.sort((a, b) => (a.switchSeq || 0) - (b.switchSeq || 0));
+    const merged = blankRow();
+    for (const row of members) {
+      merged.ptaList.push(...row.ptaList);
+      merged.hospList.push(...(row.hospList || []));
+      merged.dcList.push(...row.dcList);
+    }
+    merged.switchGroup = id;
+    out.push(finalize(merged));
+  }
+  return out;
+}
+
+// The pre-v77 row list (same-class swaps merged into one "switched" row). Rules written against that shape read this;
+// the Review list and the cards read the per-drug rows.
+function legacyRows(rows, pta, hosp, dc) {
+  if (!(rows || []).some((r) => r.switchGroup)) return rows;
+  const rank = { switched: 0, changed: 1, omitted: 2, new: 3, inpatient: 4, unparsed: 5, continued: 6 };
+  const idx = (row) => {
+    const med = row.ptaList[0] || (row.hospList || [])[0] || row.dcList[0];
+    if (!med) return 9999;
+    const pi = (pta || []).indexOf(med);
+    if (pi >= 0) return pi;
+    const hi = (hosp || []).indexOf(med);
+    if (hi >= 0) return 1000 + hi;
+    const di = (dc || []).indexOf(med);
+    return 2000 + (di < 0 ? 999 : di);
+  };
+  const out = rows.filter((r) => !r.switchGroup).concat(switchedRows(rows));
+  out.sort((a, b) => {
+    const d = (rank[a.status] ?? 9) - (rank[b.status] ?? 9);
+    if (d) return d;
+    return idx(a) - idx(b);
+  });
+  return out;
 }
 
 function rowsTouching(rows, drugId) {
@@ -8351,7 +8401,8 @@ function analyze(input = {}) {
   const crclCalc = cockcroftGault(patient);
   let crcl = patient.crclOverride != null ? patient.crclOverride : (crclCalc ? crclCalc.rounded : null);
   const threeWay = hosp.some((m) => !m.unparsed);
-  const rows = compareLists(pta, dc, threeWay ? hosp : []);
+  const splitRows = compareLists(pta, dc, threeWay ? hosp : []);
+  const rows = legacyRows(splitRows, pta, threeWay ? hosp : [], dc);
   const chf = hasChf(patient);
   const hfref = isHfref(patient);
   const snf = patient.disposition === "snf";
@@ -10175,7 +10226,7 @@ function analyze(input = {}) {
 
   sortFlags(flags);
   const hfAvoid = [...new Set(flags.filter((flag) => HF_AVOID_RULES.has(flag.ruleId)).flatMap((flag) => String(flag.key || "").split("+")).filter(Boolean))];
-  return { patient, pta, hosp, dc, threeWay, rows, flags, crcl, crclCalc, hfref, chf, snf, hfAvoid };
+  return { patient, pta, hosp, dc, threeWay, rows: splitRows, flags, crcl, crclCalc, hfref, chf, snf, hfAvoid };
 }
 
 function activeHospital(row) {
@@ -10603,7 +10654,7 @@ function rowLines(rows) {
 }
 
 function formatSummary(result) {
-  const rows = result.rows || [];
+  const rows = legacyRows(result.rows || [], result.pta, result.threeWay ? result.hosp : [], result.dc);
   const hospCount = (result.hosp || []).filter((m) => !m.unparsed).length;
   const lines = [];
   lines.push("START / CHANGE / CONTINUE / STOP");
@@ -12506,7 +12557,8 @@ function decideRow(row, result) {
   const meds = medsOf(row);
   const primary = (row.dcList && row.dcList[0]) || (row.ptaList && row.ptaList[0]) || (row.hospList && row.hospList[0]);
   if (!primary) return null;
-  let related = flags.filter((flag) => touches(flag, row))
+  const touchRow = isSwitchIn(row) ? (switchedRows(result.rows).find((g) => g.switchGroup === row.switchGroup) || row) : row;
+  let related = flags.filter((flag) => touches(flag, touchRow))
     .slice()
     .sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
   if (related.some((flag) => flag.ruleId !== "course-open" && flag.severity !== "info" && flag.ruleId !== "adherence-100")) {
@@ -12533,6 +12585,21 @@ function decideRow(row, result) {
       basis: "Rewrite it as drug, strength, route, and frequency before relying on the check.",
       inTable: false,
       manualReview: true,
+    });
+  }
+
+  if (row.status === "omitted" && row.switchGroup && !(row.dcList || []).length) {
+    const peers = (result.rows || [])
+      .filter((r) => r !== row && r.switchGroup === row.switchGroup && (r.dcList || []).length)
+      .flatMap((r) => r.dcList)
+      .map((m) => lineLabel(m));
+    return card({
+      ...base,
+      action: "STOP",
+      actionLabel: "STOP",
+      reason: `Stopped at discharge and replaced by ${peers.join("; ") || "another drug in the same class"}. Confirm the stop is intended.`,
+      severity: "info",
+      basis: "A different drug in the same class takes its place. They are separate medicines, so the home drug shows as stopped and the discharge drug as new.",
     });
   }
 
@@ -12669,7 +12736,7 @@ function decideRow(row, result) {
   }
 
   const interchangeEarly = related.find((flag) => flag.ruleId === "three-interchange");
-  if (interchangeEarly && row.status === "switched") {
+  if (interchangeEarly && isSwitchIn(row)) {
     return card({
       ...base,
       action: "CLARIFY",
@@ -12706,7 +12773,7 @@ function decideRow(row, result) {
   }
 
   const interchange = related.find((flag) => flag.ruleId === "three-interchange");
-  if (row.status === "switched") {
+  if (isSwitchIn(row)) {
     return card({
       ...base,
       action: "CLARIFY",
@@ -12881,6 +12948,8 @@ function decideRow(row, result) {
 
 function extraIssueCards(row, result, primary) {
   if (!primary) return [];
+  if (row.switchGroup && !(row.dcList || []).length) return [];
+  const touchRow = isSwitchIn(row) ? (switchedRows(result.rows).find((g) => g.switchGroup === row.switchGroup) || row) : row;
   const used = new Set(primary.ruleId ? [primary.ruleId] : []);
   const extras = [];
   for (const flag of result.flags || []) {
@@ -12888,7 +12957,7 @@ function extraIssueCards(row, result, primary) {
     if (flag.category === "Guideline gap" || flag.severity === "info" || flag.severity === "none") continue;
     if (flag.ruleId === "adherence-100" || flag.ruleId === "course-open") continue;
     if (flag.ruleId === "omission" && row.status === "omitted") continue;
-    if (!touches(flag, row)) continue;
+    if (!touches(flag, touchRow)) continue;
     if (primary.reason && flag.title && String(primary.reason).includes(flag.title)) continue;
     used.add(flag.ruleId);
     const monitor = flag.actionType === "MONITOR";
