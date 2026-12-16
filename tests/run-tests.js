@@ -40,6 +40,14 @@ for (const c of cases) {
   console.log(`${failures === before ? "ok  " : "FAIL"} ${c.name} (${flags.length} flags)`);
 }
 
+for (const [id, example] of Object.entries(EXAMPLES)) {
+  if (!Array.isArray(example.expect)) continue;
+  const { flags } = analyze(exampleInput(id));
+  const before = failures;
+  for (const m of example.expect) if (!flags.some((f) => matches(f, m))) fail(`example ${id}: missing ${m}`);
+  console.log(`${failures === before ? "ok  " : "FAIL"} realistic case ${id} (${flags.length} flags, ${example.expect.length} expected findings)`);
+}
+
 const snapPath = path.join(__dirname, "examples-snapshot.json");
 const snap = {};
 for (const id of Object.keys(EXAMPLES)) {

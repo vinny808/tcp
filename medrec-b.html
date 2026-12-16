@@ -5495,6 +5495,10 @@ function patientFromExample(example) {
     chf,
     dischargeDate: p.dischargeDate || "",
     monitoringNotes: p.monitoringNotes || "",
+    na: p.na ?? "",
+    glucoseLow: p.glucoseLow ?? "",
+    abxStart: p.abxStart || "",
+    workflow: p.workflow || {},
     intentionalStops: [],
   };
 }
@@ -6010,6 +6014,7 @@ function renderProblems() {
   const query = ($("problem-find").value || "").trim().toLowerCase();
   host.replaceChildren();
   for (const group of PROBLEM_GROUPS) {
+    if (group.typedOnly) continue;
     const box = el("div", { class: "checks" });
     let shown = 0;
     for (const item of group.items) {
@@ -7849,6 +7854,7 @@ function loadExample(id) {
   ui.hfOverride = "auto";
   $("hf-override").value = "auto";
   ui.decisions = {};
+  writeWorkflow(patient.workflow || {});
   ui.intentionalStops = [];
   ui.phoneIndex = 0;
   showStep(allergyLocked(allergyState()) ? "patient" : "review");
@@ -8057,10 +8063,13 @@ function moveRow(delta) {
 
 function init() {
   renderProblems();
-  for (const [id, title] of Object.entries(EXAMPLES)) {
-    if (title.signalOnly && document.documentElement.getAttribute("data-design") === "ob") continue;
-    $("load-example").append(el("option", { value: id }, title.title || id));
+  const realGroup = el("optgroup", { label: "Realistic patients" });
+  const testGroup = el("optgroup", { label: "Rule test cases (one rule each)" });
+  for (const [id, example] of Object.entries(EXAMPLES)) {
+    const option = el("option", { value: id }, example.title || id);
+    (example.real ? realGroup : testGroup).append(option);
   }
+  $("load-example").append(realGroup, testGroup);
   document.querySelectorAll("[data-step]").forEach((node) => node.addEventListener("click", () => showStep(node.getAttribute("data-step"))));
   $("tools-open").addEventListener("click", () => $("tools").showModal());
   $("tools-close").addEventListener("click", () => $("tools").close());

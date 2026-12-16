@@ -456,6 +456,9 @@ const DRUGS = [
   D("vitamin-d", "Vitamin D", ["cholecalciferol", "ergocalciferol", "vitamin d3", "vitamin d2"], ["supplement"]),
   D("folic-acid", "Folic acid", ["folate"], ["supplement"]),
   D("thiamine", "Thiamine", ["vitamin b1", "vit b1"], ["supplement"]),
+  D("multivitamin", "Multivitamin", ["mvi", "multivitamins", "multiple vitamins", "centrum"], ["supplement"]),
+  D("omega-3", "Omega-3 fatty acids (fish oil)", ["fish oil", "omega 3", "omega-3", "lovaza"], ["supplement"]),
+  D("valganciclovir", "Valganciclovir", ["valcyte"], ["antiviral"]),
   D("dicyclomine", "Dicyclomine", ["bentyl"], ["anticholinergic", "beers"]),
   D("hyoscyamine", "Hyoscyamine", ["levsin"], ["anticholinergic", "beers"]),
   D("trihexyphenidyl", "Trihexyphenidyl", ["artane"], ["anticholinergic", "beers"]),
@@ -2106,9 +2109,43 @@ const PROBLEM_GROUPS = [
     ],
   },
   {
+    id: "infection",
+    label: "Infection and course length",
+    items: [
+      { id: "uti", label: "UTI / pyelonephritis", text: "UTI or pyelonephritis" },
+      { id: "cellulitis", label: "Cellulitis / skin infection", text: "cellulitis" },
+      { id: "deepinf", label: "Bacteremia / osteomyelitis / endocarditis / abscess (long course)", text: "deep or bloodstream infection" },
+    ],
+  },
+  {
+    id: "typed",
+    label: "Recognized when typed",
+    typedOnly: true,
+    items: [
+      { id: "hypoglycemia", label: "Hypoglycemia history", text: "hypoglycemia" },
+      { id: "obesity", label: "Obesity / bariatric surgery", text: "obesity" },
+      { id: "bariatric", label: "Bariatric surgery", text: "bariatric surgery" },
+      { id: "neuropathy", label: "Peripheral neuropathy", text: "neuropathy" },
+      { id: "constipation", label: "Constipation", text: "constipation" },
+      { id: "barrett", label: "Barrett's / severe esophagitis", text: "Barrett's esophagus" },
+      { id: "rheum", label: "PMR / lupus / vasculitis", text: "rheumatologic disease on steroids" },
+      { id: "hbv", label: "Hepatitis B", text: "hepatitis B" },
+      { id: "hcv", label: "Hepatitis C", text: "hepatitis C" },
+      { id: "neutropenia", label: "Neutropenia", text: "neutropenia" },
+      { id: "breastfeeding", label: "Breastfeeding", text: "breastfeeding" },
+      { id: "frailty", label: "Frailty", text: "frailty" },
+      { id: "rhabdo", label: "Rhabdomyolysis", text: "rhabdomyolysis" },
+      { id: "hypokalemia", label: "Hypokalemia", text: "hypokalemia" },
+      { id: "comfort", label: "Hospice / comfort care", text: "comfort care" },
+    ],
+  },
+  {
     id: "other",
     label: "Other",
     items: [
+      { id: "dysphagia", label: "Dysphagia / tube feeding", text: "dysphagia or tube feeding" },
+      { id: "orthostasis", label: "Orthostatic hypotension / syncope / bradycardia", text: "orthostatic hypotension, syncope, or bradycardia" },
+      { id: "adrenal", label: "Adrenal insufficiency", text: "adrenal insufficiency" },
       { id: "falls", label: "Falls risk", text: "falls" },
       { id: "bph", label: "BPH / urinary retention", text: "urinary retention" },
       { id: "gout", label: "Gout", text: "gout" },
@@ -2147,7 +2184,7 @@ function problemPhrase(id) {
 const SYNONYMS = {
   hf: ["chf", "hf", "hfref", "hfpef", "hfrecef", "hfimpef", "heart failure", "congestive heart failure"],
   htn: ["htn", "hypertension", "high blood pressure"],
-  cad: ["cad", "mi", "myocardial infarction", "coronary artery disease"],
+  cad: ["nstemi", "stemi", "coronary stent", "s/p pci", "ischemic heart disease", "cad", "mi", "myocardial infarction", "coronary artery disease"],
   afib: ["af", "afib", "a-fib", "a fib", "atrial fibrillation", "atrial flutter"],
   vte: ["vte", "dvt", "pe", "pulmonary embolism", "deep vein thrombosis"],
   stroke: ["stroke", "tia", "cva"],
@@ -2165,48 +2202,69 @@ const SYNONYMS = {
   tobacco: ["tobacco", "tobacco use", "smoking", "smoker", "cigarettes"],
   substance: ["other substance use", "substance use"],
   incontinence: ["urinary incontinence", "incontinence"],
-  sensory: ["hearing impairment", "vision impairment", "hearing or vision impairment", "low vision", "hard of hearing"],
-  aki: ["aki", "acute kidney injury", "kidney"],
-  esrd: ["esrd", "dialysis", "hemodialysis", "hd"],
-  hyperk: ["hyperkalemia", "high potassium"],
-  hypona: ["hyponatremia"],
+  sensory: ["hearing loss", "deaf", "blindness", "legally blind", "macular degeneration", "hearing impairment", "vision impairment", "hearing or vision impairment", "low vision", "hard of hearing"],
+  aki: ["aki", "acute kidney injury", "acute renal failure", "acute on chronic kidney injury"],
+  esrd: ["eskd", "peritoneal dialysis", "end-stage renal disease", "esrd", "dialysis", "hemodialysis", "hd"],
+  hyperk: ["elevated potassium", "hyperkalemia", "high potassium"],
+  hypona: ["low sodium", "siadh", "hyponatremia"],
   hypomg: ["hypomagnesemia", "low magnesium"],
-  dm2: ["dm", "dm2", "t2dm", "type 2 diabetes", "diabetes"],
+  dm2: ["t2dm", "niddm", "diabetes mellitus type 2", "dm", "dm2", "t2dm", "type 2 diabetes", "diabetes"],
   dm1: ["dm1", "t1dm", "type 1 diabetes"],
   hypothyroid: ["hypothyroid", "hypothyroidism"],
   hyperthyroid: ["hyperthyroid", "hyperthyroidism"],
-  osteoporosis: ["osteoporosis"],
-  copd: ["copd"],
+  osteoporosis: ["fragility fracture", "osteoporotic fracture", "vertebral compression fracture", "osteoporosis"],
+  copd: ["emphysema", "chronic bronchitis", "copd exacerbation", "copd"],
   asthma: ["asthma"],
-  pneumonia: ["pneumonia", "cap"],
+  pneumonia: ["community-acquired pneumonia", "aspiration pneumonia", "hospital-acquired pneumonia", "pneumonia", "cap"],
   cirrhosis: ["cirrhosis"],
   gerd: ["gerd", "reflux"],
-  gib: ["gi bleed", "pud", "peptic ulcer"],
-  cdiff: ["c diff", "c. diff", "cdiff"],
-  dementia: ["dementia", "alzheimer", "alzheimer disease", "alzheimers"],
+  gib: ["upper gi bleed", "lower gi bleed", "ugib", "lgib", "duodenal ulcer", "gastric ulcer", "bleeding ulcer", "gi bleed", "pud", "peptic ulcer"],
+  cdiff: ["clostridioides difficile", "clostridium difficile", "c difficile", "c. difficile", "cdi", "c diff", "c. diff", "cdiff"],
+  dementia: ["major neurocognitive disorder", "vascular dementia", "lewy body", "dementia", "alzheimer", "alzheimer disease", "alzheimers"],
   delirium: ["delirium"],
   parkinson: ["parkinson", "parkinson's", "parkinson disease"],
-  seizure: ["seizure", "seizure disorder", "epilepsy"],
+  seizure: ["seizures", "seizure", "seizure disorder", "epilepsy"],
   depression: ["depression"],
   anxiety: ["anxiety"],
   bipolar: ["bipolar", "bipolar disorder"],
   schizophrenia: ["schizophrenia"],
   insomnia: ["insomnia"],
-  aud: ["alcohol use disorder", "aud"],
+  aud: ["alcohol withdrawal", "alcohol abuse", "alcohol dependence", "alcoholism", "etoh abuse", "etoh use disorder", "etoh withdrawal", "delirium tremens", "alcohol use disorder", "aud"],
   oud: ["oud", "opioid use disorder"],
-  falls: ["fall", "falls", "fall risk", "falls risk"],
-  bph: ["bph", "urinary retention"],
+  falls: ["hip fracture", "fragility fracture", "mechanical fall", "frequent falls", "fall", "falls", "fall risk", "falls risk"],
+  bph: ["benign prostatic hyperplasia", "enlarged prostate", "bph", "urinary retention"],
   gout: ["gout"],
   ra: ["ra", "rheumatoid arthritis"],
-  pain: ["chronic pain"],
-  cancer: ["cancer", "chemotherapy", "chemo"],
+  pain: ["chronic back pain", "fibromyalgia", "chronic pain"],
+  cancer: ["malignancy", "metastatic", "carcinoma", "lymphoma", "leukemia", "myeloma", "cancer", "chemotherapy", "chemo"],
   hiv: ["hiv", "aids"],
-  anemia: ["anemia"],
+  anemia: ["iron deficiency", "iron deficiency anemia", "anemia"],
   thrombocytopenia: ["thrombocytopenia"],
-  qt: ["qt prolongation", "long qt"],
+  qt: ["prolonged qt", "prolonged qtc", "qtc prolongation", "long qtc", "torsades", "qt prolongation", "long qt"],
   pregnancy: ["pregnancy", "pregnant"],
-  transplant: ["transplant", "immunosuppressed"],
+  transplant: ["kidney transplant", "renal transplant", "liver transplant", "heart transplant", "lung transplant", "s/p transplant", "transplant", "immunosuppressed"],
   myasthenia: ["myasthenia", "myasthenia gravis"],
+  uti: ["uti", "urinary tract infection", "pyelonephritis", "pyelo", "cystitis", "urosepsis", "cauti", "complicated uti"],
+  cellulitis: ["cellulitis", "ssti", "skin and soft tissue infection", "erysipelas", "wound infection"],
+  deepinf: ["bacteremia", "osteomyelitis", "endocarditis", "septic arthritis", "abscess", "empyema", "diabetic foot infection", "prosthetic joint infection", "meningitis"],
+  dysphagia: ["dysphagia", "tube feeding", "tube feeds", "enteral feeding", "g-tube", "g tube", "peg tube", "peg", "ng tube", "j-tube", "dobhoff", "npo", "pureed diet", "aspiration risk"],
+  orthostasis: ["orthostatic hypotension", "orthostasis", "orthostatic", "syncope", "presyncope", "bradycardia", "sick sinus", "symptomatic hypotension"],
+  adrenal: ["adrenal insufficiency", "addison", "addison's", "secondary adrenal insufficiency", "hpa axis suppression"],
+  hypoglycemia: ["hypoglycemia", "hypoglycemic episode", "low blood sugar"],
+  obesity: ["obesity", "morbid obesity", "severe obesity", "class 3 obesity", "bmi 40", "bmi 41", "bmi 42", "bmi 43", "bmi 44", "bmi 45", "bmi 50"],
+  bariatric: ["bariatric", "gastric bypass", "roux-en-y", "rygb", "sleeve gastrectomy", "gastric sleeve", "lap band"],
+  neuropathy: ["peripheral neuropathy", "diabetic neuropathy", "neuropathic pain", "postherpetic neuralgia", "neuropathy"],
+  constipation: ["constipation", "opioid-induced constipation", "chronic constipation"],
+  barrett: ["barrett", "barrett's", "barrett esophagus", "erosive esophagitis", "severe esophagitis", "esophageal stricture"],
+  rheum: ["polymyalgia rheumatica", "pmr", "lupus", "sle", "vasculitis", "giant cell arteritis", "sarcoidosis", "inflammatory arthritis"],
+  hbv: ["hepatitis b", "hbv", "chronic hepatitis b", "hbsag positive"],
+  hcv: ["hepatitis c", "hcv"],
+  neutropenia: ["neutropenia", "neutropenic", "low anc"],
+  breastfeeding: ["breastfeeding", "breast-feeding", "lactating", "lactation", "nursing mother"],
+  frailty: ["frailty", "frail"],
+  rhabdo: ["rhabdomyolysis", "rhabdo"],
+  hypokalemia: ["hypokalemia", "low potassium"],
+  comfort: ["hospice", "comfort care", "comfort measures", "end of life", "end-of-life"],
 };
 
 function problemById(id) {
@@ -5872,7 +5930,7 @@ function applyGuidelineRules({ add, patient, pta, dc, crcl }) {
     sgltQueued: null,
   };
   guideCtx = ctx;
-  if (/hospice|comfort care|comfort measures|comfort-focused/i.test(`${patient.problems || ""} ${patient.monitoringNotes || ""}`)) {
+  if (/hospice|comfort care|comfort measures|comfort-focused|end[- ]of[- ]life/i.test(`${patient.problems || ""} ${patient.monitoringNotes || ""}`)) {
     pushGuide(add, {
       ruleId: "guide-comfort",
       drug: "Comfort-focused care",
@@ -6164,7 +6222,7 @@ function hasIcs(meds) {
 }
 
 function comfortCare(patient) {
-  return /hospice|comfort care|comfort measures|comfort-focused/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`);
+  return /hospice|comfort care|comfort measures|comfort-focused|end[- ]of[- ]life/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${patient.monitoringNotes || ""}`);
 }
 
 const LAMA_IDS = new Set(["tiotropium", "umeclidinium", "revefenacin", "ipratropium", "aclidinium", "glycopyrrolate-inhaled"]);
@@ -9130,6 +9188,8 @@ function analyze(input = {}) {
   applyV80Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, rows, crcl, snf, flags });
   applyWorkflowRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds });
   applyV83Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, hosp: hosp.filter((med) => !med.unparsed), rows, crcl, snf, flags });
+  applyV84Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl, snf });
+  applyV85Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl, snf });
   tidyV80Flags(flags, patient);
 
   sortFlags(flags);
@@ -9265,7 +9325,7 @@ function applyV80Rules({ add, patient, pta, dc, rows, crcl, snf, flags }) {
   // Several sedating drugs together in an older adult or a falls patient.
   const sedating = dc.filter(V80_SEDATING);
   const older = patient.age != null && patient.age >= 65;
-  const falls = problemOn(patient, "falls") || /\bfall|fell\b|hip fracture|delirium/i.test(problems);
+  const falls = problemOn(patient, "falls") || problemOn(patient, "frailty") || /\bfall|fell\b|hip fracture|delirium/i.test(problems);
   const dupCovered = sedating.every((med) => flags.some((flag) => /^duplicate-/.test(flag.ruleId) && String(flag.key || "").split("+").includes(med.drugId)));
   if (sedating.length >= 2 && (older || falls) && !dupCovered) {
     add({
@@ -9336,11 +9396,12 @@ function predEquivDaily(med) {
 }
 
 function infectionType(med, patient) {
-  const text = `${med.indication || ""} ${med.raw || ""} ${patient.problems || ""}`;
+  const text = `${med.indication || ""} ${med.raw || ""} ${patient.problems || ""}`.replace(/\b(?:no|without|negative for|ruled out|r\/o)\s+(?:evidence of\s+)?[a-z. ]{0,20}?(?:bacteremi\w*|abscess|osteomyelitis)/gi, "");
   if (ABX_EXCLUDE_RE.test(text)) return "";
+  if (problemOn(patient, "deepinf")) return "";
   const own = `${med.indication || ""} ${med.raw || ""}`;
   const pick = (t) => (/\b(pneumonia|cap)\b/i.test(t) ? "cap" : /pyelo|complicated uti|\bcuti\b|urosepsis|febrile uti/i.test(t) ? "cuti" : /cellulitis|\bssti\b/i.test(t) ? "cellulitis" : "");
-  return pick(own) || pick(patient.problems || "");
+  return pick(own) || pick(patient.problems || "") || (problemOn(patient, "uti") && /pyelo|complicated|febrile|urosepsis|cauti/i.test(patient.problems || "") ? "cuti" : problemOn(patient, "cellulitis") ? "cellulitis" : "");
 }
 
 function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) {
@@ -9576,7 +9637,7 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
   // 6. Long-term PPI without a continuing indication.
   for (const med of dc.filter((item) => hasClass(item, "ppi"))) {
     if (!onHome(med)) continue;
-    const keep = /barrett|esophagitis\s*(?:grade\s*)?[cd]\b|severe esophagitis|zollinger|eosinophilic|stricture|h\.?\s*pylori|ulcer/i.test(problems)
+    const keep = problemOn(patient, "barrett") || /barrett|esophagitis\s*(?:grade\s*)?[cd]\b|severe esophagitis|zollinger|eosinophilic|stricture|h\.?\s*pylori|ulcer/i.test(problems)
       || problemOn(patient, "gib")
       || dc.some((item) => hasClass(item, "antiplatelet") || hasClass(item, "anticoagulant") || (hasClass(item, "nsaid") && !item.prn) || (hasClass(item, "steroid") && !item.taper)) && (older || problemOn(patient, "gib"));
     if (keep || flags.some((flag) => /ppi/.test(flag.ruleId) && flag.key === med.drugId)) continue;
@@ -9717,7 +9778,7 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
 
 /* v83: info-level discharge checklist items. They do not need a decision card;
    they show in a Review panel and in the note. */
-const CHECKLIST_RULES = new Set(["sick-day-rules", "vaccines-due", "snf-hold-parameters", "ppi-long-term", "steroid-bone"]);
+const CHECKLIST_RULES = new Set(["sick-day-rules", "vaccines-due", "snf-hold-parameters", "ppi-long-term", "steroid-bone", "adrenal-sick-day"]);
 function checklistItems(result) {
   return ((result && result.flags) || []).filter((flag) => CHECKLIST_RULES.has(flag.ruleId));
 }
@@ -9725,6 +9786,417 @@ function checklistNoteLines(result) {
   const items = checklistItems(result);
   if (!items.length) return [];
   return ["", "Before discharge (checklist)", ...items.map((flag) => `- ${flag.title}. ${flag.why} ${flag.recommendation}`)];
+}
+
+/* ----- v84 rules: gaps found by running the realistic practice patients ----- */
+function applyV84Rules({ add, patient, pta, dc, crcl, snf }) {
+  const age = patient.age;
+  const notes = `${patient.problems || ""} ${patient.monitoringNotes || ""}`;
+
+  // Acetaminophen from every source on the list, not one line at a time.
+  const apapLines = dc.map((med) => ({ med, per: med.drugId === "acetaminophen" ? med.strengthValue : med.apapMg }))
+    .filter((item) => item.per && item.med.dosesPerDay);
+  if (apapLines.length >= 2) {
+    const units = (item) => (item.med.formRange ? item.med.formRange.max : 1);
+    const total = apapLines.reduce((sum, item) => sum + item.per * units(item) * item.med.dosesPerDay, 0);
+    const cirrhosis = problemOn(patient, "cirrhosis") || problemOn(patient, "aud");
+    const cap = cirrhosis ? 2000 : age != null && age >= 65 ? 3000 : 4000;
+    if (total > cap) {
+      add({
+        ruleId: "apap-total",
+        key: apapLines.map((item) => item.med.drugId).sort().join("+"),
+        category: "Duplication",
+        categories: ["Duplication", "Dose adjustment"],
+        severity: total > 4000 ? "high" : "moderate",
+        drug: apapLines.map((item) => item.med.label).join(" + "),
+        title: `Acetaminophen from ${apapLines.length} orders could reach ${total.toLocaleString()} mg/day`,
+        why: `${apapLines.map((item) => `${lineLabel(item.med)} (up to ${(item.per * units(item) * item.med.dosesPerDay).toLocaleString()} mg/day)`).join("; ")}. The ceiling used here is ${cap.toLocaleString()} mg/day${cirrhosis ? " (liver disease or alcohol use)" : age >= 65 ? " (age 65 or older)" : ""}.`,
+        recommendation: "Keep one acetaminophen source, or switch the combination opioid to the plain opioid, and write the daily maximum on the orders.",
+        basis: "FDA acetaminophen labeling: maximum 4 g/day from all sources; many references use 3 g/day in older adults and 2 g/day with liver disease or regular alcohol use. Hidden acetaminophen in combination opioids is a common discharge duplication.",
+        rank: 1,
+      });
+    }
+  }
+
+  // AV-nodal blockers stacked together.
+  const nodal = dc.filter((med) => hasClass(med, "beta_blocker") || hasClass(med, "nondhp_ccb") || med.drugId === "digoxin" || med.drugId === "amiodarone" || med.drugId === "dronedarone");
+  if (nodal.length >= 2) {
+    const hrMatch = notes.match(/\b(?:heart rate|hr|pulse)\s*(?:of|was|is|=|:)?\s*(\d{2,3})\b/i);
+    const hr = hrMatch ? Number(hrMatch[1]) : null;
+    const bbAndCcb = nodal.some((med) => hasClass(med, "beta_blocker")) && nodal.some((med) => hasClass(med, "nondhp_ccb"));
+    add({
+      ruleId: "ddi-av-nodal",
+      key: nodal.map((med) => med.drugId).sort().join("+"),
+      category: "DDI",
+      severity: nodal.length >= 3 || (hr != null && hr < 60) ? "high" : "moderate",
+      drug: nodal.map((med) => med.label).join(" + "),
+      title: `${nodal.length} drugs that slow the heart rate${hr != null ? `, heart rate ${hr}` : ""}`,
+      why: `${nodal.map((med) => lineLabel(med)).join("; ")}.${bbAndCcb ? " A beta blocker with diltiazem or verapamil adds AV-nodal block and lowers blood pressure." : ""}${hr != null ? ` Heart rate ${hr} is noted.` : ""}`,
+      recommendation: "Confirm which rate-control drug is intended long term. Usually one of a beta blocker or diltiazem/verapamil, not both, and lower doses while amiodarone is loading. Add hold parameters if the patient goes to a SNF.",
+      basis: "2023 ACC/AHA/ACCP/HRS atrial fibrillation guideline (rate control); diltiazem, verapamil, and amiodarone labeling: additive bradycardia and AV block with beta blockers and digoxin.",
+      rank: 2,
+    });
+  }
+
+  // Statin ceilings with amiodarone, diltiazem, or verapamil.
+  const amio = dc.some((med) => med.drugId === "amiodarone");
+  const ndhp = dc.find((med) => hasClass(med, "nondhp_ccb"));
+  for (const statin of dc.filter((med) => med.drugId === "simvastatin" || med.drugId === "lovastatin")) {
+    const dose = statin.strengthValue;
+    if (dose == null) continue;
+    const limits = [];
+    if (amio && statin.drugId === "simvastatin" && dose > 20) limits.push("simvastatin 20 mg/day with amiodarone");
+    if (amio && statin.drugId === "lovastatin" && dose > 40) limits.push("lovastatin 40 mg/day with amiodarone");
+    if (ndhp && statin.drugId === "simvastatin" && dose > 10) limits.push(`simvastatin 10 mg/day with ${ndhp.label.toLowerCase()}`);
+    if (ndhp && statin.drugId === "lovastatin" && dose > 20) limits.push(`lovastatin 20 mg/day with ${ndhp.label.toLowerCase()}`);
+    if (!limits.length) continue;
+    add({
+      ruleId: "ddi-statin-antiarrhythmic",
+      key: statin.drugId,
+      category: "DDI",
+      severity: "high",
+      drug: lineLabel(statin),
+      title: `${statin.label} ${dose} mg is above the labeled limit with ${amio ? "amiodarone" : ndhp.label.toLowerCase()}`,
+      why: `Labeled maximum: ${limits.join("; ")}. Higher doses raise the risk of myopathy and rhabdomyolysis.`,
+      recommendation: "Recommend lowering to the labeled maximum, or switching to atorvastatin, rosuvastatin, or pravastatin, which are less affected.",
+      basis: "Simvastatin and lovastatin labeling (FDA 2011 dose-limitation update) for use with amiodarone, diltiazem, and verapamil.",
+      rank: 1,
+    });
+  }
+
+  // Valganciclovir dose by CrCl.
+  for (const med of dc.filter((item) => item.drugId === "valganciclovir")) {
+    if (crcl == null || med.strengthValue == null) continue;
+    const perDay = med.strengthValue * (med.dosesPerDay || 1);
+    const right = crcl >= 60 ? null : crcl >= 40 ? "450 mg daily (prevention) or 450 mg BID (treatment)" : crcl >= 25 ? "450 mg every 2 days (prevention) or 450 mg daily (treatment)" : crcl >= 10 ? "450 mg twice weekly (prevention) or 450 mg every 2 days (treatment)" : "not recommended on hemodialysis in labeling; use ganciclovir";
+    const tooHigh = crcl < 40 ? perDay >= 450 && med.frequencyCode !== "every other day" : crcl < 60 ? perDay > 450 : false;
+    if (!right || !tooHigh) continue;
+    add({
+      ruleId: "renal-valganciclovir",
+      key: "valganciclovir",
+      category: "Dose adjustment",
+      severity: "high",
+      drug: lineLabel(med),
+      title: `Valganciclovir is not adjusted for CrCl ${crcl} mL/min`,
+      why: `${lineLabel(med)} at CrCl ${crcl} mL/min. Valganciclovir is renally cleared and causes dose-related neutropenia.`,
+      recommendation: `Labeled dose at this CrCl: ${right}. Check a CBC at follow-up.`,
+      basis: "Valganciclovir labeling: dose adjustment for CrCl < 60 mL/min (Cockcroft-Gault).",
+      rank: 1,
+    });
+  }
+
+  // Held on the discharge list with no restart date or condition.
+  for (const med of dc.filter((item) => item.held)) {
+    const restart = /\b(?:resume|restart|until|after|on)\b[^.]{0,30}(?:\d{1,2}\/\d{1,2}|\d{4}-\d{2}-\d{2}|day|week|follow|clinic|pcp|gi|cardiology|cr|creatinine|inr|bp|sbp)/i.test(med.raw);
+    if (restart) continue;
+    const anticoag = hasClass(med, "anticoagulant");
+    const important = anticoag || hasClass(med, "antiplatelet") || hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni") || hasClass(med, "diuretic") || hasClass(med, "mra") || hasClass(med, "diabetes_noninsulin") || hasClass(med, "insulin") || hasClass(med, "beta_blocker") || hasClass(med, "statin") || hasClass(med, "anticonvulsant") || hasClass(med, "immunosuppressant");
+    if (!important) continue;
+    const noted = /\b(?:resume|restart)\b/i.test(notes) && new RegExp(String(med.label || "").split(/[\s/]/)[0], "i").test(notes);
+    add({
+      ruleId: "held-no-restart",
+      key: med.drugId,
+      category: "Omission",
+      severity: anticoag ? "high" : "moderate",
+      drug: lineLabel(med),
+      title: `${med.label} is on hold with no restart date or condition`,
+      why: `${lineLabel(med)} says hold but not until when.${noted ? " The notes mention a restart plan, but it is not on the order the patient or SNF will see." : ""} A held ${anticoag ? "anticoagulant" : "medicine"} without a plan is often never restarted.`,
+      recommendation: `Write the restart date or condition on the order (for example "resume on 12/22 if no further bleeding" or "resume when creatinine is back to baseline"), and who decides.`,
+      basis: "TCP guide: Manual Hold with no plan is an omission; clarify resume, hold, or stop. SNF reference: medications on hold that will need to be resumed.",
+      rank: anticoag ? 0 : 2,
+    });
+  }
+
+  // SNF: day-counted anticoagulant or steroid courses need calendar dates.
+  if (snf) {
+    for (const med of dc.filter((item) => (hasClass(item, "anticoagulant") || hasClass(item, "steroid")) && item.durationDays && !(item.calendarStart && item.calendarEnd))) {
+      add({
+        ruleId: "duration-dates-snf",
+        key: med.drugId,
+        category: "Duration",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `${med.label} "for ${med.durationDays} days" has no start or stop date for the SNF`,
+        why: `${lineLabel(med)} gives a day count only. The SNF will count from the day it transcribes the order, which can extend or shorten the course.`,
+        recommendation: "Write the start date (including any doses already given in the hospital) and the calendar stop date.",
+        basis: "SNF reference tool: specify start and end dates for antibiotics, anticoagulants, and steroid tapers. TCP guide: calculate end dates yourself.",
+        rank: 2,
+      });
+    }
+  }
+}
+
+/* ----- v85 rules: problems added to the problem list ----- */
+const NO_CRUSH_IDS = new Set(["metoprolol-succinate", "tamsulosin", "dabigatran", "pantoprazole", "esomeprazole", "dutasteride", "finasteride", "mirabegron", "divalproex", "bupropion", "isosorbide-mononitrate", "nifedipine", "paliperidone", "carbidopa-levodopa-er", "tacrolimus", "mycophenolate", "mycophenolic-acid", "valganciclovir"]);
+const NO_CRUSH_RE = /\b(?:er|xr|xl|sr|cr|la|dr|ec|cd|xt|er\/|extended[\s-]*release|delayed[\s-]*release|enteric[\s-]*coated|sustained|controlled[\s-]*release|24\s*h(?:r|our)|odt)\b/i;
+const NO_CRUSH_REASON = {
+  "metoprolol-succinate": "extended-release; the tablet can be split on the score but not crushed",
+  tamsulosin: "modified-release capsule; do not open or crush",
+  dabigatran: "do not open capsules; crushing raises absorption and bleeding",
+  pantoprazole: "delayed-release tablet; use pantoprazole granules for a tube or swallowing problem",
+  esomeprazole: "delayed-release; open the capsule into water for a tube, or use granules",
+  dutasteride: "capsule; do not open (hazardous to caregivers who may become pregnant)",
+  finasteride: "hazardous to caregivers who may become pregnant when crushed",
+  mycophenolate: "hazardous drug; do not crush tablets or open capsules; use the oral suspension",
+  "mycophenolic-acid": "delayed-release and hazardous; do not crush",
+  valganciclovir: "hazardous drug; use the oral solution rather than crushing",
+  tacrolimus: "use the immediate-release capsule contents or suspension per pharmacy, not the extended-release product",
+};
+const TUBE_FEED_DDI = {
+  levothyroxine: "Hold tube feeds about 1 hour before and after each dose; feeds lower absorption.",
+  phenytoin: "Hold continuous feeds 1–2 hours before and after each dose and check a level; feeds bind phenytoin.",
+  warfarin: "Enteral formulas with vitamin K and binding can lower the INR; check INR when feeds start, stop, or change.",
+  ciprofloxacin: "Calcium and magnesium in feeds chelate it; hold feeds 1–2 hours around doses or choose another drug.",
+  levofloxacin: "Divalent cations in feeds lower absorption; hold feeds around doses.",
+  moxifloxacin: "Divalent cations in feeds lower absorption; hold feeds around doses.",
+  carbamazepine: "The suspension sticks to feeding tubes; dilute and flush, and monitor levels.",
+};
+const LACTATION_AVOID = {
+  codeine: { severity: "high", why: "FDA warns against codeine while breastfeeding (ultra-rapid metabolizers; infant sedation and deaths)." },
+  tramadol: { severity: "high", why: "FDA warns against tramadol while breastfeeding (infant respiratory depression)." },
+  lithium: { severity: "moderate", why: "Lithium passes into milk at clinically significant levels; infant monitoring is needed if used." },
+  amiodarone: { severity: "moderate", why: "Amiodarone and its iodine reach the infant; breastfeeding is generally not recommended." },
+  methotrexate: { severity: "high", why: "Methotrexate is generally contraindicated while breastfeeding." },
+  valproate: { severity: "moderate", why: "Valproate needs infant monitoring (liver, platelets) if used while breastfeeding." },
+  divalproex: { severity: "moderate", why: "Valproate needs infant monitoring (liver, platelets) if used while breastfeeding." },
+};
+
+function applyV85Rules({ add, patient, pta, dc, crcl, snf }) {
+  const on = (id) => problemOn(patient, id);
+  const age = patient.age;
+
+  // Dysphagia or tube feeding: crushing and tube-feed interactions.
+  if (on("dysphagia")) {
+    const tube = /tube|peg|g-tube|ng\b|j-tube|enteral|dobhoff/i.test(`${patient.problems || ""} ${patient.monitoringNotes || ""}`);
+    for (const med of dc) {
+      if (med.route && !["po", ""].includes(String(med.route).toLowerCase())) continue;
+      const byName = NO_CRUSH_IDS.has(med.drugId);
+      const byText = NO_CRUSH_RE.test(med.raw) && !/\b(?:solution|suspension|liquid|syrup|elixir|patch|cream|ointment|inhal|neb|drops?|spray)\b/i.test(med.raw);
+      if (!byName && !byText) continue;
+      add({
+        ruleId: "dysphagia-no-crush",
+        key: med.drugId || med.label,
+        category: "Unclear sig",
+        severity: snf ? "high" : "moderate",
+        drug: lineLabel(med),
+        title: `${med.label} should not be crushed${tube ? " or put down a feeding tube" : ""}`,
+        why: `${tube ? "Tube feeding" : "Dysphagia"} is on the problem list. ${lineLabel(med)}: ${NO_CRUSH_REASON[med.drugId] || "modified-release product; crushing can cause dose dumping or destroy the coating"}.`,
+        recommendation: "Recommend an immediate-release, liquid, or crushable alternative at an equivalent daily dose, or write how to give it (for example open capsule into applesauce) if the product allows.",
+        basis: "ISMP Do Not Crush list; product labeling for modified-release, enteric-coated, and hazardous drugs.",
+        rank: 2,
+      });
+    }
+    if (tube) {
+      for (const med of dc.filter((item) => TUBE_FEED_DDI[item.drugId])) {
+        add({
+          ruleId: "tube-feed-interaction",
+          key: med.drugId,
+          category: "DDI",
+          severity: "moderate",
+          drug: lineLabel(med),
+          title: `${med.label} interacts with tube feeds`,
+          why: `Tube feeding is on the problem list. ${TUBE_FEED_DDI[med.drugId]}`,
+          recommendation: "Write the feed-hold instructions on the order and say when to check the level or INR.",
+          basis: "ASPEN enteral drug administration guidance; product labeling.",
+          rank: 3,
+        });
+      }
+    }
+  }
+
+  // Orthostatic hypotension, syncope, or bradycardia.
+  if (on("orthostasis")) {
+    const culprits = dc.filter((med) => ["doxazosin", "terazosin", "prazosin", "tamsulosin", "alfuzosin", "clonidine", "donepezil", "rivastigmine", "galantamine", "trazodone", "tizanidine"].includes(med.drugId)
+      || hasClass(med, "nitrate") || hasClass(med, "tca") || hasClass(med, "beta_blocker") || hasClass(med, "nondhp_ccb") || med.drugId === "digoxin" || hasClass(med, "antipsychotic"));
+    if (culprits.length) {
+      add({
+        ruleId: "orthostasis-drugs",
+        key: culprits.map((med) => med.drugId).sort().join("+"),
+        category: "Optimization",
+        severity: age != null && age >= 65 ? "high" : "moderate",
+        drug: culprits.map((med) => med.label).join(" + "),
+        title: "Drugs that worsen orthostasis, syncope, or bradycardia",
+        why: `Orthostatic hypotension, syncope, or bradycardia is on the problem list. ${culprits.map((med) => lineLabel(med)).join("; ")}.`,
+        recommendation: "Ask which ones are essential. Alpha-blockers for BPH, nitrates without angina, and duplicate rate-control drugs are common ones to stop or reduce; cholinesterase inhibitors with bradycardia or syncope need a prescriber decision.",
+        basis: "2023 AGS Beers Criteria (syncope: avoid cholinesterase inhibitors, nonselective alpha-1 blockers, tertiary TCAs, antipsychotics); 2017 ACC/AHA/HRS syncope guideline: review vasoactive and AV-nodal drugs.",
+        rank: 2,
+      });
+    }
+  }
+
+  // Adrenal insufficiency.
+  if (on("adrenal")) {
+    const steroid = dc.find((med) => hasClass(med, "steroid") && (!med.route || ["po", "iv", "im"].includes(String(med.route).toLowerCase())));
+    if (!steroid) {
+      add({
+        ruleId: "adrenal-no-steroid",
+        key: "adrenal",
+        category: "Omission",
+        severity: "high",
+        drug: "Glucocorticoid replacement",
+        title: "Adrenal insufficiency and no glucocorticoid on the discharge list",
+        why: "Adrenal insufficiency is on the problem list and no hydrocortisone, prednisone, or dexamethasone is listed. Missing replacement can cause adrenal crisis.",
+        recommendation: "Confirm the home replacement dose (often hydrocortisone 15–25 mg/day in 2–3 doses) is on the discharge list.",
+        basis: "Endocrine Society 2016 primary adrenal insufficiency guideline: lifelong glucocorticoid replacement.",
+        rank: 0,
+      });
+    } else {
+      if (steroid.taper || steroid.durationDays) {
+        add({
+          ruleId: "adrenal-taper",
+          key: steroid.drugId,
+          category: "Unclear sig",
+          severity: "high",
+          drug: lineLabel(steroid),
+          title: "Steroid taper in a patient with adrenal insufficiency",
+          why: `${lineLabel(steroid)} has a taper or stop date, and adrenal insufficiency is on the problem list. The taper must end at the replacement dose, never zero.`,
+          recommendation: "Write the taper so the last step is the usual replacement dose, continued indefinitely.",
+          basis: "Endocrine Society 2016 adrenal insufficiency guideline.",
+          rank: 0,
+        });
+      }
+      add({
+        ruleId: "adrenal-sick-day",
+        key: "adrenal",
+        category: "Optimization",
+        severity: "info",
+        drug: "Stress dosing",
+        title: "Stress-dose and sick-day steroid instructions for adrenal insufficiency",
+        why: `${lineLabel(steroid)} is replacement therapy. Illness, vomiting, or surgery needs a higher dose.`,
+        recommendation: "Put sick-day rules in the AVS (double or triple the dose with fever or illness; injectable hydrocortisone and ED if vomiting), and confirm a medical alert ID and emergency injection kit.",
+        basis: "Endocrine Society 2016 adrenal insufficiency guideline: stress-dose education and emergency injection kit.",
+        hideMd: true,
+        rank: 8,
+      });
+    }
+  }
+
+  // Hypoglycemia history.
+  if (on("hypoglycemia")) {
+    const risky = dc.filter((med) => hasClass(med, "sulfonylurea") || hasClass(med, "insulin"));
+    if (risky.length) {
+      add({
+        ruleId: "hypoglycemia-history",
+        key: risky.map((med) => med.drugId).sort().join("+"),
+        category: "Dose adjustment",
+        severity: risky.some((med) => med.drugId === "glyburide") || (age != null && age >= 65) ? "high" : "moderate",
+        drug: risky.map((med) => med.label).join(" + "),
+        title: "Hypoglycemia history with insulin or a sulfonylurea",
+        why: `Hypoglycemia is on the problem list. ${risky.map((med) => lineLabel(med)).join("; ")}.`,
+        recommendation: `Recommend relaxing the glucose target${age != null && age >= 65 ? " (A1c near 7.5–8.0% in older adults)" : ""}, stopping or reducing the sulfonylurea, and a glucagon prescription if on insulin.`,
+        basis: "ADA Standards of Care (hypoglycemia and older adults sections): de-intensify regimens after hypoglycemia; prescribe glucagon for patients on insulin at risk.",
+        rank: 2,
+      });
+    }
+  }
+
+  // Bariatric surgery and severe obesity.
+  if (on("bariatric")) {
+    for (const med of dc.filter((item) => hasClass(item, "nsaid") && !(item.drugId === "aspirin" && item.strengthValue != null && item.strengthValue <= 81))) {
+      add({
+        ruleId: "bariatric-nsaid",
+        key: med.drugId,
+        category: "DDI",
+        severity: "high",
+        drug: lineLabel(med),
+        title: "NSAID after bariatric surgery",
+        why: `${lineLabel(med)}. NSAIDs raise the risk of marginal ulcers and perforation after gastric bypass or sleeve.`,
+        recommendation: "Recommend acetaminophen or a non-NSAID plan, or a PPI and the surgeon's approval if an NSAID is unavoidable.",
+        basis: "ASMBS perioperative and long-term guidance after bariatric surgery: avoid NSAIDs (marginal ulcer risk).",
+        rank: 1,
+      });
+    }
+    const er = dc.filter((med) => NO_CRUSH_RE.test(med.raw) || ["metoprolol-succinate", "nifedipine"].includes(med.drugId));
+    if (er.length) {
+      add({
+        ruleId: "bariatric-er",
+        key: er.map((med) => med.drugId).sort().join("+"),
+        category: "Optimization",
+        severity: "moderate",
+        drug: er.map((med) => med.label).join(" + "),
+        title: "Extended-release products after bariatric surgery",
+        why: `${er.map((med) => lineLabel(med)).join("; ")}. Shortened gut transit after bypass can lower absorption of extended-release products.`,
+        recommendation: "Consider immediate-release forms, and check response (BP, glucose, levels) after discharge.",
+        basis: "ASMBS guidance and pharmacokinetic reviews on drug absorption after Roux-en-Y gastric bypass.",
+        rank: 4,
+      });
+    }
+  }
+  if ((on("obesity") || (patient.weightKg != null && patient.weightKg >= 120))) {
+    const enox = dc.find((med) => med.drugId === "enoxaparin" && med.strengthValue === 40 && med.dosesPerDay === 1);
+    if (enox) {
+      add({
+        ruleId: "obesity-enoxaparin",
+        key: "enoxaparin",
+        category: "Dose adjustment",
+        severity: "moderate",
+        drug: lineLabel(enox),
+        title: "Prophylactic enoxaparin 40 mg daily in severe obesity",
+        why: `${patient.weightKg != null ? `Weight ${patient.weightKg} kg. ` : ""}Standard 40 mg daily may under-dose prophylaxis in BMI 40 or higher.`,
+        recommendation: "Confirm the indication and duration first. If prophylaxis is truly needed after discharge, many protocols use 40 mg every 12 hours (or 0.5 mg/kg daily) at BMI ≥40.",
+        basis: "CHEST and ASMBS guidance and institutional protocols for weight-adjusted VTE prophylaxis in severe obesity.",
+        rank: 4,
+      });
+    }
+  }
+
+  // Hepatitis B with immunosuppression.
+  if (on("hbv")) {
+    const suppress = dc.filter((med) => hasClass(med, "immunosuppressant") || (predEquivDaily(med) || 0) >= 20 || ["rituximab", "methotrexate", "azathioprine"].includes(med.drugId));
+    const antiviral = dc.some((med) => ["entecavir", "tenofovir-df", "tenofovir-af", "tenofovir"].includes(med.drugId));
+    if (suppress.length && !antiviral) {
+      add({
+        ruleId: "hbv-reactivation",
+        key: "hbv",
+        category: "Optimization",
+        severity: "high",
+        drug: suppress.map((med) => med.label).join(" + "),
+        title: "Hepatitis B with immunosuppression and no antiviral prophylaxis",
+        why: `Hepatitis B is on the problem list. ${suppress.map((med) => lineLabel(med)).join("; ")} can reactivate HBV.`,
+        recommendation: "Confirm HBsAg and anti-HBc status and whether entecavir or tenofovir prophylaxis is planned; involve hepatology.",
+        basis: "AGA 2014 and AASLD 2018 hepatitis B guidance: antiviral prophylaxis for HBsAg-positive patients starting immunosuppression, including prednisone ≥20 mg/day for ≥4 weeks.",
+        rank: 2,
+      });
+    }
+  }
+
+  // Neutropenia with myelosuppressive drugs.
+  if (on("neutropenia")) {
+    const myelo = dc.filter((med) => ["valganciclovir", "ganciclovir", "mycophenolate", "mycophenolic-acid", "azathioprine", "methotrexate", "clozapine", "smx-tmp", "linezolid", "colchicine"].includes(med.drugId));
+    if (myelo.length) {
+      add({
+        ruleId: "neutropenia-drugs",
+        key: myelo.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: "high",
+        drug: myelo.map((med) => med.label).join(" + "),
+        title: "Neutropenia with a drug that lowers white counts",
+        why: `Neutropenia is on the problem list. ${myelo.map((med) => lineLabel(med)).join("; ")}.`,
+        recommendation: "Confirm the prescriber is aware, whether a dose change or hold is intended, and when the next CBC is drawn.",
+        basis: "Product labeling (myelosuppression warnings) for valganciclovir, mycophenolate, azathioprine, methotrexate, clozapine, and sulfamethoxazole/trimethoprim.",
+        rank: 2,
+      });
+    }
+  }
+
+  // Breastfeeding.
+  if (on("breastfeeding")) {
+    for (const med of dc.filter((item) => LACTATION_AVOID[item.drugId])) {
+      const info = LACTATION_AVOID[med.drugId];
+      add({
+        ruleId: "lactation-avoid",
+        key: med.drugId,
+        category: "Optimization",
+        severity: info.severity,
+        drug: lineLabel(med),
+        title: `${med.label} while breastfeeding`,
+        why: info.why,
+        recommendation: "Recommend a lactation-compatible alternative, and check LactMed for the specific drug.",
+        basis: "FDA drug safety communications (codeine and tramadol, 2017); NIH LactMed.",
+        rank: 1,
+      });
+    }
+  }
 }
 
 /* TCP workflow fields (v80): discharge status, how the home list was verified,
@@ -9827,6 +10299,12 @@ function tidyV80Flags(flags, patient) {
       flag.recommendation = `${flag.recommendation} Transplant patient: defer the start to the transplant team.`;
     }
     if (flag.ruleId === "guide-htn-dual" && flags.some((other) => other.ruleId === "ddi-arni-ras")) { flags.splice(i, 1); continue; }
+    if (flag.ruleId === "omission" && /^(?:ibuprofen|naproxen|meloxicam|diclofenac|celecoxib|indomethacin|ketorolac|nabumetone|etodolac)$/.test(String(flag.key || "")) && (problemOn(patient, "gib") || problemOn(patient, "aki") || problemOn(patient, "hf"))) {
+      flag.severity = "info";
+      flag.title = `${flag.drug.split(" ")[0]} was stopped; that fits the ${problemOn(patient, "gib") ? "GI bleed" : problemOn(patient, "aki") ? "AKI" : "heart failure"}`;
+      flag.recommendation = "Document the stop as intentional so it is not restarted, and give a safer pain plan (acetaminophen, topical NSAID if appropriate).";
+      continue;
+    }
     if (flag.ruleId === "renal-metformin" && !/^Stop/.test(flag.title) && flags.some((other) => other.ruleId === "metformin-aki")) flags.splice(i, 1);
   }
   if (deferred.length) {
@@ -10313,9 +10791,575 @@ function formatSummary(result) {
 
 /** Practice cases. Fully fictional teaching scenarios, not real patients. */
 
+/* v84: realistic, full-length practice patients. All fictional. Each one mixes correct
+   continues with the discrepancies the TCP training cases teach. `teaches` is shown in the
+   blurb; `expect` lists rules the regression tests require. */
+const REAL_CASES = {
+  "rc-hf-readmit": {
+    id: "rc-hf-readmit",
+    real: true,
+    title: "Case A: 74M HFrEF readmission (≤30 days), CKD 3b, AF, diabetes, gout",
+    blurb: "Readmitted 18 days after the last discharge with volume overload. 15 home medicines. Home list reconciled by the ED physician; the patient also takes OTC naproxen.",
+    teaches: ["NSAID in HF and CKD (home OTC)", "Loop diuretic switched and written as a range", "MRA and potassium with K 5.2", "SGLT2 inhibitor dropped", "Metformin dose for eGFR", "Unverified ED-reconciled home list"],
+    expect: ["ddi-nsaid-chf", "chf-diuretic", "ddi-mra-k", "k-high-supplement", "omission|dapagliflozin", "pta-unverified"],
+    patient: {
+      age: 74, sex: "m", weightKg: 84, scr: 2.1, crclOverride: null, k: 5.2, mg: 1.9, egfr: 32, inr: null, na: 133,
+      ef: 25, sbp: 108, dbp: 64, childPugh: "", allergiesText: "Lisinopril: angioedema", allergyClasses: ["acei"],
+      problems: "Heart failure with reduced EF, EF 25%, readmission within 30 days\nCKD stage 3b\nAtrial fibrillation\nType 2 diabetes\nGout\nHypertension\nOsteoarthritis",
+      disposition: "home", chf: true, dischargeDate: "2026-12-15", monitoringNotes: "Weight up 4 kg since last discharge. Patient reports taking Aleve most days for knee pain.",
+      workflow: { dcStatus: "admitted", ptaSource: "ed_md" },
+    },
+    ptaText: [
+      "Sacubitril/valsartan 24/26 mg PO BID",
+      "Carvedilol 12.5 mg PO BID",
+      "Torsemide 20 mg PO daily",
+      "Spironolactone 25 mg PO daily",
+      "Dapagliflozin 10 mg PO daily",
+      "Apixaban 5 mg PO BID",
+      "Atorvastatin 40 mg PO nightly",
+      "Metformin 1000 mg PO BID",
+      "Glipizide 5 mg PO daily",
+      "Allopurinol 100 mg PO daily",
+      "Colchicine 0.6 mg PO BID",
+      "Potassium chloride 10 mEq PO daily",
+      "Naproxen 220 mg PO BID PRN knee pain",
+      "Acetaminophen 500 mg PO q8h PRN pain",
+      "Docusate 100 mg PO BID",
+    ].join("\n"),
+    hospText: [
+      "Furosemide 80 mg IV BID, start 12/10/2026",
+      "Sacubitril/valsartan 24/26 mg PO BID",
+      "Carvedilol 6.25 mg PO BID",
+      "Spironolactone 25 mg PO daily, held",
+      "Apixaban 5 mg PO BID",
+      "Atorvastatin 40 mg PO nightly",
+      "Insulin lispro sliding scale subQ with meals",
+      "Allopurinol 100 mg PO daily",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+      "Heparin 5000 units subQ q8h",
+    ].join("\n"),
+    dcText: [
+      "Sacubitril/valsartan 24/26 mg PO BID",
+      "Carvedilol 6.25 mg PO BID",
+      "Furosemide 40 mg tabs, take 1 to 2 tablets daily PRN swelling",
+      "Spironolactone 25 mg PO daily",
+      "Potassium chloride 20 mEq PO daily",
+      "Apixaban 5 mg PO BID",
+      "Atorvastatin 40 mg PO nightly",
+      "Metformin 1000 mg PO BID",
+      "Glipizide 5 mg PO daily",
+      "Allopurinol 100 mg PO daily",
+      "Colchicine 0.6 mg PO BID",
+      "Naproxen 220 mg PO BID PRN knee pain",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+      "Docusate 100 mg PO BID",
+    ].join("\n"),
+  },
+
+  "rc-copd-snf": {
+    id: "rc-copd-snf",
+    real: true,
+    title: "Case B: 81F COPD exacerbation to SNF, depression, osteoporosis",
+    blurb: "COPD exacerbation treated with steroids and antibiotics; steroid-induced hyperglycemia in the hospital. Discharging to a SNF. 14 home medicines.",
+    teaches: ["Steroid burst 'as directed' at a SNF", "Antibiotic course longer than needed", "Citalopram dose ceiling over 60 with a QT drug", "Home inhaler omitted", "Sliding-scale insulin continued without diabetes", "Duplicate acid suppression", "New PRN benzodiazepine at a SNF"],
+    expect: ["steroid-taper", "abx-total-duration", "dose-citalopram", "omission|tiotropium", "dm-ssi-only", "duplicate-acid", "snf-psych|lorazepam"],
+    patient: {
+      age: 81, sex: "f", weightKg: 52, scr: 0.9, crclOverride: null, k: 4.0, mg: 2.0, egfr: null, inr: null, na: 136, glucoseLow: null, abxStart: "2026-12-11",
+      ef: null, sbp: 132, dbp: 70, childPugh: "", allergiesText: "Codeine: nausea", allergyClasses: [],
+      problems: "COPD exacerbation\nCommunity-acquired pneumonia, improving\nDepression\nOsteoporosis\nHypertension\nGERD\nInsomnia",
+      disposition: "snf", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "Glucose up to 260 on methylprednisolone; no diabetes history. A1c 5.6%.",
+    },
+    ptaText: [
+      "Fluticasone/salmeterol 250/50 1 puff inhaled BID",
+      "Tiotropium 18 mcg inhaled daily",
+      "Albuterol HFA 2 puffs inhaled q4h PRN shortness of breath",
+      "Citalopram 40 mg PO daily",
+      "Alendronate 70 mg PO weekly",
+      "Calcium carbonate/vitamin D 600 mg/400 units PO BID",
+      "Amlodipine 5 mg PO daily",
+      "Hydrochlorothiazide 12.5 mg PO daily",
+      "Omeprazole 20 mg PO daily",
+      "Melatonin 3 mg PO nightly PRN sleep",
+      "Atorvastatin 20 mg PO nightly",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+      "Polyethylene glycol 17 g PO daily PRN constipation",
+      "Multivitamin 1 tab PO daily",
+    ].join("\n"),
+    hospText: [
+      "Methylprednisolone 40 mg IV q12h, start 12/11/2026",
+      "Ceftriaxone 1 g IV daily, start 12/11/2026",
+      "Azithromycin 500 mg IV daily, start 12/11/2026",
+      "Ipratropium/albuterol nebulizer q6h",
+      "Fluticasone/salmeterol 250/50 1 puff inhaled BID",
+      "Citalopram 40 mg PO daily",
+      "Insulin lispro sliding scale subQ with meals",
+      "Famotidine 20 mg IV BID",
+      "Enoxaparin 40 mg subQ daily",
+      "Amlodipine 5 mg PO daily",
+      "Lorazepam 0.5 mg IV q6h PRN anxiety",
+    ].join("\n"),
+    dcText: [
+      "Prednisone taper: take as directed",
+      "Levofloxacin 750 mg PO daily for 7 days",
+      "Fluticasone/salmeterol 250/50 1 puff inhaled BID",
+      "Albuterol HFA 2 puffs inhaled q4h PRN shortness of breath",
+      "Citalopram 40 mg PO daily",
+      "Alendronate 70 mg PO weekly",
+      "Calcium carbonate/vitamin D 600 mg/400 units PO BID",
+      "Amlodipine 5 mg PO daily",
+      "Hydrochlorothiazide 12.5 mg PO daily",
+      "Omeprazole 20 mg PO daily",
+      "Famotidine 20 mg PO BID",
+      "Insulin lispro sliding scale subQ with meals",
+      "Lorazepam 0.5 mg PO q6h PRN anxiety",
+      "Atorvastatin 20 mg PO nightly",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+      "Polyethylene glycol 17 g PO daily PRN constipation",
+    ].join("\n"),
+  },
+
+  "rc-hip-fx-snf": {
+    id: "rc-hip-fx-snf",
+    real: true,
+    title: "Case C: 86F hip fracture after a fall, dementia, to SNF",
+    blurb: "Fall at home with a hip fracture, ORIF on hospital day 2, post-op delirium. Discharging to a SNF for rehab. 13 home medicines.",
+    teaches: ["Range orders on opioid and laxative", "Two acetaminophen sources over the daily ceiling", "PRN antipsychotic for delirium without SNF requirements", "Donepezil with a bladder anticholinergic", "Enoxaparin with a day count but no dates", "Osteoporosis drug omitted after a fragility fracture", "Low sodium with SSRI and thiazide", "Sedative burden in a falls patient"],
+    expect: ["range-order|oxycodone", "range-order|senna", "apap-total", "snf-psych|quetiapine", "ddi-ach-chei", "duration-dates-snf|enoxaparin", "omission|alendronate", "na-low-drugs", "sedative-burden"],
+    patient: {
+      age: 86, sex: "f", weightKg: 49, scr: 1.0, crclOverride: null, k: 3.8, mg: 1.8, egfr: null, inr: null, na: 129,
+      ef: null, sbp: 112, dbp: 58, childPugh: "", allergiesText: "Penicillin: hives", allergyClasses: ["penicillin"],
+      problems: "Right hip fracture s/p ORIF\nFall at home\nDementia, Alzheimer type\nPost-operative delirium\nOveractive bladder\nOsteoporosis\nHypertension\nDepression\nHyponatremia",
+      disposition: "snf", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "Hemoglobin 9.1 after surgery.",
+    },
+    ptaText: [
+      "Donepezil 10 mg PO nightly",
+      "Sertraline 50 mg PO daily",
+      "Oxybutynin 5 mg PO BID",
+      "Lisinopril/HCTZ 20/12.5 mg PO daily",
+      "Alendronate 70 mg PO weekly",
+      "Calcium carbonate/vitamin D 600 mg/400 units PO daily",
+      "Diphenhydramine 25 mg PO nightly PRN sleep",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+      "Omeprazole 20 mg PO daily",
+      "Simvastatin 20 mg PO nightly",
+      "Vitamin B12 1000 mcg PO daily",
+      "Docusate 100 mg PO daily",
+      "Aspirin 81 mg PO daily",
+    ].join("\n"),
+    hospText: [
+      "Oxycodone 5 mg PO q4h PRN pain",
+      "Acetaminophen 1000 mg PO q8h scheduled",
+      "Enoxaparin 40 mg subQ daily, start 12/12/2026",
+      "Quetiapine 25 mg PO q6h PRN agitation",
+      "Donepezil 10 mg PO nightly",
+      "Sertraline 50 mg PO daily",
+      "Senna 8.6 mg PO nightly",
+      "Ondansetron 4 mg IV q6h PRN nausea",
+    ].join("\n"),
+    dcText: [
+      "Oxycodone 5 mg 1-2 tabs PO q4h PRN pain",
+      "Acetaminophen 1000 mg PO q8h",
+      "Hydrocodone/acetaminophen 5/325 mg 1 tab PO q6h PRN severe pain",
+      "Enoxaparin 40 mg subQ daily for 28 days",
+      "Quetiapine 25 mg PO q6h PRN agitation",
+      "Donepezil 10 mg PO nightly",
+      "Sertraline 50 mg PO daily",
+      "Oxybutynin 5 mg PO BID",
+      "Lisinopril/HCTZ 20/12.5 mg PO daily",
+      "Diphenhydramine 25 mg PO nightly PRN sleep",
+      "Senna 8.6 mg 1-2 tabs PO nightly PRN constipation",
+      "Omeprazole 20 mg PO daily",
+      "Simvastatin 20 mg PO nightly",
+      "Aspirin 81 mg PO daily",
+      "Calcium carbonate/vitamin D 600 mg/400 units PO daily",
+    ].join("\n"),
+  },
+
+  "rc-cellulitis-dm": {
+    id: "rc-cellulitis-dm",
+    real: true,
+    title: "Case D: 64M leg cellulitis, insulin-treated diabetes, obesity, neuropathy",
+    blurb: "Lower-leg cellulitis treated with IV cefazolin for 4 days. One hypoglycemia episode (54 mg/dL) on the home basal dose. Discharging home. 12 home medicines.",
+    teaches: ["Total antibiotic course longer than guideline", "Basal insulin 'as directed' after hypoglycemia", "Home SGLT2 inhibitor dropped", "Hospital VTE prophylaxis carried to discharge", "New opioid for 14 days with gabapentin", "Gabapentin dose for CrCl"],
+    expect: ["abx-total-duration", "insulin-scale", "dm-hypo-adjust", "omission|empagliflozin", "three-commission|enoxaparin", "opioid-acute-days", "ddi-opioid-gabapentinoid"],
+    patient: {
+      age: 64, sex: "m", weightKg: 128, scr: 1.6, crclOverride: null, k: 4.4, mg: null, egfr: 47, inr: null, na: 137, glucoseLow: 54, abxStart: "2026-12-11",
+      ef: null, sbp: 138, dbp: 82, childPugh: "", allergiesText: "Sulfonamide antibiotics: rash", allergyClasses: ["sulfonamide_abx"],
+      problems: "Cellulitis of left lower leg\nType 2 diabetes on insulin\nDiabetic peripheral neuropathy\nObesity, BMI 41\nCKD stage 3a\nHypertension\nHyperlipidemia\nObstructive sleep apnea",
+      disposition: "home", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "A1c 8.9%. Hypoglycemia 54 mg/dL on 12/13 on glargine 40 units.",
+    },
+    ptaText: [
+      "Insulin glargine 40 units subQ nightly",
+      "Insulin lispro 8 units subQ with meals",
+      "Metformin 1000 mg PO BID",
+      "Empagliflozin 10 mg PO daily",
+      "Gabapentin 600 mg PO TID",
+      "Losartan 100 mg PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Rosuvastatin 20 mg PO daily",
+      "Aspirin 81 mg PO daily",
+      "Omeprazole 40 mg PO daily",
+      "Cetirizine 10 mg PO daily",
+      "Ibuprofen 600 mg PO TID PRN pain",
+    ].join("\n"),
+    hospText: [
+      "Cefazolin 2 g IV q8h, start 12/11/2026",
+      "Insulin glargine 40 units subQ nightly",
+      "Insulin lispro sliding scale subQ with meals",
+      "Gabapentin 600 mg PO TID",
+      "Losartan 100 mg PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Rosuvastatin 20 mg PO daily",
+      "Enoxaparin 40 mg subQ daily",
+      "Oxycodone 5 mg PO q6h PRN pain",
+    ].join("\n"),
+    dcText: [
+      "Cephalexin 500 mg PO QID for 10 days for cellulitis",
+      "Insulin glargine use as directed",
+      "Insulin lispro 8 units subQ with meals",
+      "Metformin 1000 mg PO BID",
+      "Gabapentin 600 mg PO TID",
+      "Losartan 100 mg PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Rosuvastatin 20 mg PO daily",
+      "Aspirin 81 mg PO daily",
+      "Omeprazole 40 mg PO daily",
+      "Cetirizine 10 mg PO daily",
+      "Enoxaparin 40 mg subQ daily",
+      "Oxycodone 5 mg PO q6h PRN pain for 14 days",
+    ].join("\n"),
+  },
+
+  "rc-gib-af": {
+    id: "rc-gib-af",
+    real: true,
+    title: "Case E: 77M upper GI bleed on apixaban and aspirin, AF, remote stent",
+    blurb: "Duodenal ulcer bleed, transfused 2 units. Stent was placed in 2019. Apixaban held; GI says resume in 7 days. 13 home medicines.",
+    teaches: ["Aspirin restarted with an anticoagulant after a bleed (stent >12 months)", "Anticoagulant hold with no restart date", "SSRI adds to bleeding risk", "Home NSAID correctly stopped", "Iron and PPI course"],
+    expect: ["ddi-antiplatelet", "bleed-stack", "held-no-restart|apixaban", "held-no-restart|lisinopril"],
+    patient: {
+      age: 77, sex: "m", weightKg: 79, scr: 1.2, crclOverride: null, k: 4.1, mg: null, egfr: null, inr: 1.1, na: 138,
+      ef: 50, sbp: 118, dbp: 66, childPugh: "", allergiesText: "NKDA", allergyClasses: [],
+      problems: "Upper GI bleed, duodenal ulcer\nAtrial fibrillation\nCAD s/p PCI 2019\nHypertension\nDepression\nOsteoarthritis\nIron deficiency anemia",
+      disposition: "home", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "GI: resume apixaban 12/22 if no further bleeding. H. pylori biopsy pending.",
+    },
+    ptaText: [
+      "Apixaban 5 mg PO BID",
+      "Aspirin 81 mg PO daily",
+      "Metoprolol succinate 50 mg PO daily",
+      "Atorvastatin 80 mg PO nightly",
+      "Lisinopril 10 mg PO daily",
+      "Escitalopram 10 mg PO daily",
+      "Meloxicam 15 mg PO daily",
+      "Omeprazole 20 mg PO daily",
+      "Tamsulosin 0.4 mg PO nightly",
+      "Vitamin D3 2000 units PO daily",
+      "Fish oil 1000 mg PO daily",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+      "Docusate 100 mg PO BID",
+    ].join("\n"),
+    hospText: [
+      "Pantoprazole 40 mg IV BID, start 12/12/2026",
+      "Metoprolol succinate 25 mg PO daily",
+      "Atorvastatin 80 mg PO nightly",
+      "Escitalopram 10 mg PO daily",
+      "Tamsulosin 0.4 mg PO nightly",
+      "Apixaban 5 mg PO BID, held",
+      "Aspirin 81 mg PO daily, held",
+      "Lisinopril 10 mg PO daily, held",
+    ].join("\n"),
+    dcText: [
+      "Pantoprazole 40 mg PO BID for 8 weeks",
+      "Aspirin 81 mg PO daily",
+      "Metoprolol succinate 25 mg PO daily",
+      "Atorvastatin 80 mg PO nightly",
+      "Escitalopram 10 mg PO daily",
+      "Tamsulosin 0.4 mg PO nightly",
+      "Ferrous sulfate 325 mg PO every other day",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+      "Docusate 100 mg PO BID",
+      "Vitamin D3 2000 units PO daily",
+      "Apixaban 5 mg PO BID, on hold",
+      "Lisinopril 10 mg PO daily, on hold",
+    ].join("\n"),
+  },
+
+  "rc-pyelo-pmr": {
+    id: "rc-pyelo-pmr",
+    real: true,
+    title: "Case F: 69F pyelonephritis on chronic prednisone, warfarin, CKD 3a",
+    blurb: "Pyelonephritis treated with ceftriaxone for 3 days, switched to levofloxacin. On prednisone for polymyalgia rheumatica and warfarin for a mechanical-valve-free AF. 13 home medicines.",
+    teaches: ["Fluoroquinolone total course and renal dose", "Fluoroquinolone with a steroid after 60 (tendon)", "Levofloxacin with warfarin (INR)", "QT: levofloxacin with citalopram", "Low sodium with thiazide", "Chronic steroid without bone protection"],
+    expect: ["abx-total-duration", "renal-levofloxacin", "fq-steroid-tendon", "ddi-warfarin-inr", "na-low-drugs", "steroid-bone"],
+    patient: {
+      age: 69, sex: "f", weightKg: 61, scr: 1.3, crclOverride: null, k: 4.2, mg: 1.7, egfr: 44, inr: 2.6, na: 131, abxStart: "2026-12-12",
+      ef: null, sbp: 126, dbp: 72, childPugh: "", allergiesText: "Nitrofurantoin: pulmonary reaction", allergyClasses: [],
+      problems: "Acute pyelonephritis, E. coli, no bacteremia\nPolymyalgia rheumatica on chronic prednisone\nAtrial fibrillation\nCKD stage 3a\nHypertension\nAnxiety\nHyponatremia",
+      disposition: "home", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "Urine culture: E. coli susceptible to ceftriaxone, levofloxacin, cefpodoxime.",
+    },
+    ptaText: [
+      "Prednisone 7.5 mg PO daily",
+      "Warfarin 5 mg PO daily except 2.5 mg Mon and Fri",
+      "Diltiazem ER 180 mg PO daily",
+      "Hydrochlorothiazide 25 mg PO daily",
+      "Losartan 50 mg PO daily",
+      "Citalopram 20 mg PO daily",
+      "Omeprazole 20 mg PO daily",
+      "Atorvastatin 20 mg PO nightly",
+      "Levothyroxine 75 mcg PO daily",
+      "Calcium carbonate 500 mg PO BID",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+      "Melatonin 3 mg PO nightly PRN sleep",
+      "Loratadine 10 mg PO daily PRN allergies",
+    ].join("\n"),
+    hospText: [
+      "Ceftriaxone 1 g IV daily, start 12/12/2026",
+      "Prednisone 7.5 mg PO daily",
+      "Warfarin 5 mg PO daily",
+      "Diltiazem ER 180 mg PO daily",
+      "Citalopram 20 mg PO daily",
+      "Levothyroxine 75 mcg PO daily",
+      "Atorvastatin 20 mg PO nightly",
+      "Hydrochlorothiazide 25 mg PO daily, held",
+    ].join("\n"),
+    dcText: [
+      "Levofloxacin 750 mg PO daily for 10 days",
+      "Prednisone 7.5 mg PO daily",
+      "Warfarin 5 mg PO daily except 2.5 mg Mon and Fri",
+      "Diltiazem ER 180 mg PO daily",
+      "Hydrochlorothiazide 25 mg PO daily",
+      "Losartan 50 mg PO daily",
+      "Citalopram 20 mg PO daily",
+      "Omeprazole 20 mg PO daily",
+      "Atorvastatin 20 mg PO nightly",
+      "Levothyroxine 75 mcg PO daily",
+      "Calcium carbonate 500 mg PO BID",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+      "Melatonin 3 mg PO nightly PRN sleep",
+    ].join("\n"),
+  },
+
+  "rc-etoh-cirrhosis": {
+    id: "rc-etoh-cirrhosis",
+    real: true,
+    title: "Case G: 58M CAP with alcohol withdrawal, cirrhosis (Child-Pugh B)",
+    blurb: "Pneumonia complicated by alcohol withdrawal treated with lorazepam. Known cirrhosis with ascites and prior encephalopathy. 11 home medicines.",
+    teaches: ["Open-ended benzodiazepine after alcohol withdrawal", "No thiamine", "AUD pharmacotherapy with liver disease (acamprosate, not naltrexone)", "Acetaminophen dose in cirrhosis", "Antibiotic total course", "Encephalopathy prophylaxis dropped"],
+    expect: ["aud-benzo-stop", "aud-thiamine", "aud-pharmacotherapy", "abx-total-duration", "omission|rifaximin"],
+    patient: {
+      age: 58, sex: "m", weightKg: 70, scr: 1.0, crclOverride: null, k: 3.6, mg: 1.5, egfr: null, inr: 1.6, na: 132, abxStart: "2026-12-10",
+      ef: null, sbp: 104, dbp: 62, childPugh: "B", lfts: "elevated", allergiesText: "NKDA", allergyClasses: [],
+      problems: "Community-acquired pneumonia\nAlcohol withdrawal, alcohol use disorder\nAlcohol-related cirrhosis with ascites\nHistory of hepatic encephalopathy\nEsophageal varices\nTobacco use\nHypomagnesemia",
+      disposition: "home", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "Last drink 12/9. CIWA scores 0 for 48 hours.",
+    },
+    ptaText: [
+      "Lactulose 20 g PO TID, titrate to 2-3 soft stools daily",
+      "Rifaximin 550 mg PO BID",
+      "Spironolactone 100 mg PO daily",
+      "Furosemide 40 mg PO daily",
+      "Nadolol 20 mg PO daily",
+      "Pantoprazole 40 mg PO daily",
+      "Folic acid 1 mg PO daily",
+      "Multivitamin 1 tab PO daily",
+      "Nicotine patch 21 mg/24 hr transdermal daily",
+      "Trazodone 50 mg PO nightly PRN sleep",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+    ].join("\n"),
+    hospText: [
+      "Ceftriaxone 1 g IV daily, start 12/10/2026",
+      "Azithromycin 500 mg PO daily, start 12/10/2026",
+      "Lorazepam 1 mg PO q6h",
+      "Thiamine 100 mg IV daily",
+      "Lactulose 20 g PO TID",
+      "Spironolactone 100 mg PO daily",
+      "Furosemide 40 mg PO daily",
+      "Nadolol 20 mg PO daily",
+      "Magnesium oxide 400 mg PO BID",
+    ].join("\n"),
+    dcText: [
+      "Amoxicillin/clavulanate 875 mg PO BID for 7 days for pneumonia",
+      "Lorazepam 1 mg PO q6h",
+      "Lactulose 20 g PO TID, titrate to 2-3 soft stools daily",
+      "Spironolactone 100 mg PO daily",
+      "Furosemide 40 mg PO daily",
+      "Nadolol 20 mg PO daily",
+      "Pantoprazole 40 mg PO daily",
+      "Folic acid 1 mg PO daily",
+      "Multivitamin 1 tab PO daily",
+      "Magnesium oxide 400 mg PO BID",
+      "Nicotine patch 21 mg/24 hr transdermal daily",
+      "Acetaminophen 1000 mg PO q6h PRN pain",
+    ].join("\n"),
+  },
+
+  "rc-tka-naive": {
+    id: "rc-tka-naive",
+    real: true,
+    title: "Case H: 68F total knee replacement, opioid-naive, on 2 serotonergic drugs",
+    blurb: "Elective knee replacement, opioid-naive before surgery. Discharging home with a large opioid supply. 10 home medicines.",
+    teaches: ["Extended-release opioid in an opioid-naive patient", "Opioid supply longer than 7 days", "Opioid plus new pregabalin", "Two VTE prophylaxis agents", "Tramadol with SSRI (serotonin)", "Range order on docusate", "NSAID with ACE inhibitor and diuretic"],
+    expect: ["opioid-er-naive", "opioid-acute-days", "ddi-opioid-gabapentinoid", "ddi-serotonin", "range-order|docusate", "ddi-triple-whammy"],
+    patient: {
+      age: 68, sex: "f", weightKg: 88, scr: 0.9, crclOverride: null, k: 4.3, mg: null, egfr: null, inr: null, na: 139,
+      ef: null, sbp: 128, dbp: 76, childPugh: "", allergiesText: "NKDA", allergyClasses: [],
+      problems: "Right total knee arthroplasty\nOsteoarthritis\nHypertension\nType 2 diabetes\nDepression\nMigraine",
+      disposition: "home", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "No opioid use before surgery.",
+    },
+    ptaText: [
+      "Lisinopril/HCTZ 20/25 mg PO daily",
+      "Metformin 500 mg PO BID",
+      "Sertraline 100 mg PO daily",
+      "Sumatriptan 50 mg PO PRN migraine, may repeat in 2 hours",
+      "Atorvastatin 20 mg PO nightly",
+      "Celecoxib 200 mg PO daily",
+      "Vitamin D3 1000 units PO daily",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+      "Fluticasone nasal 2 sprays each nostril daily",
+      "Cetirizine 10 mg PO daily",
+    ].join("\n"),
+    hospText: [
+      "Oxycodone 5 mg PO q4h PRN moderate pain",
+      "Acetaminophen 1000 mg PO q8h",
+      "Celecoxib 200 mg PO BID",
+      "Pregabalin 75 mg PO BID",
+      "Enoxaparin 40 mg subQ daily, start 12/13/2026",
+      "Ondansetron 4 mg IV q6h PRN nausea",
+      "Sertraline 100 mg PO daily",
+      "Lisinopril/HCTZ 20/25 mg PO daily",
+    ].join("\n"),
+    dcText: [
+      "Oxycodone ER 10 mg PO q12h",
+      "Oxycodone 5 mg PO q4h PRN moderate pain for 14 days",
+      "Tramadol 50 mg PO q6h PRN breakthrough pain",
+      "Pregabalin 75 mg PO BID",
+      "Celecoxib 200 mg PO BID",
+      "Acetaminophen 1000 mg PO q8h",
+      "Aspirin 81 mg PO BID for 35 days",
+      "Enoxaparin 40 mg subQ daily for 14 days",
+      "Docusate 100 mg 1 or 2 capsules PO daily",
+      "Lisinopril/HCTZ 20/25 mg PO daily",
+      "Metformin 500 mg PO BID",
+      "Sertraline 100 mg PO daily",
+      "Sumatriptan 50 mg PO PRN migraine, may repeat in 2 hours",
+      "Atorvastatin 20 mg PO nightly",
+    ].join("\n"),
+  },
+
+  "rc-af-new": {
+    id: "rc-af-new",
+    real: true,
+    title: "Case I: 72F new AF with RVR, small body weight, CKD, on simvastatin",
+    blurb: "New atrial fibrillation with rapid rate. Started on apixaban, diltiazem, and amiodarone. Weight 57 kg. 11 home medicines.",
+    teaches: ["Apixaban dose criteria (weight and creatinine)", "Two rate-control drugs plus amiodarone (bradycardia)", "Amiodarone with simvastatin 40 mg", "Aspirin with a new anticoagulant and no CAD", "QT: amiodarone plus ondansetron"],
+    expect: ["apixaban-dose", "ddi-statin-antiarrhythmic", "ddi-av-nodal", "chest-doac-antiplatelet", "ddi-qt-highrisk"],
+    patient: {
+      age: 72, sex: "f", weightKg: 57, scr: 1.6, crclOverride: null, k: 4.1, mg: 1.9, egfr: 33, inr: null, na: 138,
+      ef: 55, sbp: 112, dbp: 70, childPugh: "", allergiesText: "NKDA", allergyClasses: [],
+      problems: "New atrial fibrillation with rapid ventricular response\nHypertension\nHyperlipidemia\nCKD stage 3b\nHypothyroidism\nGERD",
+      disposition: "home", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "Heart rate 58 on morning of discharge. CHA2DS2-VASc 4.",
+    },
+    ptaText: [
+      "Metoprolol tartrate 25 mg PO BID",
+      "Lisinopril 20 mg PO daily",
+      "Simvastatin 40 mg PO nightly",
+      "Aspirin 81 mg PO daily",
+      "Levothyroxine 88 mcg PO daily",
+      "Omeprazole 20 mg PO daily",
+      "Ondansetron 4 mg PO q8h PRN nausea",
+      "Calcium carbonate 500 mg PO daily",
+      "Vitamin D3 1000 units PO daily",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+      "Docusate 100 mg PO daily PRN constipation",
+    ].join("\n"),
+    hospText: [
+      "Diltiazem 60 mg PO q6h",
+      "Metoprolol tartrate 50 mg PO BID",
+      "Amiodarone 400 mg PO BID, start 12/13/2026",
+      "Apixaban 5 mg PO BID, start 12/13/2026",
+      "Lisinopril 20 mg PO daily",
+      "Simvastatin 40 mg PO nightly",
+      "Levothyroxine 88 mcg PO daily",
+    ].join("\n"),
+    dcText: [
+      "Apixaban 5 mg PO BID",
+      "Amiodarone 400 mg PO BID",
+      "Diltiazem ER 240 mg PO daily",
+      "Metoprolol tartrate 50 mg PO BID",
+      "Lisinopril 20 mg PO daily",
+      "Simvastatin 40 mg PO nightly",
+      "Aspirin 81 mg PO daily",
+      "Levothyroxine 88 mcg PO daily",
+      "Omeprazole 20 mg PO daily",
+      "Ondansetron 4 mg PO q8h PRN nausea",
+      "Calcium carbonate 500 mg PO daily",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+    ].join("\n"),
+  },
+
+  "rc-kidney-tx": {
+    id: "rc-kidney-tx",
+    real: true,
+    title: "Case J: 52M kidney transplant with AKI and diarrhea, new fluconazole",
+    blurb: "Kidney transplant 3 years ago. Admitted with diarrhea and AKI (SCr 2.4 from 1.4). Treated for esophageal candidiasis with fluconazole. 14 home medicines.",
+    teaches: ["Fluconazole raises tacrolimus (level plan)", "Metformin and ARB after AKI", "Sulfamethoxazole/trimethoprim with K 5.4", "Sitagliptin and valganciclovir renal doses", "ARB restarted after AKI", "Guideline starts held back for AKI and transplant"],
+    expect: ["metformin-aki", "k-high-tmp", "renal-sitagliptin", "renal-valganciclovir", "problem-transplant-interact"],
+    patient: {
+      age: 52, sex: "m", weightKg: 76, scr: 2.4, crclOverride: null, k: 5.4, mg: 1.4, egfr: 31, inr: null, na: 135,
+      ef: null, sbp: 124, dbp: 78, childPugh: "", allergiesText: "NKDA", allergyClasses: [],
+      problems: "Kidney transplant 2023 on immunosuppression\nAcute kidney injury on transplant CKD\nDiarrhea, C. diff negative\nEsophageal candidiasis\nType 2 diabetes\nHypertension\nHyperkalemia\nHypomagnesemia",
+      disposition: "home", chf: false, dischargeDate: "2026-12-15", monitoringNotes: "Tacrolimus trough 9.8 on 12/14 (goal 5-8).",
+    },
+    ptaText: [
+      "Tacrolimus 3 mg PO BID",
+      "Mycophenolate mofetil 500 mg PO BID",
+      "Prednisone 5 mg PO daily",
+      "Sulfamethoxazole/trimethoprim SS 1 tab PO daily",
+      "Valganciclovir 450 mg PO daily",
+      "Metformin 1000 mg PO BID",
+      "Sitagliptin 100 mg PO daily",
+      "Losartan 50 mg PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Atorvastatin 20 mg PO nightly",
+      "Omeprazole 20 mg PO daily",
+      "Magnesium oxide 400 mg PO BID",
+      "Calcium carbonate/vitamin D 600 mg/400 units PO daily",
+      "Aspirin 81 mg PO daily",
+    ].join("\n"),
+    hospText: [
+      "Tacrolimus 3 mg PO BID",
+      "Mycophenolate mofetil 500 mg PO BID",
+      "Prednisone 5 mg PO daily",
+      "Fluconazole 200 mg PO daily, start 12/12/2026",
+      "Sulfamethoxazole/trimethoprim SS 1 tab PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Insulin lispro sliding scale subQ with meals",
+      "Losartan 50 mg PO daily, held",
+      "Metformin 1000 mg PO BID, held",
+    ].join("\n"),
+    dcText: [
+      "Tacrolimus 3 mg PO BID",
+      "Mycophenolate mofetil 500 mg PO BID",
+      "Prednisone 5 mg PO daily",
+      "Fluconazole 200 mg PO daily for 14 days",
+      "Sulfamethoxazole/trimethoprim SS 1 tab PO daily",
+      "Valganciclovir 450 mg PO daily",
+      "Metformin 1000 mg PO BID",
+      "Sitagliptin 100 mg PO daily",
+      "Losartan 50 mg PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Atorvastatin 20 mg PO nightly",
+      "Omeprazole 20 mg PO daily",
+      "Magnesium oxide 400 mg PO BID",
+      "Aspirin 81 mg PO daily",
+    ].join("\n"),
+  },
+};
+
 const EXAMPLES = {
+  ...REAL_CASES,
   pneumonia: {
     id: "pneumonia",
+    real: true,
     title: "SNF pneumonia, 79M",
     blurb: "79-year-old man, CAP, AFib, CKD 4, to a SNF. CrCl used for checks is the case value, 22 mL/min.",
     patient: {
@@ -10382,6 +11426,7 @@ const EXAMPLES = {
   },
   hfref: {
     id: "hfref",
+    real: true,
     title: "HFrEF, 68F",
     blurb: "68-year-old woman, HFrEF EF 30%, potassium 5.3, soft blood pressure, discharging to a SNF in the training case.",
     patient: {
@@ -10434,6 +11479,7 @@ const EXAMPLES = {
   },
   "af-falls": {
     id: "af-falls",
+    real: true,
     title: "Example 4: 82F AF + falls",
     blurb: "Fictional 82-year-old woman. Atrial fibrillation, falls, and dementia. Aspirin only at discharge, a new sleep medicine, an anticholinergic, a higher lisinopril dose, and the home statin left off.",
     patient: {
@@ -10489,6 +11535,7 @@ const EXAMPLES = {
   },
   cirrhosis: {
     id: "cirrhosis",
+    real: true,
     title: "Example 5: 61M cirrhosis + HE",
     blurb: "Fictional 61-year-old man. Cirrhosis, hepatic encephalopathy, and a GI bleed history. Lactulose is missing, acetaminophen is above 2 g/day, and an NSAID, an opioid, and two PPIs are on the discharge list.",
     patient: {
@@ -10542,6 +11589,7 @@ const EXAMPLES = {
   },
   transplant: {
     id: "transplant",
+    real: true,
     title: "Example 6: 58M transplant + CKD 4",
     blurb: "Fictional 58-year-old man. Kidney transplant and CKD stage 4, with no serum creatinine entered. Tacrolimus plus new fluconazole, mycophenolate left off, gabapentin and metformin against the stage estimate, potassium 5.6.",
     patient: {
@@ -10592,6 +11640,7 @@ const EXAMPLES = {
   },
   parkinson: {
     id: "parkinson",
+    real: true,
     title: "Example 7: 74M Parkinson + QT",
     blurb: "Fictional 74-year-old man. Parkinson disease, a QT history, and a seizure disorder. Carbidopa/levodopa and levetiracetam are missing. Metoclopramide, ondansetron, levofloxacin, and tramadol were added.",
     patient: {
@@ -10639,6 +11688,7 @@ const EXAMPLES = {
   },
   "hf-valve": {
     id: "hf-valve",
+    real: true,
     title: "Example 8: 71M HFrEF + valve",
     blurb: "Fictional 71-year-old man. HFrEF with EF 25%, a mechanical mitral valve, and COPD. Apixaban replaced warfarin. Diltiazem, propranolol, an NSAID, a higher loop dose, spironolactone at potassium 5.4, and lisinopril still on with sacubitril/valsartan.",
     patient: {
@@ -10697,6 +11747,7 @@ const EXAMPLES = {
   },
   "hiv-hf": {
     id: "hiv-hf",
+    real: true,
     title: "Example 9: 52M HIV + HFrEF (fictional \u201cRafael Quill\u201d)",
     blurb: "Fictional patient \u201cRafael Quill\u201d, 52-year-old man. HIV on Biktarvy with CD4 160, HFrEF with EF 30%, admitted for volume overload. Teaching points: home TMP-SMX prophylaxis was dropped, calcium carbonate with Biktarvy needs timing counseling (take together with food, or separate by 2 hours), and no SGLT2 inhibitor is on the discharge list.",
     patient: {
@@ -13629,7 +14680,8 @@ for (const flag of result.flags || []) {
     "chest-vte-duration", "chest-vte-no-anticoag", "chest-doac-antiplatelet", "gina-laba-no-ics", "stopp-thiazide-gout", "stopp-theophylline",
     "pta-unverified", "sedative-burden", "bleed-stack",
     "ddi-opioid-gabapentinoid", "acb-burden", "na-low-drugs", "steroid-gi", "fq-steroid-tendon", "dm-hypo-adjust",
-    "aud-thiamine", "aud-pharmacotherapy",
+    "aud-thiamine", "aud-pharmacotherapy", "apap-total", "ddi-av-nodal",
+    "orthostasis-drugs", "adrenal-no-steroid", "hypoglycemia-history", "bariatric-er", "hbv-reactivation", "neutropenia-drugs",
     "dm1-insulin-missing", "label-cilostazol-hf", "problem-af-dronedarone-permanent", "problem-af-anticoag", "problem-af-anticoag-ci", "problem-af-anticoag-hold",
   ]);
   for (const flag of result.flags || []) {
