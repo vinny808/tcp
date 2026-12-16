@@ -9895,8 +9895,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "91";
-const APP_RELEASED = "2026-12-16T07:20:00-08:00";
+const APP_VERSION = "92";
+const APP_RELEASED = "2026-12-16T07:35:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -9932,7 +9932,7 @@ function cheatsheetData() {
   const maxDose = Object.entries(MAX_DOSE).map(([id, limit]) => ({
     id, label: DRUG_LABEL(id), daily: limit.daily,
     older: limit.older ? `${limit.older.daily} mg at age ${limit.older.age}+` : "",
-    renal: (limit.renal || []).map((band) => (band.daily === 0 ? `avoid below ${band.below}` : `${band.daily} mg below ${band.below}`)).join("; "),
+    renal: (limit.renal || []).map((band) => (band.daily === 0 ? `avoid at CrCl under ${band.below}` : `${band.daily} mg at CrCl under ${band.below}`)).join("; "),
     note: limit.note || "",
   })).sort((a, b) => a.label.localeCompare(b.label));
   const beersGroups = new Map();
