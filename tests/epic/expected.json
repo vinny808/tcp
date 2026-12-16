@@ -1,0 +1,5 @@
+{
+ "avs-discharge.txt": {"meds": ["apixaban|bid","cephalexin|bid","metoprolol-succinate|daily","atorvastatin|nightly","acetaminophen|q6h","furosemide|daily"], "stopped": 2},
+ "pta-medrec-table.txt": {"meds": ["apixaban|bid","lisinopril|daily","insulin-glargine|nightly","oxycodone|q4h","albuterol|q6h","senna|bid"], "stopped": 0},
+ "hosp-active-orders.txt": {"meds": ["ceftriaxone|daily","heparin|tid","metoprolol-tartrate|bid","furosemide|bid","insulin-lispro|tid","acetaminophen|q6h","ondansetron|q6h"], "stopped": 0}
+}

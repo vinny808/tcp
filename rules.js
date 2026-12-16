@@ -1128,6 +1128,14 @@ const FREQ_RULES = [
     map: () => ({ code: "monthly", range: false, text: "monthly", perDay: 1 / 30 }),
   },
   {
+    re: /\bevery\s+24\s*hours?\b|\bq\s*24\s*h(?:ou?rs?|rs?)?\b/i,
+    map: () => ({ code: "daily", range: false, text: "daily", perDay: 1 }),
+  },
+  {
+    re: /\bevery\s+48\s*hours?\b/i,
+    map: () => ({ code: "q48h", range: false, text: "every 48 hours", perDay: 0.5 }),
+  },
+  {
     re: /\b(?:q\s*)?(\d+)\s*(?:-|–|—|to)\s*(\d+)\s*h(?:ou?rs?|rs?)?\b/i,
     map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: null }),
   },
@@ -1136,11 +1144,11 @@ const FREQ_RULES = [
     map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: null }),
   },
   {
-    re: /\b(?:q\s*12\s*h(?:ou?rs?|rs?)?|q12h|every\s+12\s*hours?|bid|b\.i\.d\.?|twice\s+(?:a\s+)?(?:day|daily)|2\s*times\s+(?:a\s+|per\s+)?day)\b/i,
+    re: /\b(?:q\s*12\s*h(?:ou?rs?|rs?)?|q12h|every\s+12\s*hours?|bid|b\.i\.d\.?|twice\s+(?:a\s+)?(?:day|daily)|2\s*times\s+(?:a\s+|per\s+)?day|2\s*times\s+daily|two\s+times\s+(?:a\s+)?(?:day|daily))\b/i,
     map: () => ({ code: "bid", range: false, text: "BID", perDay: 2 }),
   },
   {
-    re: /\b(?:q\s*8\s*h(?:ou?rs?|rs?)?|q8h|every\s+8\s*hours?|tid|t\.i\.d\.?|three\s+times\s+(?:a\s+)?(?:day|daily)|3\s*times\s+(?:a\s+|per\s+)?day)\b/i,
+    re: /\b(?:q\s*8\s*h(?:ou?rs?|rs?)?|q8h|every\s+8\s*hours?|tid|t\.i\.d\.?|three\s+times\s+(?:a\s+)?(?:day|daily)|3\s*times\s+(?:a\s+|per\s+)?day|3\s*times\s+daily)\b/i,
     map: () => ({ code: "tid", range: false, text: "TID", perDay: 3 }),
   },
   {
@@ -1552,7 +1560,9 @@ function parseLine(rawLine) {
     frequencyRange: !!frequency.range,
     dosesPerDay: dosePack && !frequency.code ? null : frequency.perDay,
     prn: prn.prn,
-    indication: String(prn.indication || "").replace(/["'\u201c\u201d]+/g, "").trim(),
+    indication: String(prn.indication || "").replace(/\[[^\]]*\]/g, "").replace(/["'\u201c\u201d]+/g, "").trim(),
+    notTaking: /\[patient not taking\]|\bpatient not taking\b/i.test(stripped),
+    takingDifferently: /\[patient taking differently\]|\btaking differently\b/i.test(stripped),
     ...duration,
     ...calendar,
     asDirected,
@@ -8833,7 +8843,7 @@ function analyze(input = {}) {
     }
 
     const courseClosed = !!(med.calendarEnd || med.untilText || med.durationDays || med.durationDoses === 1);
-    const ptaSame = rows.flatMap((row) => row.ptaList || []).find((item) => item.drugId && item.drugId === med.drugId && item.strengthValue != null && item.strengthValue === med.strengthValue);
+    const ptaSame = rows.flatMap((row) => row.ptaList || []).find((item) => item.drugId && item.drugId === med.drugId && (item.strengthValue == null || med.strengthValue == null || item.strengthValue === med.strengthValue) && (item.frequencyCode || "") === (med.frequencyCode || ""));
     const prophylaxis = /prophylax|\bppx\b/i.test(`${med.raw} ${med.indication}`) || (!!ptaSame && !ptaSame.durationDays);
     const calendarClosed = !!(med.calendarEnd || med.untilText || med.durationDoses === 1);
     const timeSensitiveAbx = !calendarClosed && (hasClass(med, "antibiotic") || hasClass(med, "antifungal") || hasClass(med, "antiviral")) && !prophylaxis;
@@ -9907,6 +9917,29 @@ function applyV84Rules({ add, patient, pta, dc, crcl, snf }) {
     });
   }
 
+  // Home list says the patient was not taking it, or taking it differently (from an Epic paste).
+  for (const home of pta.filter((item) => item.notTaking || item.takingDifferently)) {
+    const continued = dc.find((item) => item.drugId && item.drugId === home.drugId);
+    add({
+      ruleId: home.notTaking ? "pta-not-taking" : "pta-taking-differently",
+      key: home.drugId || home.label,
+      category: "Reconciliation",
+      severity: continued && (hasClass(home, "anticoagulant") || hasClass(home, "insulin") || hasClass(home, "opioid") || hasClass(home, "antiarrhythmic")) ? "high" : "moderate",
+      drug: lineLabel(home).replace(/\s*\[[^\]]*\]/g, ""),
+      title: home.notTaking
+        ? `${home.label} is marked "not taking" at home${continued ? " but is on the discharge list" : ""}`
+        : `${home.label} is marked "taking differently" at home`,
+      why: home.notTaking
+        ? `The home list says the patient was not taking ${home.label}.${continued ? ` The discharge list continues ${lineLabel(continued)} as if it were a current home medicine.` : ""}`
+        : `The home list says the patient takes ${home.label} differently from the order (${lineLabel(home).replace(/\s*\[[^\]]*\]/g, "")}). The discharge dose may not match what the patient actually takes.`,
+      recommendation: home.notTaking
+        ? "Confirm with the patient or fill history why it was stopped. If it should restart, say so and counsel; if not, remove it from the discharge list."
+        : "Ask how the patient actually takes it, and write the intended discharge dose clearly.",
+      basis: "TCP guide step 4: verify the PTA list, including fills, days' supply, and 'patient not taking'.",
+      rank: 2,
+    });
+  }
+
   // SNF: day-counted anticoagulant or steroid courses need calendar dates.
   if (snf) {
     for (const med of dc.filter((item) => (hasClass(item, "anticoagulant") || hasClass(item, "steroid")) && item.durationDays && !(item.calendarStart && item.calendarEnd))) {
@@ -10199,6 +10232,143 @@ function applyV85Rules({ add, patient, pta, dc, crcl, snf }) {
   }
 }
 
+/* v86: Epic paste reader.
+   Turns text copied from Epic (AVS "Your Medication List", Discharge Navigator / Med Rec
+   tables, Medications activity) into one medication per line before parsing.
+   - Joins multi-line AVS entries (name line + "Commonly known as" + sig + dates).
+   - Keeps START / CHANGE / CONTINUE entries; sets aside STOP entries.
+   - Reads tab-separated table rows as one medication (name + sig), flags "Not Taking".
+   - Removes Epic's spelled-out numbers: "2 (two) times a day" -> "2 times a day".
+   - Uses the "(X mg total)" dose from the sig as the order dose.
+   - Drops prescriber names, pharmacy blocks, headers, and last-dose timestamps. */
+const EPIC_NUMBER_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|twenty|twenty-four|thirty|forty-eight|seventy-two";
+const EPIC_SECTION_RE = /^(?:scheduled|prn|continuous|infusions?|as needed)\s*(?:medications?|infusions?)?$|^(start|change|continue|stop)\b.*\bmedications?\b|^(?:stop|start)\s+taking\b|^change how you take\b|^continue taking\b|^(?:your )?(?:current )?medications?(?: list| are)?:?$|^your medication list$|^your current medications are$|^prior to admission medications?$|^discharge medications?$|^home medications?$|^medications? (?:at|on) discharge$|^new medications?$|^changed medications?$|^stopped medications?$|^unchanged medications?$/i;
+const EPIC_DROP_RE = /^(?:commonly known as|started by|stopped by|changed by|prescribed by|ordered by|authorized by|what changed|last time this was given|last dose|next dose due|ask your doctor|where to get your medications|these medications were sent|hours:|phone:|fax:|address:|pharmacy:|refills?:|disp(?:ense)?:|quantity:|rfl:|qty:|end date:|patient (?:is )?not taking|taking\??|not taking|taking differently|medication\s*$|sig\s*$|instructions\s*$|details\s*$|reason for (?:change|stopping)|indications?:|notes? to patient|^\d{1,2}\/\d{1,2}\/\d{2,4}(?:\s+(?:at\s+)?\d{1,4}(?::\d{2})?\s*(?:am|pm)?)?$)/i;
+const EPIC_ORDER_LINE_RE = /^([\d.,]+(?:\s*-\s*[\d.,]+)?\s*(?:mg|mcg|g|units?|meq|ml(?:\/hr)?|puffs?|drops?|tablets?|capsules?|patch(?:es)?|sprays?|applications?))\s*,\s*([A-Za-z\- ]+?)\s*,\s*(.+)$/i;
+const EPIC_ROUTES = { oral: "PO", intravenous: "IV", subcutaneous: "subQ", intramuscular: "IM", inhalation: "inhaled", topical: "topical", rectal: "PR", sublingual: "SL", transdermal: "transdermal", "per g-tube": "per tube", "per ng tube": "per tube", "per tube": "per tube", "per j-tube": "per tube", ophthalmic: "ophthalmic", nasal: "nasal", "both eyes": "ophthalmic", "each nostril": "nasal" };
+function epicOrderLine(line, nameLine) {
+  const m = String(line || "").match(EPIC_ORDER_LINE_RE);
+  if (!m) return "";
+  const route = EPIC_ROUTES[m[2].trim().toLowerCase()] || m[2].trim();
+  let rest = m[3]
+    .replace(/,?\s*first dose (?:on )?(?:[A-Za-z]{3}\s+)?(\d{1,2}\/\d{1,2}\/\d{2,4})(?:\s+at\s+\d{3,4})?/i, " start $1")
+    .replace(/\bPRN\s*,\s*/i, "PRN ")
+    .replace(/,\s*/g, " ")
+    .trim();
+  const insulinScale = /insulin/i.test(nameLine || "") && /^\d+\s*-\s*\d+\s*units?/i.test(m[1]);
+  return `${m[1].replace(/,(?=\d{3})/g, "")} ${route} ${rest}${insulinScale ? " sliding scale" : ""}`.replace(/\s+/g, " ").trim();
+}
+const EPIC_SIG_START_RE = /^(?:dosage:\s*)?(?:take|inject|inhale|apply|place|use|instill|give|dissolve|chew|insert|spray|administer|infuse|swish|unwrap|remove|put|mix|drink|nebulize|1 (?:tab|cap)|one (?:tab|cap))\b/i;
+
+function epicLooksLike(text) {
+  const t = String(text || "");
+  return EPIC_ORDER_LINE_RE.test(String(text || "").split("\n").map((l) => l.trim()).find((l) => EPIC_ORDER_LINE_RE.test(l)) || "") || /scheduled medications|prn medications|continuous infusions|commonly known as:|\b(?:start|stop|continue) taking these medications|change how you take|\d+\s*\((?:one|two|three|four|six|eight|twelve)\)|\(\d+(?:\.\d+)?\s*(?:mg|mcg|g|units?)\s+total\)|\t/i.test(t);
+}
+
+function epicCleanSig(sig) {
+  return String(sig || "")
+    .replace(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*\\((?:${EPIC_NUMBER_WORDS})\\)`, "gi"), "$1")
+    .replace(/^dosage:\s*/i, "")
+    .replace(/\s*max(?:imum)? daily (?:amount|dose):?\s*[^.]*\.?/i, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\.$/, "");
+}
+
+function epicName(nameLine) {
+  // "apixaban (ELIQUIS) 5 MG tablet" -> "apixaban"; keeps combination names intact.
+  return String(nameLine || "")
+    .replace(/\(([A-Za-z ,\-\/®™'.]+)\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/\s(?=\d)/)[0]
+    .trim();
+}
+
+function epicEntry(nameLine, sigLines, extras) {
+  const nameClean = String(nameLine || "").replace(/\(([A-Za-z ,\-\/®™'.]+)\)/g, " ").replace(/\s+/g, " ").trim();
+  const sig = epicCleanSig(sigLines.join(" "));
+  if (!sig) return [nameClean, ...extras].filter(Boolean).join(" ");
+  const range = /\b\d+(?:\.\d+)?\s*(?:-|to|or)\s*\d+(?:\.\d+)?\s*(?:tabs?|tablets?|caps?|capsules?|puffs?|units?)\b/i.test(sig);
+  const total = sig.match(/\(\s*([\d.,]+(?:\s*-\s*[\d.,]+)?\s*(?:mg|mcg|g|units?|mL|mEq))\s+total\s*\)/i);
+  const direct = sig.match(/^(?:take|inject|give|inhale|apply|place|use|instill)\s+([\d.]+\s*(?:mg|mcg|g|units?|mL|mEq))\b/i);
+  const dose = !range && (total ? total[1] : direct ? direct[1] : "");
+  let rest = sig;
+  if (dose) {
+    rest = rest
+      .replace(/^(?:take|inject|give|inhale|apply|place|use|instill|dissolve|chew)\s+[\d.\/]+\s*(?:tablets?|capsules?|tabs?|caps?|puffs?|units?|mg|mcg|g|ml|meq|sprays?|drops?|patch(?:es)?|packets?)?\s*(?:\([^)]*total\))?/i, "")
+      .replace(/\(\s*[\d.,]+\s*(?:mg|mcg|g|units?|mL|mEq)\s+total\s*\)/i, "")
+      .trim();
+    return [epicName(nameLine), dose, rest, ...extras].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  }
+  return [nameClean, sig, ...extras].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+}
+
+/** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], dropped: number }} */
+function readEpicPaste(text) {
+  const raw = String(text || "").replace(/\r\n?/g, "\n");
+  const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], dropped: 0 };
+  if (!out.epic) return out;
+  let section = "";
+  let current = null;
+  const flush = () => {
+    if (!current) return;
+    const entry = epicEntry(current.name, current.sig, current.extras);
+    if (current.section === "stop") out.stopped.push(entry);
+    else {
+      out.lines.push(current.notTaking ? `${entry} [patient not taking]` : entry);
+      if (current.notTaking) out.notTaking.push(entry);
+    }
+    current = null;
+  };
+  for (const rawLine of raw.split("\n")) {
+    const line = rawLine.replace(/ /g, " ").trim();
+    if (!line) continue;
+    if (/\t/.test(rawLine)) {
+      // Table row: name, sig, and other cells (last dose, taking status).
+      const cells = rawLine.split("\t").map((cell) => cell.trim());
+      if (/^(?:medication|name|drug)$/i.test(cells[0]) || !cells[0]) { out.dropped += 1; continue; }
+      flush();
+      const notTaking = cells.slice(2).some((cell) => /^not taking$/i.test(cell));
+      const differently = cells.slice(2).some((cell) => /taking differently/i.test(cell));
+      const name = cells[0];
+      const sig = EPIC_SIG_START_RE.test(cells[1] || "") ? [cells[1]] : [];
+      current = { name, sig, extras: differently ? ["[patient taking differently]"] : [], section, notTaking };
+      flush();
+      continue;
+    }
+    const start = line.match(/^start taking on:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
+    if (start) { if (current) current.extras.push(`start ${start[1]}`); continue; }
+    const end = line.match(/^(?:stop|end) taking on:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
+    if (end) { if (current) current.extras.push(`until ${end[1]}`); continue; }
+    if (EPIC_SECTION_RE.test(line)) {
+      flush();
+      section = /^stop|stopped/i.test(line) ? "stop" : /^start|new/i.test(line) ? "start" : /^change|changed/i.test(line) ? "change" : "continue";
+      out.dropped += 1;
+      continue;
+    }
+    if (EPIC_DROP_RE.test(line) || /^[A-Z][A-Za-z.'-]+,? [A-Z][A-Za-z.'-]+,? (?:MD|DO|NP|PA|PA-C|RN|PharmD|CNP|APRN)\b/.test(line)) { out.dropped += 1; continue; }
+    if (current && EPIC_ORDER_LINE_RE.test(line)) {
+      // Inpatient order format: "25 mg, Oral, 2 times daily". Build the line from the drug name and this.
+      const name = epicName(current.name);
+      current.name = `${name} ${epicOrderLine(line, current.name)}`;
+      current.sig = [];
+      continue;
+    }
+    if (current && EPIC_SIG_START_RE.test(line)) { current.sig.push(line); continue; }
+    const med = parseLine(line);
+    if (med && med.drugId && !EPIC_SIG_START_RE.test(line)) {
+      flush();
+      current = { name: line, sig: [], extras: [], section, notTaking: false };
+      continue;
+    }
+    if (current && current.sig.length) { current.sig.push(line); continue; }
+    out.dropped += 1;
+  }
+  flush();
+  return out;
+}
+
 /* TCP workflow fields (v80): discharge status, how the home list was verified,
    consult-note stops, and vaccine review. Empty by default so old saves and examples are unchanged. */
 const PTA_SOURCES = { pharmacist: "pharmacist", ed_md: "ED physician", hospitalist: "hospitalist", nurse: "nurse", not_documented: "not documented" };
@@ -10214,6 +10384,9 @@ function normWorkflow(w = {}) {
     vaccinesReviewed: !!w.vaccinesReviewed,
     vaccinesDue: String(w.vaccinesDue || "").trim(),
     consultStops: String(w.consultStops || "").trim(),
+    tsl: ["high", "medium", "low"].includes(w.tsl) ? w.tsl : "",
+    readmit30: !!w.readmit30,
+    excluded: !!w.excluded,
   };
 }
 
@@ -10688,6 +10861,7 @@ function formatNote(result, opts = {}) {
   lines.push("");
   lines.push(`Disposition: ${p.disposition === "snf" ? "SNF" : "Home"}`);
   for (const line of workflowNoteLines(p.workflow)) lines.push(line);
+  for (const line of tcpScoreNoteLines(p, result)) lines.push(line);
   lines.push(heartFailureNoteLine(result));
   lines.push(`Labs used: ${labsLine(result)}`);
   if (p.allergiesText) lines.push(`Allergies reviewed: ${p.allergiesText}`);
@@ -11355,11 +11529,24 @@ const REAL_CASES = {
   },
 };
 
+/* v86: the eight TCP 4.0 practice cases, with their answer keys, for training mode. */
+const TRAINING_CASES = {
+  "tcp-c1": {"id": "tcp-c1", "training": true, "title": "TCP 4.0 case 1: 79M pneumonia to SNF, AFib, CKD 4", "blurb": "From the TCP 4.0 Training Cases deck. Answer key from the deck's Discrepancies Identified slide.", "patient": {"age": 79, "sex": "m", "weightKg": 68, "scr": 2.3, "crclOverride": 22, "inr": 1.5, "allergiesText": "Sulfonamide antibiotics: hives and swelling", "allergyClasses": ["sulfonamide_abx"], "problems": "Pneumonia, improving\nAtrial fibrillation\nCKD stage 4\nType 2 diabetes\nOsteoarthritis\nMild delirium", "disposition": "snf", "dischargeDate": "2026-12-15"}, "ptaText": "Apixaban 5 mg PO BID\nMetformin 1000 mg PO BID\nLisinopril 10 mg PO daily\nFurosemide 40 mg PO daily\nAcetaminophen 650 mg PO q6h PRN pain\nOmeprazole 20 mg PO daily\nMelatonin 5 mg PO nightly PRN sleep", "hospText": "", "dcText": "Warfarin 5 mg PO daily\nCephalexin 500 mg PO q12h for 5 days\nPrednisone taper: \"take as directed\"\nMetformin 1000 mg PO BID\nLisinopril 20 mg PO daily\nOmeprazole 20 mg PO daily\nTrazodone 50 mg PO nightly PRN sleep\nTemazepam 15 mg PO nightly PRN sleep\nAcetaminophen 650 mg PO q6h PRN pain", "expect": ["renal-cephalexin", "warfarin-plan", "omission|furosemide", "steroid-taper", "duplicate-sleep", "renal-metformin", "snf-psych|temazepam", "snf-psych|trazodone", "beers|temazepam", "duration-abx|cephalexin"]},
+  "tcp-c2": {"id": "tcp-c2", "training": true, "title": "TCP 4.0 case 2: 68F HFrEF, K 5.3", "blurb": "From the TCP 4.0 Training Cases deck. Answer key from the deck's Discrepancies Identified slide.", "patient": {"age": 68, "sex": "f", "scr": 1.7, "k": 5.3, "ef": 30, "sbp": 100, "dbp": 62, "allergiesText": "NKDA", "problems": "HFrEF EF 30%\nCKD stage 3\nType 2 diabetes\nHypertension", "disposition": "snf", "chf": true, "dischargeDate": "2026-12-15"}, "ptaText": "Lisinopril 20 mg PO daily\nMetoprolol succinate 50 mg PO daily\nFurosemide 40 mg PO daily\nMetformin 1000 mg PO BID\nIbuprofen 400 mg PO TID PRN pain", "hospText": "", "dcText": "Sacubitril/valsartan 49/51 mg PO BID, start today\nLisinopril 20 mg PO daily, continue\nMetoprolol succinate 50 mg PO daily, continue\nFurosemide 40 mg tabs, take 1 to 2 tablets daily PRN swelling\nSpironolactone 25 mg PO daily\nMetformin 1000 mg PO BID\nPotassium chloride 20 mEq PO daily\nIbuprofen 400 mg PO TID PRN pain", "expect": ["ddi-arni-ras", "ddi-mra-k", "k-high-supplement", "chf-diuretic", "guide-hf-sglt2", "ddi-nsaid-chf"]},
+  "tcp-c3": {"id": "tcp-c3", "training": true, "title": "TCP 4.0 case 3: 56F transplant, cellulitis, AKI", "blurb": "From the TCP 4.0 Training Cases deck. Answer key from the deck's Discrepancies Identified slide.", "patient": {"age": 56, "sex": "f", "scr": 1.9, "k": 5.1, "allergiesText": "Sulfa rash (unclear details)", "allergyClasses": ["sulfa_vague"], "problems": "CKD stage 3\nDiabetes\nChronic pain\nKidney transplant on immunosuppression\nAKI\nCellulitis", "disposition": "home", "dischargeDate": "2026-12-15"}, "ptaText": "Tacrolimus 2 mg PO BID\nMycophenolate 500 mg PO BID\nPrednisone 5 mg PO daily\nTMP/SMX DS 1 tab PO daily (prophylaxis)\nMetformin 1000 mg PO BID\nGabapentin 300 mg PO TID\nOxycodone 5 mg PO q6h PRN pain\nOmeprazole 20 mg PO daily", "hospText": "", "dcText": "Tacrolimus 2 mg PO BID\nMycophenolate 500 mg PO BID\nPrednisone taper \"take as directed\"\nTMP/SMX DS 1 tab PO BID x 7 days\nMetformin 1000 mg PO BID\nGabapentin 300 mg \"1-2 caps\" TID\nOxycodone 5 mg PO q4-6h PRN\nOmeprazole 20 mg PO daily\nFamotidine 20 mg PO nightly", "expect": ["steroid-taper", "steroid-taper-home", "allergy-sulfa-vague", "metformin-aki", "range-order|gabapentin", "duplicate-acid", "course-over-home-dose|smx-tmp"]},
+  "tcp-c4": {"id": "tcp-c4", "training": true, "title": "TCP 4.0 case 4: 73M AF after GI bleed, warfarin bridge", "blurb": "From the TCP 4.0 Training Cases deck. Answer key from the deck's Discrepancies Identified slide.", "patient": {"age": 73, "sex": "m", "scr": 1.2, "inr": 1.4, "allergiesText": "NKDA", "problems": "Atrial fibrillation\nGI bleed", "disposition": "home", "dischargeDate": "2026-12-15"}, "ptaText": "Warfarin 5 mg PO daily\nMetoprolol succinate 50 mg PO daily\nPantoprazole 40 mg PO daily\nSertraline 50 mg PO daily", "hospText": "", "dcText": "Warfarin 5 mg PO daily\nEnoxaparin 80 mg subQ q12h \"until INR therapeutic\"\nAspirin 81 mg PO daily\nPantoprazole 40 mg PO daily\nMetoprolol succinate 50 mg PO daily", "expect": ["warfarin-plan", "bridge-stop", "ddi-antiplatelet", "enox-dose-inputs", "bleed-stack", "omission|sertraline"]},
+  "tcp-c5": {"id": "tcp-c5", "training": true, "title": "TCP 4.0 case 5: 64F readmission, pillbox confusion", "blurb": "From the TCP 4.0 Training Cases deck. Answer key from the deck's Discrepancies Identified slide.", "patient": {"age": 64, "sex": "f", "scr": 1.4, "k": 4.3, "allergiesText": "NKDA", "problems": "Diabetes\nHypertension\nGeneralized anxiety disorder", "disposition": "home", "dischargeDate": "2026-12-15"}, "ptaText": "Lisinopril 20 mg daily\nAmlodipine 10 mg daily\nHydrochlorothiazide 25 mg daily\nAtorvastatin 40 mg nightly\nMetformin 1000 mg BID\nInsulin glargine 20 units nightly\nSertraline 100 mg daily\nGabapentin 300 mg TID\nOmeprazole 20 mg daily\nAlbuterol inhaler PRN\nAcetaminophen 650 mg PRN", "hospText": "", "dcText": "Lisinopril 40 mg daily\nAmlodipine 10 mg daily\nHydrochlorothiazide 25 mg daily\nAtorvastatin 40 mg nightly\nMetformin 1000 mg BID\nInsulin glargine \"use as directed\"\nSertraline 100 mg daily\nGabapentin 300 mg TID\nOmeprazole 20 mg daily\nFamotidine 20 mg nightly\nLevofloxacin 750 mg daily x 7 days", "expect": ["insulin-scale", "duplicate-acid", "duration-abx|levofloxacin", "dose-change|lisinopril", "omission|albuterol"]},
+  "tcp-c6": {"id": "tcp-c6", "training": true, "title": "TCP 4.0 case 6: 82M fall, groggy, rhabdo", "blurb": "From the TCP 4.0 Training Cases deck. Answer key from the deck's Discrepancies Identified slide.", "patient": {"age": 82, "sex": "m", "scr": 1.6, "allergiesText": "Hydrocodone (rash)", "allergyClasses": ["opioid"], "problems": "Hyperlipidemia\nBPH\nHypertension\nFall\nRhabdomyolysis", "disposition": "home", "dischargeDate": "2026-12-15"}, "ptaText": "Diazepam 5 mg nightly\nDiphenhydramine 25 mg nightly PRN sleep\nTamsulosin 0.4 mg nightly\nLisinopril 10 mg daily\nAtorvastatin 40 mg nightly\nAcetaminophen 650 mg PRN pain", "hospText": "", "dcText": "Diazepam 5 mg nightly\nDiphenhydramine 25 mg nightly PRN\nTamsulosin 0.4 mg nightly\nLisinopril 20 mg daily\nAtorvastatin 40 mg nightly\nCyclobenzaprine 5 mg TID PRN muscle spasm\nAcetaminophen 650 mg q6h PRN", "expect": ["sedative-burden", "beers|cyclobenzaprine", "prn-indication|diphenhydramine|prn", "dose-change|lisinopril", "statin-rhabdo"]},
+  "tcp-c7": {"id": "tcp-c7", "training": true, "title": "TCP 4.0 case 7: 70F hip fracture to SNF, delirium", "blurb": "From the TCP 4.0 Training Cases deck. Answer key from the deck's Discrepancies Identified slide.", "patient": {"age": 70, "sex": "f", "allergiesText": "Penicillins (shortness of breath)", "allergyClasses": ["penicillin"], "problems": "Hip fracture\nDelirium", "disposition": "snf", "dischargeDate": "2026-12-15"}, "ptaText": "Sertraline 50 mg daily\nAcetaminophen 650 mg PRN\nCalcium/vitamin D daily", "hospText": "", "dcText": "Oxycodone 5 mg \"1-2 tabs\" q4h PRN pain\nEnoxaparin 40 mg daily x 28 days\nQuetiapine 25 mg q6h PRN agitation\nMelatonin 5 mg nightly PRN sleep\nSenna 8.6 mg \"1-2 tabs\" nightly PRN constipation\nSertraline 50 mg daily\nAcetaminophen 650 mg q6h PRN", "expect": ["range-order|oxycodone", "snf-psych|quetiapine", "range-order|senna", "omission|calcium-vitamin-d"]},
+  "tcp-c8": {"id": "tcp-c8", "training": true, "title": "TCP 4.0 case 8: 62M HFrEF, K 5.4, BP 98/60", "blurb": "From the TCP 4.0 Training Cases deck. Answer key from the deck's Discrepancies Identified slide.", "patient": {"age": 62, "sex": "m", "scr": 1.8, "k": 5.4, "ef": 35, "sbp": 98, "dbp": 60, "allergiesText": "Aspirin", "allergyClasses": ["aspirin"], "problems": "Heart failure, HFrEF EF 35%", "disposition": "home", "chf": true, "dischargeDate": "2026-12-15"}, "ptaText": "Losartan 50 mg daily\nMetoprolol succinate 25 mg daily\nFurosemide 40 mg daily\nSpironolactone 25 mg daily\nPotassium chloride 20 mEq daily", "hospText": "", "dcText": "Sacubitril/valsartan 49/51 mg BID\nLosartan 50 mg daily\nMetoprolol succinate 25 mg daily\nFurosemide 40 mg \"1-2 tabs daily PRN swelling\"\nSpironolactone 25 mg daily\nPotassium chloride 20 mEq daily", "expect": ["ddi-arni-ras", "ddi-mra-k", "chf-diuretic", "chf-sbp", "ras-recheck"]},
+};
 const EXAMPLES = {
+  ...TRAINING_CASES,
   ...REAL_CASES,
   pneumonia: {
     id: "pneumonia",
     real: true,
+    expect: ["renal-cephalexin", "warfarin-plan", "omission|furosemide", "steroid-taper", "duplicate-sleep"],
     title: "SNF pneumonia, 79M",
     blurb: "79-year-old man, CAP, AFib, CKD 4, to a SNF. CrCl used for checks is the case value, 22 mL/min.",
     patient: {
@@ -11427,6 +11614,7 @@ const EXAMPLES = {
   hfref: {
     id: "hfref",
     real: true,
+    expect: ["ddi-arni-ras", "ddi-mra-k", "chf-diuretic", "guide-hf-sglt2", "ddi-nsaid-chf"],
     title: "HFrEF, 68F",
     blurb: "68-year-old woman, HFrEF EF 30%, potassium 5.3, soft blood pressure, discharging to a SNF in the training case.",
     patient: {
@@ -14398,6 +14586,45 @@ function extraIssueCards(row, result, primary) {
   return foldExtras(primary, extras);
 }
 
+/* v86: "fix" = decide before discharge (safety, order defects); "fyi" = optimization to note for later. */
+const FYI_CATEGORIES = new Set(["Guideline gap", "Optimization", "Adherence"]);
+function cardTier(card) {
+  if (!card || card.action === "CONTINUE") return "none";
+  if (card.severity === "high") return "fix";
+  if (card.severity === "info" || card.action === "CONSIDER") return "fyi";
+  if (FYI_CATEGORIES.has(card.category)) return "fyi";
+  if (card.action === "MONITOR") return "fyi";
+  return "fix";
+}
+
+/* v86: TCP 4.0 score from what the app knows. TSL risk and readmission come from the
+   Verify and close fields; an excluded disposition means no review is needed. */
+function tcpScore(patient = {}, pta = [], dc = []) {
+  const w = normWorkflow(patient.workflow);
+  if (w.excluded) return { score: 0, qualifies: false, parts: ["Excluded disposition: no TCP review needed"], excluded: true };
+  const parts = [];
+  const prophylaxisOnly = (med) => med.drugId === "heparin" || (med.drugId === "enoxaparin" && med.strengthValue != null && med.strengthValue <= 40 && med.dosesPerDay === 1);
+  const anticoagDc = dc.some((med) => hasClass(med, "anticoagulant") && !med.held && !prophylaxisOnly(med));
+  const anticoagHome = pta.some((med) => hasClass(med, "anticoagulant"));
+  if (anticoagDc) parts.push("10: anticoagulant discharge order");
+  else if (anticoagHome) parts.push("1: anticoagulant at admission only");
+  if (patient.chf || problemOn(patient, "hf")) parts.push("10: CHF");
+  if (patient.disposition === "snf") parts.push("10: SNF discharge");
+  if (w.tsl === "high") parts.push("10: high TSL risk");
+  if (w.tsl === "medium" && patient.age != null && patient.age >= 75) parts.push("10: medium TSL risk and age 75+");
+  const medCount = new Set(dc.filter((med) => med.drugId).map((med) => med.drugId)).size;
+  const readmit = w.readmit30 || /readmi\w*\s+(?:within|≤|<=|in)?\s*30|30[- ]day readmi|readmission within 30/i.test(`${patient.problems || ""} ${patient.monitoringNotes || ""}`);
+  if (readmit && medCount >= 10) parts.push(`10: readmitted within 30 days with ${medCount} meds (BPC 4118.5)`);
+  const score = parts.reduce((sum, part) => sum + Number(part.split(":")[0]), 0);
+  return { score, qualifies: score > 1, parts, excluded: false, tslKnown: !!w.tsl };
+}
+
+function tcpScoreNoteLines(patient, result) {
+  const t = tcpScore(patient, ((result && result.pta) || []).filter((m) => !m.unparsed), ((result && result.dc) || []).filter((m) => !m.unparsed));
+  if (!t.parts.length) return [];
+  return [`TCP score: ${t.score}${t.qualifies ? " (meets TCP 4.0 criteria)" : ""}. ${t.parts.join("; ")}${t.tslKnown || t.excluded ? "" : ". TSL risk not entered"}`];
+}
+
 function withAlso(reason, lines) {
   const base = String(reason || "").replace(/\s+$/, "");
   if (!lines.length) return base;
@@ -14754,9 +14981,11 @@ for (const flag of result.flags || []) {
     }
     withoutRivaPair.push(item);
   }
-  cards.splice(0, cards.length, ...foldByDrug(withBeersPlans(withoutRivaPair, result)));
+  cards.splice(0, cards.length, ...foldByDrug(withBeersPlans(withoutRivaPair, result)).map((item) => ({ ...item, tier: cardTier(item) })));
   const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
-  cards.sort((a, b) => (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
+  const tierOrder = { fix: 0, fyi: 1, none: 2 };
+  cards.sort((a, b) => (tierOrder[a.tier] ?? 1) - (tierOrder[b.tier] ?? 1)
+    || (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
     || (a.secondary ? 1 : 0) - (b.secondary ? 1 : 0)
     || sevRank(a.severity) - sevRank(b.severity)
     || (actionOrder[a.action] ?? 9) - (actionOrder[b.action] ?? 9)
@@ -14899,6 +15128,7 @@ function formatSuggestionNote(result, cards) {
   lines.push("");
   lines.push(`Disposition: ${p.disposition === "snf" ? "SNF" : "Home"}`);
   for (const line of workflowNoteLines(p.workflow)) lines.push(line);
+  for (const line of tcpScoreNoteLines(p, result)) lines.push(line);
   lines.push(allergyNoteLine(p));
   lines.push(heartFailureNoteLine(result));
   const problems = p.problemDisplay || displayProblems(p.problems);
@@ -14940,5 +15170,5 @@ function formatSuggestionNote(result, cards) {
 
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { analyze, buildSuggestions, formatNote, formatMdMessage, formatSummary, parseMedList, parseLine, EXAMPLES, exampleInput };
+  module.exports = { readEpicPaste, analyze, buildSuggestions, formatNote, formatMdMessage, formatSummary, parseMedList, parseLine, EXAMPLES, exampleInput };
 }

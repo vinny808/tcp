@@ -48,6 +48,18 @@ for (const [id, example] of Object.entries(EXAMPLES)) {
   console.log(`${failures === before ? "ok  " : "FAIL"} realistic case ${id} (${flags.length} flags, ${example.expect.length} expected findings)`);
 }
 
+// Epic paste formats: each sample must read into the expected medicines (drug, frequency) and set aside STOP items.
+vm.runInContext("globalThis.__epic = { readEpicPaste, parseLine };", ctx);
+const epicExpect = JSON.parse(fs.readFileSync(path.join(__dirname, "epic", "expected.json"), "utf8"));
+for (const [file, want] of Object.entries(epicExpect)) {
+  const got = ctx.__epic.readEpicPaste(fs.readFileSync(path.join(__dirname, "epic", file), "utf8"));
+  const meds = got.lines.map((line) => { const m = ctx.__epic.parseLine(line); return `${m && m.drugId}|${m && m.frequencyCode}`; });
+  const before = failures;
+  if (JSON.stringify(meds) !== JSON.stringify(want.meds)) fail(`epic ${file}: read ${JSON.stringify(meds)}, expected ${JSON.stringify(want.meds)}`);
+  if (got.stopped.length !== want.stopped) fail(`epic ${file}: ${got.stopped.length} STOP items set aside, expected ${want.stopped}`);
+  console.log(`${failures === before ? "ok  " : "FAIL"} Epic paste ${file} (${meds.length} medicines)`);
+}
+
 const snapPath = path.join(__dirname, "examples-snapshot.json");
 const snap = {};
 for (const id of Object.keys(EXAMPLES)) {

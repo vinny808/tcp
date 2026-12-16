@@ -1,0 +1,29 @@
+name: Tests
+
+# Runs the rule-engine tests on every pull request and on every push to main.
+# A green check means the 8 TCP practice cases, the realistic patients, the Epic paste
+# samples, and the built-in example snapshot all still give the expected results.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run rule tests
+        run: node tests/run-tests.js
+      - name: Check that the page and engine parse
+        run: |
+          node -e "new (require('vm').Script)(require('fs').readFileSync('rules.js','utf8'))"
+          node -e "
+            const html = require('fs').readFileSync('medrec-b.html', 'utf8');
+            const blocks = [...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+            for (const code of blocks) new (require('vm').Script)(code);
+            console.log('page scripts parse:', blocks.length);
+          "

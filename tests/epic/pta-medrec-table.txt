@@ -1,0 +1,8 @@
+Prior to Admission Medications
+Medication	Sig	Last Dose	Taking?
+apixaban (ELIQUIS) 5 mg tablet	Take 5 mg by mouth 2 (two) times a day.	12/14/2026 at 2100	Taking
+lisinopril (PRINIVIL,ZESTRIL) 20 mg tablet	Take 20 mg by mouth daily.	12/14/2026 at 0900	Taking
+insulin glargine (LANTUS) 100 unit/mL injection	Inject 20 Units into the skin nightly.	12/13/2026	Taking Differently
+OXYcodone (ROXICODONE) 5 mg immediate release tablet	Take 1 tablet (5 mg total) by mouth every 4 (four) hours as needed for severe pain (7-10). Max Daily Amount: 30 mg		Not Taking
+albuterol HFA (PROVENTIL HFA) 108 (90 Base) MCG/ACT inhaler	Inhale 2 puffs into the lungs every 6 (six) hours as needed for wheezing or shortness of breath.		Taking
+sennosides-docusate sodium (SENOKOT-S) 8.6-50 mg per tablet	Take 1 tablet by mouth 2 (two) times a day as needed for constipation.		Taking
