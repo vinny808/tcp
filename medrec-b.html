@@ -849,6 +849,9 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
 .rule-review li { margin: 4px 0; }
 .sheet-link { margin: 4px 0 0; font-size: 13px; font-weight: 700; }
 .sheet-link a { color: var(--blue, #0A3FC9); }
+.app-version { font-weight: 700; }
+.tools-version { margin: 0 0 10px; font-size: 13px; color: var(--muted, #3F4652); }
+.brand-ver { margin-left: 8px; font-size: 12px; font-weight: 700; opacity: .75; letter-spacing: 0; vertical-align: middle; }
 /* v89 */
 .resume-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 12px; padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper); }
 .resume-banner[hidden] { display: none; }
@@ -920,7 +923,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
 <div class="chrome">
   <header class="top">
     <div class="top-row">
-      <h1><span class="brand-full">Discharge Med Rec</span><span class="brand-short" aria-hidden="true">Med Rec</span></h1>
+      <h1><span class="brand-full">Discharge Med Rec</span><span class="brand-short" aria-hidden="true">Med Rec</span><span class="brand-ver" id="brand-ver" title=""></span></h1>
       <button type="button" class="btn ghost menu-btn" id="new-patient" aria-label="New patient"><span class="np-full" aria-hidden="true">New patient</span><span class="np-short" aria-hidden="true">New</span></button>
       <button type="button" class="btn ghost menu-btn" id="howto-top" aria-label="How to"><svg class="tool-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H5zM19 5h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="menu-label">How to</span></button>
       <a class="btn ghost menu-btn layout-switch" href="cheatsheets.html" aria-label="Cheat sheets"><svg class="tool-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v4h4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="menu-label">Cheat sheets</span></a>
@@ -1402,6 +1405,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
       <h2>Tools</h2>
       <button type="button" class="btn secondary" id="tools-close">Close</button>
     </div>
+    <p class="app-version tools-version"></p>
     <div id="tools-menu">
       <div class="actions tools-actions">
         <button type="button" class="btn" id="open-howto">How to</button>
@@ -1432,7 +1436,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
     <button type="button" class="btn" id="undo-clear">Undo</button>
   </div>
   <p class="note" id="offline-state"></p>
-<footer class="edu-footer" id="edu-footer">For educational use only — not medical advice. <details><summary>Disclaimer</summary><p class="edu-full">For educational use only. TCP MedRec is a study and reference aid. It is not medical advice and does not replace professional clinical judgment, prescriber orders, or your institution's policies and references. Verify all information independently before acting on it. Provided "as is" without warranties of any kind; the author accepts no liability for errors, omissions, or outcomes arising from its use. Do not enter patient-identifying information. Not affiliated with or endorsed by any employer or health system.</p></details></footer>
+<footer class="edu-footer" id="edu-footer"><span class="app-version"></span><br>For educational use only — not medical advice. <details><summary>Disclaimer</summary><p class="edu-full">For educational use only. TCP MedRec is a study and reference aid. It is not medical advice and does not replace professional clinical judgment, prescriber orders, or your institution's policies and references. Verify all information independently before acting on it. Provided "as is" without warranties of any kind; the author accepts no liability for errors, omissions, or outcomes arising from its use. Do not enter patient-identifying information. Not affiliated with or endorsed by any employer or health system.</p></details></footer>
 </div>
 <button type="button" class="back-top no-print" id="back-top" hidden aria-label="Back to top" title="Back to top"><span aria-hidden="true">↑</span></button>
 <script>
@@ -8921,6 +8925,24 @@ init();
   mo.observe(document.body, { childList: true, subtree: true });
   place();
   window.__vaOpen = open;
+})();
+</script>
+<script>
+/* v91: version and publish time. The time comes from the Last-Modified header of rules.js as served
+   (through the offline cache too), so it shows when the copy you are running was published. */
+(function(){
+  function paint(updated){
+    if(typeof versionLabel!=='function')return;
+    var text=versionLabel(updated);
+    [].forEach.call(document.querySelectorAll('.app-version'),function(n){n.textContent=text;});var bv=document.getElementById('brand-ver');if(bv&&typeof APP_VERSION!=='undefined'){bv.textContent='v'+APP_VERSION;bv.title=text;}
+  }
+  function start(){
+    paint();
+    try{
+      fetch('rules.js',{method:'GET'}).then(function(r){var lm=r.headers.get('last-modified');if(lm){var d=new Date(lm);var rel=new Date(typeof APP_RELEASED!=='undefined'?APP_RELEASED:0);if(!isNaN(d)&&d>=rel)paint(d);}}).catch(function(){});
+    }catch(e){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
 </body>
