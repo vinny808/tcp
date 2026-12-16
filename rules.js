@@ -644,6 +644,14 @@ const DRUGS = [
   D("aztreonam", "Aztreonam", ["azactam"], ["antibiotic"]),
   D("primidone", "Primidone", ["mysoline"], ["anticonvulsant"], { cms: "cns" }),
   D("oxymorphone", "Oxymorphone", ["opana"], ["opioid", "analgesic"]),
+  // v96: controlled substances and a side-chain partner named by the audit.
+  D("methylphenidate", "Methylphenidate", ["ritalin", "concerta", "methylin", "metadate", "focalin", "dexmethylphenidate"], ["stimulant"]),
+  D("amphetamine", "Amphetamine", ["adderall", "dextroamphetamine", "dexedrine", "vyvanse", "lisdexamfetamine", "mydayis"], ["stimulant"]),
+  D("modafinil", "Modafinil", ["provigil", "armodafinil", "nuvigil"], ["stimulant"]),
+  D("dronabinol", "Dronabinol", ["marinol", "syndros"], ["antiemetic", "appetite"]),
+  D("testosterone", "Testosterone", ["androgel", "testim", "depo testosterone", "testosterone cypionate", "testosterone enanthate", "xyosted"], ["hormone"]),
+  D("diphenoxylate-atropine", "Diphenoxylate/atropine", ["lomotil", "diphenoxylate"], ["antidiarrheal", "anticholinergic"]),
+  D("cefiderocol", "Cefiderocol", ["fetroja"], ["antibiotic", "cephalosporin"]),
 ];
 
 const ALIASES = [];
@@ -2690,7 +2698,7 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
         category: "DDI",
         severity: "high",
         drug: qt.map((med) => med.label).join(" + "),
-        title: `QT-prolonging medicine with potassium ${k}`,
+        title: qt.length > 1 ? `${qt.length} QT-prolonging medicines with potassium ${k}` : `QT-prolonging medicine with potassium ${k}`,
         why: `${names(qt)} can prolong QT, and potassium is ${k} mEq/L. Low potassium adds torsades risk.`,
         recommendation: `CLARIFY. Replete potassium${patient.mg == null ? " and check magnesium" : patient.mg < 1.7 ? " and magnesium" : ""}, and ask for a QTc if one is not recent. Do not add a second QT medicine.`,
         basis: "TCP labs step: QT-prolonging drugs need potassium, magnesium, and an ECG. Hypokalemia below 3.5 mEq/L is the usual action threshold.",
@@ -9400,9 +9408,10 @@ function applyV88Allergy({ add, patient, dc, flags }) {
     }
   }
   // 3d. Ceftazidime and aztreonam share an identical side chain.
-  const cfz = entries.find((entry) => entry.drugId === "ceftazidime" || entry.drugId === "aztreonam");
+  const SIDE_CHAIN = new Set(["ceftazidime", "aztreonam", "cefiderocol"]);
+  const cfz = entries.find((entry) => SIDE_CHAIN.has(entry.drugId));
   if (cfz) {
-    for (const med of dc.filter((item) => (item.drugId === "ceftazidime" || item.drugId === "aztreonam") && item.drugId !== cfz.drugId)) {
+    for (const med of dc.filter((item) => SIDE_CHAIN.has(item.drugId) && item.drugId !== cfz.drugId)) {
       cross("allergy-side-chain", med, cfz, `${med.label} shares a side chain with the listed ${cfz.drugLabel.toLowerCase()} allergy`,
         `${lineLabel(med)} and ${cfz.drugLabel} have an identical R1 side chain, the main source of beta-lactam cross-reactivity.`,
         "Choose an agent with a dissimilar side chain, or confirm tolerance.",
@@ -9529,7 +9538,7 @@ function applyV88DrugRules({ add, patient, pta, dc, crcl }) {
         title: "New methimazole: agranulocytosis counseling",
         why: `${lineLabel(med)} is new. Agranulocytosis is rare but can be fatal.`,
         recommendation: "Confirm a baseline CBC and liver tests, and counsel to stop and get a CBC for fever or sore throat.",
-        basis: "2016 ATA hyperthyroidism guideline; methimazole labeling.",
+        basis: "2016 ATA hyperthyroidism guideline (baseline CBC with differential and liver profile; written counseling); methimazole labeling.",
         hideMd: true,
         rank: 8,
       });
@@ -9784,7 +9793,15 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
   }
 
   // 1c. Bleeding stacks.
-  const anticoag = dc.filter((med) => hasClass(med, "anticoagulant") && !hasClass(med, "parenteral_anticoagulant"));
+  // Parenteral anticoagulants count only at treatment doses (enoxaparin 1 mg/kg twice daily or 1.5 mg/kg daily, or any twice-daily dose of 60 mg or more).
+  const treatmentDose = (med) => {
+    if (!hasClass(med, "parenteral_anticoagulant")) return false;
+    const mg = med.strengthValue; const per = med.dosesPerDay || 1;
+    if (mg == null) return false;
+    if (patient.weightKg) return mg * per >= patient.weightKg * 1.4;
+    return per >= 2 && mg >= 60;
+  };
+  const anticoag = dc.filter((med) => hasClass(med, "anticoagulant") && (!hasClass(med, "parenteral_anticoagulant") || treatmentDose(med)));
   const aspirin = dc.filter((med) => med.drugId === "aspirin");
   const p2y12 = dc.filter((med) => V89_P2Y12.has(med.drugId));
   const nsaids = dc.filter((med) => hasClass(med, "nsaid") && med.drugId !== "aspirin");
@@ -9794,9 +9811,9 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
     const text = {
       severity: "high",
       title: "Triple antithrombotic therapy (anticoagulant + aspirin + P2Y12 inhibitor)",
-      why: `${labels([...anticoag, ...aspirin, ...p2y12])}. Triple therapy roughly doubles major bleeding; after PCI it is usually limited to the hospital stay or up to 30 days.`,
-      recommendation: `Confirm the aspirin stop date is written (often at discharge, at most 30 days after PCI), then anticoagulant plus clopidogrel.${p2y12.some((med) => med.drugId !== "clopidogrel") ? " Clopidogrel is the preferred P2Y12 inhibitor with an anticoagulant." : ""} Add a PPI while on more than one antithrombotic.`,
-      basis: "2020 ACC Expert Consensus Decision Pathway for anticoagulant and antiplatelet therapy in AF or VTE after PCI; AUGUSTUS trial.",
+      why: `${labels([...anticoag, ...aspirin, ...p2y12])}. Triple therapy roughly doubles major bleeding; after PCI, aspirin is usually stopped within 1–4 weeks (at most 30 days).`,
+      recommendation: `Confirm the aspirin stop date is written (1–4 weeks after PCI, at most 30 days; aspirin under 100 mg daily), then anticoagulant plus clopidogrel.${p2y12.some((med) => med.drugId !== "clopidogrel") ? " Clopidogrel is the preferred P2Y12 inhibitor with an anticoagulant." : ""} Add a PPI while on more than one antithrombotic.`,
+      basis: "2023 ACC/AHA/ACCP/HRS AF guideline (stop aspirin at 1–4 weeks); 2020 ACC Expert Consensus Decision Pathway (triple therapy no more than 30 days); AUGUSTUS trial.",
     };
     if (existing) Object.assign(existing, text);
     else add({ ruleId: "triple-antithrombotic", key: "triple-antithrombotic", category: "DDI", drug: [...anticoag, ...aspirin, ...p2y12].map((med) => med.label).join(" + "), rank: 1, ...text });
@@ -9828,7 +9845,10 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
   if (patient.a1c != null) {
     const lowRisk = dc.filter((med) => hasClass(med, "sulfonylurea") || hasClass(med, "insulin") || ["repaglinide", "nateglinide"].includes(med.drugId));
     const older = patient.age != null && patient.age >= 65;
-    if (lowRisk.length && patient.a1c < (older ? 7 : 6.5)) {
+    // ADA: under 7.0–7.5% for healthy older adults; under 8.0% with multiple conditions, cognitive impairment, or a SNF stay.
+    const complex = older && (patient.disposition === "snf" || /dementia|alzheimer|cognitive|frail|fall|ckd\s*(?:stage\s*)?[45]|esrd|dialysis|heart failure|\bhf\b|copd|cancer|hospice/i.test(patient.problems || ""));
+    const goal = complex ? 8 : older ? 7 : 6.5;
+    if (lowRisk.length && patient.a1c < goal) {
       add({
         ruleId: "a1c-overtreated",
         key: lowRisk.map((med) => med.drugId).sort().join("+"),
@@ -9836,7 +9856,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
         severity: (patient.glucoseLow != null && patient.glucoseLow < 70) || older ? "moderate" : "info",
         drug: lowRisk.map((med) => med.label).join(" + "),
         title: `A1c ${patient.a1c}% on ${lowRisk.map((med) => med.label).join(" and ")}`,
-        why: `${labels(lowRisk)} with an A1c of ${patient.a1c}%.${older ? ` Age ${patient.age}: ADA suggests a goal under 7.0–7.5% for healthy older adults and under 8.0% with multiple conditions.` : ""} Hospital intake is often lower than at home.`,
+        why: `${labels(lowRisk)} with an A1c of ${patient.a1c}%.${older ? ` Age ${patient.age}${complex ? " with multiple conditions or a SNF stay: ADA suggests a goal under 8.0%" : ": ADA suggests a goal under 7.0–7.5% for healthy older adults"}.` : ""} Hospital intake is often lower than at home.`,
         recommendation: "Consider reducing or stopping the sulfonylurea or insulin, especially with any low glucose this stay. Prefer drugs that do not cause hypoglycemia.",
         basis: "ADA Standards of Care 2026, Older Adults: deintensify hypoglycemia-causing agents when A1c is below goal; A1c is less reliable in SNF stays.",
         rank: 4,
@@ -9899,7 +9919,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
   // 4. SNF: controlled substances need a prescription that travels with the patient.
   if (snf) {
     const SCHEDULED = new Set(["pregabalin", "lacosamide", "phenobarbital", "carisoprodol", "methylphenidate", "amphetamine", "dronabinol", "testosterone", "diphenoxylate-atropine", "modafinil", "armodafinil", "tramadol", "buprenorphine", "buprenorphine-naloxone"]);
-    const list = dc.filter((med) => (hasClass(med, "opioid") && med.drugId !== "naloxone") || hasClass(med, "benzo") || hasClass(med, "zdrug") || SCHEDULED.has(med.drugId));
+    const list = dc.filter((med) => (hasClass(med, "opioid") && med.drugId !== "naloxone") || hasClass(med, "benzo") || hasClass(med, "zdrug") || hasClass(med, "stimulant") || SCHEDULED.has(med.drugId));
     if (list.length) {
       add({
         ruleId: "snf-controlled",
@@ -9919,8 +9939,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "95";
-const APP_RELEASED = "2026-12-16T09:30:00-08:00";
+const APP_VERSION = "96";
+const APP_RELEASED = "2026-12-16T10:00:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
