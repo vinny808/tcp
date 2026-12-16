@@ -1360,5 +1360,115 @@
   ],
   "mustInclude": [],
   "mustExclude": []
+ },
+ {
+  "name": "AU5 treatment-dose enoxaparin + aspirin + clopidogrel is triple therapy",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Enoxaparin 80 mg subcut every 12 hours",
+   "Aspirin 81 mg PO daily",
+   "Clopidogrel 75 mg PO daily"
+  ],
+  "mustInclude": [
+   "triple-antithrombotic"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "AU6 prophylactic enoxaparin is not triple therapy",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Enoxaparin 40 mg subcut daily",
+   "Aspirin 81 mg PO daily",
+   "Clopidogrel 75 mg PO daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "triple-antithrombotic"
+  ]
+ },
+ {
+  "name": "AU7 A1c 7.5 on glipizide, age 82 going to SNF: goal under 8 means overtreated",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "snf",
+   "age": 82,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": "",
+   "a1c": 7.5
+  },
+  "pta": [],
+  "dc": [
+   "Glipizide 5 mg PO daily"
+  ],
+  "mustInclude": [
+   "a1c-overtreated"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "AU8 SNF stimulant needs a prescription with the transfer",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "snf",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Methylphenidate 5 mg PO BID"
+  ],
+  "mustInclude": [
+   "snf-controlled"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "AU9 cefiderocol with a ceftazidime allergy",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Ceftazidime: hives",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Cefiderocol 2 g IV q8h"
+  ],
+  "mustInclude": [
+   "allergy-side-chain"
+  ],
+  "mustExclude": []
  }
 ]
