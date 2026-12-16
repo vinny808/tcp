@@ -2,6 +2,23 @@
 
 Offline discharge medication reconciliation aid for pharmacists. Decision support only; it does not replace clinical judgment, the chart, or product labeling.
 
-Open https://vinny808.github.io/tcp-medrec/ in Safari, tap Share > Add to Home Screen, then open the icon once while online. After that it works offline.
+Open https://tcpmeds.com/ in Safari, tap Share > Add to Home Screen, then open the icon once while online. After that it works offline.
 
 Nothing typed or scanned is saved or sent anywhere; everything runs on the device. Use de-identified lists only.
+
+## Files
+
+- `medrec-b.html`: the app (Signal layout).
+- `rules.js`: the rule engine. Drug dictionary, list parsing, PTA / hospital / discharge comparison, `analyze()`, guideline rules, and the note and message text. No page code runs here at load time.
+- `cheatsheets.html`: SNF and CHF quick references.
+- `medrec-d.html`, `medrec-a.html`, `medrec-c.html`, `medrec.html`, `index.html`: redirects to Signal, kept so old bookmarks and home-screen icons still work. Original B was retired in v80.
+- `sw.js`: offline cache. Bump `CACHE` whenever any cached file changes.
+
+## Tests
+
+```
+node tests/run-tests.js
+```
+
+- `tests/practice-cases.json`: the eight TCP 4.0 practice cases (plus a workflow case). Each lists rules that must fire and rules that must not.
+- `tests/examples-snapshot.json`: the rules each built-in example raises. If you change a rule on purpose, run `node tests/run-tests.js --update` and review the diff before committing.

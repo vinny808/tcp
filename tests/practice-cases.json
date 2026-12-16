@@ -1,0 +1,410 @@
+[
+ {
+  "name": "C1 79M SNF pneumonia CKD4",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 79,
+   "sex": "m",
+   "weightKg": 68,
+   "scr": 2.3,
+   "crclOverride": 22,
+   "inr": 1.5,
+   "allergiesText": "Sulfonamide antibiotics: hives and swelling",
+   "allergyClasses": [
+    "sulfonamide_abx"
+   ],
+   "problems": "Pneumonia, improving\nAtrial fibrillation\nCKD stage 4\nType 2 diabetes\nOsteoarthritis\nMild delirium",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-15"
+  },
+  "pta": [
+   "Apixaban 5 mg PO BID",
+   "Metformin 1000 mg PO BID",
+   "Lisinopril 10 mg PO daily",
+   "Furosemide 40 mg PO daily",
+   "Acetaminophen 650 mg PO q6h PRN pain",
+   "Omeprazole 20 mg PO daily",
+   "Melatonin 5 mg PO nightly PRN sleep"
+  ],
+  "dc": [
+   "Warfarin 5 mg PO daily",
+   "Cephalexin 500 mg PO q12h for 5 days",
+   "Prednisone taper: \"take as directed\"",
+   "Metformin 1000 mg PO BID",
+   "Lisinopril 20 mg PO daily",
+   "Omeprazole 20 mg PO daily",
+   "Trazodone 50 mg PO nightly PRN sleep",
+   "Temazepam 15 mg PO nightly PRN sleep",
+   "Acetaminophen 650 mg PO q6h PRN pain"
+  ],
+  "mustInclude": [
+   "renal-cephalexin",
+   "warfarin-plan",
+   "omission|furosemide",
+   "steroid-taper",
+   "duplicate-sleep",
+   "renal-metformin",
+   "snf-psych|temazepam",
+   "snf-psych|trazodone",
+   "beers|temazepam",
+   "duration-abx|cephalexin"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "C2 68F HFrEF SNF",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 68,
+   "sex": "f",
+   "scr": 1.7,
+   "k": 5.3,
+   "ef": 30,
+   "sbp": 100,
+   "dbp": 62,
+   "allergiesText": "NKDA",
+   "problems": "HFrEF EF 30%\nCKD stage 3\nType 2 diabetes\nHypertension",
+   "disposition": "snf",
+   "chf": true,
+   "dischargeDate": "2026-12-15"
+  },
+  "pta": [
+   "Lisinopril 20 mg PO daily",
+   "Metoprolol succinate 50 mg PO daily",
+   "Furosemide 40 mg PO daily",
+   "Metformin 1000 mg PO BID",
+   "Ibuprofen 400 mg PO TID PRN pain"
+  ],
+  "dc": [
+   "Sacubitril/valsartan 49/51 mg PO BID, start today",
+   "Lisinopril 20 mg PO daily, continue",
+   "Metoprolol succinate 50 mg PO daily, continue",
+   "Furosemide 40 mg tabs, take 1 to 2 tablets daily PRN swelling",
+   "Spironolactone 25 mg PO daily",
+   "Metformin 1000 mg PO BID",
+   "Potassium chloride 20 mEq PO daily",
+   "Ibuprofen 400 mg PO TID PRN pain"
+  ],
+  "mustInclude": [
+   "ddi-arni-ras",
+   "ddi-mra-k",
+   "k-high-supplement",
+   "chf-diuretic",
+   "guide-hf-sglt2",
+   "ddi-nsaid-chf"
+  ],
+  "mustExclude": [
+   "guide-htn-dual"
+  ]
+ },
+ {
+  "name": "C3 56F transplant AKI",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 56,
+   "sex": "f",
+   "scr": 1.9,
+   "k": 5.1,
+   "allergiesText": "Sulfa rash (unclear details)",
+   "allergyClasses": [
+    "sulfa_vague"
+   ],
+   "problems": "CKD stage 3\nDiabetes\nChronic pain\nKidney transplant on immunosuppression\nAKI\nCellulitis",
+   "disposition": "home",
+   "dischargeDate": "2026-12-15"
+  },
+  "pta": [
+   "Tacrolimus 2 mg PO BID",
+   "Mycophenolate 500 mg PO BID",
+   "Prednisone 5 mg PO daily",
+   "TMP/SMX DS 1 tab PO daily (prophylaxis)",
+   "Metformin 1000 mg PO BID",
+   "Gabapentin 300 mg PO TID",
+   "Oxycodone 5 mg PO q6h PRN pain",
+   "Omeprazole 20 mg PO daily"
+  ],
+  "dc": [
+   "Tacrolimus 2 mg PO BID",
+   "Mycophenolate 500 mg PO BID",
+   "Prednisone taper \"take as directed\"",
+   "TMP/SMX DS 1 tab PO BID x 7 days",
+   "Metformin 1000 mg PO BID",
+   "Gabapentin 300 mg \"1-2 caps\" TID",
+   "Oxycodone 5 mg PO q4-6h PRN",
+   "Omeprazole 20 mg PO daily",
+   "Famotidine 20 mg PO nightly"
+  ],
+  "mustInclude": [
+   "steroid-taper",
+   "steroid-taper-home",
+   "allergy-sulfa-vague",
+   "metformin-aki",
+   "range-order|gabapentin",
+   "duplicate-acid",
+   "course-over-home-dose|smx-tmp"
+  ],
+  "mustExclude": [
+   "guide-ckd-ras",
+   "guide-ckd-sglt2",
+   "freq-change|oxycodone"
+  ]
+ },
+ {
+  "name": "C4 73M AF GI bleed",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 73,
+   "sex": "m",
+   "scr": 1.2,
+   "inr": 1.4,
+   "allergiesText": "NKDA",
+   "problems": "Atrial fibrillation\nGI bleed",
+   "disposition": "home",
+   "dischargeDate": "2026-12-15"
+  },
+  "pta": [
+   "Warfarin 5 mg PO daily",
+   "Metoprolol succinate 50 mg PO daily",
+   "Pantoprazole 40 mg PO daily",
+   "Sertraline 50 mg PO daily"
+  ],
+  "dc": [
+   "Warfarin 5 mg PO daily",
+   "Enoxaparin 80 mg subQ q12h \"until INR therapeutic\"",
+   "Aspirin 81 mg PO daily",
+   "Pantoprazole 40 mg PO daily",
+   "Metoprolol succinate 50 mg PO daily"
+  ],
+  "mustInclude": [
+   "warfarin-plan",
+   "bridge-stop",
+   "ddi-antiplatelet",
+   "enox-dose-inputs",
+   "bleed-stack",
+   "omission|sertraline"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "C5 64F readmit",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 64,
+   "sex": "f",
+   "scr": 1.4,
+   "k": 4.3,
+   "allergiesText": "NKDA",
+   "problems": "Diabetes\nHypertension\nGeneralized anxiety disorder",
+   "disposition": "home",
+   "dischargeDate": "2026-12-15"
+  },
+  "pta": [
+   "Lisinopril 20 mg daily",
+   "Amlodipine 10 mg daily",
+   "Hydrochlorothiazide 25 mg daily",
+   "Atorvastatin 40 mg nightly",
+   "Metformin 1000 mg BID",
+   "Insulin glargine 20 units nightly",
+   "Sertraline 100 mg daily",
+   "Gabapentin 300 mg TID",
+   "Omeprazole 20 mg daily",
+   "Albuterol inhaler PRN",
+   "Acetaminophen 650 mg PRN"
+  ],
+  "dc": [
+   "Lisinopril 40 mg daily",
+   "Amlodipine 10 mg daily",
+   "Hydrochlorothiazide 25 mg daily",
+   "Atorvastatin 40 mg nightly",
+   "Metformin 1000 mg BID",
+   "Insulin glargine \"use as directed\"",
+   "Sertraline 100 mg daily",
+   "Gabapentin 300 mg TID",
+   "Omeprazole 20 mg daily",
+   "Famotidine 20 mg nightly",
+   "Levofloxacin 750 mg daily x 7 days"
+  ],
+  "mustInclude": [
+   "insulin-scale",
+   "duplicate-acid",
+   "duration-abx|levofloxacin",
+   "dose-change|lisinopril",
+   "omission|albuterol"
+  ],
+  "mustExclude": [],
+  "titles": {
+   "insulin-scale": "Basal insulin dose is not written out"
+  }
+ },
+ {
+  "name": "C6 82M fall",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 82,
+   "sex": "m",
+   "scr": 1.6,
+   "allergiesText": "Hydrocodone (rash)",
+   "allergyClasses": [
+    "opioid"
+   ],
+   "problems": "Hyperlipidemia\nBPH\nHypertension\nFall\nRhabdomyolysis",
+   "disposition": "home",
+   "dischargeDate": "2026-12-15"
+  },
+  "pta": [
+   "Diazepam 5 mg nightly",
+   "Diphenhydramine 25 mg nightly PRN sleep",
+   "Tamsulosin 0.4 mg nightly",
+   "Lisinopril 10 mg daily",
+   "Atorvastatin 40 mg nightly",
+   "Acetaminophen 650 mg PRN pain"
+  ],
+  "dc": [
+   "Diazepam 5 mg nightly",
+   "Diphenhydramine 25 mg nightly PRN",
+   "Tamsulosin 0.4 mg nightly",
+   "Lisinopril 20 mg daily",
+   "Atorvastatin 40 mg nightly",
+   "Cyclobenzaprine 5 mg TID PRN muscle spasm",
+   "Acetaminophen 650 mg q6h PRN"
+  ],
+  "mustInclude": [
+   "sedative-burden",
+   "beers|cyclobenzaprine",
+   "prn-indication|diphenhydramine|prn",
+   "dose-change|lisinopril",
+   "statin-rhabdo"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "C7 70F hip fx SNF",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 70,
+   "sex": "f",
+   "allergiesText": "Penicillins (shortness of breath)",
+   "allergyClasses": [
+    "penicillin"
+   ],
+   "problems": "Hip fracture\nDelirium",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-15"
+  },
+  "pta": [
+   "Sertraline 50 mg daily",
+   "Acetaminophen 650 mg PRN",
+   "Calcium/vitamin D daily"
+  ],
+  "dc": [
+   "Oxycodone 5 mg \"1-2 tabs\" q4h PRN pain",
+   "Enoxaparin 40 mg daily x 28 days",
+   "Quetiapine 25 mg q6h PRN agitation",
+   "Melatonin 5 mg nightly PRN sleep",
+   "Senna 8.6 mg \"1-2 tabs\" nightly PRN constipation",
+   "Sertraline 50 mg daily",
+   "Acetaminophen 650 mg q6h PRN"
+  ],
+  "mustInclude": [
+   "range-order|oxycodone",
+   "snf-psych|quetiapine",
+   "range-order|senna",
+   "omission|calcium-vitamin-d"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "C8 62M HFrEF",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 62,
+   "sex": "m",
+   "scr": 1.8,
+   "k": 5.4,
+   "ef": 35,
+   "sbp": 98,
+   "dbp": 60,
+   "allergiesText": "Aspirin",
+   "allergyClasses": [
+    "aspirin"
+   ],
+   "problems": "Heart failure, HFrEF EF 35%",
+   "disposition": "home",
+   "chf": true,
+   "dischargeDate": "2026-12-15"
+  },
+  "pta": [
+   "Losartan 50 mg daily",
+   "Metoprolol succinate 25 mg daily",
+   "Furosemide 40 mg daily",
+   "Spironolactone 25 mg daily",
+   "Potassium chloride 20 mEq daily"
+  ],
+  "dc": [
+   "Sacubitril/valsartan 49/51 mg BID",
+   "Losartan 50 mg daily",
+   "Metoprolol succinate 25 mg daily",
+   "Furosemide 40 mg \"1-2 tabs daily PRN swelling\"",
+   "Spironolactone 25 mg daily",
+   "Potassium chloride 20 mEq daily"
+  ],
+  "mustInclude": [
+   "ddi-arni-ras",
+   "ddi-mra-k",
+   "chf-diuretic",
+   "chf-sbp",
+   "ras-recheck"
+  ],
+  "mustExclude": [
+   "guide-htn-dual"
+  ],
+  "titles": {
+   "ddi-arni-ras": "ARNI and an ARB are both ordered"
+  }
+ },
+ {
+  "name": "W1 C2 + workflow fields (consult stop, ED-reconciled list)",
+  "source": "TCP 4.0 Training Cases / OCS training deck",
+  "patient": {
+   "age": 68,
+   "sex": "f",
+   "scr": 1.7,
+   "k": 5.3,
+   "ef": 30,
+   "sbp": 100,
+   "dbp": 62,
+   "allergiesText": "NKDA",
+   "problems": "HFrEF EF 30%\nCKD stage 3\nType 2 diabetes\nHypertension",
+   "disposition": "snf",
+   "chf": true,
+   "dischargeDate": "2026-12-15",
+   "workflow": {
+    "dcStatus": "discharged",
+    "ptaSource": "ed_md",
+    "consultStops": "Metoprolol (cardiology)"
+   }
+  },
+  "pta": [
+   "Lisinopril 20 mg PO daily",
+   "Metoprolol succinate 50 mg PO daily",
+   "Furosemide 40 mg PO daily",
+   "Metformin 1000 mg PO BID",
+   "Ibuprofen 400 mg PO TID PRN pain"
+  ],
+  "dc": [
+   "Sacubitril/valsartan 49/51 mg PO BID, start today",
+   "Lisinopril 20 mg PO daily, continue",
+   "Metoprolol succinate 50 mg PO daily, continue",
+   "Furosemide 40 mg tabs, take 1 to 2 tablets daily PRN swelling",
+   "Spironolactone 25 mg PO daily",
+   "Metformin 1000 mg PO BID",
+   "Potassium chloride 20 mEq PO daily",
+   "Ibuprofen 400 mg PO TID PRN pain"
+  ],
+  "mustInclude": [
+   "consult-stop|metoprolol-succinate",
+   "pta-unverified"
+  ],
+  "mustExclude": []
+ }
+]

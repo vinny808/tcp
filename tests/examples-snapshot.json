@@ -1,0 +1,537 @@
+{
+ "pneumonia": [
+  "beers|temazepam",
+  "bridge-anticoagulant|bridge",
+  "ddi-warfarin-inr|cephalexin",
+  "dose-change|lisinopril",
+  "duplicate-sleep|temazepam+trazodone",
+  "duration-abx|cephalexin",
+  "duration-injectable-ac|enoxaparin",
+  "guide-af-rate|guide-af-rate",
+  "guide-ckd-sglt2|guide-ckd-sglt2",
+  "insulin-scale|insulin-lispro",
+  "k-missing|k",
+  "omission|furosemide",
+  "pain-scale|acetaminophen|pain",
+  "renal-cephalexin|cephalexin",
+  "renal-enoxaparin|enoxaparin",
+  "renal-metformin|metformin",
+  "renal-rosuvastatin|rosuvastatin",
+  "snf-psych|temazepam",
+  "snf-psych|trazodone",
+  "steroid-taper|prednisone",
+  "switch-doac-crcl|doac-warfarin",
+  "three-commission|insulin-lispro",
+  "three-commission|ondansetron",
+  "three-course|cephalexin",
+  "three-course|prednisone",
+  "three-interchange|rosuvastatin",
+  "three-resume-confirm|metformin",
+  "warfarin-plan|warfarin"
+ ],
+ "hfref": [
+  "arni-sbp|sacubitril-valsartan",
+  "chf-diuretic|furosemide",
+  "chf-sbp|sbp",
+  "crcl-missing|crcl",
+  "ddi-arni-ras|arni",
+  "ddi-mra-k|mra",
+  "ddi-nsaid-chf|ibuprofen",
+  "ddi-triple-whammy|ibuprofen",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-hf-summary|guide-hf-summary",
+  "guide-statin-dm|guide-statin-dm",
+  "k-high-ras|lisinopril",
+  "k-high-ras|sacubitril-valsartan",
+  "k-high-supplement|potassium-chloride",
+  "pain-scale|ibuprofen|pain",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone",
+  "renal-ckd-check|spironolactone",
+  "renal-metformin|metformin",
+  "three-commission|heparin",
+  "three-gdmt|spironolactone"
+ ],
+ "af-falls": [
+  "adherence-100|lisinopril",
+  "beers|oxybutynin",
+  "beers|zolpidem",
+  "ddi-ach-chei|oxybutynin",
+  "dose-change|lisinopril",
+  "omission|atorvastatin",
+  "pain-scale|acetaminophen|pain",
+  "problem-af-anticoag|af",
+  "problem-falls-bp|lisinopril"
+ ],
+ "cirrhosis": [
+  "duplicate-acid|omeprazole+pantoprazole",
+  "duplicate-class|ppi:omeprazole+pantoprazole",
+  "duplicate-pain|ibuprofen+oxycodone",
+  "omission|lactulose",
+  "pain-scale|ibuprofen|pain",
+  "pain-scale|oxycodone|pain",
+  "problem-cirrhosis-apap|acetaminophen",
+  "problem-cirrhosis-cns|oxycodone",
+  "problem-cirrhosis-nsaid|ibuprofen",
+  "problem-gib-nsaid|ibuprofen",
+  "problem-he-treatment|he"
+ ],
+ "transplant": [
+  "abx-indication|fluconazole",
+  "adherence-100|lisinopril",
+  "adherence-100|metformin",
+  "ckd-stage-estimate|ckd4",
+  "course-open|fluconazole",
+  "duration-abx|fluconazole",
+  "guide-ckd-statin|guide-ckd-statin",
+  "guide-deferred|v80",
+  "k-high-ras|lisinopril",
+  "problem-transplant-interact|fluconazole",
+  "problem-transplant-omission|mycophenolate",
+  "renal-fluconazole|fluconazole",
+  "renal-gabapentin|gabapentin",
+  "renal-metformin|metformin"
+ ],
+ "parkinson": [
+  "abx-indication|levofloxacin",
+  "beers|metoclopramide",
+  "ddi-qt-highrisk|levofloxacin+ondansetron",
+  "dose-metoclopramide|metoclopramide",
+  "duration-abx|levofloxacin",
+  "pain-scale|tramadol|pain",
+  "problem-parkinson-block|metoclopramide",
+  "problem-parkinson-omission|carbidopa-levodopa",
+  "problem-qt-drug|levofloxacin+ondansetron",
+  "problem-seizure-omission|levetiracetam",
+  "problem-seizure-threshold|levofloxacin+tramadol",
+  "three-commission|ondansetron"
+ ],
+ "hf-valve": [
+  "adherence-100|atorvastatin",
+  "adherence-100|lisinopril",
+  "adherence-100|sacubitril-valsartan",
+  "ddi-arni-ras|arni",
+  "ddi-mra-k|mra",
+  "ddi-nsaid-ac|ibuprofen",
+  "ddi-nsaid-chf|ibuprofen",
+  "ddi-triple-whammy|ibuprofen",
+  "dose-change|furosemide",
+  "duplicate-bb|carvedilol+propranolol",
+  "guide-copd-laba|guide-copd-laba",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-hf-summary|guide-hf-summary",
+  "k-high-ras|lisinopril",
+  "k-high-ras|sacubitril-valsartan",
+  "pain-scale|ibuprofen|pain",
+  "problem-airway-bb|carvedilol+propranolol",
+  "problem-hf-nondhp|diltiazem",
+  "problem-valve-doac|apixaban",
+  "ras-recheck|sacubitril-valsartan"
+ ],
+ "hiv-hf": [
+  "adherence-100|sacubitril-valsartan",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-hf-summary|guide-hf-summary",
+  "hhs-art-insti-cation|bictegravir-ftc-taf",
+  "hhs-oi-pjp|cd4-160",
+  "omission|smx-tmp",
+  "three-resume-confirm|sacubitril-valsartan"
+ ],
+ "tc-hiv-no-art": [
+  "hhs-art-none|hiv-no-art"
+ ],
+ "tc-hiv-incomplete": [
+  "hhs-art-incomplete|emtricitabine-tenofovir-df"
+ ],
+ "tc-hiv-complete": [],
+ "tc-prep": [],
+ "tc-hiv-switch": [
+  "hhs-art-changed|dolutegravir-abacavir-lamivudine"
+ ],
+ "tc-hiv-declined": [
+  "hhs-art-none|hiv-no-art"
+ ],
+ "tc-hiv-pjp": [
+  "hhs-oi-pjp|cd4-80"
+ ],
+ "tc-hiv-dropped": [
+  "adherence-100|lisinopril",
+  "hhs-art-missing|bictegravir-ftc-taf",
+  "omission|bictegravir-ftc-taf",
+  "ras-recheck|lisinopril"
+ ],
+ "tc-dm1-pump-note": [
+  "adherence-100|lisinopril",
+  "dm1-insulin-missing|dm1-insulin",
+  "ras-recheck|lisinopril"
+ ],
+ "tc-dm1-pump-dc": [],
+ "tc-vte-treated": [
+  "warfarin-plan|warfarin"
+ ],
+ "tc-vte-none": [
+  "adherence-100|atorvastatin",
+  "chest-vte-no-anticoag|vte"
+ ],
+ "tc-asthma-ics": [],
+ "tc-asthma-none": [
+  "adherence-100|lisinopril",
+  "gina-no-ics|no-airway",
+  "ras-recheck|lisinopril"
+ ],
+ "tc-oud-moud": [
+  "prn-indication|naloxone|prn"
+ ],
+ "tc-oud-none": [
+  "adherence-100|lisinopril",
+  "oud-moud|moud",
+  "oud-naloxone|naloxone-rescue",
+  "ras-recheck|lisinopril"
+ ],
+ "tc-af-low": [
+  "guide-af-rate|guide-af-rate",
+  "problem-af-anticoag|af"
+ ],
+ "tc-af-bleed": [
+  "guide-htn-compelling|guide-htn-compelling",
+  "problem-af-anticoag-ci|af"
+ ],
+ "tc-af-high": [
+  "guide-htn-compelling|guide-htn-compelling",
+  "problem-af-anticoag|af"
+ ],
+ "tc-af-neg": [
+  "problem-af-anticoag|af"
+ ],
+ "tc-af-brbpr": [
+  "problem-af-anticoag-ci|af"
+ ],
+ "tc-af-dc": [
+  "omission|rivaroxaban",
+  "problem-af-anticoag-ci|af"
+ ],
+ "tc-pad-compass": [
+  "adherence-100|atorvastatin",
+  "ddi-antiplatelet|antiplatelet"
+ ],
+ "tc-pad-none": [
+  "adherence-100|atorvastatin",
+  "guide-pad-antiplatelet|guide-pad-antiplatelet"
+ ],
+ "tc-ckd-uacr-low": [
+  "adherence-100|atorvastatin",
+  "ckd-stage-discrepancy|ckd3a"
+ ],
+ "tc-ckd-sglt2": [
+  "adherence-100|atorvastatin",
+  "ckd-stage-discrepancy|ckd3b",
+  "guide-ckd-sglt2|guide-ckd-sglt2"
+ ],
+ "tc-ckd-ras-clarify": [
+  "adherence-100|atorvastatin",
+  "guide-htn-ckd-lowalb|guide-htn-ckd-lowalb"
+ ],
+ "tc-ckd-dm-lowalb": [
+  "adherence-100|atorvastatin",
+  "guide-ckd-sglt2|guide-ckd-sglt2",
+  "guide-htn-ckd-lowalb|guide-htn-ckd-lowalb"
+ ],
+ "tc-ras-merged": [
+  "adherence-100|atorvastatin",
+  "adherence-100|empagliflozin",
+  "guide-ckd-ras|guide-ckd-ras",
+  "guide-dm-ace|guide-dm-ace",
+  "guide-dm-finerenone|guide-dm-finerenone",
+  "guide-htn-compelling|guide-htn-compelling"
+ ],
+ "tc-ras-normal-uacr": [
+  "adherence-100|atorvastatin",
+  "adherence-100|empagliflozin",
+  "guide-htn-ckd-lowalb|guide-htn-ckd-lowalb"
+ ],
+ "tc-cad-stable": [
+  "adherence-100|atorvastatin",
+  "prn-indication|nitroglycerin|prn"
+ ],
+ "tc-cad-old": [
+  "adherence-100|atorvastatin",
+  "guide-cad-sln|guide-cad-sln"
+ ],
+ "tc-cad-recent": [
+  "adherence-100|atorvastatin",
+  "guide-cad-bb|guide-cad-bb",
+  "guide-cad-p2y12|guide-cad-p2y12",
+  "guide-cad-sln|guide-cad-sln"
+ ],
+ "tc-acs-box": [
+  "adherence-100|atorvastatin",
+  "guide-cad-bb|guide-cad-bb",
+  "guide-cad-p2y12|guide-cad-p2y12",
+  "prn-indication|nitroglycerin|prn"
+ ],
+ "tc-mi-undated": [
+  "adherence-100|atorvastatin",
+  "guide-cad-p2y12|guide-cad-p2y12",
+  "prn-indication|nitroglycerin|prn"
+ ],
+ "tc-cabg": [
+  "adherence-100|atorvastatin",
+  "prn-indication|nitroglycerin|prn"
+ ],
+ "tc-pci-oac": [
+  "adherence-100|atorvastatin",
+  "ddi-antiplatelet|antiplatelet",
+  "guide-af-rate|guide-af-rate",
+  "guide-cad-bb|guide-cad-bb",
+  "guide-cad-p2y12|guide-cad-p2y12",
+  "prn-indication|nitroglycerin|prn"
+ ],
+ "tc-postmi-hfref": [
+  "adherence-100|atorvastatin",
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "chf-no-loop|loop",
+  "guide-cad-bb|guide-cad-bb",
+  "guide-cad-sln|guide-cad-sln",
+  "guide-hf-bb|guide-hf-bb",
+  "guide-hf-summary|guide-hf-summary",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-cad-sapt": [
+  "adherence-100|atorvastatin",
+  "guide-cad-antiplatelet|guide-cad-antiplatelet",
+  "guide-cad-sln|guide-cad-sln"
+ ],
+ "tc-cad-clopi": [
+  "adherence-100|atorvastatin",
+  "guide-cad-sln|guide-cad-sln"
+ ],
+ "tc-cad-ef": [
+  "adherence-100|atorvastatin",
+  "chf-no-loop|loop",
+  "guide-cad-bb|guide-cad-bb",
+  "guide-cad-ras|guide-cad-ras",
+  "prn-indication|nitroglycerin|prn"
+ ],
+ "tc-hf-pef-edema-loop": [
+  "adherence-100|empagliflozin",
+  "guide-hf-loop|guide-hf-loop"
+ ],
+ "tc-hf-edema-resolved-lines": [
+  "adherence-100|empagliflozin",
+  "chf-no-loop|loop"
+ ],
+ "tc-hf-euvolemic-summary": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "chf-no-loop|loop",
+  "guide-hf-mra|guide-hf-mra",
+  "guide-hf-summary|guide-hf-summary",
+  "ras-recheck|sacubitril-valsartan"
+ ],
+ "tc-hf-flecainide-hfref": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "problem-hf-class1|flecainide",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-alogliptin": [
+  "adherence-100|alogliptin",
+  "adherence-100|empagliflozin",
+  "guide-statin-dm|guide-statin-dm",
+  "problem-hf-dpp4|alogliptin"
+ ],
+ "tc-hf-itraconazole": [
+  "abx-indication|itraconazole",
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "duration-abx|itraconazole",
+  "problem-hf-itraconazole|itraconazole",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-avoid-tags": [
+  "adherence-100|empagliflozin",
+  "adherence-100|pioglitazone",
+  "adherence-100|sacubitril-valsartan",
+  "ddi-nsaid-chf|ibuprofen",
+  "ddi-triple-whammy|ibuprofen",
+  "problem-hf-nondhp|diltiazem",
+  "problem-hf-tzd|pioglitazone",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-stage-a": [
+  "adherence-100|lisinopril",
+  "ras-recheck|lisinopril"
+ ],
+ "tc-hf-stage-b-typed-ef": [
+  "adherence-100|atorvastatin",
+  "guide-hf-bb|guide-hf-bb",
+  "guide-hf-ras|guide-hf-ras",
+  "guide-hf-stageb|guide-hf-stageb"
+ ],
+ "tc-hf-impef-no-gdmt": [
+  "guide-hf-impef|guide-hf-impef",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-impef-bb|guide-impef-bb",
+  "guide-impef-mra|guide-impef-mra",
+  "guide-impef-ras|guide-impef-ras"
+ ],
+ "tc-hf-arni-switch": [
+  "adherence-100|empagliflozin",
+  "adherence-100|lisinopril",
+  "guide-hf-arni-switch|guide-hf-arni-switch",
+  "ras-recheck|lisinopril",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-hidn-criteria": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "guide-hf-hidn|guide-hf-hidn",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-hidn-not-met": [
+  "guide-hf-bb|guide-hf-bb",
+  "guide-hf-mra|guide-hf-mra",
+  "guide-hf-ras|guide-hf-ras",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-hf-summary|guide-hf-summary"
+ ],
+ "tc-hf-ivabradine": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "guide-hf-ivabradine|guide-hf-ivabradine",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-vericiguat-nitrate": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "ddi-vericiguat|isosorbide-mononitrate+vericiguat",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-vericiguat-worsening": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "guide-hf-vericiguat|guide-hf-vericiguat",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-canagliflozin": [
+  "adherence-100|canagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "guide-hf-sglt2-agent|guide-hf-sglt2-agent",
+  "guide-hf-summary|guide-hf-summary",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-impef-history-ef-now": [
+  "guide-hf-impef|guide-hf-impef",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-impef-bb|guide-impef-bb",
+  "guide-impef-mra|guide-impef-mra",
+  "guide-impef-ras|guide-impef-ras"
+ ],
+ "tc-hf-pre-hf-risk": [
+  "adherence-100|lisinopril",
+  "adherence-100|metformin",
+  "guide-statin-dm|guide-statin-dm",
+  "ras-recheck|lisinopril"
+ ],
+ "tc-hf-stage-b-bare": [
+  "adherence-100|atorvastatin",
+  "guide-hf-bb|guide-hf-bb",
+  "guide-hf-ras|guide-hf-ras",
+  "guide-hf-stageb|guide-hf-stageb"
+ ],
+ "tc-hf-ef-range-lower": [
+  "adherence-100|atorvastatin",
+  "chf-no-loop|loop",
+  "guide-hf-bb|guide-hf-bb",
+  "guide-hf-ef-range|guide-hf-ef-range",
+  "guide-hf-mra|guide-hf-mra",
+  "guide-hf-ras|guide-hf-ras",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-hf-summary|guide-hf-summary"
+ ],
+ "tc-hf-ef-dated-series": [
+  "adherence-100|atorvastatin",
+  "chf-no-loop|loop",
+  "guide-hf-bb|guide-hf-bb",
+  "guide-hf-mra|guide-hf-mra",
+  "guide-hf-ras|guide-hf-ras",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-hf-summary|guide-hf-summary"
+ ],
+ "tc-hf-hidn-nyha-2-3": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-arni-low-bp": [
+  "adherence-100|empagliflozin",
+  "adherence-100|lisinopril",
+  "chf-sbp|sbp",
+  "guide-hf-arni-switch|guide-hf-arni-switch",
+  "ras-recheck|lisinopril",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-negated-family": [
+  "adherence-100|lisinopril",
+  "ras-recheck|lisinopril"
+ ],
+ "tc-hf-risk-factors": [
+  "adherence-100|lisinopril",
+  "adherence-100|metformin",
+  "guide-statin-dm|guide-statin-dm",
+  "ras-recheck|lisinopril"
+ ],
+ "tc-hf-hidn-nyha-3b": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "guide-hf-hidn|guide-hf-hidn",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hf-year-ef-series": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "guide-hf-impef|guide-hf-impef",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-hfref-alone": [
+  "adherence-100|empagliflozin",
+  "adherence-100|sacubitril-valsartan",
+  "chf-no-loop|loop",
+  "guide-hf-bb|guide-hf-bb",
+  "guide-hf-summary|guide-hf-summary",
+  "ras-recheck|sacubitril-valsartan",
+  "ras-recheck|spironolactone"
+ ],
+ "tc-htn-none": [
+  "guide-htn-none|guide-htn-none"
+ ],
+ "tc-htn-amlodipine": [],
+ "tc-dm-htn-uacr-unknown": [
+  "adherence-100|atorvastatin",
+  "guide-htn-compelling|guide-htn-compelling"
+ ],
+ "tc-cad-htn-hfref": [
+  "adherence-100|atorvastatin",
+  "guide-cad-bb|guide-cad-bb",
+  "guide-cad-sln|guide-cad-sln",
+  "guide-hf-bb|guide-hf-bb",
+  "guide-hf-mra|guide-hf-mra",
+  "guide-hf-ras|guide-hf-ras",
+  "guide-hf-sglt2|guide-hf-sglt2",
+  "guide-hf-summary|guide-hf-summary",
+  "guide-htn-none|guide-htn-none"
+ ]
+}
