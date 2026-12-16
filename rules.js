@@ -1378,10 +1378,19 @@ function findStrength(line, drug) {
   return out;
 }
 
+const RANGE_WORDS = { one: 1, two: 2, three: 3, four: 4, half: 0.5, "one-half": 0.5 };
 function findFormRange(line) {
-  const m = line.match(/(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(tabs?|tablets?|caps?|capsules?|puffs?|sprays?|drops?|ml|units?)\b/i);
+  const n = "(\\d+(?:\\.\\d+)?|one-half|half|one|two|three|four)";
+  const re = new RegExp(`(?:^|[^\\w.])${n}\\s*(?:-|–|to|or)\\s*${n}\\s*(tabs?|tablets?|caps?|capsules?|puffs?|sprays?|drops?|ml|units?|patch(?:es)?|suppositor(?:y|ies)|packets?|scoops?)\\b`, "i");
+  const m = String(line || "").match(re);
   if (!m) return null;
-  return { min: Number(m[1]), max: Number(m[2]), unit: m[3].toLowerCase().replace(/s$/, "") };
+  const value = (text) => (RANGE_WORDS[text.toLowerCase()] != null ? RANGE_WORDS[text.toLowerCase()] : Number(text));
+  const min = value(m[1]);
+  const max = value(m[2]);
+  if (!(max > min)) return null;
+  const raw = m[3].toLowerCase();
+  const unit = /^patch/.test(raw) ? "patch" : /^suppositor/.test(raw) ? "suppository" : raw.replace(/s$/, "");
+  return { min, max, unit };
 }
 
 function findDuration(line) {
@@ -1465,7 +1474,7 @@ function lineLabel(med) {
   if (med.unparsed) return med.raw;
   const parts = [med.label || med.name || "Medication"];
   if (med.strengthText) parts.push(med.strengthText);
-  if (med.formRange) parts.push(`${med.formRange.min}–${med.formRange.max} ${med.formRange.unit}${med.formRange.max > 1 ? "s" : ""}`);
+  if (med.formRange) parts.push(`${med.formRange.min}–${med.formRange.max} ${med.formRange.max > 1 ? ({ patch: "patches", suppository: "suppositories" }[med.formRange.unit] || `${med.formRange.unit}s`) : med.formRange.unit}`);
   if (med.route) parts.push(med.route.toUpperCase() === "PO" ? "PO" : med.route);
   if (med.frequencyText) parts.push(med.frequencyText);
   if (med.prn) parts.push(med.indication ? `PRN ${med.indication}` : "PRN");
