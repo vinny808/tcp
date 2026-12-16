@@ -1126,6 +1126,9 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
           <label class="field">Mg <input id="mg" inputmode="decimal" autocomplete="off"></label>
           <label class="field">eGFR <input id="egfr" inputmode="decimal" autocomplete="off"></label>
           <label class="field">INR <input id="inr" inputmode="decimal" autocomplete="off"></label>
+          <label class="field">Na <input id="na" inputmode="decimal" autocomplete="off"></label>
+          <label class="field">Lowest glucose this stay <input id="glucose-low" inputmode="decimal" autocomplete="off" placeholder="mg/dL"></label>
+          <label class="field">Antibiotic day 1 <input id="abx-start" type="date" autocomplete="off"></label>
           <label class="field">EF (%) <input id="ef" inputmode="decimal" autocomplete="off"></label>
           <label class="field">Child-Pugh
             <select id="childpugh"><option value="">Not set</option><option>A</option><option>B</option><option>C</option></select>
@@ -1358,6 +1361,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
             <details id="dismissed-wrap" hidden><summary>Dismissed</summary><div id="dismissed-list"></div></details>
           </div>
           <details class="qt-panel" id="qt-panel" hidden><summary id="qt-panel-title">QT-risk medications on this patient's lists</summary><div id="qt-panel-body"></div></details>
+          <details class="qt-panel" id="todo-panel" hidden><summary id="todo-panel-title">Before discharge</summary><div id="todo-panel-body"></div></details>
           <details class="qt-panel" id="ckd-panel" hidden><summary id="ckd-panel-title">Kidney (CKD) medication flags</summary><div id="ckd-panel-body"></div></details>
           <div class="grid" id="compare" role="region" aria-label="Reconciliation"></div>
           <div class="phone-review" id="phone-review"></div>
@@ -5780,6 +5784,9 @@ function readPatient() {
     mg: $("mg").value,
     egfr: $("egfr").value,
     inr: $("inr").value,
+    na: $("na") ? $("na").value : "",
+    glucoseLow: $("glucose-low") ? $("glucose-low").value : "",
+    abxStart: $("abx-start") ? $("abx-start").value : "",
     ef: $("ef").value,
     sbp: bp.sbp,
     dbp: bp.dbp,
@@ -6316,6 +6323,24 @@ function wireListEntry() {
     ui.listTab = node.dataset.listTab;
     renderListChrome();
   }));
+}
+
+/* v83: info checklist panel on Review (sick-day rules, vaccines, hold parameters, PPI step-down, bone protection). */
+function renderTodoPanel(result) {
+  const panel = $("todo-panel");
+  if (!panel) return;
+  const items = checklistItems(result);
+  panel.hidden = !items.length;
+  $("todo-panel-title").textContent = `Before discharge: ${items.length} checklist item${items.length === 1 ? "" : "s"} (go in the note)`;
+  const body = $("todo-panel-body");
+  body.replaceChildren();
+  for (const flag of items) {
+    body.append(el("div", { class: "todo-item" },
+      el("b", { text: flag.title }),
+      el("p", { text: flag.why }),
+      el("p", { text: flag.recommendation }),
+      el("p", { class: "note", text: flag.basis })));
+  }
 }
 
 function renderLines(listId) {
@@ -7683,6 +7708,7 @@ function paint() {
   renderLines("hosp");
   renderLines("dc");
   renderListChrome();
+  renderTodoPanel(result);
   renderImplied(result);
   renderReview(result, ui.cards);
   const loaded = linesOf("pta").length + linesOf("hosp").length + linesOf("dc").length > 0;
@@ -7741,6 +7767,7 @@ function capture() {
     age: $("age").value, sex: checkedSex(), weight: $("weight").value, weightUnit: ui.weightUnit,
     scr: $("scr").value, crcl: $("crcl").value, crclManual: ui.crclManual, bp: $("bp").value,
     k: $("k").value, mg: $("mg").value, egfr: $("egfr").value, inr: $("inr").value, ef: $("ef").value,
+    na: $("na") ? $("na").value : "", glucoseLow: $("glucose-low") ? $("glucose-low").value : "", abxStart: $("abx-start") ? $("abx-start").value : "",
     childpugh: $("childpugh").value, lfts: $("lfts").value, discharge: $("discharge").value,
     disposition: disposition(), nkda: $("allergy-nkda").checked, classes: allergyState().classes,
     allergies: $("allergies").value, problemIds: problemIds(), hfStage: hfStageValue(), hfType: hfTypeValue(), problems: $("problems").value,
@@ -7764,6 +7791,9 @@ function applyCapture(data) {
   $("crcl").value = data.crcl || "";
   $("bp").value = data.bp || "";
   for (const id of ["k", "mg", "egfr", "inr", "ef", "discharge", "allergies", "problems", "notes", "pta", "hosp", "dc"]) $(id).value = data[id] || "";
+  if ($("na")) $("na").value = data.na || "";
+  if ($("glucose-low")) $("glucose-low").value = data.glucoseLow || "";
+  if ($("abx-start")) $("abx-start").value = data.abxStart || "";
   $("childpugh").value = data.childpugh || "";
   $("lfts").value = data.lfts || "";
   document.querySelectorAll('input[name="disposition"]').forEach((node) => { node.checked = node.value === (data.disposition || "home"); });
@@ -7799,7 +7829,7 @@ function loadExample(id) {
   const sbp = patient.sbp === "" || patient.sbp == null ? "" : patient.sbp;
   const dbp = patient.dbp === "" || patient.dbp == null ? "" : patient.dbp;
   $("bp").value = sbp ? `${sbp}${dbp ? ` / ${dbp}` : ""}` : "";
-  for (const [field, key] of [["k", "k"], ["mg", "mg"], ["egfr", "egfr"], ["inr", "inr"], ["ef", "ef"]]) $(field).value = patient[key] ?? "";
+  for (const [field, key] of [["k", "k"], ["mg", "mg"], ["egfr", "egfr"], ["inr", "inr"], ["ef", "ef"], ["na", "na"], ["glucose-low", "glucoseLow"], ["abx-start", "abxStart"]]) if ($(field)) $(field).value = patient[key] ?? "";
   $("childpugh").value = patient.childPugh || "";
   $("lfts").value = patient.lfts || "";
   $("discharge").value = patient.dischargeDate || "";
@@ -7865,7 +7895,7 @@ function dropExampleUrl() {
 }
 
 function finishNewPatient() {
-  for (const id of ["age", "weight", "height-cm", "scr", "crcl", "bp", "k", "mg", "egfr", "inr", "ef", "allergies", "problems", "notes", "pta", "hosp", "dc", "discharge", "lfts", "ocr-text"]) {
+  for (const id of ["age", "weight", "height-cm", "scr", "crcl", "bp", "k", "mg", "egfr", "inr", "na", "glucose-low", "abx-start", "ef", "allergies", "problems", "notes", "pta", "hosp", "dc", "discharge", "lfts", "ocr-text"]) {
     if ($(id)) $(id).value = "";
   }
   if ($("childpugh")) $("childpugh").value = "";
@@ -8139,7 +8169,7 @@ function init() {
   });
   $("problem-find").addEventListener("input", () => { $("problem-groups").replaceChildren(); renderProblems(); });
   document.querySelectorAll(".wf-field").forEach((node) => node.addEventListener(node.tagName === "INPUT" && (node.type === "checkbox" || node.type === "radio") ? "change" : "input", paint));
-  for (const id of ["age", "weight", "scr", "bp", "k", "mg", "egfr", "inr", "ef", "problems", "notes", "discharge"]) {
+  for (const id of ["age", "weight", "scr", "bp", "k", "mg", "egfr", "inr", "na", "glucose-low", "abx-start", "ef", "problems", "notes", "discharge"]) {
     $(id).addEventListener("input", () => {
       if (id === "weight") ui.weightKgExact = kgExact($("weight").value, ui.weightUnit);
       paint();
@@ -8737,6 +8767,8 @@ init();
   .lists[data-tab="hosp"] > div:not([data-list-col="hosp"]),
   .lists[data-tab="dc"] > div:not([data-list-col="dc"]) { display: none; }
 }
+.todo-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.todo-item p { margin: 4px 0; }
 </style>
 <script>
 (function () {
