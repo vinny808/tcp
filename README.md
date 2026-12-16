@@ -22,6 +22,12 @@ Med Rec / Prior to Admission tables (tab-separated, with Not Taking / Taking Dif
 and inpatient order lists ("25 mg, Oral, 2 times daily"). STOP-section medicines are set aside, prescriber names,
 pharmacy blocks, and timestamps are dropped, and Epic's spelled-out numbers ("2 (two) times a day") are normalized.
 Samples live in `tests/epic/`; add a real de-identified paste there with its expected result whenever a format breaks.
+The **Copy as a test case** button under any paste box copies the paste (identifiers removed) and how each line was read, ready to turn into a new sample.
+
+## Allergy and dose checks
+
+`applyV88Allergy()` matches any drug in the allergy list against the drug table (brands too), reads plural class names ("NSAIDs", "beta blockers"), and checks known cross-reactivity: aspirin and nonselective NSAIDs, phenanthrene opioids, dopamine-blocking antiemetics, ceftazidime and aztreonam, aromatic anticonvulsants, and penicillin with carbapenems (information only). Intolerances (nausea, GI upset, cough) are moderate, not high.
+`MAX_DOSE` in `rules.js` holds daily ceilings for about 80 drugs, with lower ceilings by age and CrCl; ranges such as "1-2 tablets every 4 hours" count the larger number.
 
 ## Training mode
 

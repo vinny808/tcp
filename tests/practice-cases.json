@@ -776,5 +776,316 @@
   "mustExclude": [
    "metformin-aki"
   ]
+ },
+ {
+  "name": "A1 aspirin allergy flags ibuprofen, not celecoxib",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Aspirin (wheezing)",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Ibuprofen 400 mg PO q6h PRN pain",
+   "Celecoxib 200 mg PO daily"
+  ],
+  "mustInclude": [
+   "allergy-aspirin-nsaid"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "A2 morphine anaphylaxis flags hydromorphone; itching alone does not",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Morphine: anaphylaxis",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Hydromorphone 2 mg PO q4h PRN pain"
+  ],
+  "mustInclude": [
+   "allergy-opioid-cross"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "A3 morphine itching is an intolerance",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Morphine: itching only",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Oxycodone 5 mg PO q4h PRN pain"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "allergy-opioid-cross"
+  ]
+ },
+ {
+  "name": "A4 same drug outside the class list",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Allopurinol: SJS",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Allopurinol 100 mg PO daily"
+  ],
+  "mustInclude": [
+   "allergy-same-drug"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "A5 carbamazepine allergy: lamotrigine yes, levetiracetam no",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Carbamazepine (rash)",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Lamotrigine 25 mg PO daily",
+   "Levetiracetam 500 mg PO BID"
+  ],
+  "mustInclude": [
+   "allergy-anticonvulsant"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "A6 ceftazidime and aztreonam share a side chain",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Ceftazidime: hives",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Aztreonam 1 g IV q8h"
+  ],
+  "mustInclude": [
+   "allergy-side-chain"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "A7 plural class names",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Beta blockers; NSAIDs - hives",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Metoprolol succinate 25 mg PO daily",
+   "Naproxen 500 mg PO BID"
+  ],
+  "mustInclude": [
+   "allergy-class",
+   "allergy-nsaid"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "A8 haloperidol dystonia flags prochlorperazine",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Haloperidol (dystonia)",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Prochlorperazine 10 mg PO q6h PRN nausea"
+  ],
+  "mustInclude": [
+   "allergy-dopamine-cross"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "A9 lisinopril cough does not block losartan",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Lisinopril (cough)",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Losartan 50 mg PO daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "allergy-class",
+   "allergy-same-drug",
+   "allergy-acei"
+  ]
+ },
+ {
+  "name": "M1 tramadol 1-2 tabs q4h exceeds 400 mg/day",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 50,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Tramadol 50 mg 1-2 tabs PO q4h PRN pain"
+  ],
+  "mustInclude": [
+   "max-dose"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "M2 zolpidem 10 mg at 80 exceeds the older-adult ceiling",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 80,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Zolpidem 10 mg PO nightly PRN sleep"
+  ],
+  "mustInclude": [
+   "max-dose"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "M3 usual doses are not flagged",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 60,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Ondansetron 8 mg PO q8h PRN nausea",
+   "Atorvastatin 80 mg PO daily",
+   "Sertraline 100 mg PO daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "max-dose"
+  ]
+ },
+ {
+  "name": "N1 new drug rules",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 80,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": "",
+   "crclOverride": 40
+  },
+  "pta": [],
+  "dc": [
+   "Phenazopyridine 200 mg PO TID",
+   "Desmopressin 0.1 mg PO nightly",
+   "Isoniazid 300 mg PO daily",
+   "Daptomycin 500 mg IV daily",
+   "Atorvastatin 40 mg PO daily"
+  ],
+  "mustInclude": [
+   "phenazopyridine-limit",
+   "desmopressin-older",
+   "isoniazid-b6",
+   "ddi-daptomycin-statin"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N2 loperamide with C. difficile",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 50,
+   "weightKg": 75,
+   "scr": 1.0,
+   "problems": "C. diff colitis"
+  },
+  "pta": [],
+  "dc": [
+   "Loperamide 2 mg PO PRN diarrhea",
+   "Vancomycin 125 mg PO QID"
+  ],
+  "mustInclude": [
+   "loperamide-caution"
+  ],
+  "mustExclude": []
  }
 ]
