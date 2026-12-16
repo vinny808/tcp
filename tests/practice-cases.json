@@ -616,5 +616,165 @@
    "opioid-acute-days",
    "opioid-er-naive"
   ]
+ },
+ {
+  "name": "P1 dysphagia with PEG tube",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "snf",
+   "age": 78,
+   "problems": "Stroke with dysphagia, PEG tube feeding"
+  },
+  "pta": [],
+  "dc": [
+   "Metoprolol succinate 50 mg per tube daily",
+   "Pantoprazole 40 mg per tube daily",
+   "Levothyroxine 50 mcg per tube daily",
+   "Phenytoin 100 mg per tube TID",
+   "Nifedipine ER 30 mg per tube daily"
+  ],
+  "mustInclude": [
+   "dysphagia-no-crush|metoprolol-succinate",
+   "dysphagia-no-crush|pantoprazole",
+   "tube-feed-interaction|levothyroxine",
+   "tube-feed-interaction|phenytoin"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "P2 syncope with alpha-blocker, donepezil, beta blocker",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 82,
+   "problems": "Syncope\nBPH\nDementia"
+  },
+  "pta": [],
+  "dc": [
+   "Doxazosin 4 mg PO nightly",
+   "Donepezil 10 mg PO nightly",
+   "Metoprolol tartrate 25 mg PO BID"
+  ],
+  "mustInclude": [
+   "orthostasis-drugs"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "P3 adrenal insufficiency: taper and missing replacement",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 60,
+   "problems": "Addison's disease"
+  },
+  "pta": [
+   "Hydrocortisone 15 mg PO qAM and 5 mg PO q2pm"
+  ],
+  "dc": [
+   "Prednisone 40 mg PO daily x 5 days"
+  ],
+  "mustInclude": [
+   "adrenal-taper"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "P4 hypoglycemia history, bariatric NSAID, HBV, neutropenia, breastfeeding",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "problems": "Hypoglycemia\nS/p Roux-en-Y gastric bypass\nChronic hepatitis B\nNeutropenia\nKidney transplant"
+  },
+  "pta": [],
+  "dc": [
+   "Glipizide 10 mg PO daily",
+   "Ibuprofen 400 mg PO TID",
+   "Prednisone 30 mg PO daily",
+   "Tacrolimus 2 mg PO BID",
+   "Valganciclovir 450 mg PO daily",
+   "Metoprolol succinate 50 mg PO daily"
+  ],
+  "mustInclude": [
+   "hypoglycemia-history",
+   "bariatric-nsaid",
+   "bariatric-er",
+   "hbv-reactivation",
+   "neutropenia-drugs"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "P5 breastfeeding with tramadol",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 31,
+   "problems": "Postpartum, breastfeeding"
+  },
+  "pta": [],
+  "dc": [
+   "Tramadol 50 mg PO q6h PRN pain for 3 days"
+  ],
+  "mustInclude": [
+   "lactation-avoid|tramadol"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "P6 wording: NSTEMI, C. difficile, prolonged QT, alcohol withdrawal are recognized",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 66,
+   "problems": "NSTEMI\nClostridioides difficile infection\nProlonged QTc\nAlcohol withdrawal"
+  },
+  "pta": [],
+  "dc": [
+   "Ondansetron 4 mg PO q8h PRN nausea",
+   "Omeprazole 20 mg PO daily",
+   "Lorazepam 1 mg PO q8h"
+  ],
+  "mustInclude": [
+   "aud-thiamine",
+   "aud-benzo-stop"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "P7 'kidney transplant' and 'CKD' alone are not AKI",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 60,
+   "scr": 1.4,
+   "problems": "Kidney transplant\nCKD stage 3a\nType 2 diabetes"
+  },
+  "pta": [
+   "Metformin 500 mg PO BID"
+  ],
+  "dc": [
+   "Metformin 500 mg PO BID",
+   "Tacrolimus 2 mg PO BID"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "metformin-aki"
+  ]
  }
 ]
