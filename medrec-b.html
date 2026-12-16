@@ -847,6 +847,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
 #tools-open.has-badge::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--red, #c8102e); }
 .rule-review ol { padding-left: 20px; }
 .rule-review li { margin: 4px 0; }
+.sheet-link { margin: 4px 0 0; font-size: 13px; font-weight: 700; }
+.sheet-link a { color: var(--blue, #0A3FC9); }
 /* v89 */
 .resume-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 12px; padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper); }
 .resume-banner[hidden] { display: none; }
@@ -4618,7 +4620,17 @@ function issueReadout(issue, heading) {
   if (rationale) block.append(reasonLine(rationale, issue.basis, "why", issue.drug));
   else if (!repeated) block.append(reasonLine(title, issue.basis, "why", issue.drug));
   else if (issue.basis) block.append(reasonLine("", issue.basis, "why", issue.drug));
+  const sheet = cheatSheetLinkNode(issue);
+  if (sheet) block.append(sheet);
   return block;
+}
+
+/* v90: a card links to the cheat-sheet section that explains it. */
+function cheatSheetLinkNode(card) {
+  const link = typeof cheatsheetLink === "function" ? cheatsheetLink(card) : null;
+  if (!link) return null;
+  const titles = { allergy: "allergy cross-reactivity", maxdose: "maximum doses", renal: "renal dosing", raise: "drugs that raise K", lower: "drugs that lower K", qt: "QT risk", beers: "Beers and deprescribing", anticoag: "anticoagulation", abx: "antibiotic durations", conv: "conversions", snf: "SNF orders", weight: "weight-based dosing", hf: "heart failure" };
+  return el("p", { class: "sheet-link" }, el("a", { href: link.href, target: "_blank", rel: "noopener" }, `Cheat sheet: ${titles[link.section] || link.section} ↗`));
 }
 
 /* v89: phone shortcut to the next medicine that still needs a decision. */
@@ -4771,6 +4783,8 @@ function paintPhoneCard(entries, selected, hosp, total) {
       const block = el("div", { class: "detail" });
       block.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }));
       block.append(reasonLine(card.reason || "", card.basis, "detail", card.drug));
+      const sheet = cheatSheetLinkNode(card);
+      if (sheet) block.append(sheet);
       block.append(decisionButtons(card));
       const reasons = dismissReasonRow(card);
       if (reasons) block.append(reasons);
