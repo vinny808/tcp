@@ -3366,7 +3366,8 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
   }
 }
 
-const MME_FACTOR = { morphine: 1, oxycodone: 1.5, hydrocodone: 1, hydromorphone: 4, codeine: 0.15, tramadol: 0.1, "oxycodone-apap": 1.5, "hydrocodone-apap": 1 };
+// v90: CDC 2022 opioid guideline conversion factors (tramadol 0.2, hydromorphone 5, methadone 4.7; fentanyl patch 2.4 per mcg/h).
+const MME_FACTOR = { morphine: 1, oxycodone: 1.5, hydrocodone: 1, hydromorphone: 5, codeine: 0.15, tramadol: 0.2, tapentadol: 0.4, oxymorphone: 3, methadone: 4.7, "oxycodone-apap": 1.5, "hydrocodone-apap": 1, "apap-codeine": 0.15 };
 
 function highMme(opioids) {
   if (opioids.some((med) => med.drugId === "methadone")) return true;
@@ -7259,6 +7260,22 @@ function beersPlan(med, patient = {}) {
       taper: "No taper; stop.",
     };
   }
+  if (id === "terazosin" || id === "doxazosin" || id === "prazosin") {
+    return {
+      plan: "For blood pressure, use a first-line agent (thiazide, ACE inhibitor or ARB, amlodipine). For BPH, tamsulosin or silodosin cause less orthostasis; check orthostatic vitals either way.",
+      taper: "Stop or switch directly; recheck blood pressure within 1–2 weeks.",
+    };
+  }
+  if (["dicyclomine", "hyoscyamine", "scopolamine", "trihexyphenidyl", "benztropine"].includes(id)) {
+    return {
+      plan: id === "trihexyphenidyl" || id === "benztropine"
+        ? "For drug-induced EPS, lower or change the antipsychotic first. For Parkinson disease, use carbidopa-levodopa rather than an anticholinergic."
+        : id === "scopolamine"
+          ? "For nausea, ondansetron (check QTc). For secretions at end of life, scopolamine remains reasonable."
+          : "For IBS cramping, peppermint oil, fiber, or a low-FODMAP diet; for bladder spasm, mirabegron.",
+      taper: "No taper for PRN or short use; after months of daily use, step down over 1–2 weeks.",
+    };
+  }
   if (id === "nifedipine") {
     return {
       plan: "Use nifedipine ER (XL) or amlodipine instead of immediate-release nifedipine.",
@@ -9874,6 +9891,95 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
       });
     }
   }
+}
+
+
+/* ----- v90: data for the cheat sheets page, built from the same tables the rules use ----- */
+const ALLERGY_CROSS = [
+  { allergy: "Penicillin", drugs: "Cephalosporins", risk: "About 1–2% overall; mostly from shared side chains. Dissimilar side chains (cefazolin, ceftriaxone, cefepime) are usually safe.", action: "Give with a dissimilar side chain unless the reaction was anaphylaxis to a cephalosporin, or SJS/TEN or DRESS.", rule: "allergy-pcn-ceph" },
+  { allergy: "Penicillin", drugs: "Carbapenems (meropenem, ertapenem, imipenem)", risk: "Under 1%.", action: "Usually fine to give; document the decision. Avoid only after a severe non-IgE reaction.", rule: "allergy-pcn-carbapenem" },
+  { allergy: "Penicillin or cephalosporin", drugs: "Aztreonam", risk: "Negligible, except ceftazidime (identical side chain).", action: "Safe with penicillin allergy. Avoid aztreonam with a ceftazidime allergy, and the reverse.", rule: "allergy-side-chain" },
+  { allergy: "Aspirin (wheezing, hives, angioedema)", drugs: "Nonselective NSAIDs: ibuprofen, naproxen, ketorolac, diclofenac, meloxicam", risk: "High: COX-1 inhibition triggers aspirin-exacerbated respiratory disease and NSAID urticaria.", action: "Avoid. Acetaminophen is preferred; celecoxib is usually tolerated.", rule: "allergy-aspirin-nsaid" },
+  { allergy: "Morphine or codeine (true allergy, not itching)", drugs: "Other phenanthrenes: hydromorphone, oxycodone, hydrocodone, oxymorphone", risk: "Possible within the group. Most reported reactions are itching or nausea from histamine release, which are not allergies.", action: "Confirm the reaction. If true allergy, fentanyl or methadone (different structural class) are less likely to cross-react.", rule: "allergy-opioid-cross" },
+  { allergy: "Carbamazepine, phenytoin, lamotrigine, oxcarbazepine, phenobarbital", drugs: "Other aromatic anticonvulsants", risk: "Rash, SJS/TEN and DRESS cross-react in roughly 20–60%.", action: "Use levetiracetam, valproate or gabapentin unless neurology documents tolerance.", rule: "allergy-aromatic-aed" },
+  { allergy: "Haloperidol, prochlorperazine, metoclopramide (dystonia, EPS)", drugs: "Other dopamine blockers, including promethazine", risk: "Extrapyramidal reactions recur across the group (not an allergy, but a real risk).", action: "Prefer ondansetron for nausea; note the reaction on the order.", rule: "allergy-dopamine-cross" },
+  { allergy: "Sulfonamide antibiotic (SMX-TMP)", drugs: "Non-antibiotic sulfonamides: furosemide, HCTZ, celecoxib, sulfonylureas", risk: "Not meaningfully increased; the antibiotic's arylamine group is what causes the reaction.", action: "Usually fine to give; document it.", rule: "allergy-sulfa-nonabx" },
+  { allergy: "ACE inhibitor (angioedema)", drugs: "ARBs, sacubitril/valsartan", risk: "ARB angioedema is uncommon but reported. Sacubitril/valsartan is contraindicated after ACE-inhibitor angioedema.", action: "ARB only with caution and counseling; never sacubitril/valsartan.", rule: "allergy-acei" },
+  { allergy: "ACE inhibitor (cough)", drugs: "ARBs", risk: "None: cough is a bradykinin effect, not an allergy.", action: "Switch to an ARB.", rule: "" },
+  { allergy: "Fluoroquinolone", drugs: "Other fluoroquinolones", risk: "Cross-reactivity is common.", action: "Avoid the class after an immediate reaction.", rule: "allergy-quinolone" },
+  { allergy: "Any drug, reaction intolerance only (nausea, GI upset, headache)", drugs: "The same drug", risk: "Not an allergy.", action: "Document as an intolerance so it is not treated as an allergy later.", rule: "allergy-same-drug" },
+];
+
+const DRUG_LABEL = (id) => (DRUGS.find((drug) => drug.id === id) || {}).label || id;
+
+function cheatsheetData() {
+  const maxDose = Object.entries(MAX_DOSE).map(([id, limit]) => ({
+    id, label: DRUG_LABEL(id), daily: limit.daily,
+    older: limit.older ? `${limit.older.daily} mg at age ${limit.older.age}+` : "",
+    renal: (limit.renal || []).map((band) => (band.daily === 0 ? `avoid below ${band.below}` : `${band.daily} mg below ${band.below}`)).join("; "),
+    note: limit.note || "",
+  })).sort((a, b) => a.label.localeCompare(b.label));
+  const beersGroups = new Map();
+  for (const drug of DRUGS.filter((item) => (item.classes || []).includes("beers"))) {
+    const med = { drugId: drug.id, label: drug.label, classes: drug.classes, prn: false, raw: "", indication: "" };
+    let step;
+    try { step = beersPlan(med, {}); } catch (error) { step = null; }
+    if (!step) continue;
+    const key = `${step.plan}||${step.taper}`;
+    if (!beersGroups.has(key)) beersGroups.set(key, { drugs: [], plan: step.plan, taper: step.taper });
+    beersGroups.get(key).drugs.push(drug.label);
+  }
+  const beers = [...beersGroups.values()].map((group) => ({ ...group, drugs: group.drugs.sort() })).sort((a, b) => b.drugs.length - a.drugs.length);
+  const mme = Object.entries(MME_FACTOR).filter(([id]) => !/-/.test(id)).map(([id, factor]) => ({ label: DRUG_LABEL(id), factor }));
+  const steroid = Object.entries(PRED_EQUIV).map(([id, factor]) => ({ label: DRUG_LABEL(id), factor, equal: Math.round((5 / factor) * 100) / 100 }));
+  const abx = Object.values(ABX_GUIDE).map((item) => ({ name: item.name, usual: item.usual, max: item.max, basis: item.basis }));
+  return { maxDose, beers, mme, steroid, abx, allergy: ALLERGY_CROSS };
+}
+
+/* v90: which cheat-sheet section explains a card. */
+function cheatsheetLink(card) {
+  if (!card) return null;
+  // Folded cards keep the rule ids of what they absorbed; try each, then fall back to the wording.
+  const ids = [card.ruleId, ...((card.folded || []).map((item) => (typeof item === "string" ? item : item && item.ruleId)))].filter(Boolean);
+  for (const ruleId of ids) {
+    const hit = cheatsheetLinkFor({ ...card, ruleId });
+    if (hit) return hit;
+  }
+  const text = `${card.reason || ""} ${card.title || ""}`;
+  const fallback = [
+    [/allerg/i, "allergy-text"], [/\bQT/i, "qt"], [/sedating|anticholinergic|beers|falls/i, "beers"],
+    [/anticoagul|bleed|enoxaparin|warfarin|\bINR\b|antiplatelet/i, "anticoag"], [/naloxone|opioid|MME|morphine/i, "mme"],
+    [/antibiotic|antimicrobial/i, "abx"], [/potassium|\bK\b [0-9]/i, "k-high"], [/CrCl|renal|kidney/i, "renal"],
+    [/range or titratable|PRN|psychotropic/i, "prn-indication"], [/heart failure|\bHF\b/i, "hf"],
+  ].find(([re]) => re.test(text));
+  return fallback ? cheatsheetLinkFor({ ...card, ruleId: fallback[1] === "allergy-text" ? "allergy" : fallback[1] }) : null;
+}
+
+function cheatsheetLinkFor(card) {
+  const id = String((card && card.ruleId) || "");
+  const cat = String((card && card.category) || "");
+  const drugText = String((card && card.drug) || "").split(" → ").pop();
+  const word = (drugText.match(/^[A-Za-z][A-Za-z-]+/) || [""])[0].toLowerCase();
+  const pick = (section, q = word) => ({ section, q, href: `cheatsheets.html?q=${encodeURIComponent(q)}#${section}` });
+  if (/^allergy/.test(id)) return pick("allergy", "");
+  if (id === "max-dose" || /^dose-/.test(id)) return pick("maxdose");
+  if (/^guide-(?:hf|impef|arni)|ddi-nsaid-chf|vericiguat/.test(id)) return pick("hf", "");
+  if (id === "ras-recheck") return pick("raise");
+  if (/ach-chei|su-older/.test(id)) return pick("beers");
+  if (/prn-indication|range-order/.test(id)) return pick("snf", "");
+  if (/metformin-aki/.test(id)) return pick("renal");
+  if (/serotonin|qt/.test(id) && !/^k-|hypok/.test(id)) return pick(/qt/.test(id) ? "qt" : "beers", /qt/.test(id) ? word : "");
+  if (/hypok|k-low|low-k|mg-low/.test(id)) return pick("lower");
+  if (/hyperk|k-high|^k-|potassium|kcl/.test(id)) return pick("raise");
+  if (/beers|anticholinergic|deprescrib|falls|sedat|cns/.test(id)) return pick("beers");
+  if (/anticoag|doac|warfarin|inr|antiplatelet|bleed|triple|apixaban|rivaroxaban|enoxaparin/.test(id)) return pick("anticoag");
+  if (/abx|antibiotic|duration/.test(id)) return pick("abx", "");
+  if (/mme|opioid|steroid|insulin|iv-po|ivpo/.test(id)) return pick("conv", "");
+  if (/^snf|psychotrop|gdr/.test(id)) return pick("snf", "");
+  if (/weight|obes/.test(id)) return pick("weight");
+  if (/^hf|heart|hfref|gdmt|problem-hf/.test(id) || cat === "Heart failure") return pick("hf", "");
+  if (/renal|crcl|ckd/.test(id) || cat === "Dose adjustment") return pick("renal");
+  return null;
 }
 
 /* ----- v80 rules: gaps found by running the TCP 4.0 practice cases ----- */
@@ -15846,5 +15952,5 @@ function formatSuggestionNote(result, cards) {
 
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { readEpicPaste, analyze, buildSuggestions, formatNote, formatMdMessage, formatSummary, parseMedList, parseLine, EXAMPLES, exampleInput };
+  module.exports = { cheatsheetData, cheatsheetLink, readEpicPaste, analyze, buildSuggestions, formatNote, formatMdMessage, formatSummary, parseMedList, parseLine, EXAMPLES, exampleInput };
 }

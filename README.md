@@ -36,6 +36,10 @@ Keys: Alt+1–4 jump to Patient, Lists, Review, Note; Ctrl/Cmd+Enter adds a past
 The Note step opens with an at-a-glance summary (new, changed, not on the discharge list, interventions) and a **Print note** button.
 Tools → Rule review lists rules dismissed at least half the time; a dot on Tools appears when that list has not been opened for 30 days.
 
+## Cheat sheets
+
+`cheatsheets.html` has 13 sections. Allergy cross-reactivity, maximum doses, Beers plans, MME and steroid factors, and short-course antibiotic durations are built from `rules.js` (`cheatsheetData()`), so they always match the flags. Each card in Med Rec links to its section (`cheatsheetLink()`), with the drug pre-searched. Sections fold on phones and each one prints on its own.
+
 ## Training mode
 
 Load a TCP 4.0 training case or a realistic patient, go to Review, and choose "Practice this case". The app hides
