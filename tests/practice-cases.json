@@ -275,7 +275,11 @@
    "dose-change|lisinopril",
    "statin-rhabdo"
   ],
-  "mustExclude": []
+  "mustExclude": [],
+  "recommendationIncludes": {
+   "beers|diazepam": "reduce the total daily dose by about 25%",
+   "beers|cyclobenzaprine": "acetaminophen"
+  }
  },
  {
   "name": "C7 70F hip fx SNF",
@@ -311,7 +315,10 @@
    "range-order|senna",
    "omission|calcium-vitamin-d"
   ],
-  "mustExclude": []
+  "mustExclude": [],
+  "recommendationIncludes": {
+   "beers|quetiapine": "stop at discharge"
+  }
  },
  {
   "name": "C8 62M HFrEF",

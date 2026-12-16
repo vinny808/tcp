@@ -1186,30 +1186,75 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
           <select id="load-example"><option value="">Choose an example</option></select>
         </label>
       </div>
-      <div class="lists">
-        <div>
+      <div class="list-tabs" id="list-tabs" role="tablist" aria-label="Lists">
+        <button type="button" role="tab" data-list-tab="pta" aria-selected="true">Home <span id="tab-n-pta"></span></button>
+        <button type="button" role="tab" data-list-tab="hosp" aria-selected="false">Hospital <span class="opt">optional</span> <span id="tab-n-hosp"></span></button>
+        <button type="button" role="tab" data-list-tab="dc" aria-selected="false">Discharge <span id="tab-n-dc"></span></button>
+      </div>
+      <div class="lists" id="lists-grid" data-tab="pta">
+        <div data-list-col="pta">
           <div class="col-head"><h3>Prior to admission</h3><button type="button" class="icon-btn" id="scan-pta" aria-label="Scan a photo into the prior-to-admission list"><span aria-hidden="true">📷</span></button></div>
           <p class="note" id="count-pta"></p>
           <ul class="lines" id="lines-pta"></ul>
-          <label class="field">Add drug, type 2 letters <input id="find-pta" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-pta" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Add drug, type 2 letters"></label>
+          <div class="paste-wrap" id="paste-wrap-pta">
+            <button type="button" class="btn secondary paste-toggle" id="paste-toggle-pta" aria-expanded="false" aria-controls="paste-area-pta">Paste a list</button>
+            <div class="paste-area" id="paste-area-pta">
+              <label class="field">Paste from the home list (Review PTA Meds), one medicine per line
+                <textarea class="paste-box" id="paste-pta" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lisinopril 20 mg PO daily&#10;Metformin 1000 mg PO BID&#10;Furosemide 40 mg PO daily"></textarea>
+              </label>
+              <ul class="paste-preview" id="paste-preview-pta" aria-live="polite"></ul>
+              <div class="actions">
+                <button type="button" class="btn" id="paste-add-pta" disabled>Add to list</button>
+                <button type="button" class="btn ghost" id="paste-clear-pta">Clear</button>
+              </div>
+            </div>
+          </div>
+          <label class="field">Or type one drug, or a whole order (lisinopril 20 mg daily) <input id="find-pta" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-pta" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Drug name or full order"></label>
           <ul class="type-menu" id="menu-pta" role="listbox" hidden></ul>
           <div class="builder" id="build-pta" hidden></div>
           <textarea id="pta" hidden aria-label="Prior to admission list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
         </div>
-        <div>
-          <div class="col-head"><h3>Hospital</h3><button type="button" class="icon-btn" id="scan-hosp" aria-label="Scan a photo into the hospital list"><span aria-hidden="true">📷</span></button></div>
+        <div data-list-col="hosp">
+          <div class="col-head"><h3>Hospital <span class="opt">optional</span></h3><button type="button" class="icon-btn" id="scan-hosp" aria-label="Scan a photo into the hospital list"><span aria-hidden="true">📷</span></button></div>
           <p class="note" id="count-hosp"></p>
           <ul class="lines" id="lines-hosp"></ul>
-          <label class="field">Add drug, type 2 letters <input id="find-hosp" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-hosp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Add drug, type 2 letters"></label>
+          <div class="paste-wrap" id="paste-wrap-hosp">
+            <button type="button" class="btn secondary paste-toggle" id="paste-toggle-hosp" aria-expanded="false" aria-controls="paste-area-hosp">Paste a list</button>
+            <div class="paste-area" id="paste-area-hosp">
+              <label class="field">Paste from active hospital orders, one medicine per line
+                <textarea class="paste-box" id="paste-hosp" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lisinopril 20 mg PO daily&#10;Metformin 1000 mg PO BID&#10;Furosemide 40 mg PO daily"></textarea>
+              </label>
+              <ul class="paste-preview" id="paste-preview-hosp" aria-live="polite"></ul>
+              <div class="actions">
+                <button type="button" class="btn" id="paste-add-hosp" disabled>Add to list</button>
+                <button type="button" class="btn ghost" id="paste-clear-hosp">Clear</button>
+              </div>
+            </div>
+          </div>
+          <label class="field">Or type one drug, or a whole order (lisinopril 20 mg daily) <input id="find-hosp" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-hosp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Drug name or full order"></label>
           <ul class="type-menu" id="menu-hosp" role="listbox" hidden></ul>
           <div class="builder" id="build-hosp" hidden></div>
           <textarea id="hosp" hidden aria-label="Hospital list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
         </div>
-        <div>
+        <div data-list-col="dc">
           <div class="col-head"><h3>Discharge</h3><button type="button" class="icon-btn" id="scan-dc" aria-label="Scan a photo into the discharge list"><span aria-hidden="true">📷</span></button></div>
           <p class="note" id="count-dc"></p>
+          <button type="button" class="btn secondary" id="dc-from-pta" hidden>Start from the home list</button>
           <ul class="lines" id="lines-dc"></ul>
-          <label class="field">Add drug, type 2 letters <input id="find-dc" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-dc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Add drug, type 2 letters"></label>
+          <div class="paste-wrap" id="paste-wrap-dc">
+            <button type="button" class="btn secondary paste-toggle" id="paste-toggle-dc" aria-expanded="false" aria-controls="paste-area-dc">Paste a list</button>
+            <div class="paste-area" id="paste-area-dc">
+              <label class="field">Paste from the AVS or the Med Rec Navigator, one medicine per line
+                <textarea class="paste-box" id="paste-dc" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lisinopril 20 mg PO daily&#10;Metformin 1000 mg PO BID&#10;Furosemide 40 mg PO daily"></textarea>
+              </label>
+              <ul class="paste-preview" id="paste-preview-dc" aria-live="polite"></ul>
+              <div class="actions">
+                <button type="button" class="btn" id="paste-add-dc" disabled>Add to list</button>
+                <button type="button" class="btn ghost" id="paste-clear-dc">Clear</button>
+              </div>
+            </div>
+          </div>
+          <label class="field">Or type one drug, or a whole order (lisinopril 20 mg daily) <input id="find-dc" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="menu-dc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Drug name or full order"></label>
           <ul class="type-menu" id="menu-dc" role="listbox" hidden></ul>
           <div class="builder" id="build-dc" hidden></div>
           <textarea id="dc" hidden aria-label="Discharge list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text"></textarea>
@@ -1570,6 +1615,7 @@ function searchDrugs(query, limit = 12) {
       const at = name.indexOf(q);
       if (at < 0) continue;
       const kind = at === 0 ? "prefix" : "substring";
+      if (kind === "substring" && q.length < 4) continue;
       const rank = kind === "prefix" ? 0 : 1;
       if (!best || rank < best.rank || (rank === best.rank && at < best.at)) {
         best = { drug, matched: name, kind, rank, at };
@@ -5565,6 +5611,8 @@ const ui = {
   riskFilter: "",
   categoryFilter: "",
   builder: {},
+  pasteOpen: {},
+  listTab: "pta",
   undo: null,
   justDecided: "",
   labsOpen: false,
@@ -6118,6 +6166,158 @@ function actionTag(card) {
   return node;
 }
 
+/* ---------- v81: list entry ---------- */
+/** A typed line is a full order when it names a known drug and a strength or a frequency. */
+function isFullOrder(text) {
+  const value = String(text || "").trim();
+  if (value.length < 6 || /[\n;]/.test(value)) return false;
+  const med = parseLine(value);
+  return !!(med && med.drugId && (med.strengthText || med.frequencyCode) && value.toLowerCase() !== String(med.label || "").toLowerCase());
+}
+
+/** What the parser read, as short pieces, plus anything that will need fixing. */
+function parsedParts(med) {
+  if (!med) return { ok: [], warn: ["not read"] };
+  if (med.unparsed) return { ok: [], warn: ["not read as a medication"] };
+  const ok = [];
+  const warn = [];
+  ok.push(med.label);
+  if (med.strengthText) ok.push(med.strengthText);
+  else if (!med.slidingScale && !med.asDirected) warn.push("no strength");
+  if (med.formRange) warn.push(`range ${med.formRange.min}–${med.formRange.max} ${med.formRange.unit}`);
+  if (med.route) ok.push(med.route.toUpperCase() === "PO" ? "PO" : med.route);
+  if (med.frequencyText) ok.push(med.frequencyText);
+  else if (!med.asDirected) warn.push("no frequency");
+  if (med.frequencyRange) warn.push("frequency range");
+  if (med.prn) {
+    if (med.indication) ok.push(`PRN ${med.indication}`);
+    else warn.push("PRN, no reason");
+  }
+  if (med.durationText) ok.push(med.durationText);
+  if (med.asDirected) warn.push("as directed");
+  if (med.held) ok.push("held");
+  return { ok, warn };
+}
+
+function parsedSummary(med) {
+  const parts = parsedParts(med);
+  return parts.ok.join(" · ") + (parts.warn.length ? ` · ⚠ ${parts.warn.join(", ")}` : "");
+}
+
+function parsedChips(med) {
+  const parts = parsedParts(med);
+  if (!parts.ok.length && !parts.warn.length) return null;
+  const row = el("span", { class: "parsed", "aria-label": `Read as ${parsedSummary(med)}` });
+  parts.ok.forEach((text, i) => row.append(el("span", { class: i === 0 ? "pc drug" : "pc" }, text)));
+  parts.warn.forEach((text) => row.append(el("span", { class: "pc warn" }, `⚠ ${text}`)));
+  return row;
+}
+
+function renderPaste(listId) {
+  const box = $("paste-" + listId);
+  const preview = $("paste-preview-" + listId);
+  const add = $("paste-add-" + listId);
+  const area = $("paste-area-" + listId);
+  const toggle = $("paste-toggle-" + listId);
+  if (!box || !preview) return;
+  const empty = linesOf(listId).length === 0;
+  const open = empty || !!ui.pasteOpen[listId] || !!box.value.trim();
+  area.hidden = !open;
+  toggle.hidden = open;
+  toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  const parts = medEntryParts(box.value);
+  preview.replaceChildren();
+  let toFix = 0;
+  for (const part of parts) {
+    const med = parseLine(part);
+    const parsed = parsedParts(med);
+    const fine = !!(med && !med.unparsed && med.drugId && !parsed.warn.length);
+    if (!fine) toFix += 1;
+    const li = el("li", { class: fine ? "ok" : "warn" });
+    li.append(el("span", { class: "mark", "aria-hidden": "true" }, fine ? "✓" : "⚠"), el("span", { class: "raw" }, part));
+    const chips = parsedChips(med);
+    if (chips) li.append(chips);
+    preview.append(li);
+  }
+  add.disabled = !parts.length;
+  add.textContent = parts.length
+    ? `Add ${parts.length} line${parts.length === 1 ? "" : "s"}${toFix ? ` (${toFix} to check)` : ""}`
+    : "Add to list";
+}
+
+function addPasted(listId) {
+  const box = $("paste-" + listId);
+  const parts = medEntryParts(box.value);
+  if (!parts.length) return;
+  const before = linesOf(listId);
+  let lists = { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") };
+  for (const part of parts) lists = addLineToLists(lists, part, [listId]);
+  setLines(listId, lists[listId]);
+  const added = lists[listId].length - before.length;
+  box.value = "";
+  ui.pasteOpen[listId] = false;
+  showActionToast(
+    `${added} added to ${LIST_LABELS[listId]}${added < parts.length ? `, ${parts.length - added} already there` : ""}`,
+    () => { setLines(listId, before); paint(); },
+  );
+  paint();
+}
+
+function startDischargeFromHome() {
+  const before = linesOf("dc");
+  let lists = { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: before.slice() };
+  for (const line of linesOf("pta")) lists = addLineToLists(lists, line, ["dc"]);
+  setLines("dc", lists.dc);
+  showActionToast(`${lists.dc.length - before.length} home medicines copied to Discharge. Edit what changed.`, () => { setLines("dc", before); paint(); });
+  paint();
+}
+
+function renderListChrome() {
+  for (const id of LIST_IDS) {
+    const n = linesOf(id).length;
+    const tag = $("tab-n-" + id);
+    if (tag) tag.textContent = n ? `(${n})` : "";
+    renderPaste(id);
+  }
+  const fromHome = $("dc-from-pta");
+  if (fromHome) fromHome.hidden = !(linesOf("pta").length && !linesOf("dc").length);
+  const grid = $("lists-grid");
+  const tab = ui.listTab || "pta";
+  if (grid) grid.dataset.tab = tab;
+  document.querySelectorAll("[data-list-tab]").forEach((node) => node.setAttribute("aria-selected", node.dataset.listTab === tab ? "true" : "false"));
+}
+
+function wireListEntry() {
+  ui.pasteOpen = ui.pasteOpen || {};
+  for (const id of LIST_IDS) {
+    const box = $("paste-" + id);
+    if (!box) continue;
+    box.addEventListener("input", () => renderPaste(id));
+    box.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        addPasted(id);
+      }
+    });
+    $("paste-add-" + id).addEventListener("click", () => addPasted(id));
+    $("paste-clear-" + id).addEventListener("click", () => {
+      box.value = "";
+      ui.pasteOpen[id] = false;
+      renderPaste(id);
+    });
+    $("paste-toggle-" + id).addEventListener("click", () => {
+      ui.pasteOpen[id] = true;
+      renderPaste(id);
+      box.focus();
+    });
+  }
+  if ($("dc-from-pta")) $("dc-from-pta").addEventListener("click", startDischargeFromHome);
+  document.querySelectorAll("[data-list-tab]").forEach((node) => node.addEventListener("click", () => {
+    ui.listTab = node.dataset.listTab;
+    renderListChrome();
+  }));
+}
+
 function renderLines(listId) {
   const ul = $("lines-" + listId);
   const lines = linesOf(listId);
@@ -6127,11 +6327,13 @@ function renderLines(listId) {
   lines.forEach((line, index) => {
     const med = parseLine(line);
     const li = el("li");
-    li.append(el("span", { class: "sig" }, line));
+    const sigBox = el("span", { class: "sig" }, el("span", { class: "sig-text" }, line));
+    const chips = parsedChips(med);
+    if (chips) sigBox.append(chips);
+    li.append(sigBox);
     const marks = riskRow(riskItems(med ? [med] : [], ui.result, false));
     if (marks) li.append(marks);
-    if (med && med.unparsed) li.append(el("span", { class: "tag moderate" }, "Unclear sig"));
-    else if (med && !med.drugId) li.append(el("span", { class: "tag moderate" }, "Not in drug table"));
+    if (med && !med.unparsed && !med.drugId) li.append(el("span", { class: "tag moderate" }, "Not in drug table"));
     const edit = el("button", { type: "button", class: "icon-btn", "aria-label": `Edit ${line}` }, "✎");
     const remove = el("button", { type: "button", class: "icon-btn", "aria-label": `Remove ${line}` }, "×");
     const copy = el("button", { type: "button", class: "btn secondary", "aria-label": `Copy to… ${line}` }, "Copy to…");
@@ -6344,8 +6546,15 @@ function wireFind(listId) {
   const input = $("find-" + listId);
   const menu = $("menu-" + listId);
   bindTypeahead(input, menu, {
-    getItems(value) { return withTypedOption(value, searchDrugs(value, 8)); },
-    label(hit) { return hit.type === "typed" ? `Add "${hit.label}" as typed` : hit.drug.label; },
+    getItems(value) {
+      if (isFullOrder(value)) return [{ type: "typed", label: String(value).trim(), full: true }];
+      return withTypedOption(value, searchDrugs(value, 8));
+    },
+    label(hit) {
+      if (hit.type === "typed") return hit.full ? `Add: ${parsedSummary(parseLine(hit.label))}` : `Add "${hit.label}" as typed`;
+      const brand = hit.matched && loose(hit.drug.label) !== hit.matched && !loose(hit.drug.label).startsWith(hit.matched) ? hit.matched : "";
+      return brand ? `${brand.charAt(0).toUpperCase()}${brand.slice(1)} → ${hit.drug.label}` : hit.drug.label;
+    },
     onSelect(hit) {
       if (hit.type === "typed") {
         const targets = (ui.builder[listId] && ui.builder[listId].targets) || [listId];
@@ -6361,6 +6570,7 @@ function wireFind(listId) {
         }
         for (const id of LIST_IDS) setLines(id, lists[id]);
         if (parts.length > 1) showActionToast(`${added} added`);
+        else if (hit.full || isFullOrder(hit.label)) showActionToast(added ? `Added ${parsedSummary(parseLine(hit.label))}` : "Already on the list");
         else startBuilder(listId, { label: hit.label, rawLine: hit.label, route: "", frequency: "", editIndex: null, targets });
         paint();
       } else startBuilder(listId, { label: hit.drug.label, drugId: hit.drug.id, route: "PO", frequency: "daily", editIndex: null });
@@ -7472,6 +7682,7 @@ function paint() {
   renderLines("pta");
   renderLines("hosp");
   renderLines("dc");
+  renderListChrome();
   renderImplied(result);
   renderReview(result, ui.cards);
   const loaded = linesOf("pta").length + linesOf("hosp").length + linesOf("dc").length > 0;
@@ -7971,6 +8182,7 @@ function init() {
   });
   $("load-example").addEventListener("change", () => { if ($("load-example").value) loadExample($("load-example").value); });
   for (const id of ["pta", "hosp", "dc"]) wireFind(id);
+  wireListEntry();
   $("continue-review").addEventListener("click", () => showStep("review"));
   $("continue-anyway").addEventListener("click", () => showStep("review"));
   $("next-note").addEventListener("click", () => showStep("note"));
@@ -8484,6 +8696,46 @@ init();
   [data-design="sg"] .filters .seg { flex: 1 1 100%; display: flex; }
   [data-design="sg"] .filters .seg label { flex: 1 1 0; min-height: 44px; font-size: 14px; padding: 0 6px; white-space: normal; text-align: center; }
   [data-design="sg"] .bigtag .action-tag u { font-size: 16px; line-height: 21px; }
+}
+</style>
+<style id="v81-style">
+/* v81: list entry */
+.lists .opt, .list-tabs .opt { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.paste-wrap { margin: 8px 0; }
+.paste-area[hidden], .paste-toggle[hidden], #dc-from-pta[hidden] { display: none !important; }
+.paste-box { width: 100%; min-height: 110px; font: inherit; box-sizing: border-box; }
+.paste-preview { list-style: none; margin: 6px 0; padding: 0; }
+.paste-preview li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.paste-preview .mark { font-weight: 900; width: 1.2em; }
+.paste-preview li.ok .mark { color: #1a7f37; }
+.paste-preview li.warn .mark { color: #9a6700; }
+.paste-preview .raw { flex: 1 1 60%; }
+.parsed { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; flex-basis: 100%; }
+.parsed .pc { font-size: 12px; line-height: 18px; padding: 0 6px; border: 1px solid var(--line); border-radius: 3px; color: var(--ink); background: var(--paper); font-weight: 600; }
+.parsed .pc.drug { font-weight: 800; }
+.parsed .pc.warn { border-color: #d4a72c; background: #fff8c5; color: #6b4b00; font-weight: 700; }
+.lines .sig { display: flex; flex-direction: column; min-width: 0; }
+.lines .sig-text { overflow-wrap: anywhere; }
+#dc-from-pta { margin: 6px 0; width: 100%; }
+/* each line: the order and how it was read on top, tags and buttons underneath */
+.lists .lines li { flex-wrap: wrap; row-gap: 4px; padding: 6px 0; }
+.lists .lines li > .sig { flex: 1 1 100%; }
+.lists .lines li > .risk-row { flex: 1 1 auto; }
+.lists .lines li > .icon-btn:first-of-type { margin-left: auto; }
+.lists .lines li .btn, .lists .lines li .icon-btn { min-height: 36px; }
+.list-tabs { display: none; }
+@media (max-width: 640px) {
+  .list-tabs { display: flex; position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 2px solid var(--ink); margin: 6px 0 8px; }
+  .list-tabs button { flex: 1 1 0; min-height: 52px; border: 0; background: transparent; font: inherit; font-weight: 800; color: var(--ink); padding: 4px 2px; line-height: 16px; }
+  .list-tabs button[aria-selected="true"] { box-shadow: inset 0 -4px 0 var(--blue); color: var(--blue); }
+  .list-tabs .opt { display: block; font-size: 10px; line-height: 12px; }
+  .lists { display: block !important; }
+  .lists .lines li { flex-wrap: wrap; row-gap: 4px; padding: 6px 0; }
+  .lists .lines li > .sig { flex: 1 1 100%; }
+  .lists .lines li > .risk-row { flex: 1 1 auto; }
+  .lists[data-tab="pta"] > div:not([data-list-col="pta"]),
+  .lists[data-tab="hosp"] > div:not([data-list-col="hosp"]),
+  .lists[data-tab="dc"] > div:not([data-list-col="dc"]) { display: none; }
 }
 </style>
 <script>

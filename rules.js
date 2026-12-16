@@ -7026,6 +7026,128 @@ function fallContext(patient) {
 /* v69: medicines to avoid in heart failure. Each reuses its existing harm card; the Signal row tag reads result.hfAvoid. */
 const HF_AVOID_RULES = new Set(["problem-hf-nondhp", "problem-hf-tzd", "problem-hf-dronedarone", "label-cilostazol-hf", "ddi-nsaid-chf", "problem-hf-class1", "problem-hf-dpp4", "problem-hf-itraconazole"]);
 
+/* v81: a specific deprescribing plan for each Beers drug, not only "deprescribe".
+   Returns { plan, taper } where plan is the alternative and taper says how to come off. */
+const BEERS_SLEEP_ALT = "For sleep, offer CBT-I and sleep hygiene first; if a drug is still needed, melatonin, ramelteon, or low-dose doxepin 3–6 mg are the Beers-acceptable options.";
+const BEERS_ANXIETY_ALT = "For anxiety, an SSRI (sertraline, or escitalopram up to 10 mg/day after age 60) or buspirone.";
+
+function beersPlan(med, patient = {}) {
+  const sleep = isSleepUse(med) || /\b(sleep|insomnia|hs|qhs|bedtime)\b/i.test(`${med.indication || ""} ${med.raw || ""}`);
+  const scheduled = !med.prn;
+  const id = med.drugId || "";
+  const delirium = /delirium|agitation|confus/i.test(`${med.indication || ""} ${med.raw || ""} ${patient.problems || ""}`);
+
+  if (hasClass(med, "benzo")) {
+    return {
+      plan: sleep ? BEERS_SLEEP_ALT : BEERS_ANXIETY_ALT,
+      taper: scheduled
+        ? "If taken daily for more than 2–4 weeks, taper instead of stopping: reduce the total daily dose by about 25% every 2 weeks, slower (10–12.5%) near the end. Abrupt stops risk withdrawal and seizures. If it was started in the hospital and used only a few days, stop it at discharge."
+        : "As a PRN that was started in the hospital, stop it at discharge. If the patient took it most nights at home for months, taper rather than stop.",
+    };
+  }
+  if (hasClass(med, "zdrug")) {
+    return {
+      plan: BEERS_SLEEP_ALT,
+      taper: scheduled
+        ? "If used nightly for more than 4 weeks, taper by about 25% every 2 weeks, or step down to every other night before stopping, to limit rebound insomnia."
+        : "Stop at discharge if it was a hospital PRN.",
+    };
+  }
+  if (hasClass(med, "antihistamine") && hasClass(med, "beers")) {
+    const alt = id === "meclizine" || id === "dimenhydrinate"
+      ? "For dizziness or vertigo, limit to a few days and refer for vestibular therapy; for nausea, ondansetron (check QTc) is less anticholinergic."
+      : id === "promethazine"
+        ? "For nausea, ondansetron (check QTc) is less anticholinergic and less sedating."
+        : id === "hydroxyzine" && !sleep
+          ? `For itch, emollients, a topical steroid, or cetirizine/loratadine. ${BEERS_ANXIETY_ALT}`
+          : sleep
+            ? BEERS_SLEEP_ALT
+            : "For allergy symptoms, loratadine or cetirizine, or an intranasal steroid.";
+    return {
+      plan: alt,
+      taper: "No taper is needed for PRN or short use. After nightly use for months, step down over 1–2 weeks to limit rebound insomnia.",
+    };
+  }
+  if (hasClass(med, "muscle_relaxant")) {
+    return {
+      plan: "For musculoskeletal pain, scheduled acetaminophen (up to 3 g/day in older adults), topical diclofenac or lidocaine, heat, and physical therapy.",
+      taper: id === "carisoprodol"
+        ? "Carisoprodol after regular use needs a taper over 1–2 weeks (meprobamate withdrawal)."
+        : "Stop it; if it truly must stay, give a stop date of 7 days or less.",
+    };
+  }
+  if (hasClass(med, "antipsychotic")) {
+    return {
+      plan: delirium
+        ? "Delirium or agitation in the hospital: use non-drug measures (sleep, glasses and hearing aids, mobility, family, treat pain and constipation). An antipsychotic started for delirium should not continue after discharge."
+        : sleep || /quetiapine/.test(id) && /\b(sleep|hs|qhs|bedtime|nightly)\b/i.test(med.raw || "")
+          ? `Quetiapine is not a sleep medicine. ${BEERS_SLEEP_ALT}`
+          : "Keep only for schizophrenia, bipolar disorder, or dangerous behavior in dementia after non-drug measures failed, with the diagnosis and behavior written on the order.",
+      taper: delirium
+        ? "If it was started this admission, stop at discharge, or write a stop date within a few days."
+        : "If used long term, reduce gradually (about 25–50% every 1–2 weeks) while watching for return of the target behavior. SNF: gradual dose reduction is a federal expectation.",
+    };
+  }
+  if (hasClass(med, "tca") || id === "paroxetine") {
+    return {
+      plan: /neuropath|neuralg|pain/i.test(`${med.indication || ""} ${patient.problems || ""}`)
+        ? "For neuropathic pain, duloxetine, renally dosed gabapentin, or topical lidocaine."
+        : sleep
+          ? BEERS_SLEEP_ALT
+          : "For depression or anxiety, sertraline or escitalopram (up to 10 mg/day after age 60).",
+      taper: "Taper over 2–4 weeks (or cross-taper to the new agent). Abrupt stops cause cholinergic rebound or discontinuation symptoms.",
+    };
+  }
+  if (id === "glyburide" || id === "glyburide-metformin") {
+    return {
+      plan: "Switch to a shorter-acting option such as glipizide or a DPP-4 inhibitor, and check that the A1c goal fits the patient (often 7.0–8.0% in older adults).",
+      taper: "No taper; stop glyburide the day the replacement starts and have glucose checked in the first week.",
+    };
+  }
+  if (id === "ketorolac" || id === "indomethacin" || (hasClass(med, "nsaid") && hasClass(med, "beers"))) {
+    return {
+      plan: /gout/i.test(`${med.indication || ""} ${patient.problems || ""}`)
+        ? "For gout flares, renally dosed colchicine or a short prednisone course."
+        : "Scheduled acetaminophen and topical diclofenac. Ketorolac is limited to 5 days total including inpatient doses.",
+      taper: "No taper; stop.",
+    };
+  }
+  if (id === "meperidine") {
+    return {
+      plan: "Switch to another opioid at an equianalgesic dose (for example oxycodone or hydromorphone); avoid morphine if CrCl is low.",
+      taper: "No taper needed to switch; write the new opioid with a pain scale and a stop date.",
+    };
+  }
+  if (id === "megestrol") {
+    return {
+      plan: "Appetite: address the cause (mouth pain, depression, medicines), offer supplements and dietitian review. Megestrol adds clot risk with little weight benefit.",
+      taper: "After more than a few weeks, taper over 1–2 weeks; megestrol has glucocorticoid activity and can cause adrenal insufficiency if stopped abruptly.",
+    };
+  }
+  if (id === "oxybutynin" || id === "tolterodine") {
+    return {
+      plan: "For overactive bladder, bladder training and timed voiding, or mirabegron or vibegron (check blood pressure with mirabegron).",
+      taper: "No taper; stop when the replacement starts.",
+    };
+  }
+  if (id === "metoclopramide") {
+    return {
+      plan: "Stop unless gastroparesis is documented. If it must stay, 5 mg before meals (about 15 mg/day) for no more than 12 weeks.",
+      taper: "No taper; stop.",
+    };
+  }
+  if (id === "nifedipine") {
+    return {
+      plan: "Use nifedipine ER (XL) or amlodipine instead of immediate-release nifedipine.",
+      taper: "Switch directly; no taper.",
+    };
+  }
+  return {
+    plan: "Ask whether the original reason still applies and whether a safer drug in the same class exists.",
+    taper: scheduled ? "If it has been taken daily for weeks, ask whether it needs a taper before stopping." : "PRN: stop if it has not been needed.",
+  };
+}
+
 function analyze(input = {}) {
   const patient = normPatient(input.patient || {});
   const pta = parseMedList(input.ptaText || "");
@@ -8929,8 +9051,12 @@ function analyze(input = {}) {
         drug: lineLabel(med),
         title: `${med.label} is high-risk at age ${patient.age}`,
         why: detail + (fallContext(patient) ? " The problem list also mentions delirium, falls, or dementia." : ""),
-        recommendation: "Deprescribe if there is no compelling indication. If it stays, add an indication, a stop date when the use is acute, and fall precautions.",
-        basis: "AGS Beers Criteria for potentially inappropriate medication use in adults 65 and older. TCP optimize step: look for Beers medicines.",
+        recommendation: (() => {
+          const step = beersPlan(med, patient);
+          return `Deprescribe unless there is a compelling indication. ${step.plan} ${step.taper} If it stays, write the indication, a stop date for acute use, and fall precautions.`;
+        })(),
+        brief: `${med.label}: ${beersPlan(med, patient).taper}`,
+        basis: "2023 AGS Beers Criteria for potentially inappropriate medication use in older adults; deprescribing.org benzodiazepine and antipsychotic algorithms; CMS F758 gradual dose reduction for SNF psychotropics. TCP optimize step: look for Beers medicines.",
       });
     }
   } else if (patient.age == null && dcMeds.some((m) => hasClass(m, "beers"))) {
@@ -12789,6 +12915,21 @@ function withAlso(reason, lines) {
   return `${base}${/[.!?]$/.test(base) ? "" : "."} Also — ${lines.join("; ")}.`;
 }
 
+/* v81: a Beers card carries the deprescribing plan into the message and the note. */
+function withBeersPlans(cards, result) {
+  const flags = ((result && result.flags) || []).filter((flag) => flag.ruleId === "beers");
+  for (const flag of flags) {
+    const med = ((result && result.dc) || []).find((item) => item.drugId === flag.key);
+    if (!med) continue;
+    const step = beersPlan(med, (result && result.patient) || {});
+    const host = cards.find((item) => (item.meds || []).some((m) => m && m.drugId === flag.key))
+      || cards.find((item) => item.ruleId === "beers" && String(item.drug || "").toLowerCase().startsWith(String(med.label || "").toLowerCase()));
+    if (!host || /Deprescribing plan/.test(host.reason || "")) continue;
+    host.reason = `${String(host.reason || "").replace(/\s+$/, "")}${/[.!?]$/.test(String(host.reason || "").trim()) ? "" : "."} Deprescribing plan — ${step.taper} ${step.plan}`;
+  }
+  return cards;
+}
+
 /* Last pass (v80): cards on the same discharge drug merge into the most urgent one,
    so the pharmacist makes one decision per medicine. Guideline gaps and multi-drug
    cards are left alone. */
@@ -13121,7 +13262,7 @@ for (const flag of result.flags || []) {
     }
     withoutRivaPair.push(item);
   }
-  cards.splice(0, cards.length, ...foldByDrug(withoutRivaPair));
+  cards.splice(0, cards.length, ...foldByDrug(withBeersPlans(withoutRivaPair, result)));
   const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
   cards.sort((a, b) => (a.category === "Guideline gap" ? 1 : 0) - (b.category === "Guideline gap" ? 1 : 0)
     || (a.secondary ? 1 : 0) - (b.secondary ? 1 : 0)
