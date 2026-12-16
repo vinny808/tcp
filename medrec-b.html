@@ -8509,7 +8509,10 @@ function init() {
       if (stored && shouldRestoreForm(stored.data) && Date.now() - stored.at < RESUME_MAX_MS) { saved = stored.data; resumedAt = stored.at; }
     } catch (error) { /* nothing saved on this device */ }
   }
-  if (shouldRestoreForm(saved)) {
+  // A link that names an example wins over work saved in this tab.
+  if (example && EXAMPLES[example]) loadExample(example);
+  else if (example === "8") loadExample("hf-valve");
+  else if (shouldRestoreForm(saved)) {
     applyCapture(saved);
     paint();
     if (resumedAt) {
@@ -8517,8 +8520,6 @@ function init() {
       $("resume-banner").hidden = false;
     }
   }
-  else if (example && EXAMPLES[example]) loadExample(example);
-  else if (example === "8") loadExample("hf-valve");
   else paint();
   if (!localStorage.getItem("tcp-medrec-b-privacy-seen")) $("privacy-details").open = true;
   localStorage.setItem("tcp-medrec-b-privacy-seen", "1");
@@ -8529,7 +8530,7 @@ init();
 
 </script>
 <style id="va-style">
-/* v65 View all (Signal only). Compact layout approved by Vince 8:30 PM. */
+/* v65 View all (Signal only). Compact layout. */
 [data-design="sg"] .va-open { border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; font-weight: 800; font-size: 13px; padding: 3px 11px; min-height: 32px; cursor: pointer; }
 [data-design="sg"] .va-open.phone { display: none; }
 #va-page { position: fixed; inset: 0; z-index: 1000; background: #fff; color: #0b0b0f; overflow: auto; font-family: inherit; }

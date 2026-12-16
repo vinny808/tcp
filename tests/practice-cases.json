@@ -1060,7 +1060,7 @@
   ],
   "mustInclude": [
    "phenazopyridine-limit",
-   "desmopressin-older",
+   "desmopressin-contra",
    "isoniazid-b6",
    "ddi-daptomycin-statin"
   ],
@@ -1273,6 +1273,92 @@
   "mustInclude": [
    "snf-controlled"
   ],
+  "mustExclude": []
+ },
+ {
+  "name": "AU1 NSAID class allergy flags aspirin; celecoxib is softened, not blocked",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NSAIDs - hives",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Aspirin 81 mg PO daily",
+   "Celecoxib 200 mg PO daily"
+  ],
+  "mustInclude": [
+   "allergy-class"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "AU2 two opioids without an antidepressant are not a serotonin warning",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Fentanyl 25 mcg patch q72h",
+   "Methadone 10 mg PO BID"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "serotonin-load",
+   "ddi-serotonin"
+  ]
+ },
+ {
+  "name": "AU3 desmopressin at CrCl 40 is contraindicated at any age",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 50,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": "",
+   "crclOverride": 40
+  },
+  "pta": [],
+  "dc": [
+   "Desmopressin 0.1 mg PO nightly"
+  ],
+  "mustInclude": [
+   "desmopressin-contra"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "AU4 'address' in an allergy note is not DRESS",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "Morphine: rash, address unknown",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Hydromorphone 2 mg PO q4h PRN pain"
+  ],
+  "mustInclude": [],
   "mustExclude": []
  }
 ]
