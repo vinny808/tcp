@@ -29,6 +29,10 @@ for (const c of cases) {
   const before = failures;
   for (const m of c.mustInclude || []) if (!flags.some((f) => matches(f, m))) fail(`${c.name}: missing ${m}`);
   for (const m of c.mustExclude || []) if (flags.some((f) => matches(f, m))) fail(`${c.name}: should not raise ${m}`);
+  for (const [m, text] of Object.entries(c.recommendationIncludes || {})) {
+    const f = flags.find((x) => matches(x, m));
+    if (!f || !String(f.recommendation || "").includes(text)) fail(`${c.name}: ${m} recommendation should mention "${text}"`);
+  }
   for (const [m, title] of Object.entries(c.titles || {})) {
     const f = flags.find((x) => matches(x, m));
     if (f && f.title !== title) fail(`${c.name}: ${m} title is "${f.title}", expected "${title}"`);
