@@ -833,16 +833,16 @@ const RENAL_NOTES = {
   metformin: { rule: true, note: "Contraindicated at eGFR under 30. Do not start at eGFR 30–45. This aid’s CrCl is not an eGFR. Per labeling." },
   enoxaparin: { rule: true, note: "CrCl under 30: treatment 1 mg/kg once daily; prophylaxis 30 mg once daily. Per labeling." },
   apixaban: { rule: true, note: "For nonvalvular AFib, 2.5 mg BID only when at least two of age ≥ 80, weight ≤ 60 kg, SCr ≥ 1.5 are true. Per labeling." },
-  rivaroxaban: { rule: true, note: "AFib: 20 mg daily with the evening meal if CrCl is above 50; 15 mg daily with the evening meal if CrCl is 15–50; avoid under 15. VTE treatment: avoid under 15; at CrCl 15 to under 30, use with close bleeding monitoring. Per labeling (Sep 2026)." },
+  rivaroxaban: { daily: 30, note: "30 mg/day only for the first 21 days of VTE treatment, then 20 mg. AF: 15 mg at CrCl 50 or under. VTE: avoid at CrCl under 15." },
   dabigatran: { rule: true, note: "AFib: 75 mg BID when CrCl is 15–30; avoid under 15. VTE treatment: avoid at CrCl ≤ 30. Per labeling." },
   edoxaban: { rule: false, note: "AFib dose depends on CrCl (usual 60 mg, 30 mg if CrCl 15–50). Confirm the labeled band." },
   gabapentin: { rule: true, note: "CrCl 30–59: 200–700 mg BID. CrCl 15–29: 200–700 mg once daily. CrCl 15: 100–300 mg once daily. Per labeling." },
   pregabalin: { rule: true, note: "About half the daily dose at CrCl 30–60, about a quarter at CrCl 15–30, lower below that. Per labeling." },
-  levofloxacin: { rule: true, note: "CrCl 20–49: 750 mg every 48 hours, or 500 mg once then 250 mg daily. CrCl under 20: stretch further. Per labeling." },
+  levofloxacin: { daily: 750, renal: [{ below: 50, daily: 375 }, { below: 20, daily: 250 }], note: "Figures shown are daily averages. CrCl 20–49: 750 mg every 48 hours (or 250 mg daily after a 500 mg load). Under 20: 500 mg every 48 hours after a 750 mg load." },
   ciprofloxacin: { rule: true, note: "CrCl 5–29: 250–500 mg every 18 hours. 750 mg every 12 hours is reduced when CrCl is ≤ 50. Per labeling." },
-  nitrofurantoin: { rule: true, note: "Macrobid labeling contraindicates CrCl under 60. Beers avoids it under 30. Per labeling." },
+  nitrofurantoin: { daily: 400, renal: [{ below: 30, daily: 0 }], note: "Macrobid 100 mg twice daily; 400 mg/day applies to macrocrystals only. Avoid at CrCl under 30 (Beers 2023; the label contraindicates under 60). Avoid long-term use." },
   "smx-tmp": { rule: true, note: "CrCl 15–30: about half the usual dose. CrCl under 15: not recommended. Per labeling." },
-  famotidine: { rule: true, note: "CrCl under 50: half the dose or give every 36–48 hours. Per labeling." },
+  famotidine: { daily: 80, renal: [{ below: 60, daily: 20 }, { below: 30, daily: 10 }] },
   oseltamivir: { rule: true, note: "Treatment: 30 mg BID if CrCl 31–60; 30 mg daily if CrCl 11–30. Per labeling." },
   sitagliptin: { rule: true, note: "100 mg if eGFR ≥ 45, 50 mg if 30–44, 25 mg if under 30. Per labeling." },
   atenolol: { rule: true, note: "Max 50 mg daily at CrCl 15–35, and 25 mg daily under 15. Per labeling." },
@@ -854,10 +854,10 @@ const RENAL_NOTES = {
   finerenone: { rule: true, note: "Do not start when K is above 5.0. Labeled eGFR floor is about 25. Per labeling." },
   dalteparin: { rule: false, note: "Anti-Xa exposure rises when CrCl is low." },
   fondaparinux: { rule: true, note: "Contraindicated at CrCl under 30 for every indication. Prophylaxis is contraindicated under 50 kg. Treatment: 5 mg under 50 kg, 7.5 mg at 50–100 kg, 10 mg above 100 kg. Per labeling." },
-  allopurinol: { rule: false, note: "The labeled dose is lower when CrCl is reduced, often starting at 100 mg or less." },
-  colchicine: { rule: true, note: "When CrCl is under 30, do not repeat a treatment course more often than every 2 weeks. Prophylaxis is reduced. Per labeling. Confirm the indication before changing the dose." },
+  allopurinol: { daily: 800, note: "Start 100 mg daily or less; 50 mg daily at eGFR 30–60 and 50 mg every other day at eGFR 15–30, then titrate to urate (no fixed kidney maximum)." },
+  colchicine: { daily: 1.8, note: "Flare: 1.2 mg, then 0.6 mg 1 hour later (1.8 mg max). Prophylaxis: max 1.2 mg/day; CrCl under 30: start 0.3 mg/day and do not repeat a flare course within 14 days; dialysis: flare 0.6 mg once. Contraindicated with P-gp or strong CYP3A4 inhibitors in renal or hepatic impairment." },
   acyclovir: { rule: false, note: "Oral and IV doses are reduced when CrCl is low. Per labeling." },
-  valacyclovir: { rule: false, note: "CrCl 10–29 often lengthens 1 g every 12 hours to every 24 hours. Per labeling." },
+  valacyclovir: { daily: 4000, renal: [{ below: 50, daily: 2000 }, { below: 30, daily: 1000 }, { below: 10, daily: 500 }], note: "Cold sores: 2 g twice in 1 day (4 g) is labeled. Kidney tiers shown are for zoster (1 g three times daily)." },
   vancomycin: { rule: false, note: "Cleared by the kidney. Dose by level (trough or AUC), not a fixed oral-style table." },
   gentamicin: { rule: false, note: "Cleared by the kidney. Dose by level and extended interval when CrCl is low." },
   tobramycin: { rule: false, note: "Cleared by the kidney. Dose by level and extended interval when CrCl is low." },
@@ -865,10 +865,10 @@ const RENAL_NOTES = {
   sotalol: { rule: true, note: "No CrCl under 40 contraindication on the current Betapace label. Contraindicated when baseline QTc is over 450 ms for atrial fibrillation, potassium is under 4 mEq/L, or the patient has asthma. Intervals: above 60 every 12 hours, 30–59 every 24 hours, 10–29 every 36–48 hours, under 10 individualize." },
   nadolol: { rule: false, note: "Interval lengthens as CrCl falls (often every 24–48 hours under 50). Per labeling." },
   bisoprolol: { rule: false, note: "Start low when CrCl is under 40. Per labeling." },
-  memantine: { rule: false, note: "CrCl 5–29: target 5 mg twice daily instead of 10 mg twice daily. Per labeling." },
+  memantine: { daily: 20, renal: [{ below: 30, daily: 10 }], note: "ER: max 28 mg once daily; 14 mg at CrCl under 30." },
   topiramate: { rule: false, note: "Half the usual dose when CrCl is under 70. Per labeling." },
   levetiracetam: { rule: false, note: "CrCl 50–80 about 500–1000 mg every 12 hours; lower bands are reduced further. Per labeling." },
-  baclofen: { rule: false, note: "Reduce the dose when kidney function is low; avoid in severe impairment." },
+  baclofen: { daily: 80, renal: [{ below: 60, daily: 0 }], note: "Beers 2023: avoid at eGFR under 60; if used, lowest dose and watch for confusion." },
   hydromorphone: { rule: false, note: "Start lower and watch sedation when CrCl is low." },
   codeine: { rule: false, note: "Avoid when CrCl is under 30. Active metabolites accumulate." },
   meperidine: { rule: false, note: "Avoid, especially when CrCl is low. Normeperidine accumulates." },
@@ -876,12 +876,12 @@ const RENAL_NOTES = {
   cefpodoxime: { rule: false, note: "CrCl under 30: give every 24 hours instead of every 12. Per labeling." },
   cefuroxime: { rule: false, note: "CrCl 10–30: usual dose every 24 hours. Per labeling." },
   cefepime: { rule: false, note: "Interval lengthens as CrCl falls. Per labeling." },
-  amoxicillin: { rule: false, note: "CrCl 10–30: 250–500 mg every 12 hours. CrCl under 10: every 24 hours. Per labeling." },
+  amoxicillin: { daily: 3000, renal: [{ below: 30, daily: 1000 }, { below: 10, daily: 500 }], note: "No 875 mg tablets at CrCl under 30." },
   "amoxicillin-clavulanate": { rule: false, note: "Follow the amoxicillin renal interval. Do not use 875 mg tablets when CrCl is under 30. Per labeling." },
   fluconazole: { rule: false, note: "After the loading dose, give about half when CrCl is ≤ 50. Per labeling." },
   dofetilide: { rule: false, note: "Cockcroft-Gault uses actual body weight, not ideal or adjusted weight. Contraindicated under CrCl 20, and with verapamil, cimetidine, trimethoprim, ketoconazole, hydrochlorothiazide, megestrol, prochlorperazine, or dolutegravir. Per labeling." },
   lithium: { rule: false, note: "Cleared by the kidney. Hold and check a level if CrCl falls." },
-  lisinopril: { rule: false, note: "Renally cleared. Lower the dose when CrCl is under about 30. Per labeling." },
+  lisinopril: { daily: 80, renal: [{ below: 31, daily: 40 }], note: "Heart failure max 40 mg/day. CrCl 30 or under: start 5 mg; under 10 or dialysis: start 2.5 mg." },
   enalapril: { rule: false, note: "Renally cleared. Start lower when CrCl is ≤ 30. Per labeling." },
   ramipril: { rule: false, note: "Renally cleared. Start 1.25 mg when CrCl is under 40. Per labeling." },
   benazepril: { rule: false, note: "Renally cleared. Lower the dose when CrCl is under 30. Per labeling." },
@@ -8447,7 +8447,7 @@ function analyze(input = {}) {
       { m: ids("ibandronate"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "app cheat sheet (Unverified: label not checked)" },
       { m: ids("lithium"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "Lithobid label" },
       { m: ids("exenatide"), tier: "avoid", on: "cr", hit: (v) => v < 30 || dialysis, thr: "CrCl <30 or ESRD", verb: "not recommended", src: "Byetta label" },
-      { m: ids("sodium-phosphate-enema"), tier: "avoid", on: "cr", any: true, hit: (v) => v < 60, thr: "kidney disease (CKD listed or kidney number under 60)", verb: "do not use", src: "Fleet sodium phosphates enema OTC label (no number on the label; cutoff 60 pending Vince)" },
+      { m: ids("sodium-phosphate-enema"), tier: "avoid", on: "cr", any: true, hit: (v) => v < 60, thr: "kidney disease (CKD listed or kidney number under 60)", verb: "do not use", src: "Fleet sodium phosphates enema OTC label (no number on the label; cutoff 60 is this tool's choice)" },
       { m: ids("rivaroxaban"), tier: "avoid", on: "cr", hit: (v) => v < 15, thr: "CrCl <15", verb: "avoid", src: "Xarelto label; 2023 Beers Table 6" },
       { m: ids("edoxaban"), tier: "avoid", on: "cr", hit: (v) => v < 15, thr: "CrCl <15", verb: "avoid", src: "2023 Beers Table 6; app cheat sheet (Unverified: label lines not checked)" },
       { m: ids("dabigatran"), tier: "avoid", on: "cr", hit: (v) => v < 30, thr: "CrCl <30", verb: "avoid", src: "2023 Beers Table 6; Pradaxa capsule label", beers: true, note: "Label: AFib CrCl 15–30 is 75 mg BID; CrCl <15 or dialysis, recommendations cannot be provided. VTE treatment at CrCl ≤30: recommendations cannot be provided." },
@@ -9275,24 +9275,25 @@ function analyze(input = {}) {
    2. Class names in the plural ("NSAIDs", "beta blockers", "carbapenems").
    3. Cross-reactivity: aspirin and NSAIDs, phenanthrene opioids, dopamine-blocking antiemetics and
       antipsychotics, ceftazidime and aztreonam, aromatic anticonvulsants, penicillin and carbapenems. */
-const AROMATIC_AEDS = new Set(["carbamazepine", "oxcarbazepine", "phenytoin", "fosphenytoin", "phenobarbital", "lamotrigine", "primidone"]);
-const PHENANTHRENE_OPIOIDS = new Set(["morphine", "codeine", "hydrocodone", "hydrocodone-apap", "hydromorphone", "oxycodone", "oxycodone-apap", "oxymorphone", "apap-codeine"]);
+const AROMATIC_AEDS = new Set(["carbamazepine", "oxcarbazepine", "eslicarbazepine", "phenytoin", "fosphenytoin", "phenobarbital", "lamotrigine", "primidone"]);
+const PHENANTHRENE_OPIOIDS = new Set(["morphine", "codeine", "hydrocodone", "hydrocodone-apap", "hydromorphone", "oxycodone", "oxycodone-apap", "oxymorphone", "apap-codeine", "buprenorphine", "buprenorphine-naloxone", "nalbuphine", "butorphanol", "levorphanol"]);
 const DOPAMINE_BLOCKERS = new Set(["haloperidol", "prochlorperazine", "metoclopramide", "promethazine", "chlorpromazine", "droperidol", "perphenazine", "trimethobenzamide"]);
 const CARBAPENEMS = new Set(["meropenem", "ertapenem", "imipenem-cilastatin", "imipenem"]);
 const ALLERGY_CLASS_WORDS = [
-  [/\bnsaids?\b|non-?steroidal/i, (med) => hasClass(med, "nsaid") && med.drugId !== "aspirin", "NSAID"],
+  [/\bnsaids?\b|non-?steroidal/i, (med) => (hasClass(med, "nsaid") || med.drugId === "aspirin") && med.drugId !== "celecoxib", "NSAID"],
   [/\bbeta[- ]?blockers?\b/i, (med) => hasClass(med, "beta_blocker"), "beta blocker"],
   [/\bcarbapenems?\b/i, (med) => CARBAPENEMS.has(med.drugId), "carbapenem"],
   [/\bcephalosporins?\b/i, (med) => hasClass(med, "cephalosporin"), "cephalosporin"],
   [/\b(?:fluoro)?quinolones?\b/i, (med) => hasClass(med, "quinolone"), "fluoroquinolone"],
   [/\bsulfonylureas?\b/i, (med) => hasClass(med, "sulfonylurea"), "sulfonylurea"],
   [/\bbenzodiazepines?\b|\bbenzos\b/i, (med) => hasClass(med, "benzo"), "benzodiazepine"],
-  [/\bphenothiazines?\b|\bantiemetics?\b.*\b(?:eps|dystonia)/i, (med) => DOPAMINE_BLOCKERS.has(med.drugId), "dopamine-blocking antiemetic"],
+  [/\bphenothiazines?\b/i, (med) => ["prochlorperazine", "promethazine", "chlorpromazine", "perphenazine", "fluphenazine", "trifluoperazine", "thioridazine"].includes(med.drugId), "phenothiazine"],
+  [/\bantiemetics?\b.*\b(?:eps|dystonia)/i, (med) => DOPAMINE_BLOCKERS.has(med.drugId), "dopamine-blocking antiemetic"],
   [/\b(?:arbs?|angiotensin receptor blockers?)\b/i, (med) => hasClass(med, "arb"), "ARB"],
   [/\bstatins?\b/i, (med) => hasClass(med, "statin"), "statin"],
   [/\b(?:ssris?)\b/i, (med) => hasClass(med, "ssri"), "SSRI"],
 ];
-const SEVERE_REACTION_RE = /anaphyla|angioedema|swelling|throat|stridor|bronchospasm|wheez|shortness of breath|\bsob\b|sjs|stevens|ten\b|toxic epidermal|dress|blister|desquam|hives|urticaria|hypotension|seizure|hit\b|thrombocytopenia|agranulocytosis|hepatitis|pancreatitis|nephritis|serum sickness/i;
+const SEVERE_REACTION_RE = /anaphyla|angioedema|swelling|throat|stridor|bronchospasm|wheez|shortness of breath|difficulty breathing|\bsob\b|\bsjs\b|stevens|\bten\b|toxic epidermal|\bdress\b|\bagep\b|pustulosis|hemoly|vasculitis|blister|desquam|hives|urticaria|hypotension|seizure|hit\b|thrombocytopenia|agranulocytosis|hepatitis|pancreatitis|nephritis|serum sickness/i;
 const INTOLERANCE_RE = /intoleran|nausea|vomit|gi upset|upset stomach|stomach|diarrhea|constipat|dizz|drows|sleepy|headache|cough|myalgia|muscle ache|itch(?:ing)?\s*only|jittery|insomnia|dry mouth|fatigue|side effect/i;
 
 function allergyEntries(text) {
@@ -9361,6 +9362,13 @@ function applyV88Allergy({ add, patient, dc, flags }) {
   };
   const byIds = (set) => entries.find((entry) => set.has(entry.drugId));
 
+  // AAAAI/ACAAI 2022: celecoxib may be used in NSAID hypersensitivity; soften the older class flag.
+  for (const flag of flags) {
+    if (flag.ruleId === "allergy-nsaid" && String(flag.key || "").split("+").includes("celecoxib")) {
+      flag.severity = "moderate";
+      flag.recommendation = "Celecoxib is usually tolerated in NSAID hypersensitivity (cross-reactive types). Confirm the reaction; avoid only if celecoxib itself caused it or the reaction was severe (SJS/TEN, DRESS).";
+    }
+  }
   // 3a. Aspirin allergy and nonselective NSAIDs (aspirin-exacerbated respiratory disease, NSAID urticaria).
   const asa = entries.find((entry) => entry.drugId === "aspirin" || /\baspirin\b|\basa\b/i.test(entry.allergen));
   if (asa && !asa.intolerance) {
@@ -9436,11 +9444,20 @@ function applyV88DrugRules({ add, patient, pta, dc, crcl }) {
         title: crcl != null && crcl < 50 ? `Phenazopyridine at CrCl ${crcl} mL/min` : "Phenazopyridine without a 2-day limit",
         why: `${lineLabel(med)}. It is for symptom relief only while an antibiotic works.${crcl != null && crcl < 50 ? " It accumulates with reduced kidney function (methemoglobinemia, hemolysis)." : ""}`,
         recommendation: crcl != null && crcl < 50 ? "Recommend stopping it; use acetaminophen for discomfort." : "Limit to 2 days with a stop date, and warn about orange urine and staining of contact lenses.",
-        basis: "Phenazopyridine labeling: use no longer than 2 days with an antibacterial; avoid in renal insufficiency. AGS Beers (avoid at CrCl < 50 in some references).",
+        basis: "Phenazopyridine labeling: use no longer than 2 days with an antibacterial; contraindicated in renal insufficiency.",
         rank: 3,
       });
     }
-    if (id === "desmopressin" && older) {
+    if (id === "desmopressin" && ((crcl != null && crcl < 50) || (patient.na != null && patient.na < 135))) {
+      add({
+        ruleId: "desmopressin-contra", key: id, category: "Dose adjustment", severity: "high", drug: lineLabel(med),
+        title: crcl != null && crcl < 50 ? `Desmopressin at CrCl ${crcl} mL/min` : `Desmopressin with sodium ${patient.na}`,
+        why: `${lineLabel(med)}. Labeling contraindicates desmopressin at CrCl under 50 mL/min and with hyponatremia or a history of it, at any age.`,
+        recommendation: "Recommend stopping it, or confirm the indication (such as central diabetes insipidus) with a sodium check within days.",
+        basis: "DDAVP tablets labeling: contraindications.",
+        rank: 1,
+      });
+    } else if (id === "desmopressin" && older) {
       add({
         ruleId: "desmopressin-older", key: id, category: "DDI", severity: patient.na != null && patient.na < 135 ? "high" : "moderate", drug: lineLabel(med),
         title: `Desmopressin at age ${age}: hyponatremia risk`,
@@ -9455,21 +9472,22 @@ function applyV88DrugRules({ add, patient, pta, dc, crcl }) {
         ruleId: "tolvaptan-monitor", key: id, category: "Monitor", severity: "high", drug: lineLabel(med),
         title: "Tolvaptan needs a sodium and liver plan",
         why: `${lineLabel(med)}. Overly fast sodium correction can cause osmotic demyelination, and tolvaptan can injure the liver; for hyponatremia it is limited to 30 days.`,
-        recommendation: "Confirm the sodium check within 24–48 hours after any start or restart, liver tests, no fluid restriction in the first 24 hours, and a 30-day stop date for hyponatremia use.",
+        recommendation: "Starts and restarts must happen in the hospital. Confirm a sodium check within 24–48 hours, no fluid restriction in the first 24 hours, a 30-day stop date, no strong CYP3A inhibitors (contraindicated), and avoid in liver disease.",
         basis: "Tolvaptan (Samsca) boxed warning and labeling.",
         rank: 1,
       });
     }
     if (id === "loperamide") {
       const cdiff = problemOn(patient, "cdiff") || /c\.?\s*diff|clostridi/i.test(`${patient.problems || ""} ${patient.monitoringNotes || ""}`);
+      const cdTreated = dc.some((item) => ["vancomycin", "fidaxomicin", "metronidazole"].includes(item.drugId));
       const daily = med.strengthValue != null ? med.strengthValue * (med.dosesPerDay || 1) : null;
       if (cdiff || (daily != null && daily > 16)) {
         add({
-          ruleId: "loperamide-caution", key: id, category: cdiff ? "DDI" : "Dose adjustment", severity: "high", drug: lineLabel(med),
+          ruleId: "loperamide-caution", key: id, category: cdiff ? "DDI" : "Dose adjustment", severity: cdiff && cdTreated ? "moderate" : "high", drug: lineLabel(med),
           title: cdiff ? "Loperamide with C. difficile" : `Loperamide ${daily} mg/day is above the 16 mg maximum`,
           why: cdiff ? "C. difficile is on the problem list. Antimotility drugs can worsen toxin retention and toxic megacolon." : "High loperamide doses cause QT prolongation, torsades, and cardiac arrest.",
-          recommendation: cdiff ? "Recommend stopping loperamide while C. difficile is being treated." : "Limit to 16 mg/day (8 mg/day OTC).",
-          basis: cdiff ? "IDSA/SHEA C. difficile guideline: avoid antimotility agents in active infection." : "FDA 2016 and 2018 safety communications on high-dose loperamide.",
+          recommendation: cdiff ? (cdTreated ? "Confirm C. difficile treatment has started and the infection is not fulminant; as-needed use is then acceptable." : "Avoid loperamide in untreated or fulminant C. difficile; confirm whether the infection is current.") : "Limit to 16 mg/day (8 mg/day OTC).",
+          basis: cdiff ? "ACG 2021 C. difficile guideline: avoid antimotility agents in untreated or fulminant infection." : "FDA 2016 and 2018 safety communications on high-dose loperamide.",
           rank: 1,
         });
       }
@@ -9500,8 +9518,8 @@ function applyV88DrugRules({ add, patient, pta, dc, crcl }) {
         ruleId: "ddi-daptomycin-statin", key: `${id}+${statin.drugId}`, category: "DDI", severity: "moderate", drug: `${med.label} + ${statin.label}`,
         title: "Daptomycin with a statin: myopathy",
         why: `${lineLabel(med)} with ${lineLabel(statin)}. Both can raise CK and cause myopathy.`,
-        recommendation: "Consider holding the statin during daptomycin, and confirm weekly CK on the OPAT or SNF orders.",
-        basis: "Daptomycin labeling: consider suspending HMG-CoA reductase inhibitors; monitor CK weekly.",
+        recommendation: "Consider holding the statin during daptomycin; if it continues, check CK more often than weekly on the OPAT or SNF orders.",
+        basis: "Daptomycin labeling: consider suspending HMG-CoA reductase inhibitors; monitor CK weekly, more often with a statin.",
         rank: 3,
       });
     }
@@ -9510,19 +9528,19 @@ function applyV88DrugRules({ add, patient, pta, dc, crcl }) {
         ruleId: "methimazole-counsel", key: id, category: "Monitor", severity: "info", drug: lineLabel(med),
         title: "New methimazole: agranulocytosis counseling",
         why: `${lineLabel(med)} is new. Agranulocytosis is rare but can be fatal.`,
-        recommendation: "Counsel to stop and get a CBC for fever or sore throat; check liver tests and a CBC at follow-up.",
+        recommendation: "Confirm a baseline CBC and liver tests, and counsel to stop and get a CBC for fever or sore throat.",
         basis: "2016 ATA hyperthyroidism guideline; methimazole labeling.",
         hideMd: true,
         rank: 8,
       });
     }
-    if (id === "bethanechol" && (problemOn(patient, "asthma") || problemOn(patient, "copd") || /brady/i.test(`${patient.problems || ""}`))) {
+    if (id === "bethanechol" && (problemOn(patient, "asthma") || problemOn(patient, "copd") || problemOn(patient, "cad") || /brady|coronary|cad\b|hyperthyroid|peptic ulcer|\bpud\b|epilep|seizure|parkinson|obstruct/i.test(`${patient.problems || ""}`))) {
       add({
-        ruleId: "bethanechol-caution", key: id, category: "DDI", severity: "moderate", drug: lineLabel(med),
-        title: "Bethanechol with asthma, COPD, or bradycardia",
+        ruleId: "bethanechol-caution", key: id, category: "DDI", severity: "high", drug: lineLabel(med),
+        title: "Bethanechol with a listed contraindication",
         why: `${lineLabel(med)} is cholinergic. It can cause bronchospasm and slow the heart.`,
         recommendation: "Confirm the indication and that the prescriber accepts the risk, or use an alternative for urinary retention.",
-        basis: "Bethanechol labeling: contraindicated in asthma, bradycardia, and coronary artery disease.",
+        basis: "Bethanechol labeling: contraindicated in asthma, bradycardia, coronary artery disease, hyperthyroidism, peptic ulcer, epilepsy, parkinsonism, and mechanical GI or bladder-outlet obstruction.",
         rank: 3,
       });
     }
@@ -9548,11 +9566,11 @@ const MAX_DOSE = {
   escitalopram: { daily: 20, older: { age: 65, daily: 10 }, note: "Labeling recommends 10 mg/day in older adults." },
   sertraline: { daily: 200 },
   fluoxetine: { daily: 80 },
-  paroxetine: { daily: 60, older: { age: 65, daily: 40 } },
+  paroxetine: { daily: 60, older: { age: 65, daily: 40 }, renal: [{ below: 30, daily: 40 }] },
   duloxetine: { daily: 120, renal: [{ below: 30, daily: 0 }] },
-  venlafaxine: { daily: 375 },
+  venlafaxine: { daily: 375, note: "375 mg is immediate-release for inpatients; ER and outpatient max 225 mg/day. Kidney impairment: reduce total daily dose 25–50% (50% on dialysis). Hepatic impairment: reduce 50%." },
   mirtazapine: { daily: 45 },
-  bupropion: { daily: 450, note: "Seizure risk rises above 450 mg/day." },
+  bupropion: { daily: 450, note: "SR max 400 mg/day (200 mg per dose); IR and XL 450 mg. Seizure risk rises with dose. Moderate to severe hepatic impairment: 100 mg/day or 150 mg every other day." },
   buspirone: { daily: 60 },
   quetiapine: { daily: 800 },
   olanzapine: { daily: 20 },
@@ -9569,7 +9587,7 @@ const MAX_DOSE = {
   tramadol: { daily: 400, older: { age: 76, daily: 300 }, renal: [{ below: 30, daily: 200 }] },
   colchicine: { daily: 1.8, renal: [{ below: 30, daily: 0.6 }], note: "Flare: 1.2 mg then 0.6 mg one hour later. Prophylaxis: 0.6 mg once or twice daily; CrCl < 30 start 0.3 mg/day." },
   allopurinol: { daily: 800 },
-  febuxostat: { daily: 80 },
+  febuxostat: { daily: 80, renal: [{ below: 30, daily: 40 }], note: "Boxed warning: cardiovascular death. Use only if allopurinol fails or is not tolerated." },
   metformin: { daily: 2550, renal: [{ below: 45, daily: 1000 }, { below: 30, daily: 0 }] },
   glipizide: { daily: 40 },
   glimepiride: { daily: 8 },
@@ -9580,34 +9598,34 @@ const MAX_DOSE = {
   "metoprolol-tartrate": { daily: 450 },
   "metoprolol-succinate": { daily: 400 },
   metoprolol: { daily: 450 },
-  carvedilol: { daily: 100, note: "Heart failure: 25 mg twice daily, or 50 mg twice daily above 85 kg." },
+  carvedilol: { daily: 100, note: "Hypertension and post-MI: max 50 mg/day. Heart failure: 25 mg twice daily, or up to 50 mg twice daily above 85 kg." },
   atorvastatin: { daily: 80 },
   rosuvastatin: { daily: 40, renal: [{ below: 30, daily: 10 }] },
-  simvastatin: { daily: 40, note: "80 mg is restricted to patients already on it for 12 months without myopathy (FDA 2011)." },
+  simvastatin: { daily: 40, note: "Max 20 mg with amlodipine, amiodarone or ranolazine; max 10 mg with diltiazem, verapamil or dronedarone. Contraindicated with strong CYP3A4 inhibitors, gemfibrozil and cyclosporine. CrCl 15–29: start 5 mg. 80 mg only if on it 12+ months without myopathy (FDA 2011)." },
   pravastatin: { daily: 80 },
   lovastatin: { daily: 80 },
   hydrochlorothiazide: { daily: 50 },
   hydralazine: { daily: 300 },
   "isosorbide-mononitrate": { daily: 240 },
-  diltiazem: { daily: 480 },
+  diltiazem: { daily: 540, note: "Hypertension ER up to 540 mg; angina usually 360–480 mg." },
   verapamil: { daily: 480 },
   clonidine: { daily: 2.4 },
   terazosin: { daily: 20 },
   digoxin: { daily: 0.25, older: { age: 65, daily: 0.125 }, renal: [{ below: 30, daily: 0.125 }], note: "Beers: avoid more than 0.125 mg/day for AF or HF." },
   famotidine: { daily: 80, renal: [{ below: 50, daily: 20 }] },
   ondansetron: { daily: 24 },
-  metoclopramide: { daily: 40, older: { age: 65, daily: 15 }, renal: [{ below: 60, daily: 20 }] },
+  metoclopramide: { daily: 40, renal: [{ below: 61, daily: 20 }, { below: 15, daily: 10 }], note: "Older adults: start 5 mg four times daily. Do not use longer than 12 weeks (tardive dyskinesia). Beers: avoid unless gastroparesis." },
   diphenhydramine: { daily: 300 },
   ibuprofen: { daily: 3200 },
   naproxen: { daily: 1500 },
   meloxicam: { daily: 15 },
   celecoxib: { daily: 400 },
-  ketorolac: { daily: 40, note: "Oral ketorolac: 40 mg/day, 5 days total including IV doses." },
-  diclofenac: { daily: 150 },
+  ketorolac: { daily: 40, note: "Oral ketorolac: 40 mg/day, 5 days total including IV doses. Age 65+ or under 50 kg: 10 mg per dose, no loading dose. Contraindicated in advanced renal impairment or volume depletion." },
+  diclofenac: { daily: 200, note: "Osteoarthritis 150 mg/day; rheumatoid arthritis up to 200 mg/day. Avoid at CrCl under 30 (Beers)." },
   indomethacin: { daily: 200 },
   cyclobenzaprine: { daily: 30 },
   baclofen: { daily: 80 },
-  tizanidine: { daily: 36 },
+  tizanidine: { daily: 36, note: "Contraindicated with ciprofloxacin or fluvoxamine. CrCl under 25: lower individual doses. Single doses above 16 mg not studied." },
   nitrofurantoin: { daily: 400 },
   ciprofloxacin: { daily: 1500, renal: [{ below: 50, daily: 1000 }, { below: 30, daily: 750 }] },
   levofloxacin: { daily: 750, renal: [{ below: 50, daily: 375 }, { below: 20, daily: 250 }], note: "CrCl 20–49: 750 mg every 48 hours; under 20: 500 mg every 48 hours after the first dose." },
@@ -9622,15 +9640,15 @@ const MAX_DOSE = {
   guaifenesin: { daily: 2400 },
   pentoxifylline: { daily: 1200 },
   tolvaptan: { daily: 60, note: "Hyponatremia use: up to 60 mg/day, 30 days maximum." },
-  phenazopyridine: { daily: 600 },
-  terbinafine: { daily: 250 },
+  phenazopyridine: { daily: 600, renal: [{ below: 50, daily: 0 }], note: "2 days maximum with an antibiotic for UTI. Contraindicated in renal insufficiency." },
+  terbinafine: { daily: 250, renal: [{ below: 51, daily: 0 }], note: "Not recommended at CrCl 50 or under, or in chronic or active liver disease." },
   oseltamivir: { daily: 150, renal: [{ below: 60, daily: 60 }, { below: 30, daily: 30 }], note: "Treatment: 75 mg twice daily; CrCl 30–60: 30 mg twice daily; 10–30: 30 mg once daily." },
   cefdinir: { daily: 600, renal: [{ below: 30, daily: 300 }] },
   cefuroxime: { daily: 1000, renal: [{ below: 30, daily: 500 }] },
   cefpodoxime: { daily: 800, renal: [{ below: 30, daily: 400 }] },
   amoxicillin: { daily: 3000, renal: [{ below: 30, daily: 1000 }] },
   fluconazole: { daily: 800, renal: [{ below: 50, daily: 400 }] },
-  ranolazine: { daily: 2000, renal: [{ below: 60, daily: 1000 }] },
+  ranolazine: { daily: 2000, note: "Max 500 mg twice daily with diltiazem, verapamil or erythromycin. Contraindicated with strong CYP3A inhibitors or inducers and in cirrhosis. At CrCl under 60, monitor kidney function; stop if acute renal failure." },
   rivaroxaban: { daily: 30 },
   hydroxychloroquine: { daily: 400, note: "Keep at or below 5 mg/kg/day actual body weight (AAO 2016) for retinal toxicity." },
 };
@@ -9689,10 +9707,10 @@ function applyV88MaxDose({ add, patient, dc, crcl, flags }) {
 
 /* ----- v89: stacked interactions, more labs, SNF controlled substances -----
    Where a card already exists for the same problem, it is strengthened rather than duplicated. */
-const V89_SEROTONIN_EXTRA = new Set(["fentanyl", "methadone", "meperidine", "tapentadol", "sumatriptan", "rizatriptan", "buspirone", "lithium", "cyclobenzaprine", "dextromethorphan"]);
+const V89_SEROTONIN_EXTRA = new Set(["fentanyl", "methadone", "meperidine", "tapentadol", "tramadol", "sumatriptan", "rizatriptan", "zolmitriptan", "eletriptan", "naratriptan", "almotriptan", "frovatriptan", "buspirone", "lithium", "cyclobenzaprine", "dextromethorphan"]);
 const V89_P2Y12 = new Set(["clopidogrel", "ticagrelor", "prasugrel"]);
 const V89_HEPATOTOXIC = {
-  statin: "Statins: hold if ALT or AST stays above 3 times the upper limit (labeling).",
+  statin: "Statins: stop for serious liver injury (symptoms, raised bilirubin or jaundice); an isolated enzyme rise alone is not a reason to stop (current labeling).",
   isoniazid: "Isoniazid: stop if ALT or AST is above 3 times the upper limit with symptoms or 5 times without (ATS/CDC).",
   methotrexate: "Methotrexate: hepatotoxic; hold and recheck liver tests (ACR).",
   valproate: "Valproate: boxed warning for hepatotoxicity.",
@@ -9707,7 +9725,13 @@ const V89_HEPATOTOXIC = {
   azathioprine: "Azathioprine: hepatotoxic; check liver tests.",
   leflunomide: "Leflunomide: boxed warning; avoid if ALT is above 2 times normal.",
   febuxostat: "Febuxostat: stop with liver injury (labeling).",
-  pioglitazone: "Pioglitazone: do not start if ALT is above 2.5 times normal (labeling).",
+  pioglitazone: "Pioglitazone: stop and evaluate if ALT is above 3 times normal (labeling).",
+  "amoxicillin-clavulanate": "Amoxicillin-clavulanate: cholestatic hepatitis, sometimes weeks after the course.",
+  rifampin: "Rifampin: hepatotoxic, especially with isoniazid or pyrazinamide.",
+  tolvaptan: "Tolvaptan: avoid in liver disease (boxed warning).",
+  diclofenac: "Diclofenac: the NSAID most linked to liver injury; check liver tests.",
+  duloxetine: "Duloxetine: avoid in chronic liver disease or heavy alcohol use (labeling).",
+  labetalol: "Labetalol: rare severe hepatocellular injury (labeling).",
 };
 
 function applyV89Rules({ add, patient, dc, snf, flags }) {
@@ -9717,7 +9741,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
   // 1a. Serotonin load: count opioids, triptans, buspirone, lithium and cyclobenzaprine too.
   const sero = unique(dc.filter((med) => hasClass(med, "serotonin") || V89_SEROTONIN_EXTRA.has(med.drugId)));
-  if (sero.length >= 2 && !find("ddi-linezolid-serotonin")) {
+  const anchor = sero.some((med) => hasClass(med, "serotonin") && !V89_SEROTONIN_EXTRA.has(med.drugId));
+  if (anchor && sero.length >= 2 && !find("ddi-linezolid-serotonin")) {
     const existing = find("ddi-serotonin");
     if (existing && sero.length >= 3) {
       existing.severity = "high";
@@ -9793,7 +9818,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
       drug: lineLabel(warfarin),
       title: `INR ${patient.inr} on warfarin`,
       why: `${lineLabel(warfarin)} is going home with an INR of ${patient.inr}.`,
-      recommendation: patient.inr >= 5 ? "Confirm the dose is held, the plan for vitamin K if bleeding risk is high, and an INR check within 1–2 days." : "Confirm a held or reduced dose and an INR check within a few days, with a named person who adjusts it.",
+      recommendation: patient.inr > 10 ? "Hold warfarin and give vitamin K 2.5–5 mg by mouth (if not bleeding); recheck INR in 1 day. Any bleeding: urgent evaluation." : patient.inr >= 5 ? "Hold 1–2 doses; vitamin K is not routinely needed without bleeding. Recheck INR in 1–2 days." : "Confirm a held or reduced dose and an INR check within a few days, with a named person who adjusts it.",
       basis: "CHEST antithrombotic guideline: supratherapeutic INR management (hold, recheck, vitamin K by INR and bleeding).",
       rank: 1,
     });
@@ -9801,7 +9826,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
   // 3b. A1c.
   if (patient.a1c != null) {
-    const lowRisk = dc.filter((med) => hasClass(med, "sulfonylurea") || hasClass(med, "insulin"));
+    const lowRisk = dc.filter((med) => hasClass(med, "sulfonylurea") || hasClass(med, "insulin") || ["repaglinide", "nateglinide"].includes(med.drugId));
     const older = patient.age != null && patient.age >= 65;
     if (lowRisk.length && patient.a1c < (older ? 7 : 6.5)) {
       add({
@@ -9813,23 +9838,23 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
         title: `A1c ${patient.a1c}% on ${lowRisk.map((med) => med.label).join(" and ")}`,
         why: `${labels(lowRisk)} with an A1c of ${patient.a1c}%.${older ? ` Age ${patient.age}: ADA suggests a goal under 7.0–7.5% for healthy older adults and under 8.0% with multiple conditions.` : ""} Hospital intake is often lower than at home.`,
         recommendation: "Consider reducing or stopping the sulfonylurea or insulin, especially with any low glucose this stay. Prefer drugs that do not cause hypoglycemia.",
-        basis: "ADA Standards of Care 2025, Older Adults: deintensify hypoglycemia-causing agents when A1c is below goal.",
+        basis: "ADA Standards of Care 2026, Older Adults: deintensify hypoglycemia-causing agents when A1c is below goal; A1c is less reliable in SNF stays.",
         rank: 4,
       });
     }
     const diabetes = problemOn(patient, "diabetes") || /diabet|\bdm\b|t2dm/i.test(patient.problems || "");
-    const intensified = dc.some((med) => hasClass(med, "insulin") || hasClass(med, "glp1"));
-    if (diabetes && patient.a1c >= 10 && !intensified) {
+    const intensified = dc.some((med) => hasClass(med, "insulin") || hasClass(med, "glp1") || med.drugId === "tirzepatide");
+    if (diabetes && patient.a1c > 10 && !intensified) {
       add({
         ruleId: "a1c-high",
         key: "a1c-high",
         category: "Guideline gap",
         severity: "moderate",
         drug: "Diabetes",
-        title: `A1c ${patient.a1c}% with no insulin or GLP-1 RA at discharge`,
-        why: `A1c is ${patient.a1c}%. At or above 10%, oral agents alone rarely reach goal.`,
-        recommendation: "Ask whether insulin or a GLP-1 RA should start, or name who will intensify therapy at follow-up.",
-        basis: "ADA Standards of Care 2025: consider insulin when A1c is at or above 10% or glucose is at or above 300 mg/dL.",
+        title: `A1c ${patient.a1c}% with no GLP-1 RA, tirzepatide, or insulin at discharge`,
+        why: `A1c is ${patient.a1c}%. Above 10%, oral agents alone rarely reach goal.`,
+        recommendation: "Ask whether a GLP-1 RA or tirzepatide (preferred before insulin) or insulin (if catabolic or glucose is very high) should start, or name who will intensify at follow-up.",
+        basis: "ADA Standards of Care 2026: consider insulin when A1c is above 10%, glucose is 300 mg/dL or more, or there are signs of catabolism; otherwise a GLP-1 RA is preferred before insulin.",
         rank: 5,
       });
     }
@@ -9865,7 +9890,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
         title: `Acetaminophen up to ${apapDaily} mg/day with elevated liver tests`,
         why: `ALT or AST is about ${Math.round(lft / 40)} times normal.`,
         recommendation: "Limit acetaminophen to 2 g/day while liver tests are elevated, and count combination products.",
-        basis: "AASLD and FDA guidance: 2 g/day is the usual ceiling in liver disease.",
+        basis: "Expert consensus (AASLD-endorsed reviews): 2 g/day is the usual ceiling in liver disease.",
         rank: 3,
       });
     }
@@ -9873,9 +9898,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
   // 4. SNF: controlled substances need a prescription that travels with the patient.
   if (snf) {
-    const controlled = dc.filter((med) => hasClass(med, "opioid") && !/naloxone/i.test(med.drugId || "") && med.drugId !== "buprenorphine-naloxone");
-    const benzos = dc.filter((med) => hasClass(med, "benzo"));
-    const list = [...controlled, ...benzos];
+    const SCHEDULED = new Set(["pregabalin", "lacosamide", "phenobarbital", "carisoprodol", "methylphenidate", "amphetamine", "dronabinol", "testosterone", "diphenoxylate-atropine", "modafinil", "armodafinil", "tramadol", "buprenorphine", "buprenorphine-naloxone"]);
+    const list = dc.filter((med) => (hasClass(med, "opioid") && med.drugId !== "naloxone") || hasClass(med, "benzo") || hasClass(med, "zdrug") || SCHEDULED.has(med.drugId));
     if (list.length) {
       add({
         ruleId: "snf-controlled",
@@ -9885,7 +9909,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
         drug: list.map((med) => med.label).join(", "),
         title: "Controlled substances going to a SNF",
         why: `${labels(list)}. The SNF's pharmacy needs a valid prescription for each controlled substance before it can dispense; a schedule II opioid cannot be supplied from the discharge order alone.`,
-        recommendation: "Confirm a signed prescription (or e-prescription to the SNF pharmacy) with a quantity and stop date goes with the transfer, so doses are not missed on arrival.",
+        recommendation: "Confirm a signed prescription (or e-prescription to the SNF pharmacy) with a quantity and stop date goes with the transfer, so doses are not missed on arrival. A faxed schedule II prescription is allowed for long-term care residents (21 CFR 1306.11(f)).",
         basis: "21 CFR 1306.11 and 1306.21 (prescriptions for schedule II–V substances); SNF transfer practice.",
         rank: 6,
       });
@@ -9895,8 +9919,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "94";
-const APP_RELEASED = "2026-12-16T08:40:00-08:00";
+const APP_VERSION = "95";
+const APP_RELEASED = "2026-12-16T09:30:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -9912,7 +9936,7 @@ function versionLabel(updated) {
 
 /* ----- v90: data for the cheat sheets page, built from the same tables the rules use ----- */
 const ALLERGY_CROSS = [
-  { allergy: "Penicillin", drugs: "Cephalosporins", risk: "About 1–2% overall; mostly from shared side chains. Dissimilar side chains (cefazolin, ceftriaxone, cefepime) are usually safe.", action: "Give with a dissimilar side chain unless the reaction was anaphylaxis to a cephalosporin, or SJS/TEN or DRESS.", rule: "allergy-pcn-ceph" },
+  { allergy: "Penicillin", drugs: "Cephalosporins", risk: "About 1–2% overall; mostly from shared side chains. Dissimilar side chains (cefazolin, ceftriaxone, cefepime) are usually safe.", action: "Non-anaphylactic penicillin reaction: any cephalosporin. Penicillin anaphylaxis: a dissimilar side chain only (avoid cephalexin, cefadroxil, cefprozil and cefaclor after amoxicillin or ampicillin). SJS/TEN or DRESS: avoid and consult allergy.", rule: "allergy-pcn-ceph" },
   { allergy: "Penicillin", drugs: "Carbapenems (meropenem, ertapenem, imipenem)", risk: "Under 1%.", action: "Usually fine to give; document the decision. Avoid only after a severe non-IgE reaction.", rule: "allergy-pcn-carbapenem" },
   { allergy: "Penicillin or cephalosporin", drugs: "Aztreonam", risk: "Negligible, except ceftazidime (identical side chain).", action: "Safe with penicillin allergy. Avoid aztreonam with a ceftazidime allergy, and the reverse.", rule: "allergy-side-chain" },
   { allergy: "Aspirin (wheezing, hives, angioedema)", drugs: "Nonselective NSAIDs: ibuprofen, naproxen, ketorolac, diclofenac, meloxicam", risk: "High: COX-1 inhibition triggers aspirin-exacerbated respiratory disease and NSAID urticaria.", action: "Avoid. Acetaminophen is preferred; celecoxib is usually tolerated.", rule: "allergy-aspirin-nsaid" },
@@ -9926,7 +9950,7 @@ const ALLERGY_CROSS = [
   { allergy: "Any drug, reaction intolerance only (nausea, GI upset, headache)", drugs: "The same drug", risk: "Not an allergy.", action: "Document as an intolerance so it is not treated as an allergy later.", rule: "allergy-same-drug" },
 ];
 
-const DRUG_LABEL = (id) => (DRUGS.find((drug) => drug.id === id) || {}).label || id;
+const DRUG_LABEL = (id) => (DRUGS.find((drug) => drug.id === id) || {}).label || (id.charAt(0).toUpperCase() + id.slice(1));
 
 function cheatsheetData() {
   const maxDose = Object.entries(MAX_DOSE).map(([id, limit]) => ({
@@ -10182,8 +10206,8 @@ const ACB_SCORES = {
   cyclobenzaprine: 2, carbamazepine: 2, oxcarbazepine: 2, meperidine: 2, amantadine: 2,
 };
 const ABX_GUIDE = {
-  cap: { name: "community-acquired pneumonia", max: 7, usual: "5–7 days total; ATS 2025 allows as few as 3 days when non-severe and stable by day 3", basis: "ATS 2025 CAP guideline (Am J Respir Crit Care Med, July 2025) and ATS/IDSA 2019: treat to clinical stability, usually 5–7 days total including inpatient days." },
-  cuti: { name: "complicated UTI or pyelonephritis", max: 7, usual: "5–7 days of a fluoroquinolone or 7 days of another agent, counted from the first day of effective therapy", basis: "IDSA 2025 complicated UTI guideline: 5–7 days (fluoroquinolone) or 7 days (non-fluoroquinolone) when improving, counted from the first effective dose." },
+  cap: { name: "community-acquired pneumonia", max: 7, usual: "Non-severe: 3–5 days once clinically stable. Severe: at least 5 days once stable. Longer for MRSA, Pseudomonas, empyema or abscess", basis: "ATS 2025 CAP guideline (Am J Respir Crit Care Med, July 2025) and ATS/IDSA 2019: treat to clinical stability, usually 5–7 days total including inpatient days." },
+  cuti: { name: "complicated UTI or pyelonephritis", max: 14, usual: "5–7 days of a fluoroquinolone, or 7 days of TMP-SMX or an IV beta-lactam, from the first effective dose; 10–14 days may be needed for oral beta-lactam step-down, a catheter, abscess, obstruction, or immunocompromise", basis: "IDSA 2025 complicated UTI guideline: 5–7 days (fluoroquinolone) or 7 days (non-fluoroquinolone) when improving, counted from the first effective dose." },
   cellulitis: { name: "cellulitis", max: 7, usual: "5 days, longer only if not improving", basis: "IDSA skin and soft tissue infection guideline: 5 days for uncomplicated cellulitis, extended only if not improved." },
 };
 const ABX_EXCLUDE_RE = /osteomyel|endocarditis|bacteremi|s\.?\s*aureus|abscess|empyema|prostatitis|neutropeni|septic arthritis|meningitis|diabetic foot|necrotizing|mening/i;
@@ -10218,7 +10242,10 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
     if (!hasClass(med, "antibiotic") || !med.durationDays || med.prn) continue;
     const type = infectionType(med, patient);
     if (!type || problemOn(patient, "transplant") || problemOn(patient, "hiv")) continue;
-    const guide = ABX_GUIDE[type];
+    const base = ABX_GUIDE[type];
+    // Complicated UTI: 7 days for a fluoroquinolone, TMP-SMX or IV beta-lactam; up to 14 for an oral beta-lactam step-down.
+    const oralBetaLactam = /amoxicillin|cef|cephalexin|penicillin/.test(med.drugId || "") && !/iv\b|intravenous/i.test(med.raw || "");
+    const guide = type === "cuti" ? { ...base, max: oralBetaLactam ? 14 : 7 } : base;
     const hospStarts = (hosp || []).filter((item) => hasClass(item, "antibiotic") && item.calendarStart).map((item) => toIsoDate(item.calendarStart)).filter(Boolean).sort();
     const start = toIsoDate(patient.abxStart) || hospStarts[0] || "";
     if (!start || !discharge) continue;

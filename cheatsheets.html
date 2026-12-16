@@ -773,9 +773,9 @@ html[data-theme="dark"] .v-stop{background:#4A1820;color:#FF8A9B}
   // 10. Anticoagulation
   if(sec('anticoag')){
     table(sec('anticoag'),'DOAC dosing by indication',['Drug','Atrial fibrillation','VTE treatment','Kidney and other adjustments'],[
-      ['Apixaban (Eliquis)','5 mg twice daily; 2.5 mg twice daily if 2 of: age ≥80, weight ≤60 kg, SCr ≥1.5','10 mg twice daily × 7 days, then 5 mg twice daily; extended 2.5 mg twice daily after 6 months','No CrCl cutoff in US labeling; avoid with strong dual CYP3A4/P-gp inhibitors or inducers'],
-      ['Rivaroxaban (Xarelto)','20 mg daily with the evening meal; CrCl 15–50: 15 mg','15 mg twice daily × 21 days, then 20 mg daily; extended 10 mg daily','Take 15 and 20 mg doses with food. Avoid VTE use at CrCl under 15. CAD/PAD: 2.5 mg twice daily with aspirin'],
-      ['Dabigatran (Pradaxa)','150 mg twice daily; CrCl 15–30: 75 mg twice daily','150 mg twice daily after 5–10 days of parenteral anticoagulant','AF: avoid with P-gp inhibitors at CrCl under 30. VTE: avoid at CrCl under 30, and with P-gp inhibitors at CrCl under 50. Do not open capsules'],
+      ['Apixaban (Eliquis)','5 mg twice daily; 2.5 mg twice daily if 2 of: age ≥80, weight ≤60 kg, SCr ≥1.5','10 mg twice daily × 7 days, then 5 mg twice daily; extended 2.5 mg twice daily after 6 months','No CrCl cutoff in US labeling (dialysis: no adjustment). Strong dual CYP3A4/P-gp inhibitors: cut the dose by 50%; avoid if already on 2.5 mg twice daily. Avoid strong dual inducers (rifampin, carbamazepine, phenytoin, St John\'s wort)'],
+      ['Rivaroxaban (Xarelto)','20 mg daily with the evening meal; CrCl 15–50: 15 mg','15 mg twice daily × 21 days, then 20 mg daily; extended 10 mg daily','Take 15 and 20 mg doses with food. AF: 15 mg at CrCl 50 or under. Avoid VTE use at CrCl under 15. CAD/PAD: 2.5 mg twice daily with aspirin'],
+      ['Dabigatran (Pradaxa)','150 mg twice daily; CrCl 15–30: 75 mg twice daily','150 mg twice daily after 5–10 days of parenteral anticoagulant','AF: CrCl 30–50 with dronedarone or systemic ketoconazole: 75 mg twice daily; avoid P-gp inhibitors at CrCl under 30; no dose for CrCl under 15 or dialysis. VTE: avoid at CrCl 30 or under, and with P-gp inhibitors at CrCl under 50. Swallow capsules whole'],
       ['Edoxaban (Savaysa)','60 mg daily; CrCl 15–50: 30 mg. Do not use if CrCl above 95','60 mg daily after 5–10 days parenteral; 30 mg if CrCl 15–50 or weight ≤60 kg','VTE: 30 mg with certain P-gp inhibitors (labeling)'],
     ]);
     table(sec('anticoag'),'Warfarin: INR above range',['INR','No bleeding','Action'],[
@@ -785,14 +785,14 @@ html[data-theme="dark"] .v-stop{background:#4A1820;color:#FF8A9B}
       ['Any, with major bleeding','No','Hold; 4-factor PCC plus vitamin K 5–10 mg IV'],
     ],{lead:'Discharge: write who checks the next INR, when, and who adjusts the dose.'});
     table(sec('anticoag'),'Antiplatelets with an anticoagulant',['Situation','Usual plan','App check'],[
-      ['AF or VTE after PCI (triple therapy)','Stop aspirin at discharge or within 30 days; then DOAC + clopidogrel to 12 months; then DOAC alone (2020 ACC ECDP)','Triple therapy'+rule('ddi-antiplatelet')],
+      ['AF or VTE after PCI (triple therapy)','Stop aspirin at discharge or within 30 days; then DOAC + clopidogrel to 12 months; then DOAC alone (2023 ACC/AHA/ACCP/HRS AF guideline; 2020 ACC ECDP)','Triple therapy'+rule('ddi-antiplatelet')],
       ['Stable CAD more than 12 months after PCI, on a DOAC','DOAC alone; stop aspirin unless cardiology wants it','Anticoagulant + antiplatelet'+rule('ddi-antiplatelet')],
       ['Any antithrombotic plus an NSAID','Avoid the NSAID; acetaminophen instead','NSAID with anticoagulant'+rule('ddi-nsaid-ac')],
       ['Two or more antithrombotics','Add a PPI for GI protection','—'],
     ]);
     table(sec('anticoag'),'Enoxaparin',['Use','Dose','CrCl under 30'],[
       ['VTE prophylaxis','40 mg daily','30 mg daily'],
-      ['Treatment','1 mg/kg every 12 hours, or 1.5 mg/kg daily','1 mg/kg daily'],
+      ['Treatment','1 mg/kg every 12 hours (outpatient); 1.5 mg/kg daily is an inpatient option','1 mg/kg daily'],
       ['Obesity (BMI 40+)','Prophylaxis 40 mg every 12 hours is common; check your protocol','Anti-Xa level if unsure'],
     ]);
   }
@@ -807,7 +807,7 @@ html[data-theme="dark"] .v-stop{background:#4A1820;color:#FF8A9B}
     var rows=(data?data.abx:[]).map(function(a){return [esc(a.name)+' <span class="tag">app rule</span>',esc(a.usual),esc(a.basis)];});
     rows=rows.concat([
       ['Uncomplicated cystitis (women)','Nitrofurantoin 5 days; TMP-SMX 3 days; fosfomycin 3 g once','IDSA 2011 cystitis guideline'],
-      ['Uncomplicated gram-negative bacteremia, source controlled','7 days','IDSA 2025 and randomized trials (Yahav 2019)'],
+      ['Uncomplicated gram-negative bacteremia, source controlled','7 days','Randomized trials (Yahav 2019; BALANCE 2025); IDSA 2025 for urinary source'],
       ['Intra-abdominal infection, source controlled','4 days after source control','STOP-IT trial; SIS/IDSA'],
       ['Hospital- or ventilator-acquired pneumonia','7 days','IDSA/ATS 2016'],
       ['COPD exacerbation','5 days','GOLD 2025'],
@@ -822,7 +822,7 @@ html[data-theme="dark"] .v-stop{background:#4A1820;color:#FF8A9B}
     if(data) table(sec('conv'),'Opioids: morphine milligram equivalents (MME)',['Drug (oral)','Multiply mg/day by','Notes'],
       data.mme.map(function(m){return [esc(m.label),esc(m.factor),m.label==='Methadone'?'Do not convert to or from methadone with this factor; it rises with dose. Get help from pain or palliative care.':m.label==='Tramadol'||m.label==='Tapentadol'?'Also serotonergic or noradrenergic.':''];})
         .concat([['Fentanyl patch','2.4 × mcg/hour','Not for opioid-naive patients']]),
-      {fromApp:true,lead:'CDC 2022 opioid guideline factors. For rotation, reduce the new opioid by 25–50% for incomplete cross-tolerance. The app warns at 50 MME/day and above.'});
+      {fromApp:true,lead:'CDC 2022 opioid guideline factors: estimates for totals, not for setting a new opioid dose. For rotation, common practice is to reduce the calculated dose by 25–50%. The app warns at 50 MME/day and above.'});
     if(data) table(sec('conv'),'Corticosteroids: equivalent doses',['Drug','Equal to prednisone 5 mg','Notes'],
       data.steroid.map(function(s){return [esc(s.label),esc(s.equal)+' mg',s.label==='Hydrocortisone'?'Has mineralocorticoid effect; used for adrenal replacement':s.label==='Dexamethasone'?'Long-acting; no mineralocorticoid effect':''];}),{fromApp:true});
     table(sec('conv'),'IV to oral',['Drug','IV to oral','Notes'],[
@@ -837,7 +837,7 @@ html[data-theme="dark"] .v-stop{background:#4A1820;color:#FF8A9B}
     ]);
     table(sec('conv'),'Insulin at discharge',['Situation','Usual approach','Notes'],[
       ['NPH twice daily → glargine once daily','Start glargine at about 80% of the total daily NPH','Labeling; monitor fasting glucose'],
-      ['Detemir or degludec ↔ glargine U-100','Unit for unit','Glargine U-300 may need 10–18% more units'],
+      ['Degludec ↔ glargine U-100 (detemir is no longer sold in the US; convert it unit for unit)','Unit for unit','U-100 → U-300: same units, expect 10–18% more over time. U-300 → U-100: reduce about 20%'],
       ['Basal-bolus in the hospital → home','Reduce 10–20% if there was hypoglycemia or poor intake; match the home regimen the patient can manage','ADA 2025 hospital care'],
       ['Sliding scale only','Do not send home on sliding scale alone','2023 Beers: avoid sliding-scale-only insulin'],
       ['Pens and vials','Write the pen type, needles, and a glucose meter with strips','Discharge supplies are a common gap'],
@@ -884,13 +884,13 @@ html[data-theme="dark"] .v-stop{background:#4A1820;color:#FF8A9B}
 /* v94: short drug cards for common discharge medicines. Usual adult doses from US labeling and the named
    guidelines; check labeling for anything outside these indications. */
 var DRUG_FACTS={
- apixaban:{uses:['AF: 5 mg twice daily; 2.5 mg twice daily if 2 of age ≥80, weight ≤60 kg, SCr ≥1.5','VTE treatment: 10 mg twice daily × 7 days, then 5 mg twice daily; extended 2.5 mg twice daily after 6 months','After hip or knee replacement: 2.5 mg twice daily for 12–35 days'],discharge:['Write the indication and, for VTE or surgery, the stop date','The starter pack ends on day 7: confirm the next fill','Bleeding counseling; no OTC ibuprofen or naproxen'],watch:['NSAIDs and antiplatelets (bleeding)','Strong dual CYP3A4/P-gp inhibitors or inducers: avoid']},
- rivaroxaban:{uses:['AF: 20 mg daily with the evening meal; 15 mg at CrCl 15–50','VTE: 15 mg twice daily × 21 days, then 20 mg daily; extended 10 mg daily','CAD or PAD: 2.5 mg twice daily with aspirin'],discharge:['Doses of 15 mg and 20 mg must be taken with food','Starter pack ends on day 21: confirm the next fill'],watch:['NSAIDs and antiplatelets','Strong dual CYP3A4/P-gp inhibitors or inducers: avoid']},
+ apixaban:{uses:['AF: 5 mg twice daily; 2.5 mg twice daily if 2 of age ≥80, weight ≤60 kg, SCr ≥1.5','VTE treatment: 10 mg twice daily × 7 days, then 5 mg twice daily; extended 2.5 mg twice daily after 6 months','After hip replacement: 2.5 mg twice daily for 35 days; after knee replacement: 12 days'],discharge:['Write the indication and, for VTE or surgery, the stop date','VTE starter pack covers 30 days: dose drops to 5 mg twice daily on day 8; confirm the next fill before day 30 (count inpatient days already given)','Bleeding counseling; no OTC ibuprofen or naproxen'],watch:['NSAIDs and antiplatelets (bleeding)','Combined P-gp and strong CYP3A4 inhibitors (ketoconazole, itraconazole, ritonavir): reduce the dose by 50%; avoid if already on 2.5 mg twice daily','Combined inducers (rifampin, carbamazepine, phenytoin, St John\'s wort): avoid']},
+ rivaroxaban:{uses:['AF: 20 mg daily with the evening meal; 15 mg daily with the evening meal at CrCl 50 or less','VTE: 15 mg twice daily × 21 days, then 20 mg daily with food; extended 10 mg daily after at least 6 months; avoid at CrCl under 15','CAD or PAD: 2.5 mg twice daily with aspirin'],discharge:['Doses of 15 mg and 20 mg must be taken with food','Starter pack covers 30 days: switches to 20 mg daily on day 22; confirm the next fill before day 30 (count inpatient days already given)'],watch:['NSAIDs and antiplatelets','Strong dual CYP3A4/P-gp inhibitors or inducers: avoid']},
  warfarin:{uses:['Dose by INR; usual goal 2.0–3.0 (2.5–3.5 for some mechanical valves)'],discharge:['Name who checks the next INR, when, and who adjusts the dose','Bridging plan written if INR is below goal and the clot risk is high','Consistent vitamin K intake'],watch:['SMX-TMP, metronidazole, fluconazole, amiodarone: INR rises','Rifampin, carbamazepine: INR falls']},
  enoxaparin:{uses:['VTE prophylaxis: 40 mg daily (30 mg daily at CrCl under 30)','Treatment: 1 mg/kg every 12 hours or 1.5 mg/kg daily (1 mg/kg daily at CrCl under 30)'],discharge:['Stop date written (for example 28–35 days after hip fracture surgery)','Injection teaching or SNF order; platelet count if longer than a few days'],watch:['Other anticoagulants, antiplatelets, NSAIDs','Neuraxial catheters (spinal hematoma)']},
  clopidogrel:{uses:['After ACS or PCI: 75 mg daily (loading 300–600 mg once)','Stroke or PAD: 75 mg daily'],discharge:['Write the planned duration after a stent','Do not stop early without cardiology'],watch:['Omeprazole and esomeprazole lower its effect: prefer pantoprazole','With an anticoagulant: confirm the aspirin plan']},
  aspirin:{uses:['Secondary prevention: 81 mg daily'],discharge:['Confirm an indication; for primary prevention in older adults, usually stop','Stop date when used in triple therapy'],watch:['Anticoagulants, SSRIs, NSAIDs (bleeding)']},
- atorvastatin:{uses:['High intensity: 40–80 mg daily; moderate: 10–20 mg daily'],discharge:['ASCVD or diabetes age 40–75: a statin is expected unless contraindicated'],watch:['Myalgias; check CK with symptoms','Clarithromycin, itraconazole: raise levels']},
+ atorvastatin:{uses:['High intensity: 40–80 mg daily; moderate: 10–20 mg daily'],discharge:['ASCVD or diabetes age 40–75: a statin is expected unless contraindicated'],watch:['Myalgias; check CK with symptoms','Clarithromycin, itraconazole: maximum 20 mg daily; cyclosporine, gemfibrozil, tipranavir/ritonavir: avoid']},
  rosuvastatin:{uses:['High intensity: 20–40 mg daily; moderate: 5–10 mg daily'],discharge:['CrCl under 30: start 5 mg, maximum 10 mg daily'],watch:['Cyclosporine; gemfibrozil']},
  'metoprolol-succinate':{uses:['HFrEF: start 12.5–25 mg daily, target 200 mg daily','Hypertension or rate control: 25–200 mg daily'],discharge:['Do not crush (extended release)','Hold parameters for SNF (heart rate, blood pressure)'],watch:['Do not stop abruptly (rebound angina)','Diltiazem or verapamil: bradycardia']},
  'metoprolol-tartrate':{uses:['Usually twice daily; 25–100 mg twice daily'],discharge:['For HFrEF, switch to metoprolol succinate (evidence-based form)'],watch:['Do not stop abruptly']},
@@ -901,23 +901,23 @@ var DRUG_FACTS={
  spironolactone:{uses:['HFrEF: 12.5–25 mg daily (eGFR above 30, K under 5.0)','Cirrhosis ascites: with furosemide, 100:40 ratio'],discharge:['K and SCr at 3 days and 1 week, then monthly for 3 months'],watch:['ACE inhibitor or ARB plus K supplement: hyperkalemia','Gynecomastia (eplerenone if it occurs)']},
  furosemide:{uses:['Edema: dose to effect; oral absorption varies (IV 20 mg ≈ oral 40 mg)'],discharge:['Daily weights; call for a gain of 1 kg in a day or 2 kg in a week','K and SCr in about 1 week'],watch:['Low K and Mg with QT drugs','NSAIDs blunt the effect']},
  torsemide:{uses:['Edema: 10–20 mg daily and up; oral ≈ IV'],discharge:['Daily weights; K and SCr in about 1 week'],watch:['Low K and Mg']},
- empagliflozin:{uses:['HF (any EF) or CKD: 10 mg daily','Type 2 diabetes: 10–25 mg daily'],discharge:['Sick-day rule: hold during poor intake, vomiting or before surgery (ketoacidosis)','Can start at eGFR 20 or more for HF and CKD'],watch:['Genital yeast infections','Insulin or sulfonylurea: watch for low glucose']},
- dapagliflozin:{uses:['HF or CKD: 10 mg daily'],discharge:['Sick-day rule: hold during poor intake or before surgery','Do not start at eGFR under 25'],watch:['Ketoacidosis with low intake']},
- metformin:{uses:['500 mg once or twice daily, up to 2,000–2,550 mg/day'],discharge:['eGFR 30–45: do not start, reassess; under 30: stop','Hold for contrast, AKI or dehydration'],watch:['B12 deficiency with long use']},
+ empagliflozin:{uses:['HF (any EF) or CKD: 10 mg daily','Type 2 diabetes: 10–25 mg daily'],discharge:['Sick-day rule: hold during poor intake or vomiting; stop at least 3 days before scheduled surgery (ketoacidosis)','Can start at eGFR 20 or more for HF and CKD'],watch:['Genital yeast infections','Insulin or sulfonylurea: watch for low glucose']},
+ dapagliflozin:{uses:['HF or CKD: 10 mg daily'],discharge:['Sick-day rule: hold during poor intake; stop at least 3 days before scheduled surgery','Do not start at eGFR under 25'],watch:['Ketoacidosis with low intake']},
+ metformin:{uses:['500 mg once or twice daily, up to 2,000–2,550 mg/day'],discharge:['eGFR 30–45: do not start, reassess; under 30: stop','Hold for AKI or dehydration; for iodinated contrast with eGFR 30–60, liver disease, alcoholism, HF or intra-arterial contrast, hold and restart once eGFR is stable at 48 hours'],watch:['B12 deficiency with long use']},
  glipizide:{uses:['2.5–20 mg daily (up to 40 mg/day in divided doses)'],discharge:['Older adults or poor intake: lower the dose or stop; prefer agents without hypoglycemia'],watch:['Hypoglycemia, especially with insulin or reduced intake']},
  'insulin-glargine':{uses:['Basal: often 0.1–0.2 units/kg/day to start; titrate to fasting glucose'],discharge:['Write the pen type, needles, meter and strips','Reduce 10–20% if there was hypoglycemia or poor intake','No sliding scale alone at home (Beers)'],watch:['Sulfonylureas add hypoglycemia risk']},
- levothyroxine:{uses:['Dose to TSH; older adults or heart disease start 25–50 mcg daily'],discharge:['Empty stomach, 30–60 minutes before breakfast','TSH 6–8 weeks after a dose change'],watch:['Separate from calcium, iron, PPIs and binders by 4 hours']},
+ levothyroxine:{uses:['Dose to TSH; older adults or heart disease start 12.5–25 mcg daily and titrate slowly every 6–8 weeks'],discharge:['Empty stomach, 30–60 minutes before breakfast','TSH 6–8 weeks after a dose change'],watch:['Separate from calcium, iron, antacids and binders by 4 hours; PPIs lower absorption: recheck TSH']},
  amiodarone:{uses:['Maintenance usually 100–200 mg daily after loading'],discharge:['Baseline TSH, liver tests and chest film; eye exam if symptoms'],watch:['Warfarin (lower the dose about 30–50%), digoxin (halve), simvastatin (max 20 mg)','QT drugs']},
  digoxin:{uses:['AF rate or HFrEF: 0.0625–0.125 mg daily in older adults'],discharge:['Level, K and SCr after changes','Beers: avoid more than 0.125 mg/day'],watch:['Amiodarone, verapamil, clarithromycin raise levels','Low K raises toxicity']},
  prednisone:{uses:['Taper plans vary; physiologic dose ≈ 5 mg daily'],discharge:['Write the full taper with dates','Longer than 3 weeks: taper to avoid adrenal crisis; sick-day rules','PJP or bone protection when long-term'],watch:['Hyperglycemia; NSAIDs (GI bleeding)']},
  pantoprazole:{uses:['GERD or GI protection: 40 mg daily; GI bleed: per GI plan'],discharge:['Write the indication and a review or stop date (8 weeks for most)'],watch:['Long use: C. difficile, low Mg, fractures']},
- gabapentin:{uses:['Neuropathic pain: titrate to 900–3,600 mg/day in 3 doses'],discharge:['Lower doses with CrCl under 60 (see Maximum doses)'],watch:['Opioids and other sedatives: breathing and falls']},
+ gabapentin:{uses:['Neuropathic pain: titrate to 1,800 mg/day in 3 doses (up to 3,600 mg/day; no added benefit shown above 1,800 mg for PHN)'],discharge:['Lower doses with CrCl under 60 (see Maximum doses)'],watch:['Opioids and other sedatives: breathing and falls']},
  oxycodone:{uses:['Acute pain: 5 mg every 4–6 hours as needed, shortest duration'],discharge:['Day supply or stop date (often 3 days or less for acute pain)','Bowel regimen; naloxone at 50 MME/day or more or with a benzodiazepine','SNF: signed prescription with the transfer'],watch:['Benzodiazepines, gabapentinoids, alcohol (breathing)']},
  'hydrocodone-apap':{uses:['5/325 mg 1–2 tablets every 4–6 hours as needed'],discharge:['Count acetaminophen from every source (3 g/day in older adults)','Day supply or stop date'],watch:['Other acetaminophen products','Sedatives']},
  acetaminophen:{uses:['Up to 3 g/day in older adults or liver disease (4 g/day labeling maximum)'],discharge:['Scheduled is often better than PRN for post-op pain','Count combination products'],watch:['Heavy alcohol use; warfarin (INR rises with regular use)']},
  tramadol:{uses:['50–100 mg every 4–6 hours as needed, max 400 mg/day (300 mg over age 75, 200 mg at CrCl under 30)'],discharge:['Seizure and serotonin risk'],watch:['SSRIs, SNRIs, MAOIs (serotonin syndrome)','CYP2D6 inhibitors (less effect)']},
  sertraline:{uses:['Depression or anxiety: 50–200 mg daily'],discharge:['Sodium in older adults after starting (SIADH)'],watch:['Bleeding with anticoagulants or NSAIDs','Other serotonergic drugs']},
- quetiapine:{uses:['Schizophrenia or bipolar disorder only; not for sleep'],discharge:['Delirium use: stop at discharge or write a short stop date','SNF PRN antipsychotic: 14 days, then an evaluation'],watch:['QT drugs; falls; metabolic effects']},
+ quetiapine:{uses:['Schizophrenia, bipolar disorder, or add-on for depression (XR); not for sleep','Boxed warning: higher mortality in older adults with dementia-related psychosis'],discharge:['Delirium use: stop at discharge or write a short stop date','SNF PRN antipsychotic: 14 days, then an evaluation'],watch:['QT drugs; falls; metabolic effects']},
  trazodone:{uses:['Sleep: 25–100 mg at bedtime (off-label)'],discharge:['Orthostatic hypotension and falls in older adults'],watch:['QT drugs; serotonergic drugs']},
  donepezil:{uses:['5–10 mg at bedtime'],discharge:['Bradycardia or syncope: check heart rate'],watch:['Anticholinergics (oxybutynin, diphenhydramine) work against it']},
  tamsulosin:{uses:['BPH or retention: 0.4 mg daily, 30 minutes after the same meal'],discharge:['Orthostasis; take at the same time each day','Do not crush'],watch:['Other alpha blockers; cataract surgery (floppy iris)']},
@@ -927,7 +927,7 @@ var DRUG_FACTS={
  levofloxacin:{uses:['750 mg daily (pneumonia 5 days); CrCl 20–49: 750 mg every 48 hours'],discharge:['Stop date'],watch:['QT drugs; tendon rupture with steroids; separate from calcium, iron, magnesium by 2 hours']},
  'smx-tmp':{uses:['UTI: 1 DS tablet twice daily × 3 days (cystitis)','PJP prophylaxis: 1 SS daily or 1 DS three times weekly'],discharge:['K and SCr within a week in older adults or with ACE inhibitor, ARB or MRA'],watch:['Warfarin (INR rises sharply)','High potassium']},
  'potassium-chloride':{uses:['Dose to K; 20–40 mEq per dose orally'],discharge:['Write a stop date or recheck date','Stop when K is above 5.0'],watch:['ACE inhibitor, ARB, MRA, TMP-SMX (hyperkalemia)']},
- allopurinol:{uses:['Start 100 mg daily (50 mg in CKD 4), titrate to uric acid under 6'],discharge:['HLA-B*58:01 testing in Southeast Asian or African American patients (ACR)','Flare prophylaxis for 3–6 months'],watch:['Azathioprine, mercaptopurine: dangerous interaction']},
+ allopurinol:{uses:['Start 100 mg daily or less (lower, such as 50 mg, in CKD stage 3 or worse); titrate to uric acid under 6'],discharge:['HLA-B*58:01 testing in Southeast Asian or African American patients (ACR)','Flare prophylaxis for 3–6 months'],watch:['Azathioprine, mercaptopurine: dangerous interaction']},
  colchicine:{uses:['Flare: 1.2 mg, then 0.6 mg one hour later','Prophylaxis: 0.6 mg once or twice daily'],discharge:['CrCl under 30: prophylaxis 0.3 mg daily; avoid repeating flare doses within 14 days'],watch:['Clarithromycin, strong CYP3A4 or P-gp inhibitors: toxicity']}
 };
 </script>
