@@ -188,6 +188,34 @@ section.sheet.closed>.sec-body{display:none}
 }
 .top-version{align-self:center;color:#d9dce2;font-size:.85rem;font-weight:700}
 .app-version{font-weight:700}
+
+/* v92: color highlights and easier reading */
+mark.hl{font-weight:750;padding:0 3px;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.hl-stop{background:#FFE1E5;color:#A3001B}
+mark.hl-limit{background:#FFE7B0;color:#6B3A00}
+mark.hl-dose{background:#E3EAFF;color:#0A35A8}
+mark.hl-ok{background:#D3F2E2;color:#0B5D43}
+body.no-hl mark.hl{background:none;color:inherit;font-weight:inherit;padding:0}
+body.no-hl .hl-key{display:none}
+.hl-key{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;font-size:.85rem}
+.hl-key mark{padding:2px 8px}
+td{line-height:1.55;font-size:.95rem;color:#1d2129}
+td:first-child strong{font-size:1rem}
+tr:nth-child(even) td{background:#F5F6F8}
+.box li{line-height:1.55}
+section.sheet{border-top-width:8px}
+#raise,#lower{border-top-color:#B54708}
+#renal,#weight,#maxdose{border-top-color:#0A3FC9}
+#hf{border-top-color:#B42318}
+#qt{border-top-color:#7C3AED}
+#snf,#beers{border-top-color:#0E7C86}
+#allergy{border-top-color:#C2416F}
+#anticoag{border-top-color:#9F1239}
+#abx{border-top-color:#0B5D43}
+#conv{border-top-color:#3F4652}
+.grp h3{border-left:5px solid currentColor;padding-left:8px}
+@media (max-width:700px){.hl-key{display:none}.find button{font-size:.82rem;white-space:nowrap;padding:0 8px}.find input{flex:1 1 90px}}
+@media print{mark.hl{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -208,9 +236,11 @@ section.sheet.closed>.sec-body{display:none}
     <input id="q" type="search" autocomplete="off" placeholder="Search drugs, classes, e.g. spironolactone, CrCl, vancomycin" aria-label="Search the cheat sheets">
     <button type="button" id="clear">Clear</button>
     <button type="button" id="toggle-all">Open all</button>
+    <button type="button" id="hl-toggle" aria-pressed="true">Colors on</button>
     <span class="count" id="count" aria-live="polite"></span>
   </div>
 </div>
+<p class="hl-key" aria-label="Color key"><mark class="hl hl-stop">avoid / stop</mark> <mark class="hl hl-limit">threshold or limit</mark> <mark class="hl hl-dose">dose or duration</mark> <mark class="hl hl-ok">safe / preferred</mark></p>
 <p class="empty" id="none">No rows match. Try a shorter word or a drug class.</p>
 
 <section class="sheet" id="raise" aria-labelledby="raise-title">
@@ -663,8 +693,8 @@ section.sheet.closed>.sec-body{display:none}
     data.allergy.map(function(a){return [esc(a.allergy)+rule(a.rule),esc(a.drugs),esc(a.risk),esc(a.action)];}),{fromApp:true});
 
   // 9. Maximum daily doses
-  if(data&&sec('maxdose')) table(sec('maxdose'),'Maximum daily doses',['Drug','Usual adult max (mg/day)','Older adults','By CrCl (mL/min)','Note'],
-    data.maxDose.map(function(m){return [esc(m.label),esc(m.daily),esc(m.older||'—'),esc(m.renal||'—'),esc(m.note||'')];}),
+  if(data&&sec('maxdose')) table(sec('maxdose'),'Maximum daily doses',['Drug','Usual adult max (mg/day)','Older adults','By kidney function','Note'],
+    data.maxDose.map(function(m){return [esc(m.label),esc(m.daily)+' mg',esc(m.older||'—'),esc(m.renal||'—'),esc(m.note||'')];}),
     {fromApp:true,lead:'The app counts the most a patient could take: every PRN dose, and the larger number in a "1–2 tablets" order.'});
 
   // 10. Anticoagulation
@@ -743,6 +773,40 @@ section.sheet.closed>.sec-body{display:none}
 })();
 </script>
 <script>
+/* v92: color the phrases a reader scans for. Red: avoid, stop, contraindicated. Amber: thresholds and limits.
+   Blue: doses and values. Green: safe or preferred. Text only changes inside table cells and boxes. */
+(function(){
+  var RULES=[
+    ['hl-stop',/\b(?:do not (?:use|start|give|combine|crush|open|convert|send|invent)|never|avoid(?:ed|s)?|contraindicat\w*|boxed warning|stop(?:s|ped)?|hold(?:s)?|withhold|discontinue\w*|not recommended|torsades|fatal|anaphylaxis|SJS\/TEN|SJS|TEN|DRESS|angioedema|serotonin syndrome|bleeding|hyperkalemia|hypoglycemia)\b/gi],
+    ['hl-ok',/\b(?:usually (?:safe|fine|tolerated)|safe|preferred|first[- ]line|no (?:adjustment|change|taper) (?:needed|is needed)|no taper|unit for unit|not an allergy|not meaningfully increased|negligible|1:1)\b/gi],
+    ['hl-limit',/(?:\b(?:CrCl|eGFR|GFR|K|Mg|Na|INR|QTc|SCr|A1c|ALT|AST|age|weight|BMI|EF|HR|SBP)\s*(?:of\s*)?(?:is\s*)?(?:under|below|above|over|less than|more than|at least|at or above|at or below|or more|or less|≥|≤|<|>|=)\s*\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:%|mL\/min(?:\/1\.73\s*m2)?|mEq\/L|mmol\/L|mg\/dL|ms|kg|years?)?|(?:≥|≤|<|>)\s*\d+(?:\.\d+)?\s*(?:%|mL\/min|mEq\/L|mmol\/L|mg\/dL|ms|kg|years?)?|\b(?:CrCl|eGFR)\s*\d+(?:\.\d+)?\s*[–-]\s*\d+(?:\.\d+)?|\b(?:CrCl|eGFR|GFR|K|Mg|Na|INR|QTc|A1c|BMI|EF)\s*\d+(?:\.\d+)?\s*(?:%|mL\/min|mEq\/L|ms)?\s*(?:or (?:more|less|above|below|higher|lower|greater)|and (?:above|below|over|under))|\bage (?:\d+\+|\d+ (?:and|or) (?:older|over))|\b\d+\s*(?:years?|yrs?) (?:or older|and older)|\bmaximum\b|\bmax\b|\bup to\b|\bno more than\b|\bat most\b)/gi],
+    ['hl-dose',/\b\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:mg\/kg(?:\/day)?|mg\/day|mcg\/h(?:our)?|mcg|mg|g|units?|mEq|mL|%)(?:\s*(?:once|twice|three times|four times)\s*daily|\s*(?:every|q)\s*\d+\s*(?:hours?|h)|\s*daily|\s*nightly)?|\b\d+(?:\s*[–-]\s*\d+)?\s*(?:days?|weeks?|months?|hours?)\b/gi],
+  ];
+  function mark(node){
+    var text=node.nodeValue;if(!text||!/\S/.test(text))return;
+    var hits=[];
+    RULES.forEach(function(rule){var re=new RegExp(rule[1].source,rule[1].flags),m;while((m=re.exec(text))){if(!m[0].trim()){re.lastIndex++;continue;}hits.push({s:m.index,e:m.index+m[0].length,c:rule[0]});}});
+    if(!hits.length)return;
+    hits.sort(function(a,b){return a.s-b.s||(b.e-b.s)-(a.e-a.s);});
+    var keep=[],end=-1;hits.forEach(function(h){if(h.s>=end){keep.push(h);end=h.e;}});
+    var frag=document.createDocumentFragment(),at=0;
+    keep.forEach(function(h){if(h.s>at)frag.appendChild(document.createTextNode(text.slice(at,h.s)));var sp=document.createElement('mark');sp.className='hl '+h.c;sp.textContent=text.slice(h.s,h.e);frag.appendChild(sp);at=h.e;});
+    if(at<text.length)frag.appendChild(document.createTextNode(text.slice(at)));
+    node.parentNode.replaceChild(frag,node);
+  }
+  function walk(el){
+    var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode;if(!p)return NodeFilter.FILTER_REJECT;if(p.closest('a,mark,.tag,.tg,.chip,button,strong'))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT;}});
+    var list=[];while(w.nextNode())list.push(w.currentNode);list.forEach(mark);
+  }
+  [].forEach.call(document.querySelectorAll('section.sheet td:not(:first-child), section.sheet .box li, section.sheet .box p, section.sheet td li, #snf .snf-list li, #snf .snf-p'),walk);
+  var KEY='tcp-cs-highlights';
+  var on=true;try{on=localStorage.getItem(KEY)!=='off';}catch(e){}
+  function set(v){on=v;document.body.classList.toggle('no-hl',!on);var b=document.getElementById('hl-toggle');if(b){b.textContent=on?'Colors on':'Colors off';b.setAttribute('aria-pressed',on?'true':'false');}try{localStorage.setItem(KEY,on?'on':'off');}catch(e){}}
+  var b=document.getElementById('hl-toggle');if(b)b.addEventListener('click',function(){set(!on);});
+  set(on);
+})();
+</script>
+<script>
 (function(){
   var q=document.getElementById('q'),count=document.getElementById('count'),clear=document.getElementById('clear'),none=document.getElementById('none');
   var rows=[].slice.call(document.querySelectorAll('tbody tr[data-q]'));
@@ -787,7 +851,7 @@ section.sheet.closed>.sec-body{display:none}
   }
   var tb=document.getElementById('toggle-all');
   if(tb)tb.addEventListener('click',function(){var open=sections.some(function(s){return s.classList.contains('closed');});sections.forEach(function(s){setOpen(s,open);});});
-  function openTarget(){var id=(location.hash||'').slice(1);var s=id&&document.getElementById(id);if(s&&s.classList.contains('sheet')){setOpen(s,true);setTimeout(function(){s.scrollIntoView();},30);}}
+  function openTarget(){var id=(location.hash||'').slice(1);var s=id&&document.getElementById(id);if(s&&s.classList.contains('sheet')){setOpen(s,true);setTimeout(function(){s.scrollIntoView({behavior:'instant',block:'start'});},30);}}
   [].forEach.call(document.querySelectorAll('.jumps a'),function(a){a.addEventListener('click',function(){var s=document.getElementById(a.getAttribute('href').slice(1));if(s&&s.classList.contains('sheet'))setOpen(s,true);});});
   window.addEventListener('hashchange',openTarget);
   q.addEventListener('input',function(){if(q.value.trim())sections.forEach(function(s){if(s.querySelector('tbody tr:not(.hide)'))setOpen(s,true);});});
