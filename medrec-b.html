@@ -899,7 +899,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
     <button type="button" class="step" data-step="patient" id="step-patient"><span class="n">1</span> Patient</button>
     <button type="button" class="step" data-step="lists" id="step-lists"><span class="n">2</span> Lists</button>
     <button type="button" class="step on" data-step="review" id="step-review"><span class="n">3</span> Review <span class="badge"></span></button>
-    <button type="button" class="step" data-step="note" id="step-note"><span class="n">4</span> <span class="step-full">Note and message</span><span class="step-short">Note</span></button>
+    <button type="button" class="step" data-step="note" id="step-note"><span class="n">4</span> <span class="step-full">Note</span><span class="step-short">Note</span></button>
   </nav>
 </div>
   <div class="banner" id="banner" role="navigation" aria-label="Patient summary"></div>
@@ -1222,8 +1222,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
         <h2 id="all-decided-title" tabindex="-1">All flags decided</h2>
         <p id="all-decided-split"></p>
         <div class="actions">
-          <button type="button" class="btn" id="decided-copy-md">Copy message to prescriber</button>
-          <button type="button" class="btn secondary" id="decided-copy-note">Copy note</button>
+          <button type="button" class="btn" id="decided-copy-note">Copy note</button>
+          <button type="button" class="btn secondary" id="decided-copy-md">Copy Epic chat summary</button>
           <button type="button" class="btn ghost back-review" id="back-review">Back to review</button>
         </div>
       </section>
@@ -1245,11 +1245,11 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
             <button type="button" class="btn secondary" id="open-filters" aria-haspopup="dialog" aria-controls="filters-sheet" aria-expanded="false">Filters</button>
             <div class="filter-chips" id="filter-chips"></div>
             <button type="button" class="btn ghost" id="open-legend">Legend</button>
-            <p class="keys" id="keys-hint"><span class="keys-full">Keys: J/K move, M send, N note only, D dismiss, U next undecided, Z undo, / prior-to-admission list</span><button type="button" class="keys-short" id="keys-help" aria-expanded="false" aria-controls="keys-pop">? Keys</button></p>
+            <p class="keys" id="keys-hint"><span class="keys-full">Keys: J/K move, R resolved, N recommend, D dismiss, U next undecided, Z undo, / prior-to-admission list</span><button type="button" class="keys-short" id="keys-help" aria-expanded="false" aria-controls="keys-pop">? Keys</button></p>
             <div id="keys-pop" class="keys-pop" hidden role="dialog" aria-label="Keyboard shortcuts">
               <p>J/K move</p>
-              <p>M send</p>
-              <p>N note only</p>
+              <p>R resolved</p>
+              <p>N recommend</p>
               <p>D dismiss</p>
               <p>U next undecided</p>
               <p>Z undo</p>
@@ -1264,14 +1264,15 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
           <div class="phone-review" id="phone-review"></div>
           <p class="guard" id="undecided-banner" hidden></p>
           <div class="actions">
-            <button type="button" class="btn" id="next-note">Next: Note and message</button>
+            <button type="button" class="btn" id="next-note">Next: Note</button>
           </div>
         </div>
-        <aside class="rail" id="rail" aria-label="Message to the prescriber">
-          <h3>Message to the prescriber</h3>
-          <textarea id="rail-md" rows="12" aria-label="Message to the prescriber"></textarea>
+        <aside class="rail" id="rail" aria-label="Epic chat summary">
+          <h3>Epic chat summary (optional)</h3>
+          <p class="note">Open and recommended items, one line each, to paste into Epic secure chat. Nothing is sent from here.</p>
+          <textarea id="rail-md" rows="12" aria-label="Epic chat summary"></textarea>
           <div class="actions">
-            <button type="button" class="btn" id="rail-copy-md">Copy message</button>
+            <button type="button" class="btn" id="rail-copy-md">Copy summary for chat</button>
             <button type="button" class="btn secondary" id="rail-copy-note">Copy note</button>
             <button type="button" class="btn secondary" id="rail-copy-sum">Copy summary</button>
           </div>
@@ -1279,13 +1280,13 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
       </div>
     </section>
     <section class="panel" id="output" data-step-panel="note" hidden>
-      <h2>Note and message</h2>
+      <h2>Note</h2>
       <p class="guard" id="note-undecided" hidden></p>
-      <label class="checkline"><input type="checkbox" id="include-info"> Include lower-priority notes in the provider message</label>
+      <label class="checkline"><input type="checkbox" id="include-info"> Include lower-priority items in the chat summary</label>
       <label class="checkline"><input type="checkbox" id="note-guidelines" checked> Include gaps in therapy</label>
-      <h3>Message to the discharging provider</h3>
-      <textarea id="md-out" rows="8" aria-label="Message to the discharging provider"></textarea>
-      <button type="button" class="btn" id="copy-md">Copy message</button>
+      <h3>Epic chat summary (optional)</h3>
+      <textarea id="md-out" rows="6" aria-label="Epic chat summary"></textarea>
+      <button type="button" class="btn" id="copy-md">Copy summary for chat</button>
       <h3>Note draft</h3>
       <textarea id="note-out" rows="8" aria-label="Note draft"></textarea>
       <button type="button" class="btn" id="copy-note">Copy note</button>
@@ -3955,7 +3956,7 @@ function reviewKeyCommand(event) {
   if (key === "/") return "pta";
   if (key === "j" || key === "J") return "next";
   if (key === "k" || key === "K") return "prev";
-  if (key === "m" || key === "M") return "send";
+  if (key === "r" || key === "R" || key === "m" || key === "M") return "send";
   if (key === "n" || key === "N") return "note";
   if (key === "d" || key === "D") return "dismiss";
   if (key === "u" || key === "U") return "undecided";
@@ -4644,7 +4645,7 @@ function paintSignal(entries, selected, hosp) {
     else line.append(el("small", { class: "q-trigger", text: `${VERB_WORD[model.kind] || "Review"}: ${triggerText(top)}` }));
     body.append(line);
     option.append(body);
-    const state = entry.issues.every((card) => card.chosen || card.decision === "dismissed") ? "Sent" : (on ? "Now" : "");
+    const state = entry.issues.every((card) => card.chosen || card.decision === "dismissed") ? "Done" : (on ? "Now" : "");
     option.append(el("span", { class: "mk", text: state }));
     option.addEventListener("click", () => selectEntry(entry.key));
     queue.append(option);
@@ -4694,7 +4695,7 @@ function paintSignal(entries, selected, hosp) {
     const confirmCard = (ui.cards || []).find((item) => ui.cardConfirm && item.id === ui.cardConfirm.id);
     const reasons = confirmCard && dismissReasonRow(confirmCard);
     if (reasons) decisions.append(reasons);
-    body.append(el("p", { class: "hint" }, "J/K move · M send · N note only · D dismiss · U next · Z undo"));
+    body.append(el("p", { class: "hint" }, "J/K move · R resolved · N recommend · D dismiss · U next · Z undo"));
     focus.append(body, decisions);
   }
   if (!sidebarOn()) queue.hidden = true;
@@ -5011,8 +5012,8 @@ function quietState(issues) {
   const decided = list.length - open.length;
   if (open.length && decided) return `Partly decided, ${decided} of ${list.length}`;
   if (open.length) return "Needs decision";
-  if (list.some((card) => segmentChoice(card) === "send")) return "Sent to prescriber";
-  if (list.some((card) => segmentChoice(card) === "note")) return "Note only";
+  if (list.some((card) => segmentChoice(card) === "send")) return "Resolved";
+  if (list.some((card) => segmentChoice(card) === "note")) return "Recommend";
   if (list.some((card) => segmentChoice(card) === "dismiss")) return "Dismissed";
   return "Done";
 }
@@ -5692,7 +5693,7 @@ const VERB_PATHS = {
   start: '<path d="M12 5v14M5 12h14"/>',
   monitor: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
   continue: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  send: '<path d="M4 12l16-7-6 15-2.6-6.2z"/>',
+  send: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/>',
   note: '<path d="M6 4h9l4 4v12H6z"/><path d="M9 12h7M9 16h5"/>',
   dismiss: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
@@ -6104,14 +6105,14 @@ function renderTierBar(cards) {
     el("span", { class: "tier fyi" }, `FYI for the note: ${fyi.length}${fyiOpen ? ` (${fyiOpen} open)` : ""}`),
   );
   if (fyiOpen) {
-    const all = el("button", { type: "button", class: "btn secondary" }, `Put all ${fyiOpen} FYI items in the note`);
+    const all = el("button", { type: "button", class: "btn secondary" }, `Mark all ${fyiOpen} FYI items as recommendations`);
     all.addEventListener("click", () => {
       const before = JSON.parse(JSON.stringify(ui.decisions || {}));
       for (const card of fyi.filter(open)) {
         ui.decisions[card.id] = decisionPatch("note");
         recordRuleFeedback(card, "note");
       }
-      showActionToast(`${fyiOpen} FYI items will go in the note, not the prescriber message`, () => { ui.decisions = before; paint(); });
+      showActionToast(`${fyiOpen} FYI items marked as recommendations for the note`, () => { ui.decisions = before; paint(); });
       paint();
     });
     bar.append(all);
@@ -6626,7 +6627,7 @@ function focusAfterDecision(cardId, choice) {
 }
 
 function confirmChoiceLabel(choice) {
-  return { send: "Sent to prescriber", note: "Noted only", dismiss: "Dismissed" }[choice] || "Saved";
+  return { send: "Resolved", note: "Recommended", dismiss: "Dismissed" }[choice] || "Saved";
 }
 
 function cardConfirmLine(card) {
@@ -6826,11 +6827,11 @@ function decisionButtons(card) {
   const issueName = card.reason || card.actionLabel || card.action || "issue";
   const wrap = el("div", { class: "dec", role: "group", "aria-label": `Decision for ${card.drug}: ${issueName}` });
   const current = segmentChoice(card);
-  for (const [choice, label] of [["send", "Send to prescriber"], ["note", "Note only"], ["dismiss", "Dismiss"]]) {
+  for (const [choice, label] of [["send", "Resolved"], ["note", "Recommend"], ["dismiss", "Dismiss"]]) {
     const on = current === choice;
     const button = el("button", { type: "button", "aria-pressed": on ? "true" : "false" });
     button.append(verbIcon(choice), document.createTextNode(`${on ? " ✓ " : " "}${label}`));
-    if (choice === "send" && currentDesign() === "sg" && !window.matchMedia("(max-width: 800px)").matches) button.append(el("kbd", { text: "M" }));
+    if (choice === "send" && currentDesign() === "sg" && !window.matchMedia("(max-width: 800px)").matches) button.append(el("kbd", { text: "R" }));
     button.dataset.choice = choice;
     button.dataset.card = card.id;
     button.addEventListener("click", (event) => {
@@ -7172,7 +7173,7 @@ function renderReview(result, cards) {
       const noted = counted.filter((card) => segmentChoice(card) === "note").length;
       const dismissed = counted.filter((card) => segmentChoice(card) === "dismiss").length;
       $("all-decided-title").textContent = `All ${total} flags decided`;
-      $("all-decided-split").textContent = `${sent} sent to prescriber, ${noted} note only, ${dismissed} dismissed. The message and note are ready.`;
+      $("all-decided-split").textContent = `${sent} resolved, ${noted} recommended, ${dismissed} dismissed. The note is ready.`;
       if (ui.justDecided) {
         const heading = $("all-decided-title");
         heading.tabIndex = -1;
@@ -8420,8 +8421,8 @@ init();
   const rank = { high: 0, moderate: 1, info: 2 };
   function decisionWord(c) {
     if (c.decision === "dismissed") return "Dismissed" + (c.reason ? ` (${c.reason})` : "");
-    if (c.includeInMd) return "Sent to prescriber";
-    if (c.chosen) return "Note only";
+    if (c.includeInMd) return "Resolved";
+    if (c.chosen) return "Recommended";
     return "Decided";
   }
   function entryFor(card, entries) {

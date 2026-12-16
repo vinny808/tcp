@@ -15048,34 +15048,29 @@ function plainProvider(text) {
     .replace(/SNF reference/gi, "discharge-to-facility practice");
 }
 
+/* v87: outcome of a decided card. "send" is now "Resolved"; "note" is now "Recommend". */
+function cardOutcome(card) {
+  if (!card || card.decision === "dismissed" || card.decision === "stopped") return "dismissed";
+  if (!card.chosen) return "open";
+  return card.includeInMd ? "resolved" : "recommend";
+}
+
+/* v87: a short, copyable summary for Epic secure chat. Lists what is still open or recommended,
+   one line per medicine. Nothing is sent anywhere by the app. */
 function formatSuggestionMd(cards, result) {
   const wf = normWorkflow(result && result.patient && result.patient.workflow);
-  const list = (cards || []).filter((card) => {
-    if (card.decision === "dismissed") return false;
-    if (card.ai) return aiReleased(card);
-    return !!card.includeInMd;
-  });
+  const list = (cards || []).filter((card) => card.category !== "Guideline gap" && ["open", "recommend"].includes(cardOutcome(card)) && card.action !== "CONTINUE" && (!card.ai || aiReleased(card)));
   const lines = [];
-  lines.push("TCP pharmacy — suggested reconciliation");
-  lines.push(wf.dcStatus === "discharged"
-    ? "Patient already discharged. Recommendations for the PCP or SNF physician to act on at follow-up."
-    : "Draft for the discharging provider. The prescriber decides what changes.");
-  lines.push("");
+  lines.push(wf.dcStatus === "discharged" ? "TCP pharmacy: recommendations for follow-up" : "TCP pharmacy: discharge med rec items to review");
   if (!list.length) {
-    lines.push("No items are toggled into this message.");
-    lines.push("");
-    lines.push("Decision-support draft. Not a charted note and not a substitute for judgment.");
+    lines.push("No open items.");
     return lines.join("\n");
   }
   list.forEach((card, index) => {
-    const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
-    lines.push(`${index + 1}. ${shownAction(card)} — ${card.drug}${verified}`);
-    lines.push(`Reason: ${plainProvider(card.reason)}`);
-    if (card.suggestedSig) lines.push(`Suggested: ${card.suggestedSig}`);
-    if (card.basis) lines.push(`Basis: ${plainProvider(card.basis)}`);
-    lines.push("");
+    const first = plainProvider(card.reason).split(/ Also — /)[0].replace(/\s+/g, " ").trim().replace(/\.$/, "");
+    const sig = card.suggestedSig ? ` Suggest: ${card.suggestedSig}.` : "";
+    lines.push(`${index + 1}. ${shownAction(card)} ${card.drug}: ${first}.${sig}`);
   });
-  lines.push("Decision-support draft. Not a charted note and not a substitute for judgment.");
   return lines.join("\n");
 }
 
@@ -15140,16 +15135,28 @@ function formatSuggestionNote(result, cards) {
   lines.push("");
   const safety = list.filter((card) => card.category !== "Guideline gap");
   const gaps = list.filter((card) => card.category === "Guideline gap");
-  lines.push("Suggested reconciliation");
-  if (!safety.length) lines.push("No open suggestions.");
-  safety.forEach((card, index) => {
-    const dose = card.suggestedSig ? ` Suggested sig: ${card.suggestedSig}.` : "";
-    const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
-    const reason = plainProvider(card.reason).trim();
-    const sentence = /[.!?]$/.test(reason) ? reason : `${reason}.`;
-    lines.push(`${index + 1}. [${shownAction(card)}] ${card.drug}.${verified} ${sentence}${dose}`);
-    if (card.basis) lines.push(`   Basis: ${plainProvider(card.basis)}`);
-  });
+  const groups = [
+    ["resolved", "Interventions resolved before discharge"],
+    ["recommend", p.workflow && p.workflow.dcStatus === "admitted" ? "Recommendations not resolved before discharge (for the PCP or SNF physician)" : "Recommendations for the PCP or SNF physician"],
+    ["open", "Not yet decided"],
+  ];
+  let index = 0;
+  if (!safety.length) lines.push("Medication review: no discrepancies identified.");
+  for (const [outcome, heading] of groups) {
+    const items = safety.filter((card) => cardOutcome(card) === outcome);
+    if (!items.length) continue;
+    lines.push(`${heading}:`);
+    for (const card of items) {
+      index += 1;
+      const dose = card.suggestedSig ? ` Suggested sig: ${card.suggestedSig}.` : "";
+      const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
+      const reason = plainProvider(card.reason).trim();
+      const sentence = /[.!?]$/.test(reason) ? reason : `${reason}.`;
+      lines.push(`${index}. [${shownAction(card)}] ${card.drug}.${verified} ${sentence}${dose}`);
+      if (card.basis && outcome !== "resolved") lines.push(`   Basis: ${plainProvider(card.basis)}`);
+    }
+    lines.push("");
+  }
   for (const line of checklistNoteLines(result)) lines.push(line);
   if (gaps.length) {
     lines.push("");
@@ -15158,7 +15165,7 @@ function formatSuggestionNote(result, cards) {
     gaps.forEach((card, index) => {
       const verified = card.ai ? ` ${aiReviewTag(card)}` : "";
       const text = plainProvider(card.reason).replace(/This is a suggestion, not an order\.?/gi, "").replace(/\s+/g, " ").trim();
-      lines.push(`${safety.length + index + 1}. [${shownAction(card)}] ${text}${verified}`);
+      lines.push(`${safety.length + index + 1}. [${shownAction(card)}] ${text}${verified}${cardOutcome(card) === "resolved" ? " (addressed)" : ""}`);
     });
   }
   lines.push("");
