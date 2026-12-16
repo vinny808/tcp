@@ -9894,6 +9894,22 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 }
 
 
+/* ----- v91: version shown on the site. Bump both with every release. ----- */
+const APP_VERSION = "91";
+const APP_RELEASED = "2026-12-16T07:20:00-08:00";
+
+function formatVersionDate(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+/** "Version 91 · updated Dec 16, 2026, 7:20 AM". `updated` is when this copy was published, if known. */
+function versionLabel(updated) {
+  const when = formatVersionDate(updated || APP_RELEASED);
+  return `Version ${APP_VERSION}${when ? ` · updated ${when}` : ""}`;
+}
+
 /* ----- v90: data for the cheat sheets page, built from the same tables the rules use ----- */
 const ALLERGY_CROSS = [
   { allergy: "Penicillin", drugs: "Cephalosporins", risk: "About 1–2% overall; mostly from shared side chains. Dissimilar side chains (cefazolin, ceftriaxone, cefepime) are usually safe.", action: "Give with a dissimilar side chain unless the reaction was anaphylaxis to a cephalosporin, or SJS/TEN or DRESS.", rule: "allergy-pcn-ceph" },
@@ -15952,5 +15968,5 @@ function formatSuggestionNote(result, cards) {
 
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { cheatsheetData, cheatsheetLink, readEpicPaste, analyze, buildSuggestions, formatNote, formatMdMessage, formatSummary, parseMedList, parseLine, EXAMPLES, exampleInput };
+  module.exports = { APP_VERSION, APP_RELEASED, versionLabel, cheatsheetData, cheatsheetLink, readEpicPaste, analyze, buildSuggestions, formatNote, formatMdMessage, formatSummary, parseMedList, parseLine, EXAMPLES, exampleInput };
 }

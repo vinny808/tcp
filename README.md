@@ -36,6 +36,10 @@ Keys: Alt+1–4 jump to Patient, Lists, Review, Note; Ctrl/Cmd+Enter adds a past
 The Note step opens with an at-a-glance summary (new, changed, not on the discharge list, interventions) and a **Print note** button.
 Tools → Rule review lists rules dismissed at least half the time; a dot on Tools appears when that list has not been opened for 30 days.
 
+## Version
+
+`APP_VERSION` and `APP_RELEASED` at the top of the v91 block in `rules.js` set the version shown on the site (top bar, Tools, and page footers). Bump both, and the `CACHE` name in `sw.js`, with every release. When online, the time shown is when the running copy of `rules.js` was published.
+
 ## Cheat sheets
 
 `cheatsheets.html` has 13 sections. Allergy cross-reactivity, maximum doses, Beers plans, MME and steroid factors, and short-course antibiotic durations are built from `rules.js` (`cheatsheetData()`), so they always match the flags. Each card in Med Rec links to its section (`cheatsheetLink()`), with the drug pre-searched. Sections fold on phones and each one prints on its own.

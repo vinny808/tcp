@@ -186,6 +186,8 @@ section.sheet.closed>.sec-body{display:none}
  th{background:#eee!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .sec-toggle::before{content:""!important}
 }
+.top-version{align-self:center;color:#d9dce2;font-size:.85rem;font-weight:700}
+.app-version{font-weight:700}
 </style>
 </head>
 <body>
@@ -193,7 +195,7 @@ section.sheet.closed>.sec-body{display:none}
 <header class="top">
   <h1>Cheat sheets</h1>
   <p class="sub">Potassium, kidney and weight dosing, heart failure, QT, SNF orders, allergies, maximum doses, anticoagulation, Beers, antibiotic durations and conversions. Works offline.</p>
-  <p class="top-links"><a id="back-b" href="medrec-b.html">← Back to Med Rec</a></p>
+  <p class="top-links"><a id="back-b" href="medrec-b.html">← Back to Med Rec</a><span class="app-version top-version"></span></p>
   <p class="disclaimer">Clinical reference only. Verify against current labeling and your institution's policy. Where a dose depends on the indication, this page says to check labeling.</p>
 </header>
 
@@ -631,7 +633,7 @@ section.sheet.closed>.sec-body{display:none}
 </ul>
 <p>Entries are conservative on purpose. Some numbers vary by indication, product or label version. When in doubt, check the label.</p>
 </footer>
-<footer class="edu-footer" id="edu-footer">For educational use only — not medical advice. <details><summary>Disclaimer</summary><p class="edu-full">For educational use only. TCP MedRec is a study and reference aid. It is not medical advice and does not replace professional clinical judgment, prescriber orders, or your institution's policies and references. Verify all information independently before acting on it. Provided "as is" without warranties of any kind; the author accepts no liability for errors, omissions, or outcomes arising from its use. Do not enter patient-identifying information. Not affiliated with or endorsed by any employer or health system.</p></details></footer>
+<footer class="edu-footer" id="edu-footer"><span class="app-version"></span><br>For educational use only — not medical advice. <details><summary>Disclaimer</summary><p class="edu-full">For educational use only. TCP MedRec is a study and reference aid. It is not medical advice and does not replace professional clinical judgment, prescriber orders, or your institution's policies and references. Verify all information independently before acting on it. Provided "as is" without warranties of any kind; the author accepts no liability for errors, omissions, or outcomes arising from its use. Do not enter patient-identifying information. Not affiliated with or endorsed by any employer or health system.</p></details></footer>
 <button type="button" class="topbtn" id="top">Top</button>
 </main>
 </div>
@@ -800,6 +802,24 @@ section.sheet.closed>.sec-body{display:none}
   if(q.value.trim()){sections.forEach(function(s){if(s.querySelector('tbody tr:not(.hide)'))setOpen(s,true);});}
   openTarget();
   syncAll();
+})();
+</script>
+<script>
+/* v91: version and publish time. The time comes from the Last-Modified header of rules.js as served
+   (through the offline cache too), so it shows when the copy you are running was published. */
+(function(){
+  function paint(updated){
+    if(typeof versionLabel!=='function')return;
+    var text=versionLabel(updated);
+    [].forEach.call(document.querySelectorAll('.app-version'),function(n){n.textContent=text;});
+  }
+  function start(){
+    paint();
+    try{
+      fetch('rules.js',{method:'GET'}).then(function(r){var lm=r.headers.get('last-modified');if(lm){var d=new Date(lm);var rel=new Date(typeof APP_RELEASED!=='undefined'?APP_RELEASED:0);if(!isNaN(d)&&d>=rel)paint(d);}}).catch(function(){});
+    }catch(e){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
 </body>
