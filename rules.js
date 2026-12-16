@@ -608,6 +608,42 @@ const DRUGS = [
   D("aluminum-magnesium-carbonate", "Aluminum hydroxide/magnesium carbonate", ["gaviscon", "aluminum hydroxide magnesium carbonate"], ["antacid", "aluminum", "magnesium"]),
   D("exenatide", "Exenatide", ["byetta", "bydureon", "bydureon bcise"], ["diabetes_noninsulin", "glp1"]),
   D("probenecid", "Probenecid", ["probalan"], ["uricosuric"]),
+  // v88: drugs that were not recognized in a 280-drug discharge-list test, plus allergy cross-reactivity partners.
+  D("anastrozole", "Anastrozole", ["arimidex"], ["antineoplastic", "aromatase_inhibitor"]),
+  D("letrozole", "Letrozole", ["femara"], ["antineoplastic", "aromatase_inhibitor"]),
+  D("benzonatate", "Benzonatate", ["tessalon", "tessalon perles"], ["antitussive"]),
+  D("guaifenesin", "Guaifenesin", ["mucinex", "robitussin"], ["expectorant"]),
+  D("loperamide", "Loperamide", ["imodium"], ["antidiarrheal"]),
+  D("methimazole", "Methimazole", ["tapazole"], ["antithyroid"]),
+  D("terazosin", "Terazosin", ["hytrin"], ["antihypertensive", "bph", "beers"]),
+  D("pentoxifylline", "Pentoxifylline", ["trental"], ["hemorheologic"]),
+  D("febuxostat", "Febuxostat", ["uloric"], ["gout"]),
+  D("isoniazid", "Isoniazid", ["inh", "nydrazid"], ["antibiotic", "antituberculosis"]),
+  D("daptomycin", "Daptomycin", ["cubicin"], ["antibiotic"]),
+  D("clobetasol", "Clobetasol", ["temovate", "clobex"], ["steroid_topical", "topical"]),
+  D("mometasone", "Mometasone cream", ["mometasone", "elocon", "mometasone cream", "mometasone ointment"], ["steroid_topical", "topical"]),
+  D("terbinafine", "Terbinafine", ["lamisil"], ["antifungal"]),
+  D("permethrin", "Permethrin", ["elimite", "nix"], ["topical", "antiparasitic"]),
+  D("bacitracin", "Bacitracin", ["bacitracin ointment"], ["topical", "antibiotic_topical"]),
+  D("cinacalcet", "Cinacalcet", ["sensipar"], ["calcimimetic"]),
+  D("sodium-chloride-tab", "Sodium chloride tablets", ["sodium chloride tab", "sodium chloride tablet", "sodium chloride tablets", "salt tablet", "salt tablets", "salt tabs", "nacl tab", "nacl tablet", "nacl tablets", "sodium chloride 1 g", "sodium chloride 1 gram", "sodium chloride 1 gm"], ["supplement", "electrolyte"]),
+  D("desmopressin", "Desmopressin", ["ddavp", "noctiva", "nocdurna"], ["antidiuretic"]),
+  D("tolvaptan", "Tolvaptan", ["samsca", "jynarque"], ["vaptan"]),
+  D("bethanechol", "Bethanechol", ["urecholine"], ["cholinergic"]),
+  D("phenazopyridine", "Phenazopyridine", ["pyridium", "azo", "azo urinary pain relief"], ["urinary_analgesic"]),
+  D("scopolamine", "Scopolamine", ["transderm scop", "scopolamine patch"], ["anticholinergic", "antiemetic", "beers"]),
+  D("apremilast", "Apremilast", ["otezla"], ["immunomodulator"]),
+  D("adalimumab", "Adalimumab", ["humira", "amjevita", "hadlima", "hyrimoz", "cyltezo", "yusimry", "idacio", "hulio", "yuflyma", "simlandi"], ["immunosuppressant", "tnf_inhibitor"]),
+  D("molnupiravir", "Molnupiravir", ["lagevrio"], ["antiviral"]),
+  D("chlorhexidine", "Chlorhexidine", ["peridex", "chlorhexidine gluconate", "hibiclens"], ["topical", "antiseptic"]),
+  D("artificial-tears", "Artificial tears", ["artificial tear", "refresh tears", "systane", "carboxymethylcellulose eye drops", "lubricant eye drops"], ["ophthalmic"]),
+  D("brimonidine", "Brimonidine", ["alphagan", "alphagan p"], ["ophthalmic"]),
+  D("dorzolamide", "Dorzolamide", ["trusopt", "cosopt", "dorzolamide timolol"], ["ophthalmic"]),
+  D("pyridoxine", "Pyridoxine (vitamin B6)", ["vitamin b6", "b6"], ["supplement"]),
+  D("ceftazidime", "Ceftazidime", ["fortaz", "tazicef", "avycaz", "ceftazidime avibactam"], ["antibiotic", "cephalosporin"]),
+  D("aztreonam", "Aztreonam", ["azactam"], ["antibiotic"]),
+  D("primidone", "Primidone", ["mysoline"], ["anticonvulsant"], { cms: "cns" }),
+  D("oxymorphone", "Oxymorphone", ["opana"], ["opioid", "analgesic"]),
 ];
 
 const ALIASES = [];
@@ -753,7 +789,7 @@ function allergyIdsFromText(text) {
   }
   if (/penicillin|\bpcn\b|amoxicillin|ampicillin/.test(t)) ids.add("penicillin");
   if (/cephalosporin|keflex|ceftriaxone|cephalexin/.test(t)) ids.add("cephalosporin");
-  if (/\bnsaid\b|ibuprofen|naproxen|meloxicam|diclofenac/.test(t)) ids.add("nsaid");
+  if (/\bnsaids?\b|non-?steroidal|ibuprofen|naproxen|meloxicam|diclofenac|motrin|advil|aleve/.test(t)) ids.add("nsaid");
   if (/\baspirin\b|\basa\b/.test(t)) ids.add("aspirin");
   if (/opioid|codeine|morphine|hydrocodone|oxycodone|tramadol/.test(t)) ids.add("opioid");
   if (/\bace-i\b/.test(t) || (/ace inhibitor|\bacei\b|lisinopril|enalapril|ramipril/.test(t) && /allerg|angioedema|reaction|rash|swelling|hives|intoleran|cough/.test(t))) {
@@ -768,7 +804,7 @@ function allergyIdsFromText(text) {
   if (/\bmorphine\b/.test(t)) ids.add("morphine");
   if (/iodinated contrast|\bcontrast dye\b|\biohexol\b|\bcontrast\b/.test(t)) ids.add("contrast");
   if (/\blatex\b/.test(t)) ids.add("latex");
-  if (/anticonvulsant|carbamazepine|phenytoin|lamotrigine|levetiracetam/.test(t)) ids.add("anticonvulsant");
+  if (/anticonvulsant|carbamazepine|oxcarbazepine|phenytoin|lamotrigine|phenobarbital|tegretol|dilantin|lamictal/.test(t)) ids.add("anticonvulsant");
   if (/\bstatins?\b|\bstatin\(s\)\b|atorvastatin|rosuvastatin|simvastatin|pravastatin/.test(t)) ids.add("statin");
   if (/heparin|enoxaparin/.test(t)) ids.add("heparin");
   if (/local anesthetic|lidocaine|bupivacaine/.test(t)) ids.add("anesthetic");
@@ -7520,7 +7556,8 @@ function analyze(input = {}) {
       ["clindamycin", /clindamycin/],
       ["heparin", /heparin|enoxaparin/],
       ["statin", /statin|atorvastatin|rosuvastatin|simvastatin|pravastatin/],
-      ["anticonvulsant", /carbamazepine|phenytoin|lamotrigine|levetiracetam|anticonvulsant/],
+      // v88: aromatic anticonvulsants only; levetiracetam and valproate do not cross-react.
+      ["anticonvulsant", /carbamazepine|oxcarbazepine|phenytoin|phenobarbital|lamotrigine|primidone/],
       ["contrast", /contrast|iohexol/],
       ["latex", /latex/],
       ["anesthetic", /lidocaine|bupivacaine|anesthetic/],
@@ -9122,6 +9159,8 @@ function analyze(input = {}) {
       else if (hasClass(med, "muscle_relaxant")) detail = "Muscle relaxants are on the Beers list in older adults (sedation, falls, anticholinergic effects) and usually need a short stop date.";
       else if (hasClass(med, "antihistamine")) detail = "Strong anticholinergic antihistamines are on the Beers list (confusion, constipation, urinary retention, falls).";
       else if (hasClass(med, "antipsychotic")) detail = "Antipsychotics are on the Beers list in older adults unless a specific diagnosis (schizophrenia, bipolar, or a short course for true harm) justifies them.";
+      else if (med.drugId === "terazosin" || med.drugId === "doxazosin" || med.drugId === "prazosin") detail = "Beers lists nonselective alpha-1 blockers as antihypertensives to avoid in older adults (orthostatic hypotension, falls). Fine for BPH if blood pressure and orthostatics are checked.";
+      else if (med.drugId === "scopolamine") detail = "Scopolamine is a strong anticholinergic on the Beers list (confusion, urinary retention, constipation).";
       else if (med.drugId === "glyburide") detail = "Glyburide is on the Beers list because hypoglycemia can be prolonged.";
       else if (hasClass(med, "tca")) detail = "This tricyclic is on the Beers list (anticholinergic effects, orthostasis, falls).";
       else if (med.drugId === "nifedipine") detail = "Immediate-release nifedipine is on the Beers list. If this is an extended-release product, the sig should say XL or ER.";
@@ -9200,11 +9239,423 @@ function analyze(input = {}) {
   applyV83Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, hosp: hosp.filter((med) => !med.unparsed), rows, crcl, snf, flags });
   applyV84Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl, snf });
   applyV85Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl, snf });
+  applyV88DrugRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl });
+  applyV88Allergy({ add, patient, dc: dcMeds, flags });
+  applyV88MaxDose({ add, patient, dc: dcMeds, crcl, flags });
   tidyV80Flags(flags, patient);
 
   sortFlags(flags);
   const hfAvoid = [...new Set(flags.filter((flag) => HF_AVOID_RULES.has(flag.ruleId)).flatMap((flag) => String(flag.key || "").split("+")).filter(Boolean))];
   return { patient, pta, hosp, dc, threeWay, rows: splitRows, flags, crcl, crclCalc, hfref, chf, snf, hfAvoid };
+}
+
+/* ----- v88: allergy expansion -----
+   1. Any drug named in the allergy text is matched against the whole drug table (brands too).
+   2. Class names in the plural ("NSAIDs", "beta blockers", "carbapenems").
+   3. Cross-reactivity: aspirin and NSAIDs, phenanthrene opioids, dopamine-blocking antiemetics and
+      antipsychotics, ceftazidime and aztreonam, aromatic anticonvulsants, penicillin and carbapenems. */
+const AROMATIC_AEDS = new Set(["carbamazepine", "oxcarbazepine", "phenytoin", "fosphenytoin", "phenobarbital", "lamotrigine", "primidone"]);
+const PHENANTHRENE_OPIOIDS = new Set(["morphine", "codeine", "hydrocodone", "hydrocodone-apap", "hydromorphone", "oxycodone", "oxycodone-apap", "oxymorphone", "apap-codeine"]);
+const DOPAMINE_BLOCKERS = new Set(["haloperidol", "prochlorperazine", "metoclopramide", "promethazine", "chlorpromazine", "droperidol", "perphenazine", "trimethobenzamide"]);
+const CARBAPENEMS = new Set(["meropenem", "ertapenem", "imipenem-cilastatin", "imipenem"]);
+const ALLERGY_CLASS_WORDS = [
+  [/\bnsaids?\b|non-?steroidal/i, (med) => hasClass(med, "nsaid") && med.drugId !== "aspirin", "NSAID"],
+  [/\bbeta[- ]?blockers?\b/i, (med) => hasClass(med, "beta_blocker"), "beta blocker"],
+  [/\bcarbapenems?\b/i, (med) => CARBAPENEMS.has(med.drugId), "carbapenem"],
+  [/\bcephalosporins?\b/i, (med) => hasClass(med, "cephalosporin"), "cephalosporin"],
+  [/\b(?:fluoro)?quinolones?\b/i, (med) => hasClass(med, "quinolone"), "fluoroquinolone"],
+  [/\bsulfonylureas?\b/i, (med) => hasClass(med, "sulfonylurea"), "sulfonylurea"],
+  [/\bbenzodiazepines?\b|\bbenzos\b/i, (med) => hasClass(med, "benzo"), "benzodiazepine"],
+  [/\bphenothiazines?\b|\bantiemetics?\b.*\b(?:eps|dystonia)/i, (med) => DOPAMINE_BLOCKERS.has(med.drugId), "dopamine-blocking antiemetic"],
+  [/\b(?:arbs?|angiotensin receptor blockers?)\b/i, (med) => hasClass(med, "arb"), "ARB"],
+  [/\bstatins?\b/i, (med) => hasClass(med, "statin"), "statin"],
+  [/\b(?:ssris?)\b/i, (med) => hasClass(med, "ssri"), "SSRI"],
+];
+const SEVERE_REACTION_RE = /anaphyla|angioedema|swelling|throat|stridor|bronchospasm|wheez|shortness of breath|\bsob\b|sjs|stevens|ten\b|toxic epidermal|dress|blister|desquam|hives|urticaria|hypotension|seizure|hit\b|thrombocytopenia|agranulocytosis|hepatitis|pancreatitis|nephritis|serum sickness/i;
+const INTOLERANCE_RE = /intoleran|nausea|vomit|gi upset|upset stomach|stomach|diarrhea|constipat|dizz|drows|sleepy|headache|cough|myalgia|muscle ache|itch(?:ing)?\s*only|jittery|insomnia|dry mouth|fatigue|side effect/i;
+
+function allergyEntries(text) {
+  return String(text || "").split(/\n+|;\s*/).map((line) => line.trim()).filter(Boolean)
+    .filter((line) => !/^(?:nkda|nka|no known (?:drug )?allerg)/i.test(line))
+    .map((line) => {
+      const m = line.match(/^([^:(\-–—]+?)\s*(?:[:(\-–—]\s*(.*?))?\)?$/);
+      const allergen = (m ? m[1] : line).trim();
+      const reaction = (m && m[2] ? m[2] : "").trim();
+      const drug = lookupInText(allergen);
+      return { line, allergen, reaction, drugId: drug ? drug.id : "", drugLabel: drug ? drug.label : "", severe: SEVERE_REACTION_RE.test(reaction || line), intolerance: !SEVERE_REACTION_RE.test(reaction || line) && INTOLERANCE_RE.test(reaction || line) };
+    });
+}
+
+function applyV88Allergy({ add, patient, dc, flags }) {
+  const entries = allergyEntries(patient.allergiesText);
+  if (!entries.length) return;
+  const flagged = (med) => flags.some((flag) => /^allergy-/.test(flag.ruleId) && (flag.key === med.drugId || String(flag.key || "").split("+").includes(med.drugId)));
+  const sev = (entry) => (entry.intolerance ? "moderate" : "high");
+  const reactionText = (entry) => (entry.reaction ? ` (${entry.reaction})` : " (reaction not recorded)");
+
+  for (const med of dc) {
+    if (!med.drugId || flagged(med)) continue;
+    // 1. The same drug is named in the allergy list.
+    const same = entries.find((entry) => entry.drugId && entry.drugId === med.drugId);
+    if (same) {
+      add({
+        ruleId: "allergy-same-drug",
+        key: med.drugId,
+        category: "Allergy",
+        severity: sev(same),
+        drug: lineLabel(med),
+        title: same.intolerance ? `${med.label} is on the discharge list and listed as an intolerance` : `${med.label} is on the discharge list and listed as an allergy`,
+        why: `Allergy list: "${same.line}"${same.reaction ? "" : " with no reaction recorded"}. ${lineLabel(med)} is the same drug.`,
+        recommendation: same.intolerance
+          ? "Confirm the patient tolerates it now (an intolerance is not an allergy), and document that so the next team does not stop it."
+          : "Do not discharge it unless the reaction is confirmed not to be an allergy or tolerance is documented this admission. Choose another drug and document the reaction.",
+        basis: "TCP checklist: a drug allergy needs the reaction, severity, and any prior tolerance, or an alternative.",
+        rank: 0,
+      });
+      continue;
+    }
+    // 2. A class named in the allergy list.
+    for (const [re, test, label] of ALLERGY_CLASS_WORDS) {
+      const entry = entries.find((item) => re.test(item.allergen));
+      if (!entry || !test(med)) continue;
+      add({
+        ruleId: "allergy-class",
+        key: med.drugId,
+        category: "Allergy",
+        severity: sev(entry),
+        drug: lineLabel(med),
+        title: `${med.label} is a ${label}, and ${label}s are listed as an allergy`,
+        why: `Allergy list: "${entry.line}"${reactionText(entry)}. ${lineLabel(med)} is in that class.`,
+        recommendation: "Confirm which drug caused the reaction and whether this one has been tolerated. Choose another class if it is a true allergy.",
+        basis: "TCP checklist: class allergy with no tolerance documented.",
+        rank: 0,
+      });
+      break;
+    }
+  }
+
+  const cross = (ruleId, med, entry, title, why, recommendation, basis, severity) => {
+    if (flagged(med) || flags.some((flag) => flag.ruleId === ruleId && flag.key === med.drugId)) return;
+    add({ ruleId, key: med.drugId, category: "Allergy", severity, drug: lineLabel(med), title, why: `Allergy list: "${entry.line}"${reactionText(entry)}. ${why}`, recommendation, basis, rank: 1 });
+  };
+  const byIds = (set) => entries.find((entry) => set.has(entry.drugId));
+
+  // 3a. Aspirin allergy and nonselective NSAIDs (aspirin-exacerbated respiratory disease, NSAID urticaria).
+  const asa = entries.find((entry) => entry.drugId === "aspirin" || /\baspirin\b|\basa\b/i.test(entry.allergen));
+  if (asa && !asa.intolerance) {
+    for (const med of dc.filter((item) => hasClass(item, "nsaid") && item.drugId !== "aspirin" && item.drugId !== "celecoxib")) {
+      cross("allergy-aspirin-nsaid", med, asa, `${med.label} with an aspirin allergy`,
+        `${lineLabel(med)} is a nonselective NSAID. Respiratory and urticarial aspirin reactions usually cross-react with COX-1 inhibiting NSAIDs.`,
+        "Avoid nonselective NSAIDs. Acetaminophen is preferred; celecoxib is usually tolerated in aspirin-exacerbated respiratory disease if an NSAID is needed.",
+        "AAAAI/ACAAI drug allergy practice parameter (2022): NSAID hypersensitivity cross-reactivity.", "high");
+    }
+  }
+  // 3b. Phenanthrene opioids.
+  const opi = byIds(PHENANTHRENE_OPIOIDS) || entries.find((entry) => /\b(?:morphine|codeine|hydrocodone|hydromorphone|oxycodone|norco|vicodin|percocet|dilaudid|tylenol #?3)\b/i.test(entry.allergen));
+  if (opi && !opi.intolerance) {
+    for (const med of dc.filter((item) => PHENANTHRENE_OPIOIDS.has(item.drugId) && item.drugId !== opi.drugId)) {
+      cross("allergy-opioid-cross", med, opi, `${med.label} is related to the listed opioid allergy`,
+        `${lineLabel(med)} and ${opi.drugLabel || opi.allergen} are both phenanthrene opioids. Most opioid "allergies" are itching from histamine release; a true allergy can cross-react within this group.`,
+        "Confirm the reaction. Itching or nausea alone is not an allergy. If it was a true allergy, a different structural class (fentanyl, methadone) is less likely to cross-react.",
+        "Opioid allergy cross-reactivity by chemical class (phenanthrenes vs. phenylpiperidines vs. diphenylheptanes).", opi.severe ? "high" : "moderate");
+    }
+  }
+  // 3c. Dopamine-blocking antiemetics and antipsychotics (dystonia, EPS, NMS).
+  const dopa = byIds(DOPAMINE_BLOCKERS);
+  if (dopa) {
+    for (const med of dc.filter((item) => DOPAMINE_BLOCKERS.has(item.drugId) && item.drugId !== dopa.drugId)) {
+      cross("allergy-dopamine-cross", med, dopa, `${med.label} with a listed ${dopa.drugLabel.toLowerCase()} reaction`,
+        `${lineLabel(med)} also blocks dopamine. Dystonia, akathisia, or other extrapyramidal reactions recur across this group.`,
+        "Prefer ondansetron for nausea, and note the reaction on the order.",
+        "Product labeling (extrapyramidal reactions) for haloperidol, prochlorperazine, metoclopramide, and promethazine.", "moderate");
+    }
+  }
+  // 3d. Ceftazidime and aztreonam share an identical side chain.
+  const cfz = entries.find((entry) => entry.drugId === "ceftazidime" || entry.drugId === "aztreonam");
+  if (cfz) {
+    for (const med of dc.filter((item) => (item.drugId === "ceftazidime" || item.drugId === "aztreonam") && item.drugId !== cfz.drugId)) {
+      cross("allergy-side-chain", med, cfz, `${med.label} shares a side chain with the listed ${cfz.drugLabel.toLowerCase()} allergy`,
+        `${lineLabel(med)} and ${cfz.drugLabel} have an identical R1 side chain, the main source of beta-lactam cross-reactivity.`,
+        "Choose an agent with a dissimilar side chain, or confirm tolerance.",
+        "AAAAI/ACAAI 2022 drug allergy practice parameter: beta-lactam side-chain cross-reactivity.", "high");
+    }
+  }
+  // 3e. Aromatic anticonvulsants.
+  const aed = byIds(AROMATIC_AEDS);
+  if (aed) {
+    for (const med of dc.filter((item) => AROMATIC_AEDS.has(item.drugId) && item.drugId !== aed.drugId)) {
+      cross("allergy-aromatic-aed", med, aed, `${med.label} can cross-react with the listed ${aed.drugLabel.toLowerCase()} allergy`,
+        `${lineLabel(med)} and ${aed.drugLabel} are aromatic anticonvulsants. Rash, SJS/TEN, and DRESS cross-react in up to 20–60% of patients.`,
+        "Use a non-aromatic anticonvulsant (levetiracetam, valproate, gabapentin) unless neurology has documented tolerance.",
+        "Aromatic antiepileptic drug hypersensitivity cross-reactivity (AAN/ILAE guidance; product labeling).", aed.severe || !aed.reaction ? "high" : "moderate");
+    }
+  }
+  // 3f. Penicillin and carbapenems: low risk, information only.
+  const pcn = entries.find((entry) => /penicillin|\bpcn\b|amoxicillin|ampicillin|augmentin/i.test(entry.allergen));
+  if (pcn) {
+    for (const med of dc.filter((item) => CARBAPENEMS.has(item.drugId))) {
+      cross("allergy-pcn-carbapenem", med, pcn, `${med.label} with a penicillin allergy: low cross-reactivity`,
+        `${lineLabel(med)} is a carbapenem. Cross-reactivity with penicillin is under 1%.`,
+        "Usually fine to give; document the decision so the next team is not alarmed. Avoid only after a severe non-IgE reaction (SJS/TEN, DRESS).",
+        "AAAAI/ACAAI 2022 drug allergy practice parameter.", "info");
+    }
+  }
+}
+
+/* ----- v88: rules for drugs added to the table ----- */
+function applyV88DrugRules({ add, patient, pta, dc, crcl }) {
+  const age = patient.age;
+  const older = age != null && age >= 65;
+  const onHome = (med) => pta.some((item) => item.drugId && item.drugId === med.drugId);
+  for (const med of dc) {
+    const id = med.drugId;
+    if (id === "phenazopyridine" && (!med.durationDays || med.durationDays > 2 || (crcl != null && crcl < 50))) {
+      add({
+        ruleId: "phenazopyridine-limit", key: id, category: "Duration", severity: crcl != null && crcl < 50 ? "high" : "moderate", drug: lineLabel(med),
+        title: crcl != null && crcl < 50 ? `Phenazopyridine at CrCl ${crcl} mL/min` : "Phenazopyridine without a 2-day limit",
+        why: `${lineLabel(med)}. It is for symptom relief only while an antibiotic works.${crcl != null && crcl < 50 ? " It accumulates with reduced kidney function (methemoglobinemia, hemolysis)." : ""}`,
+        recommendation: crcl != null && crcl < 50 ? "Recommend stopping it; use acetaminophen for discomfort." : "Limit to 2 days with a stop date, and warn about orange urine and staining of contact lenses.",
+        basis: "Phenazopyridine labeling: use no longer than 2 days with an antibacterial; avoid in renal insufficiency. AGS Beers (avoid at CrCl < 50 in some references).",
+        rank: 3,
+      });
+    }
+    if (id === "desmopressin" && older) {
+      add({
+        ruleId: "desmopressin-older", key: id, category: "DDI", severity: patient.na != null && patient.na < 135 ? "high" : "moderate", drug: lineLabel(med),
+        title: `Desmopressin at age ${age}: hyponatremia risk`,
+        why: `${lineLabel(med)}.${patient.na != null ? ` Sodium ${patient.na}.` : " No sodium entered."} Older adults have a high risk of hyponatremia on desmopressin, especially for nocturia.`,
+        recommendation: "Avoid for nocturia. If it is for diabetes insipidus, check sodium within 1 week and after any dose change.",
+        basis: "2023 AGS Beers Criteria: avoid desmopressin for nocturia or nocturnal polyuria (high risk of hyponatremia).",
+        rank: 2,
+      });
+    }
+    if (id === "tolvaptan") {
+      add({
+        ruleId: "tolvaptan-monitor", key: id, category: "Monitor", severity: "high", drug: lineLabel(med),
+        title: "Tolvaptan needs a sodium and liver plan",
+        why: `${lineLabel(med)}. Overly fast sodium correction can cause osmotic demyelination, and tolvaptan can injure the liver; for hyponatremia it is limited to 30 days.`,
+        recommendation: "Confirm the sodium check within 24–48 hours after any start or restart, liver tests, no fluid restriction in the first 24 hours, and a 30-day stop date for hyponatremia use.",
+        basis: "Tolvaptan (Samsca) boxed warning and labeling.",
+        rank: 1,
+      });
+    }
+    if (id === "loperamide") {
+      const cdiff = problemOn(patient, "cdiff") || /c\.?\s*diff|clostridi/i.test(`${patient.problems || ""} ${patient.monitoringNotes || ""}`);
+      const daily = med.strengthValue != null ? med.strengthValue * (med.dosesPerDay || 1) : null;
+      if (cdiff || (daily != null && daily > 16)) {
+        add({
+          ruleId: "loperamide-caution", key: id, category: cdiff ? "DDI" : "Dose adjustment", severity: "high", drug: lineLabel(med),
+          title: cdiff ? "Loperamide with C. difficile" : `Loperamide ${daily} mg/day is above the 16 mg maximum`,
+          why: cdiff ? "C. difficile is on the problem list. Antimotility drugs can worsen toxin retention and toxic megacolon." : "High loperamide doses cause QT prolongation, torsades, and cardiac arrest.",
+          recommendation: cdiff ? "Recommend stopping loperamide while C. difficile is being treated." : "Limit to 16 mg/day (8 mg/day OTC).",
+          basis: cdiff ? "IDSA/SHEA C. difficile guideline: avoid antimotility agents in active infection." : "FDA 2016 and 2018 safety communications on high-dose loperamide.",
+          rank: 1,
+        });
+      }
+    }
+    if (id === "febuxostat" && (problemOn(patient, "cad") || problemOn(patient, "acs") || problemOn(patient, "stroke") || problemOn(patient, "hf"))) {
+      add({
+        ruleId: "febuxostat-cv", key: id, category: "Optimization", severity: "moderate", drug: lineLabel(med),
+        title: "Febuxostat with cardiovascular disease",
+        why: `${lineLabel(med)}. Cardiovascular disease is on the problem list. Febuxostat has a boxed warning for higher cardiovascular death than allopurinol.`,
+        recommendation: "Confirm allopurinol was not tolerated or failed; otherwise allopurinol is preferred.",
+        basis: "Febuxostat boxed warning (FDA 2019); ACR 2020 gout guideline prefers allopurinol.",
+        rank: 4,
+      });
+    }
+    if (id === "isoniazid" && !dc.some((item) => item.drugId === "pyridoxine")) {
+      add({
+        ruleId: "isoniazid-b6", key: id, category: "Omission", severity: "moderate", drug: lineLabel(med),
+        title: "Isoniazid without pyridoxine (vitamin B6)",
+        why: `${lineLabel(med)} and no pyridoxine. B6 prevents isoniazid neuropathy, especially with diabetes, alcohol use, malnutrition, CKD, HIV, pregnancy, or older age.`,
+        recommendation: "Recommend pyridoxine 25–50 mg daily, and liver tests at baseline and with symptoms.",
+        basis: "ATS/CDC/IDSA tuberculosis treatment guidelines.",
+        rank: 4,
+      });
+    }
+    if (id === "daptomycin" && dc.some((item) => hasClass(item, "statin"))) {
+      const statin = dc.find((item) => hasClass(item, "statin"));
+      add({
+        ruleId: "ddi-daptomycin-statin", key: `${id}+${statin.drugId}`, category: "DDI", severity: "moderate", drug: `${med.label} + ${statin.label}`,
+        title: "Daptomycin with a statin: myopathy",
+        why: `${lineLabel(med)} with ${lineLabel(statin)}. Both can raise CK and cause myopathy.`,
+        recommendation: "Consider holding the statin during daptomycin, and confirm weekly CK on the OPAT or SNF orders.",
+        basis: "Daptomycin labeling: consider suspending HMG-CoA reductase inhibitors; monitor CK weekly.",
+        rank: 3,
+      });
+    }
+    if (id === "methimazole" && !onHome(med)) {
+      add({
+        ruleId: "methimazole-counsel", key: id, category: "Monitor", severity: "info", drug: lineLabel(med),
+        title: "New methimazole: agranulocytosis counseling",
+        why: `${lineLabel(med)} is new. Agranulocytosis is rare but can be fatal.`,
+        recommendation: "Counsel to stop and get a CBC for fever or sore throat; check liver tests and a CBC at follow-up.",
+        basis: "2016 ATA hyperthyroidism guideline; methimazole labeling.",
+        hideMd: true,
+        rank: 8,
+      });
+    }
+    if (id === "bethanechol" && (problemOn(patient, "asthma") || problemOn(patient, "copd") || /brady/i.test(`${patient.problems || ""}`))) {
+      add({
+        ruleId: "bethanechol-caution", key: id, category: "DDI", severity: "moderate", drug: lineLabel(med),
+        title: "Bethanechol with asthma, COPD, or bradycardia",
+        why: `${lineLabel(med)} is cholinergic. It can cause bronchospasm and slow the heart.`,
+        recommendation: "Confirm the indication and that the prescriber accepts the risk, or use an alternative for urinary retention.",
+        basis: "Bethanechol labeling: contraindicated in asthma, bradycardia, and coronary artery disease.",
+        rank: 3,
+      });
+    }
+    if (id === "cinacalcet" && !onHome(med)) {
+      add({
+        ruleId: "cinacalcet-monitor", key: id, category: "Monitor", severity: "info", drug: lineLabel(med),
+        title: "New cinacalcet: calcium check",
+        why: `${lineLabel(med)} is new. It can lower calcium and prolong the QT.`,
+        recommendation: "Confirm a calcium level within 1 week of starting, and avoid starting if calcium is below the lower limit of normal.",
+        basis: "Cinacalcet labeling.",
+        hideMd: true,
+        rank: 8,
+      });
+    }
+  }
+}
+
+/* ----- v88: maximum daily dose table -----
+   daily: usual adult maximum per day (mg). older: {age, daily} lower ceiling from labeling or Beers.
+   renal: [{below: CrCl, daily}] ceilings, lowest matching wins. Sources: product labeling unless noted. */
+const MAX_DOSE = {
+  citalopram: { daily: 40, older: { age: 61, daily: 20 }, note: "QT prolongation above 20 mg/day after age 60 (FDA 2011/2012)." },
+  escitalopram: { daily: 20, older: { age: 65, daily: 10 }, note: "Labeling recommends 10 mg/day in older adults." },
+  sertraline: { daily: 200 },
+  fluoxetine: { daily: 80 },
+  paroxetine: { daily: 60, older: { age: 65, daily: 40 } },
+  duloxetine: { daily: 120, renal: [{ below: 30, daily: 0 }] },
+  venlafaxine: { daily: 375 },
+  mirtazapine: { daily: 45 },
+  bupropion: { daily: 450, note: "Seizure risk rises above 450 mg/day." },
+  buspirone: { daily: 60 },
+  quetiapine: { daily: 800 },
+  olanzapine: { daily: 20 },
+  risperidone: { daily: 16 },
+  aripiprazole: { daily: 30 },
+  prochlorperazine: { daily: 40 },
+  lorazepam: { daily: 10 },
+  alprazolam: { daily: 10 },
+  clonazepam: { daily: 20 },
+  diazepam: { daily: 40 },
+  zolpidem: { daily: 10, older: { age: 65, daily: 5 }, note: "FDA recommends 5 mg for women and older adults." },
+  gabapentin: { daily: 3600, renal: [{ below: 60, daily: 1400 }, { below: 30, daily: 700 }, { below: 15, daily: 300 }] },
+  pregabalin: { daily: 600, renal: [{ below: 60, daily: 300 }, { below: 30, daily: 150 }, { below: 15, daily: 75 }] },
+  tramadol: { daily: 400, older: { age: 76, daily: 300 }, renal: [{ below: 30, daily: 200 }] },
+  colchicine: { daily: 1.8, renal: [{ below: 30, daily: 0.6 }], note: "Flare: 1.2 mg then 0.6 mg one hour later. Prophylaxis: 0.6 mg once or twice daily; CrCl < 30 start 0.3 mg/day." },
+  allopurinol: { daily: 800 },
+  febuxostat: { daily: 80 },
+  metformin: { daily: 2550, renal: [{ below: 45, daily: 1000 }, { below: 30, daily: 0 }] },
+  glipizide: { daily: 40 },
+  glimepiride: { daily: 8 },
+  sitagliptin: { daily: 100, renal: [{ below: 45, daily: 50 }, { below: 30, daily: 25 }] },
+  lisinopril: { daily: 80 },
+  losartan: { daily: 100 },
+  amlodipine: { daily: 10 },
+  "metoprolol-tartrate": { daily: 450 },
+  "metoprolol-succinate": { daily: 400 },
+  metoprolol: { daily: 450 },
+  carvedilol: { daily: 100, note: "Heart failure: 25 mg twice daily, or 50 mg twice daily above 85 kg." },
+  atorvastatin: { daily: 80 },
+  rosuvastatin: { daily: 40, renal: [{ below: 30, daily: 10 }] },
+  simvastatin: { daily: 40, note: "80 mg is restricted to patients already on it for 12 months without myopathy (FDA 2011)." },
+  pravastatin: { daily: 80 },
+  lovastatin: { daily: 80 },
+  hydrochlorothiazide: { daily: 50 },
+  hydralazine: { daily: 300 },
+  "isosorbide-mononitrate": { daily: 240 },
+  diltiazem: { daily: 480 },
+  verapamil: { daily: 480 },
+  clonidine: { daily: 2.4 },
+  terazosin: { daily: 20 },
+  digoxin: { daily: 0.25, older: { age: 65, daily: 0.125 }, renal: [{ below: 30, daily: 0.125 }], note: "Beers: avoid more than 0.125 mg/day for AF or HF." },
+  famotidine: { daily: 80, renal: [{ below: 50, daily: 20 }] },
+  ondansetron: { daily: 24 },
+  metoclopramide: { daily: 40, older: { age: 65, daily: 15 }, renal: [{ below: 60, daily: 20 }] },
+  diphenhydramine: { daily: 300 },
+  ibuprofen: { daily: 3200 },
+  naproxen: { daily: 1500 },
+  meloxicam: { daily: 15 },
+  celecoxib: { daily: 400 },
+  ketorolac: { daily: 40, note: "Oral ketorolac: 40 mg/day, 5 days total including IV doses." },
+  diclofenac: { daily: 150 },
+  indomethacin: { daily: 200 },
+  cyclobenzaprine: { daily: 30 },
+  baclofen: { daily: 80 },
+  tizanidine: { daily: 36 },
+  nitrofurantoin: { daily: 400 },
+  ciprofloxacin: { daily: 1500 },
+  levofloxacin: { daily: 750 },
+  acyclovir: { daily: 4000 },
+  valacyclovir: { daily: 3000 },
+  levetiracetam: { daily: 3000 },
+  donepezil: { daily: 23 },
+  memantine: { daily: 20 },
+  tamsulosin: { daily: 0.8 },
+  oxybutynin: { daily: 30 },
+  benzonatate: { daily: 600 },
+  guaifenesin: { daily: 2400 },
+  pentoxifylline: { daily: 1200 },
+  tolvaptan: { daily: 60, note: "Hyponatremia use: up to 60 mg/day, 30 days maximum." },
+  phenazopyridine: { daily: 600 },
+  terbinafine: { daily: 250 },
+  hydroxychloroquine: { daily: 400, note: "Keep at or below 5 mg/kg/day actual body weight (AAO 2016) for retinal toxicity." },
+};
+
+function doseMg(med, value) {
+  if (value == null) return null;
+  if (med.strengthUnit === "mg") return value;
+  if (med.strengthUnit === "mcg") return value / 1000;
+  if (med.strengthUnit === "g") return value * 1000;
+  return null;
+}
+
+function applyV88MaxDose({ add, patient, dc, crcl, flags }) {
+  for (const med of dc) {
+    const limit = MAX_DOSE[med.drugId];
+    if (!limit || med.held || med.taper || med.topical) continue;
+    if (/\//.test(med.strengthText || "")) continue;
+    const per = doseMg(med, med.strengthHigh != null ? med.strengthHigh : med.strengthValue);
+    if (per == null) continue;
+    const units = med.formRange && /tab|cap/i.test(med.formRange.unit || "") ? med.formRange.max : 1;
+    const perDose = per * units;
+    const daily = med.dosesPerDay ? perDose * med.dosesPerDay : perDose;
+    let ceiling = limit.daily;
+    let why = "the usual adult maximum";
+    if (limit.older && patient.age != null && patient.age >= limit.older.age && limit.older.daily < ceiling) {
+      ceiling = limit.older.daily;
+      why = `the maximum at age ${patient.age}`;
+    }
+    for (const band of limit.renal || []) {
+      if (crcl != null && crcl < band.below && band.daily < ceiling) {
+        ceiling = band.daily;
+        why = `the maximum at CrCl ${crcl} mL/min`;
+      }
+    }
+    if (ceiling === 0) continue; // the drug is avoided at this kidney function; the renal rules say so.
+    const round = (n) => Math.round(n * 1000) / 1000;
+    if (daily <= ceiling * 1.001) continue;
+    const covered = flags.some((flag) => String(flag.key || "").split("+").includes(med.drugId) && (flag.category === "Dose adjustment" || /max|dose|renal/.test(flag.ruleId)));
+    if (covered) continue;
+    const overAbsolute = daily > limit.daily * 1.001;
+    const shown = med.dosesPerDay ? `${round(perDose)} mg × ${round(med.dosesPerDay)} doses = ${round(daily)} mg/day` : `${round(perDose)} mg per dose`;
+    add({
+      ruleId: "max-dose",
+      key: med.drugId,
+      category: "Dose adjustment",
+      severity: overAbsolute ? "high" : "moderate",
+      drug: lineLabel(med),
+      title: `${med.label} ${round(daily)} mg/day is above ${why} (${round(ceiling)} mg/day)`,
+      why: `${lineLabel(med)}: ${shown}${med.prn ? " if every PRN dose is taken" : ""}.${limit.note ? ` ${limit.note}` : ""}`,
+      recommendation: `Confirm the dose with the prescriber, or reduce to ${round(ceiling)} mg/day or less.${med.formRange ? " For a 1–2 tablet range, the maximum counts the larger number." : ""}`,
+      basis: `Maximum daily dose: product labeling${limit.older ? "; age-based ceiling from labeling or the 2023 AGS Beers Criteria" : ""}${limit.renal ? "; renal ceilings from labeling" : ""}.`,
+      rank: overAbsolute ? 1 : 2,
+    });
+  }
 }
 
 /* ----- v80 rules: gaps found by running the TCP 4.0 practice cases ----- */

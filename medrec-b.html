@@ -840,6 +840,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] #banner > #review-meter { flex: 1 0 100%; }
   [data-design="sg"] #review-meter { flex: 1 0 100%; width: 100%; flex-wrap: wrap; }
 }
+#tools-menu .tools-actions { margin-bottom: 14px; }
+#howto-back { margin-bottom: 8px; }
 </style>
 <style id="v67-style">
 /* v67: gap tags wrap instead of clipping their trigger */
@@ -1102,6 +1104,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
               <ul class="paste-preview" id="paste-preview-pta" aria-live="polite"></ul>
               <div class="actions">
                 <button type="button" class="btn" id="paste-add-pta" disabled>Add to list</button>
+                <button type="button" class="btn secondary paste-case" id="paste-case-pta" hidden title="Copies this paste and how it was read, with names and identifiers removed, so it can be added to the tests">Copy as a test case</button>
                 <button type="button" class="btn ghost" id="paste-clear-pta">Clear</button>
               </div>
             </div>
@@ -1124,6 +1127,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
               <ul class="paste-preview" id="paste-preview-hosp" aria-live="polite"></ul>
               <div class="actions">
                 <button type="button" class="btn" id="paste-add-hosp" disabled>Add to list</button>
+                <button type="button" class="btn secondary paste-case" id="paste-case-hosp" hidden title="Copies this paste and how it was read, with names and identifiers removed, so it can be added to the tests">Copy as a test case</button>
                 <button type="button" class="btn ghost" id="paste-clear-hosp">Clear</button>
               </div>
             </div>
@@ -1147,6 +1151,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
               <ul class="paste-preview" id="paste-preview-dc" aria-live="polite"></ul>
               <div class="actions">
                 <button type="button" class="btn" id="paste-add-dc" disabled>Add to list</button>
+                <button type="button" class="btn secondary paste-case" id="paste-case-dc" hidden title="Copies this paste and how it was read, with names and identifiers removed, so it can be added to the tests">Copy as a test case</button>
                 <button type="button" class="btn ghost" id="paste-clear-dc">Clear</button>
               </div>
             </div>
@@ -1297,14 +1302,12 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
       <h3>Optional: second opinion from AI</h3>
       <div class="actions">
         <button type="button" class="btn secondary" id="copy-for-ai">Copy for AI</button>
-        <button type="button" class="btn secondary" id="ask-grok">Ask Grok</button>
       </div>
       <div id="ai-preview-wrap" hidden>
-        <label class="checkline"><input type="checkbox" id="ai-free-text"> Include free text (still de-identified)</label>
+        <label class="checkline"><input type="checkbox" id="ai-free-text"> Include free text</label>
         <textarea id="ai-preview" rows="8" aria-label="Text to review before sending"></textarea>
         <div class="actions">
           <button type="button" class="btn" id="ai-copy">Copy</button>
-          <button type="button" class="btn" id="ai-send" hidden>Send</button>
         </div>
         <p class="note" id="ai-status" role="status"></p>
       </div>
@@ -1355,62 +1358,26 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
       <h2>Tools</h2>
       <button type="button" class="btn secondary" id="tools-close">Close</button>
     </div>
-    <label class="field">Heart failure review
-      <select id="hf-override">
-        <option value="auto">Follow the chart</option>
-        <option value="on">Force on</option>
-        <option value="off">Force off</option>
-      </select>
-    </label>
-    <p class="note" id="hf-menu-reason"></p>
-    <div class="actions">
-      <button type="button" class="btn secondary" id="replay-tour">Replay tour</button>
-      <button type="button" class="btn secondary" id="open-rules">Rules and sources</button>
-      <button type="button" class="btn secondary" id="open-settings">Settings</button>
-      <button type="button" class="btn secondary" id="open-dates">End-date calculator</button>
-      <button type="button" class="btn secondary" id="open-howto">How to</button>
-      <a class="btn secondary" href="cheatsheets.html">Cheat sheets</a>
-      <button type="button" class="btn danger" id="clear-all">Clear patient data</button>
+    <div id="tools-menu">
+      <div class="actions tools-actions">
+        <button type="button" class="btn" id="open-howto">How to</button>
+        <a class="btn secondary" href="cheatsheets.html">Cheat sheets</a>
+        <button type="button" class="btn secondary" id="replay-tour">Replay tour</button>
+        <button type="button" class="btn danger" id="clear-all">Clear patient data</button>
+      </div>
+      <details id="rule-feedback">
+        <summary>Rule feedback on this device</summary>
+        <p class="help">How often each rule's flags were sent, put in the note, or dismissed, and why. Kept only in this browser. Rules dismissed most of the time are the ones to fix or retire.</p>
+        <div id="rule-feedback-body"></div>
+        <div class="actions">
+          <button type="button" class="btn secondary" id="rule-feedback-export">Copy as CSV</button>
+          <button type="button" class="btn danger" id="rule-feedback-clear">Clear</button>
+        </div>
+        <p class="note" id="rule-feedback-status" role="status"></p>
+      </details>
     </div>
-    <details id="rule-feedback">
-      <summary>Rule feedback on this device</summary>
-      <p class="help">How often each rule's flags were sent, put in the note, or dismissed, and why. Kept only in this browser. Rules dismissed most of the time are the ones to fix or retire.</p>
-      <div id="rule-feedback-body"></div>
-      <div class="actions">
-        <button type="button" class="btn secondary" id="rule-feedback-export">Copy as CSV</button>
-        <button type="button" class="btn danger" id="rule-feedback-clear">Clear</button>
-      </div>
-      <p class="note" id="rule-feedback-status" role="status"></p>
-    </details>
-    <section id="rules" hidden>
-      <h3>Rules and sources</h3>
-      <label class="field">Filter <input id="rule-find" type="search" autocomplete="off"></label>
-      <p id="rule-count"></p>
-      <div id="rule-list"></div>
-    </section>
-    <section id="settings" hidden>
-      <h3>Ask Grok settings</h3>
-      <p class="help">Optional, and only when you are online. The model defaults to grok-4.7.</p>
-      <label class="field">xAI API key <input id="xai-key" type="password" autocomplete="off"></label>
-      <label class="checkline"><input type="checkbox" id="xai-remember"> Remember on this device</label>
-      <label class="field">Model id <input id="xai-model" type="text" value="grok-4.7" autocomplete="off"></label>
-      <div class="actions">
-        <button type="button" class="btn" id="save-xai">Save on this device</button>
-        <button type="button" class="btn danger" id="clear-xai">Clear key</button>
-      </div>
-      <p class="note" id="xai-status" role="status"></p>
-    </section>
-    <section id="dates" hidden>
-      <h3>End-date calculator</h3>
-      <p class="help">Day 1 is the start date. A 5-day course that starts on day 1 ends on day 5.</p>
-      <label class="field">Medicine <input id="calc-drug" autocomplete="off"></label>
-      <label class="field">Start date <input id="calc-start" type="date"></label>
-      <label class="field">Discharge date <input id="calc-discharge" type="date"></label>
-      <label class="field">Duration (days) <input id="calc-days" inputmode="numeric"></label>
-      <button type="button" class="btn" id="calc-run">Calculate end date</button>
-      <p class="note" id="calc-out" role="status"></p>
-    </section>
     <section id="howto" hidden>
+      <button type="button" class="btn secondary" id="howto-back">← Back to tools</button>
       <h3>How to: TCP med rec, step by step</h3>
       <div id="howto-root"></div>
     </section>
@@ -5474,7 +5441,7 @@ function renderBanner(patient) {
 
 function renderHf(patient) {
   $("hf-reason").textContent = patient.hf.reason;
-  $("hf-menu-reason").textContent = patient.hf.reason;
+  if ($("hf-menu-reason")) $("hf-menu-reason").textContent = patient.hf.reason;
 }
 
 function renderLabs(patient) {
@@ -5860,9 +5827,36 @@ function renderPaste(listId) {
     preview.append(el("li", { class: "warn stopped" }, el("span", { class: "mark", "aria-hidden": "true" }, "✕"), el("span", { class: "raw" }, `${line}: in the STOP section, so it was not added`)));
   }
   add.disabled = !parts.length;
+  if ($("paste-case-" + listId)) $("paste-case-" + listId).hidden = !box.value.trim();
   add.textContent = parts.length
     ? `Add ${parts.length} line${parts.length === 1 ? "" : "s"}${toFix ? ` (${toFix} to check)` : ""}`
     : "Add to list";
+}
+
+/** A paste and how it was read, with identifiers removed, ready to send as a test case. */
+function pasteTestCase(listId) {
+  const raw = ($("paste-" + listId) || {}).value || "";
+  const discharge = ($("discharge") && $("discharge").value) || "";
+  const clean = scrubIdentifiers(raw, discharge).replace(/^(\s*(?:patient|name|pt)\s*[:\-]\s*).+$/gim, "$1[name removed]");
+  const read = pasteParts(clean);
+  const listName = { pta: "Home (PTA) list", hosp: "Hospital orders", dc: "Discharge list" }[listId] || listId;
+  const rows = read.parts.map((part) => {
+    const med = parseLine(part);
+    const freq = med && med.frequencyCode ? med.frequencyCode : "";
+    return `${med && med.drugId ? med.drugId : "NOT RECOGNIZED"}|${freq}  <=  ${part}`;
+  });
+  return [
+    `TCP MedRec paste test case (${listName}, ${new Date().toISOString().slice(0, 10)})`,
+    "Identifiers were removed automatically. Check before sending.",
+    "",
+    "----- PASTE -----",
+    clean.trim(),
+    "",
+    `----- READ AS (${read.epic ? "Epic format" : "plain lines"}) -----`,
+    ...(rows.length ? rows : ["(no medicines read)"]),
+    ...(read.stopped.length ? ["", "----- STOP SECTION (not added) -----", ...read.stopped] : []),
+    ...(read.dropped ? ["", `${read.dropped} header, name, or date line(s) left out.`] : []),
+  ].join("\n");
 }
 
 function addPasted(listId) {
@@ -5920,6 +5914,12 @@ function wireListEntry() {
       }
     });
     $("paste-add-" + id).addEventListener("click", () => addPasted(id));
+    if ($("paste-case-" + id)) $("paste-case-" + id).addEventListener("click", () => {
+      const text = pasteTestCase(id);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+      showActionToast("Copied as a test case, with identifiers removed. Paste it into a message to send it.");
+      setTimeout(clearActionToast, 5000);
+    });
     $("paste-clear-" + id).addEventListener("click", () => {
       box.value = "";
       ui.pasteOpen[id] = false;
@@ -7416,7 +7416,7 @@ function applyCapture(data) {
   document.querySelectorAll('input[name="hf-stage"]').forEach((node) => { node.checked = node.value === (data.hfStage || ""); });
   document.querySelectorAll('input[name="hf-type"]').forEach((node) => { node.checked = node.value === (data.hfType || ""); });
   ui.hfOverride = data.hfOverride || "auto";
-  $("hf-override").value = ui.hfOverride;
+  if ($("hf-override")) $("hf-override").value = ui.hfOverride;
   if ($("allergy-other")) $("allergy-other").value = data.allergyOther || "";
   if ($("reaction")) $("reaction").value = data.reaction || "";
   if ($("reaction-wrap")) $("reaction-wrap").hidden = allergyState().classes.length === 0;
@@ -7460,7 +7460,7 @@ function loadExample(id) {
   $("hosp").value = example.hospText || "";
   $("dc").value = example.dcText || "";
   ui.hfOverride = "auto";
-  $("hf-override").value = "auto";
+  if ($("hf-override")) $("hf-override").value = "auto";
   ui.decisions = {};
   writeWorkflow(patient.workflow || {});
   ui.intentionalStops = [];
@@ -7578,22 +7578,6 @@ function copyText(value, status) {
   $("copy-status").textContent = status;
 }
 
-function renderRules() {
-  const query = ($("rule-find").value || "").trim().toLowerCase();
-  const rows = RULEBOOK.filter((entry) => !query || `${entry.id} ${entry.trigger} ${entry.action} ${entry.basis}`.toLowerCase().includes(query));
-  $("rule-count").textContent = `${RULEBOOK.length} rules. Showing ${rows.length}. Reviewed for v24 against labeling and the QC list. Not a substitute for the current package insert.`;
-  const host = $("rule-list");
-  host.replaceChildren();
-  for (const entry of rows) {
-    host.append(el("article", {},
-      el("h3", { text: entry.title || entry.id }),
-      el("p", { text: entry.trigger }),
-      el("p", { text: entry.action }),
-      el("p", { class: "basis" }, `Basis: ${entry.basis}`),
-      el("p", { class: "basis" }, "Last reviewed: v24 QC, December 2026."),
-    ));
-  }
-}
 
 function mountHowto() {
   const root = $("howto-root");
@@ -7682,19 +7666,23 @@ function init() {
   }
   $("load-example").append(trainGroup, realGroup, testGroup);
   document.querySelectorAll("[data-step]").forEach((node) => node.addEventListener("click", () => showStep(node.getAttribute("data-step"))));
-  $("tools-open").addEventListener("click", () => $("tools").showModal());
+  function showToolsMenu() {
+    $("tools-menu").hidden = false;
+    $("howto").hidden = true;
+  }
+  $("tools-open").addEventListener("click", () => { showToolsMenu(); $("tools").showModal(); });
   $("tools-close").addEventListener("click", () => $("tools").close());
-  $("open-rules").addEventListener("click", () => { $("rules").hidden = false; renderRules(); });
-  $("open-settings").addEventListener("click", () => { $("settings").hidden = false; });
-  $("open-dates").addEventListener("click", () => { $("dates").hidden = false; });
   function openHowto() {
-    $("tools").showModal();
+    if (!$("tools").open) $("tools").showModal();
+    $("tools-menu").hidden = true;
     $("howto").hidden = false;
     mountHowto();
+    $("tools").scrollTop = 0;
+    $("howto-back").focus();
   }
+  $("howto-back").addEventListener("click", () => { showToolsMenu(); $("tools").scrollTop = 0; });
   $("open-howto").addEventListener("click", openHowto);
   if ($("howto-top")) $("howto-top").addEventListener("click", openHowto);
-  $("rule-find").addEventListener("input", renderRules);
   if ($("back-top")) bindBackToTop($("back-top"), { nav: $("top-nav"), fallback: document.querySelector("header.top") });
   $("clear-all").addEventListener("click", () => requestNewPatient());
   if ($("new-patient")) $("new-patient").addEventListener("click", () => requestNewPatient());
@@ -7756,7 +7744,6 @@ function init() {
     if (toast) toast.hidden = true;
   });
   $("crcl").addEventListener("input", () => { ui.crclManual = true; paint(); });
-  $("hf-override").addEventListener("change", () => { ui.hfOverride = $("hf-override").value; paint(); });
   $("allergy-nkda").addEventListener("change", () => {
     const notice = $("allergy-notice");
     if ($("allergy-nkda").checked) {
@@ -7845,10 +7832,6 @@ function init() {
   for (const [button, source] of [["copy-md", "md-out"], ["copy-note", "note-out"], ["copy-sum", "sum-out"], ["rail-copy-md", "rail-md"], ["rail-copy-note", "note-out"], ["rail-copy-sum", "sum-out"]]) {
     $(button).addEventListener("click", () => copyText($(source).value, "Copied. Review it before you send it."));
   }
-  $("calc-run").addEventListener("click", () => {
-    const course = computeCourse({ start: $("calc-start").value, durationDays: $("calc-days").value, discharge: $("calc-discharge").value });
-    $("calc-out").textContent = course && course.end ? `${$("calc-drug").value || "Course"} ends ${course.end}.` : "Enter a start date and a duration.";
-  });
   if ($("open-legend")) $("open-legend").addEventListener("click", () => $("legend").showModal());
   if ($("legend-close")) $("legend-close").addEventListener("click", () => $("legend").close());
   if ($("open-filters")) $("open-filters").addEventListener("click", () => {
@@ -7977,54 +7960,15 @@ function init() {
     if (link.dataset.designLink === (document.documentElement.dataset.design || "sg")) link.setAttribute("aria-current", "page");
   });
   if ($("coach") && localStorage.getItem("tcp-medrec-tour-seen") !== "1") $("coach").hidden = false;
-  function deviceKey() {
-    try { return sessionStorage.getItem("tcp-medrec-xai-key") || localStorage.getItem("tcp-medrec-xai-key") || ""; } catch (error) { return ""; }
-  }
   function fillAiPreview(kind) {
     const result = ui.result || analyze({ patient: readPatient(), ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value, design: currentDesign() });
     const opts = { includeFreeText: $("ai-free-text") && $("ai-free-text").checked, includeGuidelines: ui.includeGuidelines };
     $("ai-preview").value = kind === "ask" ? buildAskPrompt({ patient: result.patient, ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value }, result, opts) : buildCopyPrompt({ patient: result.patient, ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value }, result, opts);
     $("ai-preview-wrap").hidden = false;
-    $("ai-send").hidden = kind !== "ask";
     $("ai-status").textContent = kind === "ask" ? "Review the text. Nothing is sent until you confirm." : "Review the text, then copy it. Nothing is sent by this button.";
   }
   if ($("copy-for-ai")) $("copy-for-ai").addEventListener("click", () => fillAiPreview("copy"));
-  if ($("ask-grok")) $("ask-grok").addEventListener("click", () => {
-    if (!deviceKey()) {
-      $("tools").showModal();
-      $("xai-status").textContent = "Ask Grok needs a key. Nothing was previewed or sent.";
-      return;
-    }
-    fillAiPreview("ask");
-  });
   if ($("ai-copy")) $("ai-copy").addEventListener("click", () => copyText($("ai-preview").value, "Copied the de-identified prompt."));
-  if ($("ai-send")) $("ai-send").addEventListener("click", async () => {
-    const key = deviceKey();
-    if (!key) { $("ai-status").textContent = "No API key is saved. Nothing was sent."; return; }
-    $("ai-status").textContent = "Sending the de-identified text…";
-    const result = await askGrok({ apiKey: key, model: ($("xai-model").value || "grok-4.7").trim(), prompt: $("ai-preview").value, fetchImpl: (url, options) => fetch(url, options) });
-    $("ai-status").textContent = result.ok ? `${result.cards.length} AI suggestions. You still decide.` : result.error;
-  });
-  $("save-xai").addEventListener("click", () => {
-    const key = $("xai-key").value.trim();
-    const model = $("xai-model").value.trim() || "grok-4.7";
-    if (!key) { $("xai-status").textContent = "Nothing was saved. Paste a key first."; return; }
-    sessionStorage.setItem("tcp-medrec-xai-key", key);
-    sessionStorage.setItem("tcp-medrec-xai-model", model);
-    if ($("xai-remember").checked) {
-      localStorage.setItem("tcp-medrec-xai-key", key);
-      localStorage.setItem("tcp-medrec-xai-model", model);
-    }
-    $("xai-key").value = "";
-    $("xai-status").textContent = "Saved. The key is not shown again.";
-  });
-  $("clear-xai").addEventListener("click", () => {
-    sessionStorage.removeItem("tcp-medrec-xai-key");
-    sessionStorage.removeItem("tcp-medrec-xai-model");
-    localStorage.removeItem("tcp-medrec-xai-key");
-    localStorage.removeItem("tcp-medrec-xai-model");
-    $("xai-status").textContent = "Key cleared.";
-  });
   let scanTarget = "dc";
   for (const id of ["pta", "hosp", "dc"]) {
     $("scan-" + id).addEventListener("click", () => { scanTarget = id; $("scan-file").click(); });
