@@ -1222,8 +1222,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
         <h2 id="all-decided-title" tabindex="-1">All flags decided</h2>
         <p id="all-decided-split"></p>
         <div class="actions">
-          <button type="button" class="btn" id="decided-copy-md">Copy Epic chat summary</button>
-          <button type="button" class="btn secondary" id="decided-copy-note">Copy note</button>
+          <button type="button" class="btn" id="decided-copy-note">Copy note</button>
+          <button type="button" class="btn secondary" id="decided-copy-md">Copy Epic chat summary</button>
           <button type="button" class="btn ghost back-review" id="back-review">Back to review</button>
         </div>
       </section>
@@ -7173,7 +7173,7 @@ function renderReview(result, cards) {
       const noted = counted.filter((card) => segmentChoice(card) === "note").length;
       const dismissed = counted.filter((card) => segmentChoice(card) === "dismiss").length;
       $("all-decided-title").textContent = `All ${total} flags decided`;
-      $("all-decided-split").textContent = `${sent} sent to prescriber, ${noted} note only, ${dismissed} dismissed. The message and note are ready.`;
+      $("all-decided-split").textContent = `${sent} resolved, ${noted} recommended, ${dismissed} dismissed. The note is ready.`;
       if (ui.justDecided) {
         const heading = $("all-decided-title");
         heading.tabIndex = -1;
