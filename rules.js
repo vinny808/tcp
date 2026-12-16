@@ -9895,8 +9895,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "93";
-const APP_RELEASED = "2026-12-16T09:00:00-08:00";
+const APP_VERSION = "94";
+const APP_RELEASED = "2026-12-16T08:40:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -15422,6 +15422,28 @@ function withAlso(reason, lines) {
   return `${base}${/[.!?]$/.test(base) ? "" : "."} Also — ${lines.join("; ")}.`;
 }
 
+/* v94: each card keeps its findings separately (headline, why, plan), so the page can show
+   a short Why / Plan instead of one long paragraph. */
+function cardParts(item) {
+  if (item.parts && item.parts.length) return item.parts;
+  return [{ ruleId: item.ruleId || "", reason: String(item.reason || "").split(" Also — ")[0], severity: item.severity, basis: item.basis }];
+}
+
+function enrichCard(item, result) {
+  const flags = (result && result.flags) || [];
+  const ids = new Set((item.meds || []).map((med) => med && med.drugId).filter(Boolean));
+  const parts = cardParts(item).map((part) => {
+    const head = String(part.reason || "").replace(/\.$/, "").trim().toLowerCase();
+    const candidates = part.ruleId ? flags.filter((flag) => flag.ruleId === part.ruleId)
+      : flags.filter((flag) => head && String(flag.title || "").replace(/\.$/, "").trim().toLowerCase() === head);
+    const flag = candidates.find((f) => String(f.key || "").split("+").some((k) => ids.has(k))) || candidates[0];
+    return { ...part, title: (flag && flag.title) || part.reason, why: flag ? flag.why || "" : "", plan: flag ? flag.recommendation || "" : "" };
+  });
+  const seen = new Set();
+  const unique = parts.filter((part) => { const k = `${part.ruleId}|${part.title}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  return { ...item, parts: unique, why: unique[0] ? unique[0].why : "", plan: unique[0] ? unique[0].plan : "" };
+}
+
 /* v81: a Beers card carries the deprescribing plan into the message and the note. */
 function withBeersPlans(cards, result) {
   const flags = ((result && result.flags) || []).filter((flag) => flag.ruleId === "beers");
@@ -15432,6 +15454,7 @@ function withBeersPlans(cards, result) {
     const host = cards.find((item) => (item.meds || []).some((m) => m && m.drugId === flag.key))
       || cards.find((item) => item.ruleId === "beers" && String(item.drug || "").toLowerCase().startsWith(String(med.label || "").toLowerCase()));
     if (!host || /Deprescribing plan/.test(host.reason || "")) continue;
+    host.beersPlan = `${step.taper} ${step.plan}`;
     host.reason = `${String(host.reason || "").replace(/\s+$/, "")}${/[.!?]$/.test(String(host.reason || "").trim()) ? "" : "."} Deprescribing plan — ${step.taper} ${step.plan}`;
   }
   return cards;
@@ -15466,6 +15489,7 @@ function foldByDrug(cards) {
     live.sort((a, b) => (order[a.action] ?? 9) - (order[b.action] ?? 9) || sevRank(a.severity) - sevRank(b.severity) || (a.secondary ? 1 : 0) - (b.secondary ? 1 : 0));
     const host = live[0];
     const rest = live.slice(1);
+    host.parts = [...cardParts(host), ...rest.flatMap(cardParts)];
     const lines = rest.map((item) => String(item.reason || "").replace(/\.$/, "")).filter((line) => line && !String(host.reason || "").includes(line));
     host.reason = withAlso(host.reason, lines);
     host.basis = [host.basis, ...rest.map((item) => item.basis)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" ");
@@ -15486,6 +15510,7 @@ function foldExtras(primary, extras) {
   const host = ["CONTINUE", "CONSIDER"].includes(primary.action) ? extras[0] : primary;
   const rest = extras.filter((item) => item !== host);
   if (!rest.length) return host === primary ? [] : extras;
+  host.parts = [...cardParts(host), ...rest.flatMap(cardParts)];
   const lines = rest.map((item) => String(item.reason || "").replace(/\.$/, "")).filter(Boolean);
   host.reason = withAlso(host.reason, lines);
   host.basis = [host.basis, ...rest.map((item) => item.basis)].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" ");
@@ -15772,7 +15797,7 @@ for (const flag of result.flags || []) {
     }
     withoutRivaPair.push(item);
   }
-  cards.splice(0, cards.length, ...foldByDrug(withBeersPlans(withoutRivaPair, result)).map((item) => ({ ...item, tier: cardTier(item) })));
+  cards.splice(0, cards.length, ...foldByDrug(withBeersPlans(withoutRivaPair, result)).map((item) => enrichCard({ ...item, tier: cardTier(item) }, result)));
   const actionOrder = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 3, MONITOR: 4, START: 5, CONSIDER: 6, CONTINUE: 7 };
   const tierOrder = { fix: 0, fyi: 1, none: 2 };
   cards.sort((a, b) => (tierOrder[a.tier] ?? 1) - (tierOrder[b.tier] ?? 1)

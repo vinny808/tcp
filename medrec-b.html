@@ -4631,9 +4631,71 @@ function trimTitleFact(title, rationale) {
   return headingText;
 }
 
+/* v94: color the words a reader scans for: stop/avoid (red), thresholds (amber), doses (blue), safe (green). */
+const HL_RULES = [
+  ["hl-stop", /\b(?:do not (?:use|start|give|combine|crush|invent|send)|never|avoid(?:ed|s)?|contraindicat\w*|stop(?:s|ped|ping)?|hold(?:s|ing)?|discontinue\w*|deprescribe|taper|not recommended|torsades|bleeding|hyperkalemia|hypoglycemia|falls?|delirium)\b/gi],
+  ["hl-ok", /\b(?:usually (?:safe|fine|tolerated)|preferred|first[- ]line|safer|no taper|not an allergy)\b/gi],
+  ["hl-limit", /(?:\b(?:CrCl|eGFR|K|Mg|Na|INR|QTc|SCr|A1c|ALT|AST|age|weight|MME)\s*(?:is\s*)?(?:under|below|above|over|less than|more than|at least|≥|≤|<|>)\s*\d+(?:\.\d+)?(?:\s*(?:%|mL\/min|mEq\/L|mg\/dL|ms|kg))?|\b(?:CrCl|eGFR)\s*\d+(?:\s*[–-]\s*\d+)?|\bage \d+\b|\bscore \d+\b|\b\d+(?:\.\d+)? MME\/day|\bmaximum\b|\bup to\b|\bno more than\b)/gi],
+  ["hl-dose", /\b\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(?:mg\/kg|mg\/day|mcg|mg|g|units?|mEq)\b(?:\s*(?:once|twice|three times|four times)\s*daily|\s*daily|\s*nightly)?|\b\d+(?:\s*[–-]\s*\d+)?\s*(?:days?|weeks?|months?)\b/gi],
+];
+function highlightText(text, skip) {
+  const value = String(text || "");
+  const frag = document.createDocumentFragment();
+  const hits = [];
+  for (const [cls, re] of HL_RULES) {
+    if (skip && skip.includes(cls)) continue;
+    const r = new RegExp(re.source, re.flags);
+    let m;
+    while ((m = r.exec(value))) { if (!m[0].trim()) { r.lastIndex++; continue; } hits.push({ s: m.index, e: m.index + m[0].length, c: cls }); }
+  }
+  hits.sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s));
+  let at = 0;
+  for (const hit of hits) {
+    if (hit.s < at) continue;
+    if (hit.s > at) frag.append(document.createTextNode(value.slice(at, hit.s)));
+    frag.append(el("mark", { class: `hl ${hit.c}`, text: value.slice(hit.s, hit.e) }));
+    at = hit.e;
+  }
+  if (at < value.length) frag.append(document.createTextNode(value.slice(at)));
+  return frag;
+}
+function labeledLine(label, text, cls, skip) {
+  const line = el("p", { class: `wp-line ${cls || ""}` }, el("b", { class: "wp-label", text: `${label}` }));
+  line.append(highlightText(text, skip));
+  return line;
+}
+
 function issueReadout(issue, heading) {
   const block = el("div", { class: "issue-read" });
   const confirming = ui.cardConfirm && issue && issue.id === ui.cardConfirm.id;
+  const parts = (issue && issue.parts) || [];
+  if (!issue.chosen && issue.decision !== "dismissed" && parts.some((part) => part.why || part.plan)) {
+    block.classList.add("wp");
+    const [first, ...rest] = parts;
+    const head = String(heading || "").replace(/\s+/g, " ").trim();
+    const shown = String(issue.reason || "").split(" Also — ")[0].replace(/\.$/, "");
+    const dup = (t) => !t || (head && (head === t || head.startsWith(t))) || shown === String(t).replace(/\.$/, "");
+    if (!dup(first.title)) block.append(el("p", { class: "issue-title", text: first.title }));
+    if (first.why) block.append(labeledLine("Why", first.why, "wp-why", ["hl-dose"]));
+    if (first.plan) block.append(labeledLine("Plan", first.plan, "wp-plan"));
+    if (issue.beersPlan) block.append(labeledLine("Deprescribing", issue.beersPlan, "wp-plan"));
+    if (rest.length) {
+      const also = el("details", { class: "wp-also" });
+      if (rest.length <= 3) also.open = true;
+      also.append(el("summary", { text: `${rest.length} more finding${rest.length === 1 ? "" : "s"} on this drug` }));
+      for (const part of rest) {
+        const item = el("div", { class: `wp-item sev-${part.severity || "moderate"}` }, el("b", { text: part.title || part.reason }));
+        if (part.plan) item.append(labeledLine("Plan", part.plan, "wp-plan"));
+        if (part.why) item.append(el("p", { class: "wp-sub" }, highlightText(part.why, ["hl-dose"])));
+        also.append(item);
+      }
+      block.append(also);
+    }
+    if (issue.basis) block.append(reasonLine("", issue.basis, "why wp-basis", issue.drug));
+    const sheet = cheatSheetLinkNode(issue);
+    if (sheet) block.append(sheet);
+    return block;
+  }
   const title = !confirming && (issue.chosen || issue.decision === "dismissed") ? `Decided. ${issue.reason || ""}` : (issue.reason || "");
   const rationaleRaw = issue.chosen || issue.decision === "dismissed" ? "" : issueRationale(issue);
   const rationale = currentDesign() === "sg" ? sgDedupRationale(rationaleRaw, issue) : rationaleRaw;
@@ -5580,7 +5642,16 @@ function renderBanner(patient) {
   const host = $("banner");
   const meter = $("review-meter");
   host.replaceChildren();
-  for (const part of bannerParts(patient, patient.crclOverride)) {
+  // v94: one tappable summary line on phones; the chips open under it.
+  const partsAll = bannerParts(patient, patient.crclOverride);
+  const pick = partsAll.map((part) => String(part.text || ""))
+    .filter((t) => /^\d+\s*[FM]?$|kg$|^CrCl|^SNF$|^Home$|^Allerg|^NKDA/i.test(t))
+    .map((t) => t.replace(/^(CrCl \d+).*$/i, "$1").replace(/^Allergies:\s*/i, ""));
+  const sum = el("button", { type: "button", class: `banner-sum${partsAll.some((part) => part.alert) ? " has-alert" : ""}`, "aria-expanded": host.classList.contains("open") ? "true" : "false" },
+    el("span", { text: pick.join(" · ") || "Patient details" }), el("span", { class: "bs-caret", "aria-hidden": "true", text: "▾" }));
+  sum.addEventListener("click", () => { host.classList.toggle("open"); sum.setAttribute("aria-expanded", host.classList.contains("open") ? "true" : "false"); });
+  host.append(sum);
+  for (const part of partsAll) {
     const button = el("button", { type: "button", class: part.alert ? "alert" : "" }, part.text);
     button.addEventListener("click", () => { showStep("patient"); $("age").focus(); });
     host.append(button);
@@ -9201,6 +9272,38 @@ html[data-theme="dark"] .guard { background: var(--mod-bg); color: var(--mod); }
   .phone-swipe-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 }
 .theme-field { margin: 0 0 12px; max-width: 320px; }
+</style>
+<style id="v94-style">
+/* v94: Why / Plan decision text */
+.banner-sum { display: none; }
+@media (max-width: 800px) {
+  .banner .banner-sum { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; font-weight: 800; font-size: 14px; text-align: left; }
+  .banner .banner-sum span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .banner .banner-sum.has-alert { box-shadow: inset 4px 0 0 var(--high); }
+  .banner:not(.open) > button:not(.banner-sum) { display: none !important; }
+  .banner.open .bs-caret { transform: rotate(180deg); }
+  #meter-boxes { display: none !important; }
+  #review-meter #meter-bar { display: block !important; flex: 1 1 120px; }
+}
+
+.issue-read.wp { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.issue-read.wp .issue-title { font-weight: 800; font-size: 17px; margin: 0; }
+.wp-line { margin: 0; font-size: 16px; line-height: 1.55; }
+.wp-label { display: inline-block; min-width: 46px; margin-right: 6px; font-weight: 900; }
+.wp-plan { padding: 8px 12px; background: var(--blue-s); border-left: 4px solid var(--blue); }
+.wp-also { border: 1px solid var(--line); padding: 8px 12px; background: var(--paper); }
+.wp-also > summary { font-weight: 800; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.wp-item { padding: 8px 0 8px 12px; border-left: 4px solid var(--line); margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.wp-item.sev-high { border-left-color: var(--high); } .wp-item.sev-moderate { border-left-color: #B54708; }
+.wp-item .wp-line { font-size: 15px; }
+.wp-item .wp-plan { padding: 4px 8px; }
+.wp-sub { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.wp-basis { font-size: 12.5px; color: var(--muted); }
+mark.hl { font-weight: 750; padding: 0 3px; border-radius: 3px; background: transparent; color: inherit; }
+mark.hl-stop { background: var(--high-bg); color: var(--high); }
+mark.hl-limit { background: var(--mod-bg); color: var(--mod); }
+mark.hl-dose { background: var(--dose-bg, #E3EAFF); color: var(--dose, #0A35A8); }
+mark.hl-ok { background: var(--ok-bg); color: var(--ok); }
 </style>
 </body>
 </html>
