@@ -455,6 +455,10 @@ const DRUGS = [
   D("calcium-vitamin-d", "Calcium/vitamin D", ["calcium vitamin d", "oscal", "calcium with vitamin d"], ["supplement"]),
   D("vitamin-d", "Vitamin D", ["cholecalciferol", "ergocalciferol", "vitamin d3", "vitamin d2"], ["supplement"]),
   D("folic-acid", "Folic acid", ["folate"], ["supplement"]),
+  D("thiamine", "Thiamine", ["vitamin b1", "vit b1"], ["supplement"]),
+  D("dicyclomine", "Dicyclomine", ["bentyl"], ["anticholinergic", "beers"]),
+  D("hyoscyamine", "Hyoscyamine", ["levsin"], ["anticholinergic", "beers"]),
+  D("trihexyphenidyl", "Trihexyphenidyl", ["artane"], ["anticholinergic", "beers"]),
   D("cyanocobalamin", "Cyanocobalamin", ["vitamin b12", "b12"], ["supplement"]),
   D("magnesium-oxide", "Magnesium oxide", ["mag oxide"], ["supplement", "magnesium"]),
   D("magnesium-citrate", "Magnesium citrate", ["mag citrate"], ["supplement", "magnesium"]),
@@ -6913,6 +6917,9 @@ function normPatient(p = {}) {
     cd4: num(p.cd4),
     intentionalStops: Array.isArray(p.intentionalStops) ? p.intentionalStops.map(String) : [],
     workflow: normWorkflow(p.workflow),
+    na: num(p.na),
+    glucoseLow: num(p.glucoseLow),
+    abxStart: String(p.abxStart || ""),
     nkda: realAllergyListed(p) ? false : !!p.nkda,
   };
   if (p.allergyNotes != null) patient.allergyNotes = String(p.allergyNotes);
@@ -9122,6 +9129,7 @@ function analyze(input = {}) {
   if (threeWay) addThreeWay(add, { rows, patient, crcl, chf });
   applyV80Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, rows, crcl, snf, flags });
   applyWorkflowRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds });
+  applyV83Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, hosp: hosp.filter((med) => !med.unparsed), rows, crcl, snf, flags });
   tidyV80Flags(flags, patient);
 
   sortFlags(flags);
@@ -9296,6 +9304,427 @@ function applyV80Rules({ add, patient, pta, dc, rows, crcl, snf, flags }) {
       rank: 2,
     });
   }
+}
+
+/* ----- v83 rules: guideline additions for TCP discharge -----
+   Antibiotic total duration, steroid stewardship, opioid discharge rules (CDC 2022),
+   diabetes at discharge (ADA hospital standards), anticholinergic burden, long-term PPI,
+   vaccines by age, hyponatremia, SNF hold parameters, and alcohol use disorder. */
+
+const PRED_EQUIV = { prednisone: 1, prednisolone: 1, methylprednisolone: 1.25, dexamethasone: 6.67, hydrocortisone: 0.25, cortisone: 0.2 };
+const ACB_SCORES = {
+  amitriptyline: 3, imipramine: 3, nortriptyline: 3, clomipramine: 3, doxepin: 3, paroxetine: 3,
+  diphenhydramine: 3, hydroxyzine: 3, doxylamine: 3, promethazine: 3, meclizine: 3, dimenhydrinate: 3, chlorpheniramine: 3,
+  olanzapine: 3, quetiapine: 3, clozapine: 3, chlorpromazine: 3, thioridazine: 3,
+  oxybutynin: 3, tolterodine: 3, solifenacin: 3, darifenacin: 3, trospium: 3, fesoterodine: 3,
+  benztropine: 3, trihexyphenidyl: 3, dicyclomine: 3, hyoscyamine: 3, scopolamine: 3,
+  cyclobenzaprine: 2, carbamazepine: 2, oxcarbazepine: 2, meperidine: 2, amantadine: 2,
+};
+const ABX_GUIDE = {
+  cap: { name: "community-acquired pneumonia", max: 7, usual: "5–7 days total; ATS 2025 allows as few as 3 days when non-severe and stable by day 3", basis: "ATS 2025 CAP guideline (Am J Respir Crit Care Med, July 2025) and ATS/IDSA 2019: treat to clinical stability, usually 5–7 days total including inpatient days." },
+  cuti: { name: "complicated UTI or pyelonephritis", max: 7, usual: "5–7 days of a fluoroquinolone or 7 days of another agent, counted from the first day of effective therapy", basis: "IDSA 2025 complicated UTI guideline: 5–7 days (fluoroquinolone) or 7 days (non-fluoroquinolone) when improving, counted from the first effective dose." },
+  cellulitis: { name: "cellulitis", max: 7, usual: "5 days, longer only if not improving", basis: "IDSA skin and soft tissue infection guideline: 5 days for uncomplicated cellulitis, extended only if not improved." },
+};
+const ABX_EXCLUDE_RE = /osteomyel|endocarditis|bacteremi|s\.?\s*aureus|abscess|empyema|prostatitis|neutropeni|septic arthritis|meningitis|diabetic foot|necrotizing|mening/i;
+const RSV_RISK = ["hf", "copd", "asthma", "ckd", "ckd3a", "ckd3b", "ckd4", "ckd5", "esrd", "dm2", "dm1", "transplant", "hiv", "cirrhosis", "cad", "stroke"];
+
+function predEquivDaily(med) {
+  const factor = PRED_EQUIV[med.drugId];
+  if (!factor || med.strengthValue == null) return null;
+  if (med.route && !["po", "iv"].includes(String(med.route).toLowerCase())) return null;
+  return med.strengthValue * (med.dosesPerDay || 1) * factor;
+}
+
+function infectionType(med, patient) {
+  const text = `${med.indication || ""} ${med.raw || ""} ${patient.problems || ""}`;
+  if (ABX_EXCLUDE_RE.test(text)) return "";
+  const own = `${med.indication || ""} ${med.raw || ""}`;
+  const pick = (t) => (/\b(pneumonia|cap)\b/i.test(t) ? "cap" : /pyelo|complicated uti|\bcuti\b|urosepsis|febrile uti/i.test(t) ? "cuti" : /cellulitis|\bssti\b/i.test(t) ? "cellulitis" : "");
+  return pick(own) || pick(patient.problems || "");
+}
+
+function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) {
+  const problems = `${patient.problems || ""} ${patient.monitoringNotes || ""}`;
+  const age = patient.age;
+  const older = age != null && age >= 65;
+  const onHome = (med) => pta.some((item) => item.drugId && item.drugId === med.drugId);
+  const named = (list) => list.map((med) => med.label).join(", ");
+  const discharge = patient.dischargeDate || "";
+
+  // 1. Total antibiotic course, counting inpatient days.
+  for (const med of dc) {
+    if (!hasClass(med, "antibiotic") || !med.durationDays || med.prn) continue;
+    const type = infectionType(med, patient);
+    if (!type || problemOn(patient, "transplant") || problemOn(patient, "hiv")) continue;
+    const guide = ABX_GUIDE[type];
+    const hospStarts = (hosp || []).filter((item) => hasClass(item, "antibiotic") && item.calendarStart).map((item) => toIsoDate(item.calendarStart)).filter(Boolean).sort();
+    const start = toIsoDate(patient.abxStart) || hospStarts[0] || "";
+    if (!start || !discharge) continue;
+    const inpatient = Math.max(0, diffDays(start, discharge));
+    const total = inpatient + med.durationDays;
+    if (total <= guide.max) continue;
+    const fits = Math.max(0, guide.max - inpatient);
+    add({
+      ruleId: "abx-total-duration",
+      key: med.drugId,
+      category: "Duration",
+      severity: "moderate",
+      drug: lineLabel(med),
+      title: `${med.label} brings the total course to ${total} days for ${guide.name}`,
+      why: `Antibiotics started ${formatLong(start)} (${inpatient} day${inpatient === 1 ? "" : "s"} before discharge), and the discharge order adds ${med.durationDays} days: ${total} days in all. The usual course is ${guide.usual}.`,
+      recommendation: fits > 0
+        ? `If the patient is clinically stable, recommend ${fits} more day${fits === 1 ? "" : "s"} after discharge (total ${guide.max}), with the last dose date written on the order.`
+        : `The patient has already had ${inpatient} days. If stable, recommend stopping at discharge, or document why a longer course is needed (for example bacteremia, abscess, or slow response).`,
+      basis: `${guide.basis} TCP guide: recalculate remaining days when discharge is delayed.`,
+      rank: 3,
+    });
+  }
+
+  // 2. Steroid stewardship.
+  const steroids = dc.filter((med) => predEquivDaily(med) != null && !med.taper);
+  for (const med of steroids) {
+    const pe = predEquivDaily(med);
+    const chronic = onHome(med) || !med.durationDays || med.durationDays >= 28;
+    const pjp = dc.some((item) => PJP_IDS.has(item.drugId));
+    if (pe >= 20 && chronic && (med.durationDays == null || med.durationDays >= 28) && !pjp) {
+      add({
+        ruleId: "steroid-pjp",
+        key: med.drugId,
+        category: "Optimization",
+        severity: "moderate",
+        drug: lineLabel(med),
+        title: `No PJP prophylaxis with about ${Math.round(pe)} mg/day prednisone-equivalent for 4 weeks or more`,
+        why: `${lineLabel(med)} is about ${Math.round(pe)} mg/day of prednisone with no stop date inside 4 weeks${problemOn(patient, "transplant") || dc.some((item) => hasClass(item, "immunosuppressant")) ? ", plus another immunosuppressant" : ""}. No sulfamethoxazole/trimethoprim, dapsone, or atovaquone is listed.`,
+        recommendation: "Ask whether PJP prophylaxis is intended: sulfamethoxazole/trimethoprim SS daily or DS three times weekly (renally adjusted), or atovaquone or dapsone if sulfa-allergic.",
+        basis: "PJP prophylaxis is commonly recommended at prednisone ≥20 mg/day for ≥4 weeks, especially with a second immunosuppressant (ACR and infectious disease society guidance).",
+        rank: 4,
+      });
+    }
+    const boneAgent = dc.some((item) => hasClass(item, "bone") || /alendronate|risedronate|zoledron|denosumab|teriparatide|ibandronate/.test(item.drugId || ""));
+    const calcium = dc.some((item) => /calcium|vitamin-d|cholecalciferol|ergocalciferol/.test(item.drugId || ""));
+    if (pe >= 2.5 && (onHome(med) || !med.durationDays || med.durationDays >= 90) && !boneAgent) {
+      add({
+        ruleId: "steroid-bone",
+        key: med.drugId,
+        category: "Optimization",
+        severity: "info",
+        drug: lineLabel(med),
+        title: "Long-term steroid without bone protection",
+        why: `${lineLabel(med)} looks like 3 months or more of glucocorticoid. ${calcium ? "Calcium/vitamin D is listed, but no osteoporosis drug." : "No calcium/vitamin D or osteoporosis drug is listed."}`,
+        recommendation: "Recommend calcium and vitamin D, and ask the PCP to assess fracture risk (FRAX) for a bisphosphonate.",
+        basis: "ACR 2022 glucocorticoid-induced osteoporosis guideline: prednisone ≥2.5 mg/day for ≥3 months needs calcium, vitamin D, and fracture-risk assessment.",
+        rank: 7,
+      });
+    }
+    const gi = dc.filter((item) => hasClass(item, "nsaid") || hasClass(item, "anticoagulant"));
+    const acid = dc.some((item) => hasClass(item, "ppi") || hasClass(item, "h2"));
+    if (gi.length && !acid) {
+      add({
+        ruleId: "steroid-gi",
+        key: med.drugId,
+        category: "DDI",
+        severity: "moderate",
+        drug: `${med.label} + ${named(gi)}`,
+        title: "Steroid with an NSAID or anticoagulant and no GI protection",
+        why: `${lineLabel(med)} with ${gi.map((item) => lineLabel(item)).join("; ")}. Together they raise upper GI bleeding risk.`,
+        recommendation: "Recommend a PPI while the combination continues, or stop the NSAID.",
+        basis: "Corticosteroids combined with NSAIDs or anticoagulants increase GI bleeding risk; gastroprotection is recommended (ACG peptic ulcer guidance; AGS Beers 2023).",
+        rank: 4,
+      });
+    }
+    const fq = dc.filter((item) => hasClass(item, "quinolone"));
+    if (fq.length && age != null && age >= 60) {
+      add({
+        ruleId: "fq-steroid-tendon",
+        key: fq[0].drugId,
+        category: "DDI",
+        severity: "moderate",
+        drug: `${named(fq)} + ${med.label}`,
+        title: "Fluoroquinolone with a steroid after age 60: tendon rupture risk",
+        why: `${named(fq)} and ${med.label} together at age ${age}. The fluoroquinolone boxed warning names both as risk factors for tendinitis and tendon rupture.`,
+        recommendation: "Prefer a non-fluoroquinolone if one fits the infection. If not, counsel to stop and call at the first tendon pain.",
+        basis: "FDA boxed warning for fluoroquinolones: risk of tendon rupture is higher over age 60 and with corticosteroids.",
+        rank: 4,
+      });
+    }
+  }
+
+  // 3. Opioids at discharge (CDC 2022).
+  const homeOpioid = pta.some((item) => hasClass(item, "opioid"));
+  for (const med of dc.filter((item) => hasClass(item, "opioid"))) {
+    if (homeOpioid || onHome(med) || hasClass(med, "moud") || ["buprenorphine", "methadone", "buprenorphine-naloxone"].includes(med.drugId) || problemOn(patient, "oud") || problemOn(patient, "cancer")) continue;
+    if (hasClass(med, "opioid_long") && !hasClass(med, "moud") && med.drugId !== "buprenorphine") {
+      add({
+        ruleId: "opioid-er-naive",
+        key: med.drugId,
+        category: "Optimization",
+        severity: "high",
+        drug: lineLabel(med),
+        title: "Extended-release or long-acting opioid started in an opioid-naive patient",
+        why: `${lineLabel(med)} is new and no opioid is on the home list.`,
+        recommendation: "Recommend an immediate-release opioid at the lowest dose, PRN, for acute pain, with a short supply and a stop date.",
+        basis: "CDC 2022 opioid guideline: do not start ER/LA opioids for acute pain or in opioid-naive patients. FDA labeling restricts ER/LA opioids to opioid-tolerant patients.",
+        rank: 1,
+      });
+    } else if (med.durationDays == null ? !med.calendarEnd : med.durationDays > 7) {
+      add({
+        ruleId: "opioid-acute-days",
+        key: med.drugId,
+        category: "Duration",
+        severity: "moderate",
+        drug: lineLabel(med),
+        title: med.durationDays ? `${med.label} for ${med.durationDays} days of acute pain` : `New ${med.label.toLowerCase()} for acute pain has no stop date or day supply`,
+        why: `${lineLabel(med)} is a new opioid (none on the home list). ${med.durationDays ? "The supply is longer than 7 days." : "Nothing limits how long it continues."}`,
+        recommendation: "Recommend a supply for the expected duration of severe pain, often 3 days or less and rarely more than 7, with a stop date and a bowel regimen.",
+        basis: "CDC 2022 Clinical Practice Guideline for Prescribing Opioids for Pain: for acute pain prescribe no greater quantity than needed for the expected duration of pain severe enough to require opioids.",
+        rank: 4,
+      });
+    }
+  }
+  const opioids = dc.filter((item) => hasClass(item, "opioid") && !hasClass(item, "moud"));
+  const gabas = dc.filter((item) => hasClass(item, "gabapentinoid"));
+  if (opioids.length && gabas.length) {
+    add({
+      ruleId: "ddi-opioid-gabapentinoid",
+      key: "opioid-gabapentinoid",
+      category: "DDI",
+      severity: older || problemOn(patient, "copd") || problemOn(patient, "osa") ? "high" : "moderate",
+      drug: `${named(opioids)} + ${named(gabas)}`,
+      title: "Opioid plus gabapentinoid: respiratory depression risk",
+      why: `${named(opioids)} with ${named(gabas)}.${older ? ` Age ${age}.` : ""}${problemOn(patient, "copd") ? " COPD." : ""}${problemOn(patient, "osa") ? " Sleep apnea." : ""}`,
+      recommendation: "Use the lowest doses, check that the gabapentinoid is renally dosed, and prescribe naloxone.",
+      basis: "FDA 2019 warning: serious breathing problems with gabapentin or pregabalin combined with opioids or other CNS depressants, in older adults, or with lung disease.",
+      rank: 3,
+    });
+  }
+
+  // 4. Diabetes at discharge (ADA Standards, Diabetes Care in the Hospital).
+  const insulins = dc.filter((item) => hasClass(item, "insulin"));
+  const basal = insulins.filter((item) => hasClass(item, "basal_insulin"));
+  const correctional = insulins.filter((item) => hasClass(item, "bolus_insulin") && (item.slidingScale || /scale|correction/i.test(item.raw)));
+  const otherDm = dc.filter((item) => hasClass(item, "diabetes_noninsulin"));
+  const homeInsulin = pta.some((item) => hasClass(item, "insulin"));
+  if (correctional.length && !basal.length && !homeInsulin && !problemOn(patient, "dm1")) {
+    add({
+      ruleId: "dm-ssi-only",
+      key: correctional[0].drugId,
+      category: "Commission",
+      severity: snf ? "high" : "moderate",
+      drug: lineLabel(correctional[0]),
+      title: "Sliding-scale insulin alone at discharge",
+      why: `${lineLabel(correctional[0])} is the only insulin, and there was no insulin at home.${otherDm.length ? ` Other diabetes drugs: ${named(otherDm)}.` : ""}`,
+      recommendation: "Recommend stopping correctional-only insulin at discharge and returning to the home regimen, adjusted to the A1c. If insulin is truly needed, use a scheduled basal dose.",
+      basis: "ADA Standards of Care, Diabetes Care in the Hospital: sliding-scale insulin alone is discouraged; base the discharge regimen on the admission A1c and the home regimen.",
+      rank: 2,
+    });
+  }
+  if (patient.glucoseLow != null && patient.glucoseLow < 70) {
+    const culprits = dc.filter((item) => hasClass(item, "insulin") || hasClass(item, "sulfonylurea"));
+    if (culprits.length) {
+      add({
+        ruleId: "dm-hypo-adjust",
+        key: "hypoglycemia",
+        category: "Dose adjustment",
+        severity: "high",
+        drug: named(culprits),
+        title: `Hypoglycemia (${patient.glucoseLow} mg/dL) this stay, and the doses were not lowered`,
+        why: `The lowest glucose entered is ${patient.glucoseLow} mg/dL. ${culprits.map((item) => lineLabel(item)).join("; ")} ${culprits.length === 1 ? "is" : "are"} on the discharge list.`,
+        recommendation: `Recommend lowering basal insulin by about 10–20%${culprits.some((item) => hasClass(item, "sulfonylurea")) ? ", and stopping or reducing the sulfonylurea" : ""}, and a glucose check within a few days.${older ? " In older adults an A1c goal near 7.0–8.0% is often safer." : ""}`,
+        basis: "ADA Standards of Care: a glucose under 70 mg/dL should prompt a review of the regimen; reduce insulin doses after hypoglycemia.",
+        rank: 1,
+      });
+    }
+  }
+  const sickDay = dc.filter((item) => item.drugId === "metformin" || hasClass(item, "sglt2") || hasClass(item, "acei") || hasClass(item, "arb") || hasClass(item, "arni") || hasClass(item, "diuretic") || (hasClass(item, "nsaid") && !item.prn));
+  if (sickDay.length >= 2 && (problemOn(patient, "aki") || hasCkd(patient) || problemOn(patient, "hf") || older)) {
+    add({
+      ruleId: "sick-day-rules",
+      key: "sick-day",
+      category: "Optimization",
+      severity: "info",
+      drug: "Sick-day counseling",
+      title: "Teach sick-day rules before discharge",
+      why: `${named(sickDay)}. If the patient is vomiting, has diarrhea, or cannot eat or drink, these raise the risk of AKI, lactic acidosis, or ketoacidosis.`,
+      recommendation: "Counsel to pause these during dehydrating illness and restart 24–48 hours after eating and drinking normally, and to call the clinic if unsure. Put it in the AVS.",
+      basis: "Sick-day guidance (SADMANS: sulfonylureas, ACEi, diuretics, metformin, ARBs, NSAIDs, SGLT2 inhibitors); SGLT2 inhibitor labeling: hold during acute illness to reduce ketoacidosis risk.",
+      hideMd: true,
+      rank: 8,
+    });
+  }
+
+  // 5. Anticholinergic burden (age 65+).
+  if (older) {
+    const scored = dc.map((med) => ({ med, score: ACB_SCORES[med.drugId] || 0 })).filter((item) => item.score);
+    const strong = scored.filter((item) => item.score >= 3);
+    const total = scored.reduce((sum, item) => sum + item.score, 0);
+    if (strong.length >= 2 || total >= 3 && scored.length >= 2) {
+      add({
+        ruleId: "acb-burden",
+        key: scored.map((item) => item.med.drugId).sort().join("+"),
+        category: "Optimization",
+        severity: strong.length >= 2 ? "high" : "moderate",
+        drug: scored.map((item) => item.med.label).join(" + "),
+        title: `Anticholinergic burden score ${total} at age ${age}`,
+        why: `${scored.map((item) => `${item.med.label} (${item.score})`).join(", ")}. A total of 3 or more is linked to confusion, falls, constipation, and urinary retention.${problemOn(patient, "dementia") || problemOn(patient, "delirium") ? " Dementia or delirium is on the problem list." : ""}`,
+        recommendation: "Recommend stopping or substituting the highest-scoring drug first; see each drug's Beers plan for an alternative.",
+        basis: "2023 AGS Beers Criteria: avoid combining two or more strongly anticholinergic drugs. Scores from the Anticholinergic Cognitive Burden scale.",
+        rank: 3,
+      });
+    }
+  }
+
+  // 6. Long-term PPI without a continuing indication.
+  for (const med of dc.filter((item) => hasClass(item, "ppi"))) {
+    if (!onHome(med)) continue;
+    const keep = /barrett|esophagitis\s*(?:grade\s*)?[cd]\b|severe esophagitis|zollinger|eosinophilic|stricture|h\.?\s*pylori|ulcer/i.test(problems)
+      || problemOn(patient, "gib")
+      || dc.some((item) => hasClass(item, "antiplatelet") || hasClass(item, "anticoagulant") || (hasClass(item, "nsaid") && !item.prn) || (hasClass(item, "steroid") && !item.taper)) && (older || problemOn(patient, "gib"));
+    if (keep || flags.some((flag) => /ppi/.test(flag.ruleId) && flag.key === med.drugId)) continue;
+    add({
+      ruleId: "ppi-long-term",
+      key: med.drugId,
+      category: "Optimization",
+      severity: "info",
+      drug: lineLabel(med),
+      title: `${med.label} is long-term with no ongoing indication listed`,
+      why: `${lineLabel(med)} was on the home list. No Barrett's esophagus, severe esophagitis, GI bleed, or ongoing high-risk antiplatelet, anticoagulant, NSAID, or steroid use is listed.`,
+      recommendation: "Suggest the PCP step down: lower the dose or switch to on-demand use, or stop if the original reason has resolved. Watch for rebound heartburn for 1–2 weeks.",
+      basis: "Deprescribing.org PPI guideline (2017) and AGA 2022 clinical practice update on PPI deprescribing: reassess long-term PPIs without a definitive indication.",
+      hideMd: true,
+      rank: 8,
+    });
+  }
+
+  // 7. Vaccines by age and risk (only when not already marked reviewed).
+  const w = normWorkflow(patient.workflow);
+  if (age != null && age >= 50 && !w.vaccinesReviewed) {
+    const due = ["Pneumococcal conjugate (PCV20 or PCV21) if never given a PCV", "Recombinant zoster (2 doses) if not completed"];
+    const rsvRisk = RSV_RISK.some((id) => problemOn(patient, id)) || snf;
+    if (age >= 75 || rsvRisk) due.push(`RSV, single dose${age >= 75 ? "" : " (increased-risk adult 50–74)"}`);
+    const month = discharge ? Number(discharge.slice(5, 7)) : new Date().getMonth() + 1;
+    if (month >= 9 || month <= 3) due.push("Influenza this season if not given");
+    add({
+      ruleId: "vaccines-due",
+      key: "vaccines",
+      category: "Optimization",
+      severity: "info",
+      drug: "Vaccines",
+      title: "Vaccines to check before discharge",
+      why: `Age ${age}${rsvRisk && age < 75 ? " with a condition or setting that raises RSV risk" : ""}. Check the immunization record for: ${due.join("; ")}.`,
+      recommendation: "Recommend any that are due, or list them for the PCP or SNF. Then tick Vaccines reviewed on the Patient step.",
+      basis: "CDC adult immunization schedule (ACIP): routine PCV from age 50; RSV for all adults 75 and older and for adults 50–74 at increased risk; recombinant zoster from age 50; annual influenza. Confirm against the current schedule, which changed several times in 2024–2026.",
+      hideMd: true,
+      rank: 9,
+    });
+  }
+
+  // 8. Hyponatremia and drugs that lower sodium.
+  if (patient.na != null && patient.na < 135) {
+    const lowering = dc.filter((item) => hasClass(item, "ssri") || hasClass(item, "snri") || hasClass(item, "thiazide") || hasClass(item, "tca") || hasClass(item, "antipsychotic")
+      || ["carbamazepine", "oxcarbazepine", "mirtazapine", "tramadol", "desmopressin", "chlorpropamide"].includes(item.drugId));
+    if (lowering.length) {
+      add({
+        ruleId: "na-low-drugs",
+        key: lowering.map((item) => item.drugId).sort().join("+"),
+        category: "DDI",
+        severity: patient.na < 130 ? "high" : "moderate",
+        drug: named(lowering),
+        title: `Sodium ${patient.na} with ${lowering.length === 1 ? "a drug" : "drugs"} that can lower it`,
+        why: `${lowering.map((item) => lineLabel(item)).join("; ")}. ${lowering.some((item) => !onHome(item)) ? "At least one is new this admission." : "All were on the home list."}`,
+        recommendation: patient.na < 130
+          ? "Recommend holding or switching the most likely cause (a thiazide or SSRI first), and a sodium check within a few days of discharge."
+          : "Recommend a sodium check within 1–2 weeks, sooner if a thiazide or SSRI was just started.",
+        basis: "2023 AGS Beers Criteria (use with caution: SIADH or hyponatremia with antipsychotics, carbamazepine, oxcarbazepine, diuretics, mirtazapine, SNRIs, SSRIs, TCAs, tramadol); check sodium when starting or changing the dose in older adults.",
+        rank: 2,
+      });
+    }
+  }
+
+  // 9. SNF hold parameters (local practice; confirm with your site).
+  if (snf) {
+    const needsHold = dc.filter((item) => !/\bhold\b/i.test(item.raw) && !item.prn && (
+      hasClass(item, "beta_blocker") || hasClass(item, "nondhp_ccb") || item.drugId === "digoxin"
+      || ((hasClass(item, "acei") || hasClass(item, "arb") || hasClass(item, "arni") || hasClass(item, "ccb") || hasClass(item, "vasodilator") || item.drugId === "clonidine") && (patient.sbp == null || patient.sbp < 120))
+      || hasClass(item, "basal_insulin")));
+    if (needsHold.length) {
+      add({
+        ruleId: "snf-hold-parameters",
+        key: "hold",
+        category: "SNF requirement",
+        severity: "info",
+        drug: named(needsHold),
+        title: "SNF orders have no hold parameters",
+        why: `${named(needsHold)} ${needsHold.length === 1 ? "has" : "have"} no "hold if" instruction. SNF nurses give what is written.${patient.sbp != null ? ` Discharge BP ${patient.sbp}${patient.dbp != null ? `/${patient.dbp}` : ""}.` : ""}`,
+        recommendation: "If your site uses them, suggest hold parameters, for example: hold for SBP under 100 or HR under 55 (beta blockers, diltiazem, verapamil, digoxin), hold for SBP under 100 (other antihypertensives), and hold basal insulin and call if not eating or glucose under 100.",
+        basis: "Local SNF practice, not in the KP SNF reference tool. Confirm the thresholds your site and SNF partners use.",
+        hideMd: true,
+        rank: 8,
+      });
+    }
+  }
+
+  // 10. Alcohol use disorder.
+  const aud = problemOn(patient, "aud") || /\balcohol(?:ic)?\s+(?:use|withdrawal|abuse|dependence)|\betoh\b|\baud\b|\bdts?\b|delirium tremens|\bciwa\b/i.test(problems);
+  if (aud) {
+    if (!dc.some((item) => item.drugId === "thiamine" || /thiamine|vitamin b-?1|b1\b/i.test(item.raw))) {
+      add({
+        ruleId: "aud-thiamine",
+        key: "thiamine",
+        category: "Omission",
+        severity: "moderate",
+        drug: "Thiamine",
+        title: "Alcohol use disorder and no thiamine at discharge",
+        why: "Alcohol use is on the problem list and thiamine is not on the discharge list.",
+        recommendation: "Recommend thiamine 100 mg PO daily, with folic acid and a multivitamin if nutrition is poor.",
+        basis: "Thiamine supplementation prevents Wernicke encephalopathy in alcohol use disorder (ASAM 2020 alcohol withdrawal guideline).",
+        rank: 3,
+      });
+    }
+    for (const med of dc.filter((item) => hasClass(item, "benzo") && !onHome(item))) {
+      if (med.durationDays || med.calendarEnd || med.taper) continue;
+      add({
+        ruleId: "aud-benzo-stop",
+        key: med.drugId,
+        category: "Duration",
+        severity: "high",
+        drug: lineLabel(med),
+        title: `${med.label} for alcohol withdrawal has no taper or stop date`,
+        why: `${lineLabel(med)} is new and open-ended in a patient with alcohol use disorder. Continuing a benzodiazepine after withdrawal adds dependence, falls, and respiratory risk with alcohol.`,
+        recommendation: "Recommend stopping at discharge if withdrawal has resolved, or a written taper with daily doses and a stop date within a few days.",
+        basis: "ASAM 2020 alcohol withdrawal guideline: limit benzodiazepines to the withdrawal period; avoid open-ended prescriptions at discharge.",
+        rank: 1,
+      });
+    }
+    if (!dc.some((item) => hasClass(item, "aud") || item.drugId === "disulfiram" || item.drugId === "topiramate")) {
+      const opioidOn = dc.some((item) => hasClass(item, "opioid"));
+      const liver = problemOn(patient, "cirrhosis") || /hepatitis|liver failure/i.test(problems);
+      const lowCrcl = crcl != null && crcl <= 30;
+      add({
+        ruleId: "aud-pharmacotherapy",
+        key: "aud",
+        category: "Guideline gap",
+        severity: "moderate",
+        drug: "Alcohol use disorder treatment",
+        title: "No medication for alcohol use disorder at discharge",
+        why: "Alcohol use disorder is on the problem list and no naltrexone or acamprosate is listed.",
+        recommendation: `Offer pharmacotherapy. ${opioidOn || liver ? "Naltrexone is not a fit here (opioid on the list or liver disease)." : "Naltrexone 50 mg daily (not with opioids or acute hepatitis/liver failure)."} ${lowCrcl ? "Acamprosate is contraindicated at CrCl 30 or below." : "Acamprosate 666 mg three times daily (dose-reduce for CrCl 30–50, avoid at 30 or below)."} Gabapentin or topiramate are second-line.`,
+        basis: "APA 2018 practice guideline for pharmacological treatment of alcohol use disorder: offer naltrexone or acamprosate to patients with moderate to severe AUD.",
+        rank: 6,
+      });
+    }
+  }
+}
+
+/* v83: info-level discharge checklist items. They do not need a decision card;
+   they show in a Review panel and in the note. */
+const CHECKLIST_RULES = new Set(["sick-day-rules", "vaccines-due", "snf-hold-parameters", "ppi-long-term", "steroid-bone"]);
+function checklistItems(result) {
+  return ((result && result.flags) || []).filter((flag) => CHECKLIST_RULES.has(flag.ruleId));
+}
+function checklistNoteLines(result) {
+  const items = checklistItems(result);
+  if (!items.length) return [];
+  return ["", "Before discharge (checklist)", ...items.map((flag) => `- ${flag.title}. ${flag.why} ${flag.recommendation}`)];
 }
 
 /* TCP workflow fields (v80): discharge status, how the home list was verified,
@@ -13199,6 +13628,8 @@ for (const flag of result.flags || []) {
     "cdc-prep-missing", "cdc-prep-tdf-crcl", "chest-vte-apixaban-leadin", "chest-vte-apixaban-phase", "chest-vte-rivaroxaban-phase",
     "chest-vte-duration", "chest-vte-no-anticoag", "chest-doac-antiplatelet", "gina-laba-no-ics", "stopp-thiazide-gout", "stopp-theophylline",
     "pta-unverified", "sedative-burden", "bleed-stack",
+    "ddi-opioid-gabapentinoid", "acb-burden", "na-low-drugs", "steroid-gi", "fq-steroid-tendon", "dm-hypo-adjust",
+    "aud-thiamine", "aud-pharmacotherapy",
     "dm1-insulin-missing", "label-cilostazol-hf", "problem-af-dronedarone-permanent", "problem-af-anticoag", "problem-af-anticoag-ci", "problem-af-anticoag-hold",
   ]);
   for (const flag of result.flags || []) {
@@ -13437,6 +13868,7 @@ function formatSuggestionNote(result, cards) {
     lines.push(`${index + 1}. [${shownAction(card)}] ${card.drug}.${verified} ${sentence}${dose}`);
     if (card.basis) lines.push(`   Basis: ${plainProvider(card.basis)}`);
   });
+  for (const line of checklistNoteLines(result)) lines.push(line);
   if (gaps.length) {
     lines.push("");
     lines.push("Guideline gaps (suggestions, not orders)");

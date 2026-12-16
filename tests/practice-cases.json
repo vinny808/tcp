@@ -437,5 +437,184 @@
    "range-order|acetaminophen"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "G1 CAP total course over guideline",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "age": 70,
+   "problems": "Community-acquired pneumonia",
+   "disposition": "home",
+   "abxStart": "2026-12-10"
+  },
+  "pta": [],
+  "dc": [
+   "Amoxicillin-clavulanate 875 mg PO BID x 7 days"
+  ],
+  "mustInclude": [
+   "abx-total-duration"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "G2 steroid stewardship",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "age": 72,
+   "problems": "Polymyalgia rheumatica",
+   "disposition": "home"
+  },
+  "pta": [
+   "Prednisone 30 mg PO daily",
+   "Ibuprofen 400 mg PO TID"
+  ],
+  "dc": [
+   "Prednisone 30 mg PO daily",
+   "Ibuprofen 400 mg PO TID",
+   "Levofloxacin 500 mg PO daily x 5 days"
+  ],
+  "mustInclude": [
+   "steroid-pjp",
+   "steroid-bone",
+   "steroid-gi",
+   "fq-steroid-tendon"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "G3 opioids at discharge",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "age": 70,
+   "problems": "Hip fracture",
+   "disposition": "home"
+  },
+  "pta": [
+   "Gabapentin 300 mg PO TID"
+  ],
+  "dc": [
+   "Oxycodone ER 10 mg PO q12h",
+   "Oxycodone 5 mg PO q6h PRN severe pain x 14 days",
+   "Gabapentin 300 mg PO TID"
+  ],
+  "mustInclude": [
+   "opioid-er-naive",
+   "opioid-acute-days",
+   "ddi-opioid-gabapentinoid"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "G4 diabetes at discharge",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "age": 78,
+   "problems": "Type 2 diabetes\nCKD stage 3a\nHeart failure",
+   "disposition": "home",
+   "glucoseLow": 58
+  },
+  "pta": [
+   "Metformin 500 mg PO BID",
+   "Glipizide 5 mg PO daily"
+  ],
+  "dc": [
+   "Insulin lispro sliding scale subQ with meals",
+   "Glipizide 5 mg PO daily",
+   "Lisinopril 10 mg PO daily",
+   "Furosemide 20 mg PO daily",
+   "Metformin 500 mg PO BID"
+  ],
+  "mustInclude": [
+   "dm-ssi-only",
+   "dm-hypo-adjust",
+   "sick-day-rules"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "G5 anticholinergic burden, PPI, hyponatremia, vaccines",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "age": 80,
+   "problems": "Overactive bladder\nDepression\nCOPD",
+   "disposition": "home",
+   "na": 128
+  },
+  "pta": [
+   "Omeprazole 20 mg PO daily",
+   "Oxybutynin 5 mg PO TID",
+   "Paroxetine 20 mg PO daily"
+  ],
+  "dc": [
+   "Omeprazole 20 mg PO daily",
+   "Oxybutynin 5 mg PO TID",
+   "Paroxetine 20 mg PO daily",
+   "Hydrochlorothiazide 25 mg PO daily"
+  ],
+  "mustInclude": [
+   "acb-burden",
+   "ppi-long-term",
+   "na-low-drugs",
+   "vaccines-due"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "G6 SNF hold parameters and alcohol use disorder",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "age": 66,
+   "problems": "Alcohol use disorder, alcohol withdrawal\nHypertension",
+   "disposition": "snf",
+   "sbp": 104,
+   "dbp": 60
+  },
+  "pta": [
+   "Metoprolol tartrate 25 mg PO BID"
+  ],
+  "dc": [
+   "Metoprolol tartrate 25 mg PO BID",
+   "Lisinopril 10 mg PO daily",
+   "Chlordiazepoxide 25 mg PO TID"
+  ],
+  "mustInclude": [
+   "snf-hold-parameters",
+   "aud-thiamine",
+   "aud-benzo-stop",
+   "aud-pharmacotherapy"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "G7 MOUD buprenorphine is not an acute opioid",
+  "patient": {
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "age": 40,
+   "problems": "Opioid use disorder",
+   "disposition": "home"
+  },
+  "pta": [],
+  "dc": [
+   "Buprenorphine-naloxone 8-2 mg SL daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "opioid-acute-days",
+   "opioid-er-naive"
+  ]
  }
 ]
