@@ -413,5 +413,29 @@
    "pta-unverified"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "R1 SNF range orders written in words",
+  "source": "SNF reference tool: Range Orders (e.g., 1-2 tablets, every 6-8 hours)",
+  "patient": {
+   "age": 80,
+   "sex": "f",
+   "allergiesText": "NKDA",
+   "disposition": "snf"
+  },
+  "pta": [],
+  "dc": [
+   "Oxycodone 5 mg one to two tablets q4h PRN pain",
+   "Docusate 100 mg 1 or 2 capsules daily",
+   "Polyethylene glycol 1-2 packets daily",
+   "Acetaminophen 650 mg PO q4-6h PRN pain"
+  ],
+  "mustInclude": [
+   "range-order|oxycodone",
+   "range-order|docusate",
+   "range-order|polyethylene-glycol",
+   "range-order|acetaminophen"
+  ],
+  "mustExclude": []
  }
 ]
