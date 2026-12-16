@@ -842,6 +842,39 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
 }
 #tools-menu .tools-actions { margin-bottom: 14px; }
 #howto-back { margin-bottom: 8px; }
+
+#tools-open.has-badge { position: relative; }
+#tools-open.has-badge::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--red, #c8102e); }
+.rule-review ol { padding-left: 20px; }
+.rule-review li { margin: 4px 0; }
+/* v89 */
+.resume-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 12px; padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper); }
+.resume-banner[hidden] { display: none; }
+.resume-banner span { flex: 1 1 16rem; }
+.glance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 10px; margin: 8px 0 4px; }
+.glance-box { border: 1px solid var(--line); padding: 8px 12px; background: var(--paper); }
+.glance-box h3 { margin: 0 0 4px; font-size: 15px; }
+.glance-box ul { margin: 0; padding-left: 18px; }
+.glance-box li { margin: 2px 0; overflow-wrap: anywhere; }
+.glance-box li.none { list-style: none; margin-left: -18px; color: var(--muted, #666); }
+.glance-box.issues { grid-column: 1 / -1; }
+.glance-box.has-open { border-color: var(--red, #b00020); border-width: 2px; }
+.glance-box li.open { font-weight: 700; }
+.q .fyi-group { width: 100%; text-align: left; }
+.keys-pop p { margin: 2px 0; }
+#print-sheet { display: none; }
+@media print {
+  html body.printing-note > *:not(#print-sheet) { display: none !important; }
+  html body.printing-note > #print-sheet { display: block !important; position: static; width: 100%; margin: 0; padding: 0; color: #000; background: #fff; }
+  #print-sheet h1 { font-size: 14pt; margin: 0 0 10pt; }
+  #print-sheet pre { white-space: pre-wrap; font-family: Georgia, "Times New Roman", serif; font-size: 11pt; line-height: 1.4; margin: 0; }
+  @page { margin: 0.75in; }
+}
+@media (max-width: 800px) {
+  [data-design="sg"] .phone-card .decs3 button { min-height: 52px; height: 52px; max-height: none; font-size: 15px; font-weight: 700; }
+  [data-design="sg"] #phone-review > .actions.phone-nav { position: sticky; bottom: calc(var(--bottom-nav-h, 45px) + env(safe-area-inset-bottom, 0px)); z-index: 24; background: var(--paper); margin: 8px -12px 0; padding: 8px 12px; border-top: 2px solid var(--ink); display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
+  [data-design="sg"] #phone-review > .actions.phone-nav .btn { min-height: 52px; font-size: 15px; }
+}
 </style>
 <style id="v67-style">
 /* v67: gap tags wrap instead of clipping their trigger */
@@ -907,6 +940,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   <div class="banner" id="banner" role="navigation" aria-label="Patient summary"></div>
   <p class="lock" id="review-lock" role="status" aria-label="Why review is locked" hidden>Review is locked until you mark NKDA or choose an allergy.</p>
   <main id="main">
+    <div class="resume-banner no-print" id="resume-banner" role="status" hidden><span id="resume-text"></span><button type="button" class="btn secondary" id="resume-new">Start a new patient</button><button type="button" class="btn ghost" id="resume-ok">OK</button></div>
     <section class="panel" id="patient" data-step-panel="patient" hidden>
       <h2>Patient</h2>
       <div class="group">
@@ -1008,13 +1042,16 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
           <label class="field">eGFR <input id="egfr" inputmode="decimal" autocomplete="off"></label>
           <label class="field">INR <input id="inr" inputmode="decimal" autocomplete="off"></label>
           <label class="field">Na <input id="na" inputmode="decimal" autocomplete="off"></label>
+          <label class="field">A1c (%) <input id="a1c" inputmode="decimal" autocomplete="off"></label>
+          <label class="field">ALT <input id="alt" inputmode="decimal" autocomplete="off" placeholder="U/L"></label>
+          <label class="field">AST <input id="ast" inputmode="decimal" autocomplete="off" placeholder="U/L"></label>
           <label class="field">Lowest glucose this stay <input id="glucose-low" inputmode="decimal" autocomplete="off" placeholder="mg/dL"></label>
           <label class="field">Antibiotic day 1 <input id="abx-start" type="date" autocomplete="off"></label>
           <label class="field">EF (%) <input id="ef" inputmode="decimal" autocomplete="off"></label>
           <label class="field">Child-Pugh
             <select id="childpugh"><option value="">Not set</option><option>A</option><option>B</option><option>C</option></select>
           </label>
-          <label class="field">LFTs
+          <label class="field" hidden>LFTs
             <select id="lfts"><option value="">Not set</option><option value="ok">Not elevated</option><option value="elevated">Elevated</option></select>
           </label>
           <label class="field">Discharge date <input id="discharge" type="date" autocomplete="off"></label>
@@ -1259,6 +1296,9 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
               <p>U next undecided</p>
               <p>Z undo</p>
               <p>/ prior-to-admission list</p>
+              <p>Alt+1–4 Patient, Lists, Review, Note</p>
+              <p>Ctrl+Enter add a paste</p>
+              <p>? show these keys</p>
             </div>
             <details id="dismissed-wrap" hidden><summary>Dismissed</summary><div id="dismissed-list"></div></details>
           </div>
@@ -1286,6 +1326,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
     </section>
     <section class="panel" id="output" data-step-panel="note" hidden>
       <h2>Note</h2>
+      <div class="glance" id="glance" aria-label="At a glance"></div>
+      <div class="actions"><button type="button" class="btn secondary" id="print-note">Print note</button></div>
       <p class="guard" id="note-undecided" hidden></p>
       <label class="checkline"><input type="checkbox" id="include-info"> Include lower-priority items in the chat summary</label>
       <label class="checkline"><input type="checkbox" id="note-guidelines" checked> Include gaps in therapy</label>
@@ -1366,7 +1408,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
         <button type="button" class="btn danger" id="clear-all">Clear patient data</button>
       </div>
       <details id="rule-feedback">
-        <summary>Rule feedback on this device</summary>
+        <summary>Rule review: flags you dismiss most</summary>
         <p class="help">How often each rule's flags were sent, put in the note, or dismissed, and why. Kept only in this browser. Rules dismissed most of the time are the ones to fix or retire.</p>
         <div id="rule-feedback-body"></div>
         <div class="actions">
@@ -3785,6 +3827,9 @@ function decisionPatch(choice) {
   return null;
 }
 
+/* v89: the current patient is also kept on this device for 24 hours, so a closed tab can be resumed. */
+const RESUME_KEY = "tcp-medrec-b-resume";
+const RESUME_MAX_MS = 24 * 60 * 60 * 1000;
 function shouldRestoreForm(data) {
   if (!data || typeof data !== "object") return false;
   return ["pta", "hosp", "dc", "age", "weight", "scr", "sex", "allergies"].some((key) => data[key]);
@@ -4576,6 +4621,17 @@ function issueReadout(issue, heading) {
   return block;
 }
 
+/* v89: phone shortcut to the next medicine that still needs a decision. */
+function phoneNextUndecided(entries, index) {
+  const pending = (entry) => entry.kind !== "gaps" && (entry.issues || []).some((card) => !card.chosen && card.decision !== "dismissed");
+  let target = entries.findIndex((entry, at) => at > index && pending(entry));
+  if (target < 0) target = entries.findIndex((entry, at) => at !== index && pending(entry));
+  const button = el("button", { type: "button", class: "btn" }, target < 0 ? "All decided" : "Next undecided");
+  button.disabled = target < 0;
+  button.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = target; paint(); window.scrollTo({ top: 0 }); });
+  return button;
+}
+
 /* v69 (Signal only): "Avoid in HF" tag on rows whose discharge medicine is on the heart-failure avoid list. */
 function sgHfAvoid(row) {
   if (currentDesign() !== "sg" || !row) return false;
@@ -4594,7 +4650,21 @@ function paintSignal(entries, selected, hosp) {
   const queueTitle = ui.rowFilter === "done" ? "Done" : ui.rowFilter === "all" ? "All medications" : "Needs decision";
   queue.append(el("div", { class: "qh" }, el("span", { text: queueTitle }), el("span", { text: "Risk first" })));
   if (!entries.length) queue.append(el("p", { class: "empty-queue", text: ui.rowFilter === "done" ? "Nothing is marked done yet." : "Nothing matches this view." }));
+  // v89: rows whose only issues are FYI items fold into one line until opened.
+  const fyiOnly = (entry) => (entry.issues || []).length > 0 && entry.issues.every((card) => card.tier === "fyi" || card.tier === "none");
+  const minor = entries.filter((entry) => fyiOnly(entry) && entry !== selected);
+  const showMinor = !!ui.showFyi || minor.length < 2;
+  let minorButtonAdded = false;
   for (const entry of entries) {
+    if (!showMinor && minor.includes(entry)) {
+      if (!minorButtonAdded) {
+        minorButtonAdded = true;
+        const more = el("button", { type: "button", class: "btn secondary fyi-group", "aria-expanded": "false" }, `${minor.length} minor notes (FYI) — show`);
+        more.addEventListener("click", () => { ui.showFyi = true; paint(); });
+        queue.append(more);
+      }
+      continue;
+    }
     const top = headlineIssue(entry.issues) || entry.issues[0];
     const on = entry === selected;
     const option = el("div", { class: `qi flag-row ${sevClass(top, entry.issues)}${on ? " cur" : ""}`, role: "option", tabindex: "0" });
@@ -4616,6 +4686,11 @@ function paintSignal(entries, selected, hosp) {
     option.append(el("span", { class: "mk", text: state }));
     option.addEventListener("click", () => selectEntry(entry.key));
     queue.append(option);
+  }
+  if (ui.showFyi && minor.length >= 2) {
+    const less = el("button", { type: "button", class: "btn secondary fyi-group", "aria-expanded": "true" }, `Hide the ${minor.length} minor notes`);
+    less.addEventListener("click", () => { ui.showFyi = false; paint(); });
+    queue.append(less);
   }
   const focus = el("section", { class: "focus", id: "med-detail" });
   const body = el("div", { class: "focus-body" });
@@ -4711,14 +4786,14 @@ function paintPhoneCard(entries, selected, hosp, total) {
       paint();
     });
     cardBox.append(toggle, open);
-    const nav = el("div", { class: "actions" });
+    const nav = el("div", { class: "actions phone-nav" });
     const prev = el("button", { type: "button", class: "btn secondary" }, "Previous");
     const next = el("button", { type: "button", class: "btn secondary" }, "Next");
     prev.disabled = index <= 0;
     next.disabled = index >= entries.length - 1;
     prev.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.max(0, index - 1); paint(); });
     next.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.min(entries.length - 1, index + 1); paint(); });
-    nav.append(prev, next);
+    nav.append(prev, next, phoneNextUndecided(entries, index));
     phone.append(el("p", { class: "phone-count", text: `Med ${index + 1} of ${ui.entryCount || total || entries.length}` }), cardBox, nav);
     phoneListButton(`List (${ui.entryLeft != null ? ui.entryLeft : entries.length} meds left)`);
     return;
@@ -4759,7 +4834,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
   const reasons = confirmCard && dismissReasonRow(confirmCard);
   if (reasons) decisions.append(reasons);
   card.append(decisions);
-  const nav = el("div", { class: "actions" });
+  const nav = el("div", { class: "actions phone-nav" });
   const undecidedMeds = entries.filter((entry) => entry.kind !== "gaps" && entry.issues.some((card) => !card.chosen && card.decision !== "dismissed")).length;
   const prev = el("button", { type: "button", class: "btn secondary" }, "Previous");
   const next = el("button", { type: "button", class: "btn secondary" }, "Next");
@@ -4767,7 +4842,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
   next.disabled = index >= entries.length - 1;
   prev.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.max(0, index - 1); paint(); });
   next.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.min(entries.length - 1, index + 1); paint(); });
-  nav.append(prev, next);
+  nav.append(prev, next, phoneNextUndecided(entries, index));
   phone.append(el("p", { class: "phone-count", text: `Med ${index + 1} of ${ui.entryCount || total || entries.length}` }), card, nav);
   phoneListButton(`List (${ui.entryLeft != null ? ui.entryLeft : undecidedMeds} meds left)`);
   const sheetCount = $("med-sheet-count");
@@ -5051,6 +5126,9 @@ function patientFromExample(example) {
     dischargeDate: p.dischargeDate || "",
     monitoringNotes: p.monitoringNotes || "",
     na: p.na ?? "",
+    a1c: p.a1c ?? "",
+    alt: p.alt ?? "",
+    ast: p.ast ?? "",
     glucoseLow: p.glucoseLow ?? "",
     abxStart: p.abxStart || "",
     workflow: p.workflow || {},
@@ -5352,6 +5430,9 @@ function readPatient() {
     egfr: $("egfr").value,
     inr: $("inr").value,
     na: $("na") ? $("na").value : "",
+    a1c: $("a1c") ? $("a1c").value : "",
+    alt: $("alt") ? $("alt").value : "",
+    ast: $("ast") ? $("ast").value : "",
     glucoseLow: $("glucose-low") ? $("glucose-low").value : "",
     abxStart: $("abx-start") ? $("abx-start").value : "",
     ef: $("ef").value,
@@ -6146,6 +6227,8 @@ function recordRuleFeedback(card, choice, reason) {
   const stats = readRuleStats();
   for (const id of new Set(ids)) {
     const row = stats[id] || { decided: 0, sent: 0, note: 0, dismissed: 0, reasons: {} };
+    if (id === card.ruleId && (card.title || card.reason)) row.title = String(card.title || card.reason).slice(0, 140);
+    row.last = Date.now();
     if (!reason) {
       row.decided += 1;
       if (choice === "send") row.sent += 1;
@@ -6163,21 +6246,113 @@ function renderRuleFeedback() {
   const rows = Object.entries(stats).filter(([, r]) => r.decided).sort((a, b) => (b[1].dismissed / b[1].decided) - (a[1].dismissed / a[1].decided) || b[1].decided - a[1].decided);
   host.replaceChildren();
   if (!rows.length) { host.append(el("p", { class: "note", text: "No decisions recorded on this device yet." })); return; }
+  try { localStorage.setItem(RULE_REVIEW_AT_KEY, String(Date.now())); } catch (error) { /* blocked */ }
+  updateToolsBadge();
+  const hot = rows.filter(([, r]) => r.decided >= 3 && r.dismissed / r.decided >= 0.5);
+  const review = el("div", { class: "rule-review" });
+  if (hot.length) {
+    review.append(el("h4", { text: `Rules to look at (${hot.length})` }),
+      el("p", { class: "help", text: "Dismissed at least half the time, over 3 or more decisions. Send this list to tune or retire them." }));
+    const list = el("ol");
+    for (const [id, r] of hot.slice(0, 10)) {
+      const reason = Object.entries(r.reasons || {}).sort((a, b) => b[1] - a[1])[0];
+      list.append(el("li", {}, el("b", { text: r.title || id }),
+        el("span", { text: ` — dismissed ${r.dismissed} of ${r.decided}${reason ? `; most often "${reason[0]}"` : ""}. Rule ${id}.` })));
+    }
+    review.append(list);
+    const copy = el("button", { type: "button", class: "btn secondary" }, "Copy this list");
+    copy.addEventListener("click", () => copyText(hot.map(([id, r]) => `${r.title || id} (${id}): dismissed ${r.dismissed} of ${r.decided}; reasons ${Object.entries(r.reasons || {}).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`).join("\n"), $("rule-feedback-status")));
+    review.append(copy);
+  } else review.append(el("p", { class: "note", text: "No rule has been dismissed at least half the time over 3 or more decisions." }));
+  host.append(review, el("h4", { text: "All rules" }));
   const table = el("table", { class: "feedback-table" });
   table.append(el("tr", {}, el("th", { text: "Rule" }), el("th", { text: "Decided" }), el("th", { text: "Dismissed" }), el("th", { text: "Reasons" })));
   for (const [id, r] of rows) {
     const pct = Math.round((r.dismissed / r.decided) * 100);
     table.append(el("tr", { class: pct >= 50 && r.decided >= 3 ? "hot" : "" },
-      el("td", { text: id }), el("td", { text: String(r.decided) }), el("td", { text: `${r.dismissed} (${pct}%)` }),
+      el("td", { text: r.title ? `${r.title} (${id})` : id }), el("td", { text: String(r.decided) }), el("td", { text: `${r.dismissed} (${pct}%)` }),
       el("td", { text: Object.entries(r.reasons || {}).map(([k, v]) => `${k} ${v}`).join(", ") })));
   }
   host.append(table);
+}
+/* v89: a dot on Tools when rules are being dismissed often and the list has not been looked at for 30 days. */
+const RULE_REVIEW_AT_KEY = "tcp-medrec-rule-review-at";
+function updateToolsBadge() {
+  const button = $("tools-open");
+  if (!button) return;
+  let reviewedAt = 0;
+  try { reviewedAt = Number(localStorage.getItem(RULE_REVIEW_AT_KEY)) || 0; } catch (error) { reviewedAt = 0; }
+  const hot = Object.values(readRuleStats()).filter((r) => r.decided >= 3 && r.dismissed / r.decided >= 0.5).length;
+  const due = hot > 0 && Date.now() - reviewedAt > 30 * 24 * 60 * 60 * 1000;
+  button.classList.toggle("has-badge", due);
+  button.title = due ? `${hot} rule${hot === 1 ? " is" : "s are"} dismissed often. Open Tools → Rule review.` : "Tools";
 }
 function exportRuleFeedback() {
   const stats = readRuleStats();
   const lines = ["rule,decided,sent,note_only,dismissed,dismiss_reasons"];
   for (const [id, r] of Object.entries(stats)) lines.push([id, r.decided, r.sent, r.note, r.dismissed, `"${Object.entries(r.reasons || {}).map(([k, v]) => `${k}:${v}`).join("; ")}"`].join(","));
   copyText(lines.join("\n"), $("rule-feedback-status"));
+}
+
+/* v89: one-screen summary on the Note step, laid out the way it is charted. */
+function renderGlance(result, cards) {
+  const host = $("glance");
+  if (!host) return;
+  host.replaceChildren();
+  const rows = (result && result.rows) || [];
+  const raw = (list) => ((list || []).find((med) => med && !med.unparsed) || (list || [])[0] || {}).raw || "";
+  const groups = [
+    ["New", rows.filter((row) => row.status === "new").map((row) => raw(row.dcList))],
+    ["Changed", rows.filter((row) => row.status === "changed").map((row) => (raw(row.ptaList) ? `${raw(row.ptaList)} → ${raw(row.dcList)}` : `${raw(row.dcList)} (replaces a home medicine)`))],
+    ["Not on discharge list", rows.filter((row) => row.status === "omitted").map((row) => raw(row.ptaList))],
+  ];
+  const continued = rows.filter((row) => row.status === "continued").length;
+  if (!rows.length) { host.hidden = true; return; }
+  host.hidden = false;
+  const grid = el("div", { class: "glance-grid" });
+  for (const [title, items] of groups) {
+    const box = el("section", { class: "glance-box" }, el("h3", { text: `${title} (${items.length})` }));
+    const list = el("ul");
+    for (const item of items) list.append(el("li", { text: item }));
+    if (!items.length) list.append(el("li", { class: "none", text: "None" }));
+    box.append(list);
+    grid.append(box);
+  }
+  const open = (cards || []).filter((card) => cardOutcome(card) === "open" && card.tier !== "none");
+  const recommend = (cards || []).filter((card) => cardOutcome(card) === "recommend");
+  const resolved = (cards || []).filter((card) => cardOutcome(card) === "resolved");
+  const issues = el("section", { class: `glance-box issues${open.length ? " has-open" : ""}` }, el("h3", { text: `Interventions: ${resolved.length} resolved, ${recommend.length} recommended, ${open.length} undecided` }));
+  const list = el("ul");
+  const short = (card) => {
+    const drug = String(card.drug || "").split(" → ").pop().replace(/\s+\d.*$/, "");
+    const why = String(card.reason || "").split(" Also — ")[0].replace(/\.$/, "");
+    return `${drug ? `${drug}: ` : ""}${why.length > 110 ? `${why.slice(0, 107)}…` : why}`;
+  };
+  const openFix = open.filter((card) => card.tier === "fix");
+  for (const card of openFix.slice(0, 6)) list.append(el("li", { class: "open", text: `Undecided: ${short(card)}` }));
+  if (open.length > Math.min(openFix.length, 6)) list.append(el("li", { class: "open", text: `…and ${open.length - Math.min(openFix.length, 6)} more undecided. Finish them in Review.` }));
+  for (const card of recommend.slice(0, 8)) list.append(el("li", { text: `Recommend: ${short(card)}` }));
+  if (!open.length && !recommend.length) list.append(el("li", { class: "none", text: resolved.length ? "Everything is resolved." : "No interventions." }));
+  issues.append(list);
+  grid.append(issues);
+  host.append(grid, el("p", { class: "note", text: `${continued} continued unchanged.` }));
+}
+
+function printNote() {
+  let sheet = $("print-sheet");
+  if (!sheet) {
+    sheet = el("div", { id: "print-sheet" });
+    document.body.append(sheet);
+  }
+  sheet.replaceChildren(
+    el("h1", { text: "TCP discharge medication reconciliation" }),
+    el("pre", { text: $("note-out").value || "" }),
+  );
+  document.body.classList.add("printing-note");
+  const done = () => { document.body.classList.remove("printing-note"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(done, 1000);
 }
 
 function renderTodoPanel(result) {
@@ -7341,6 +7516,7 @@ function paint() {
   renderTcpScore(result);
   renderImplied(result);
   renderReview(result, ui.cards);
+  renderGlance(result, ui.cards);
   const loaded = linesOf("pta").length + linesOf("hosp").length + linesOf("dc").length > 0;
   if ($("coach") && loaded) $("coach").hidden = true;
   const facetHost = $("phone-facets");
@@ -7360,7 +7536,9 @@ function paint() {
   const listsDone = linesOf("pta").length + linesOf("dc").length > 0;
   $("step-lists").classList.toggle("done", listsDone);
   try {
-    sessionStorage.setItem("tcp-medrec-b-form", JSON.stringify(capture()));
+    const data = capture();
+    sessionStorage.setItem("tcp-medrec-b-form", JSON.stringify(data));
+    if (shouldRestoreForm(data)) localStorage.setItem(RESUME_KEY, JSON.stringify({ at: Date.now(), data }));
   } catch (error) { /* this tab cannot store the form */ }
   restoreListScroll(saved);
   if (ui.pendingFocusKey) {
@@ -7378,7 +7556,7 @@ function capture() {
     age: $("age").value, sex: checkedSex(), weight: $("weight").value, weightUnit: ui.weightUnit,
     scr: $("scr").value, crcl: $("crcl").value, crclManual: ui.crclManual, bp: $("bp").value,
     k: $("k").value, mg: $("mg").value, egfr: $("egfr").value, inr: $("inr").value, ef: $("ef").value,
-    na: $("na") ? $("na").value : "", glucoseLow: $("glucose-low") ? $("glucose-low").value : "", abxStart: $("abx-start") ? $("abx-start").value : "",
+    na: $("na") ? $("na").value : "", a1c: $("a1c") ? $("a1c").value : "", alt: $("alt") ? $("alt").value : "", ast: $("ast") ? $("ast").value : "", glucoseLow: $("glucose-low") ? $("glucose-low").value : "", abxStart: $("abx-start") ? $("abx-start").value : "",
     childpugh: $("childpugh").value, lfts: $("lfts").value, discharge: $("discharge").value,
     disposition: disposition(), nkda: $("allergy-nkda").checked, classes: allergyState().classes,
     allergies: $("allergies").value, problemIds: problemIds(), hfStage: hfStageValue(), hfType: hfTypeValue(), problems: $("problems").value,
@@ -7403,6 +7581,7 @@ function applyCapture(data) {
   $("bp").value = data.bp || "";
   for (const id of ["k", "mg", "egfr", "inr", "ef", "discharge", "allergies", "problems", "notes", "pta", "hosp", "dc"]) $(id).value = data[id] || "";
   if ($("na")) $("na").value = data.na || "";
+  for (const id of ["a1c", "alt", "ast"]) if ($(id)) $(id).value = data[id] || "";
   if ($("glucose-low")) $("glucose-low").value = data.glucoseLow || "";
   if ($("abx-start")) $("abx-start").value = data.abxStart || "";
   $("childpugh").value = data.childpugh || "";
@@ -7442,7 +7621,7 @@ function loadExample(id) {
   const sbp = patient.sbp === "" || patient.sbp == null ? "" : patient.sbp;
   const dbp = patient.dbp === "" || patient.dbp == null ? "" : patient.dbp;
   $("bp").value = sbp ? `${sbp}${dbp ? ` / ${dbp}` : ""}` : "";
-  for (const [field, key] of [["k", "k"], ["mg", "mg"], ["egfr", "egfr"], ["inr", "inr"], ["ef", "ef"], ["na", "na"], ["glucose-low", "glucoseLow"], ["abx-start", "abxStart"]]) if ($(field)) $(field).value = patient[key] ?? "";
+  for (const [field, key] of [["k", "k"], ["mg", "mg"], ["egfr", "egfr"], ["inr", "inr"], ["ef", "ef"], ["na", "na"], ["a1c", "a1c"], ["alt", "alt"], ["ast", "ast"], ["glucose-low", "glucoseLow"], ["abx-start", "abxStart"]]) if ($(field)) $(field).value = patient[key] ?? "";
   $("childpugh").value = patient.childPugh || "";
   $("lfts").value = patient.lfts || "";
   $("discharge").value = patient.dischargeDate || "";
@@ -7470,6 +7649,7 @@ function loadExample(id) {
 }
 
 function clearStoredPatients() {
+  if ($("resume-banner")) $("resume-banner").hidden = true;
   try { sessionStorage.removeItem("tcp-medrec-form"); } catch (error) { /* this tab cannot store the form */ }
   try { sessionStorage.removeItem("tcp-medrec-b-form"); } catch (error) { /* this tab cannot store the other layout */ }
   try { sessionStorage.removeItem("tcp-medrec-qw-selected"); } catch (error) { /* this tab cannot store the selection */ }
@@ -7478,6 +7658,7 @@ function clearStoredPatients() {
   try { sessionStorage.removeItem("tcp-medrec-ob-selected"); } catch (error) { /* this tab cannot store the selection */ }
   try { localStorage.removeItem("tcp-medrec-form"); } catch (error) { /* this device cannot store the form */ }
   try { localStorage.removeItem("tcp-medrec-b-form"); } catch (error) { /* this device cannot store the form */ }
+  try { localStorage.removeItem(RESUME_KEY); } catch (error) { /* this device cannot store the form */ }
   try { localStorage.removeItem("tcp-medrec-qw-selected"); } catch (error) { /* this device cannot store the selection */ }
   try { localStorage.removeItem("tcp-medrec-sg-selected"); } catch (error) { /* this device cannot store the selection */ }
   try { localStorage.removeItem("tcp-medrec-nc-selected"); } catch (error) { /* this device cannot store the selection */ }
@@ -7509,7 +7690,7 @@ function dropExampleUrl() {
 }
 
 function finishNewPatient() {
-  for (const id of ["age", "weight", "height-cm", "scr", "crcl", "bp", "k", "mg", "egfr", "inr", "na", "glucose-low", "abx-start", "ef", "allergies", "problems", "notes", "pta", "hosp", "dc", "discharge", "lfts", "ocr-text"]) {
+  for (const id of ["age", "weight", "height-cm", "scr", "crcl", "bp", "k", "mg", "egfr", "inr", "na", "a1c", "alt", "ast", "glucose-low", "abx-start", "ef", "allergies", "problems", "notes", "pta", "hosp", "dc", "discharge", "lfts", "ocr-text"]) {
     if ($(id)) $(id).value = "";
   }
   if ($("childpugh")) $("childpugh").value = "";
@@ -7575,7 +7756,8 @@ function requestNewPatient() {
 function copyText(value, status) {
   const text = value;
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
-  $("copy-status").textContent = status;
+  if (status && typeof status === "object") status.textContent = "Copied.";
+  else if ($("copy-status")) $("copy-status").textContent = status;
 }
 
 
@@ -7671,6 +7853,10 @@ function init() {
     $("howto").hidden = true;
   }
   $("tools-open").addEventListener("click", () => { showToolsMenu(); $("tools").showModal(); });
+  $("print-note").addEventListener("click", printNote);
+  updateToolsBadge();
+  $("resume-ok").addEventListener("click", () => { $("resume-banner").hidden = true; });
+  $("resume-new").addEventListener("click", () => { $("resume-banner").hidden = true; requestNewPatient(); });
   $("tools-close").addEventListener("click", () => $("tools").close());
   function openHowto() {
     if (!$("tools").open) $("tools").showModal();
@@ -7776,7 +7962,7 @@ function init() {
   });
   $("problem-find").addEventListener("input", () => { $("problem-groups").replaceChildren(); renderProblems(); });
   document.querySelectorAll(".wf-field").forEach((node) => node.addEventListener(node.tagName === "INPUT" && (node.type === "checkbox" || node.type === "radio") ? "change" : "input", paint));
-  for (const id of ["age", "weight", "scr", "bp", "k", "mg", "egfr", "inr", "na", "glucose-low", "abx-start", "ef", "problems", "notes", "discharge"]) {
+  for (const id of ["age", "weight", "scr", "bp", "k", "mg", "egfr", "inr", "na", "a1c", "alt", "ast", "glucose-low", "abx-start", "ef", "problems", "notes", "discharge"]) {
     $(id).addEventListener("input", () => {
       if (id === "weight") ui.weightKgExact = kgExact($("weight").value, ui.weightUnit);
       paint();
@@ -8005,6 +8191,29 @@ function init() {
     const tag = event.target && event.target.tagName;
     const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (event.target && event.target.isContentEditable);
     const designNow = document.documentElement.dataset.design || "sg";
+    // v89: Alt+1–4 jump between steps, even while typing; Ctrl/Cmd+Enter adds a paste; ? shows the shortcuts.
+    const stepKey = event.altKey && !event.ctrlKey && !event.metaKey && /^Digit[1-4]$/.test(event.code || "");
+    if (stepKey) {
+      event.preventDefault();
+      const step = ["patient", "lists", "review", "note"][Number(event.code.slice(5)) - 1];
+      showStep(step);
+      const panel = document.querySelector(`[data-step-panel="${step}"]`);
+      const first = panel && panel.querySelector("input:not([type=hidden]):not([disabled]), textarea, select, button");
+      if (step !== "review" && first) first.focus({ preventScroll: true });
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && event.target && /^paste-(pta|hosp|dc)$/.test(event.target.id || "")) {
+      event.preventDefault();
+      addPasted(event.target.id.slice(6));
+      return;
+    }
+    if (!typing && event.key === "?" && $("keys-pop") && $("keys-help")) {
+      event.preventDefault();
+      const pop = $("keys-pop");
+      pop.hidden = !pop.hidden;
+      $("keys-help").setAttribute("aria-expanded", pop.hidden ? "false" : "true");
+      return;
+    }
     if (!typing && designNow === "nc" && (event.key === "f" || event.key === "F")) {
       const first = document.querySelector("#facets input");
       if (first) { event.preventDefault(); first.focus(); return; }
@@ -8063,7 +8272,21 @@ function init() {
   try { saved = JSON.parse(sessionStorage.getItem("tcp-medrec-b-form") || "null"); } catch (error) { saved = null; }
   const params = new URLSearchParams(location.search);
   const example = params.get("example");
-  if (shouldRestoreForm(saved)) { applyCapture(saved); paint(); }
+  let resumedAt = 0;
+  if (!shouldRestoreForm(saved) && !example) {
+    try {
+      const stored = JSON.parse(localStorage.getItem(RESUME_KEY) || "null");
+      if (stored && shouldRestoreForm(stored.data) && Date.now() - stored.at < RESUME_MAX_MS) { saved = stored.data; resumedAt = stored.at; }
+    } catch (error) { /* nothing saved on this device */ }
+  }
+  if (shouldRestoreForm(saved)) {
+    applyCapture(saved);
+    paint();
+    if (resumedAt) {
+      $("resume-text").textContent = `Picked up where you left off (saved ${new Date(resumedAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}).`;
+      $("resume-banner").hidden = false;
+    }
+  }
   else if (example && EXAMPLES[example]) loadExample(example);
   else if (example === "8") loadExample("hf-valve");
   else paint();

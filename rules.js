@@ -7001,6 +7001,9 @@ function normPatient(p = {}) {
     mg: num(p.mg),
     egfr: num(p.egfr),
     inr: num(p.inr),
+    a1c: num(p.a1c),
+    alt: num(p.alt),
+    ast: num(p.ast),
     ef: num(p.ef),
     sbp: num(p.sbp),
     dbp: num(p.dbp),
@@ -9242,6 +9245,7 @@ function analyze(input = {}) {
   applyV88DrugRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl });
   applyV88Allergy({ add, patient, dc: dcMeds, flags });
   applyV88MaxDose({ add, patient, dc: dcMeds, crcl, flags });
+  applyV89Rules({ add, patient, dc: dcMeds, snf, flags });
   tidyV80Flags(flags, patient);
 
   sortFlags(flags);
@@ -9588,13 +9592,13 @@ const MAX_DOSE = {
   baclofen: { daily: 80 },
   tizanidine: { daily: 36 },
   nitrofurantoin: { daily: 400 },
-  ciprofloxacin: { daily: 1500 },
-  levofloxacin: { daily: 750 },
-  acyclovir: { daily: 4000 },
-  valacyclovir: { daily: 3000 },
-  levetiracetam: { daily: 3000 },
+  ciprofloxacin: { daily: 1500, renal: [{ below: 50, daily: 1000 }, { below: 30, daily: 750 }] },
+  levofloxacin: { daily: 750, renal: [{ below: 50, daily: 375 }, { below: 20, daily: 250 }], note: "CrCl 20–49: 750 mg every 48 hours; under 20: 500 mg every 48 hours after the first dose." },
+  acyclovir: { daily: 4000, renal: [{ below: 25, daily: 2400 }, { below: 10, daily: 1600 }] },
+  valacyclovir: { daily: 3000, renal: [{ below: 50, daily: 2000 }, { below: 30, daily: 1000 }, { below: 10, daily: 500 }] },
+  levetiracetam: { daily: 3000, renal: [{ below: 80, daily: 2000 }, { below: 50, daily: 1500 }, { below: 30, daily: 1000 }] },
   donepezil: { daily: 23 },
-  memantine: { daily: 20 },
+  memantine: { daily: 20, renal: [{ below: 30, daily: 10 }] },
   tamsulosin: { daily: 0.8 },
   oxybutynin: { daily: 30 },
   benzonatate: { daily: 600 },
@@ -9603,6 +9607,14 @@ const MAX_DOSE = {
   tolvaptan: { daily: 60, note: "Hyponatremia use: up to 60 mg/day, 30 days maximum." },
   phenazopyridine: { daily: 600 },
   terbinafine: { daily: 250 },
+  oseltamivir: { daily: 150, renal: [{ below: 60, daily: 60 }, { below: 30, daily: 30 }], note: "Treatment: 75 mg twice daily; CrCl 30–60: 30 mg twice daily; 10–30: 30 mg once daily." },
+  cefdinir: { daily: 600, renal: [{ below: 30, daily: 300 }] },
+  cefuroxime: { daily: 1000, renal: [{ below: 30, daily: 500 }] },
+  cefpodoxime: { daily: 800, renal: [{ below: 30, daily: 400 }] },
+  amoxicillin: { daily: 3000, renal: [{ below: 30, daily: 1000 }] },
+  fluconazole: { daily: 800, renal: [{ below: 50, daily: 400 }] },
+  ranolazine: { daily: 2000, renal: [{ below: 60, daily: 1000 }] },
+  rivaroxaban: { daily: 30 },
   hydroxychloroquine: { daily: 400, note: "Keep at or below 5 mg/kg/day actual body weight (AAO 2016) for retinal toxicity." },
 };
 
@@ -9655,6 +9667,212 @@ function applyV88MaxDose({ add, patient, dc, crcl, flags }) {
       basis: `Maximum daily dose: product labeling${limit.older ? "; age-based ceiling from labeling or the 2023 AGS Beers Criteria" : ""}${limit.renal ? "; renal ceilings from labeling" : ""}.`,
       rank: overAbsolute ? 1 : 2,
     });
+  }
+}
+
+/* ----- v89: stacked interactions, more labs, SNF controlled substances -----
+   Where a card already exists for the same problem, it is strengthened rather than duplicated. */
+const V89_SEROTONIN_EXTRA = new Set(["fentanyl", "methadone", "meperidine", "tapentadol", "sumatriptan", "rizatriptan", "buspirone", "lithium", "cyclobenzaprine", "dextromethorphan"]);
+const V89_P2Y12 = new Set(["clopidogrel", "ticagrelor", "prasugrel"]);
+const V89_HEPATOTOXIC = {
+  statin: "Statins: hold if ALT or AST stays above 3 times the upper limit (labeling).",
+  isoniazid: "Isoniazid: stop if ALT or AST is above 3 times the upper limit with symptoms or 5 times without (ATS/CDC).",
+  methotrexate: "Methotrexate: hepatotoxic; hold and recheck liver tests (ACR).",
+  valproate: "Valproate: boxed warning for hepatotoxicity.",
+  amiodarone: "Amiodarone: stop or reduce if liver enzymes exceed 3 times normal (labeling).",
+  ketoconazole: "Ketoconazole: boxed warning for hepatotoxicity.",
+  voriconazole: "Voriconazole: monitor and consider stopping with rising liver tests.",
+  fluconazole: "Fluconazole: stop if liver injury develops (labeling).",
+  terbinafine: "Terbinafine: not for patients with liver disease (labeling).",
+  nitrofurantoin: "Nitrofurantoin: can cause hepatitis; stop with rising liver tests.",
+  ketorolac: "NSAIDs: stop with persistently abnormal liver tests.",
+  naltrexone: "Naltrexone: check liver tests; avoid in acute hepatitis.",
+  azathioprine: "Azathioprine: hepatotoxic; check liver tests.",
+  leflunomide: "Leflunomide: boxed warning; avoid if ALT is above 2 times normal.",
+  febuxostat: "Febuxostat: stop with liver injury (labeling).",
+  pioglitazone: "Pioglitazone: do not start if ALT is above 2.5 times normal (labeling).",
+};
+
+function applyV89Rules({ add, patient, dc, snf, flags }) {
+  const find = (ruleId) => flags.find((flag) => flag.ruleId === ruleId);
+  const unique = (meds) => [...new Map(meds.filter((med) => med.drugId).map((med) => [med.drugId, med])).values()];
+  const labels = (meds) => meds.map((med) => lineLabel(med)).join("; ");
+
+  // 1a. Serotonin load: count opioids, triptans, buspirone, lithium and cyclobenzaprine too.
+  const sero = unique(dc.filter((med) => hasClass(med, "serotonin") || V89_SEROTONIN_EXTRA.has(med.drugId)));
+  if (sero.length >= 2 && !find("ddi-linezolid-serotonin")) {
+    const existing = find("ddi-serotonin");
+    if (existing && sero.length >= 3) {
+      existing.severity = "high";
+      existing.title = `${sero.length} serotonergic medicines together`;
+      existing.why = `${labels(sero)}. Each adds serotonin effect; three or more raises the risk of serotonin syndrome (agitation, fever, tremor, clonus, diarrhea).`;
+      existing.recommendation = "Stop at least one if you can, starting with the one with the weakest indication. If all continue, counsel on symptoms and avoid adding more (dextromethorphan, triptans).";
+    } else if (!existing) {
+      add({
+        ruleId: "serotonin-load",
+        key: sero.map((med) => med.drugId).sort().join("+"),
+        category: "DDI",
+        severity: sero.length >= 3 ? "high" : "moderate",
+        drug: sero.map((med) => med.label).join(" + "),
+        title: `${sero.length} serotonergic medicines together`,
+        why: `${labels(sero)}. Opioids such as fentanyl, methadone, meperidine and tramadol, triptans, buspirone, lithium and cyclobenzaprine add serotonin effect to antidepressants.`,
+        recommendation: sero.length >= 3 ? "Stop at least one if you can. If all continue, counsel on serotonin syndrome symptoms." : "Usually fine to continue together. Counsel on serotonin syndrome symptoms, and avoid adding more serotonergic drugs.",
+        basis: "FDA 2016 opioid–serotonin syndrome safety communication; product labeling for triptans, buspirone, lithium and cyclobenzaprine.",
+        rank: 3,
+      });
+    }
+  }
+
+  // 1b. QT stacking and low magnesium.
+  const qt = unique(dc.filter((med) => hasClass(med, "qt") || hasClass(med, "qt_high_risk")));
+  if (qt.length >= 3) {
+    const existing = find("ddi-qt-highrisk") || find("ddi-qt");
+    if (existing) {
+      existing.severity = "high";
+      existing.title = `${qt.length} QT-prolonging medicines together`;
+      if (!/three or more/i.test(existing.why)) existing.why += ` That is ${qt.length} QT drugs in all; risk rises with each one added.`;
+    }
+  }
+  const mgFlag = find("mg-low");
+  if (mgFlag && qt.length) {
+    mgFlag.severity = "high";
+    mgFlag.title = `Magnesium ${patient.mg} with ${qt.length === 1 ? "a QT-prolonging medicine" : `${qt.length} QT-prolonging medicines`}`;
+    mgFlag.why = `Magnesium is ${patient.mg} mg/dL with ${labels(qt)}. Low magnesium adds torsades risk.`;
+    mgFlag.recommendation = "Replete magnesium (goal at least 2 mg/dL with QT drugs) and recheck, and confirm a recent QTc.";
+  }
+
+  // 1c. Bleeding stacks.
+  const anticoag = dc.filter((med) => hasClass(med, "anticoagulant") && !hasClass(med, "parenteral_anticoagulant"));
+  const aspirin = dc.filter((med) => med.drugId === "aspirin");
+  const p2y12 = dc.filter((med) => V89_P2Y12.has(med.drugId));
+  const nsaids = dc.filter((med) => hasClass(med, "nsaid") && med.drugId !== "aspirin");
+  const antiplatelets = [...aspirin, ...p2y12];
+  if (anticoag.length && aspirin.length && p2y12.length) {
+    const existing = find("ddi-antiplatelet");
+    const text = {
+      severity: "high",
+      title: "Triple antithrombotic therapy (anticoagulant + aspirin + P2Y12 inhibitor)",
+      why: `${labels([...anticoag, ...aspirin, ...p2y12])}. Triple therapy roughly doubles major bleeding; after PCI it is usually limited to the hospital stay or up to 30 days.`,
+      recommendation: `Confirm the aspirin stop date is written (often at discharge, at most 30 days after PCI), then anticoagulant plus clopidogrel.${p2y12.some((med) => med.drugId !== "clopidogrel") ? " Clopidogrel is the preferred P2Y12 inhibitor with an anticoagulant." : ""} Add a PPI while on more than one antithrombotic.`,
+      basis: "2020 ACC Expert Consensus Decision Pathway for anticoagulant and antiplatelet therapy in AF or VTE after PCI; AUGUSTUS trial.",
+    };
+    if (existing) Object.assign(existing, text);
+    else add({ ruleId: "triple-antithrombotic", key: "triple-antithrombotic", category: "DDI", drug: [...anticoag, ...aspirin, ...p2y12].map((med) => med.label).join(" + "), rank: 1, ...text });
+  }
+  const nsaidAc = find("ddi-nsaid-ac");
+  if (nsaidAc && antiplatelets.length) {
+    nsaidAc.title = "NSAID with an anticoagulant and an antiplatelet";
+    nsaidAc.why += ` ${antiplatelets.map((med) => med.label).join(", ")} is also on the list: three bleeding risks together.`;
+  }
+
+  // 3a. Warfarin and the INR.
+  const warfarin = dc.find((med) => med.drugId === "warfarin");
+  if (warfarin && patient.inr != null && patient.inr > 3.5) {
+    add({
+      ruleId: "inr-high-warfarin",
+      key: "warfarin",
+      category: "Monitor",
+      severity: patient.inr >= 5 ? "high" : "moderate",
+      drug: lineLabel(warfarin),
+      title: `INR ${patient.inr} on warfarin`,
+      why: `${lineLabel(warfarin)} is going home with an INR of ${patient.inr}.`,
+      recommendation: patient.inr >= 5 ? "Confirm the dose is held, the plan for vitamin K if bleeding risk is high, and an INR check within 1–2 days." : "Confirm a held or reduced dose and an INR check within a few days, with a named person who adjusts it.",
+      basis: "CHEST antithrombotic guideline: supratherapeutic INR management (hold, recheck, vitamin K by INR and bleeding).",
+      rank: 1,
+    });
+  }
+
+  // 3b. A1c.
+  if (patient.a1c != null) {
+    const lowRisk = dc.filter((med) => hasClass(med, "sulfonylurea") || hasClass(med, "insulin"));
+    const older = patient.age != null && patient.age >= 65;
+    if (lowRisk.length && patient.a1c < (older ? 7 : 6.5)) {
+      add({
+        ruleId: "a1c-overtreated",
+        key: lowRisk.map((med) => med.drugId).sort().join("+"),
+        category: "Optimization",
+        severity: (patient.glucoseLow != null && patient.glucoseLow < 70) || older ? "moderate" : "info",
+        drug: lowRisk.map((med) => med.label).join(" + "),
+        title: `A1c ${patient.a1c}% on ${lowRisk.map((med) => med.label).join(" and ")}`,
+        why: `${labels(lowRisk)} with an A1c of ${patient.a1c}%.${older ? ` Age ${patient.age}: ADA suggests a goal under 7.0–7.5% for healthy older adults and under 8.0% with multiple conditions.` : ""} Hospital intake is often lower than at home.`,
+        recommendation: "Consider reducing or stopping the sulfonylurea or insulin, especially with any low glucose this stay. Prefer drugs that do not cause hypoglycemia.",
+        basis: "ADA Standards of Care 2025, Older Adults: deintensify hypoglycemia-causing agents when A1c is below goal.",
+        rank: 4,
+      });
+    }
+    const diabetes = problemOn(patient, "diabetes") || /diabet|\bdm\b|t2dm/i.test(patient.problems || "");
+    const intensified = dc.some((med) => hasClass(med, "insulin") || hasClass(med, "glp1"));
+    if (diabetes && patient.a1c >= 10 && !intensified) {
+      add({
+        ruleId: "a1c-high",
+        key: "a1c-high",
+        category: "Guideline gap",
+        severity: "moderate",
+        drug: "Diabetes",
+        title: `A1c ${patient.a1c}% with no insulin or GLP-1 RA at discharge`,
+        why: `A1c is ${patient.a1c}%. At or above 10%, oral agents alone rarely reach goal.`,
+        recommendation: "Ask whether insulin or a GLP-1 RA should start, or name who will intensify therapy at follow-up.",
+        basis: "ADA Standards of Care 2025: consider insulin when A1c is at or above 10% or glucose is at or above 300 mg/dL.",
+        rank: 5,
+      });
+    }
+  }
+
+  // 3c. Liver tests (ALT or AST at least 3 times the upper limit, 40 U/L).
+  const lft = Math.max(patient.alt || 0, patient.ast || 0);
+  if (lft >= 120) {
+    const hits = unique(dc.filter((med) => (hasClass(med, "statin") ? V89_HEPATOTOXIC.statin : V89_HEPATOTOXIC[med.drugId])));
+    for (const med of hits) {
+      add({
+        ruleId: "lft-hepatotoxic",
+        key: med.drugId,
+        category: "Monitor",
+        severity: lft >= 200 ? "high" : "moderate",
+        drug: lineLabel(med),
+        title: `${med.label} with ${patient.alt != null && patient.alt >= patient.ast ? `ALT ${patient.alt}` : `AST ${patient.ast}`}`,
+        why: `${lineLabel(med)} with liver enzymes about ${Math.round(lft / 40)} times the upper limit. ${hasClass(med, "statin") ? V89_HEPATOTOXIC.statin : V89_HEPATOTOXIC[med.drugId]}`,
+        recommendation: "Confirm the prescriber knows and chose to continue, hold, or stop it, and that liver tests are rechecked at follow-up.",
+        basis: "Product labeling for each drug; ULN taken as 40 U/L.",
+        rank: 3,
+      });
+    }
+    const apap = dc.filter((med) => med.drugId === "acetaminophen" || med.apapMg);
+    const apapDaily = apap.reduce((sum, med) => sum + (med.apapMg || (med.drugId === "acetaminophen" ? med.strengthValue || 0 : 0)) * (med.dosesPerDay || 1), 0);
+    if (apapDaily > 2000) {
+      add({
+        ruleId: "lft-apap",
+        key: "acetaminophen",
+        category: "Dose adjustment",
+        severity: "moderate",
+        drug: apap.map((med) => med.label).join(" + "),
+        title: `Acetaminophen up to ${apapDaily} mg/day with elevated liver tests`,
+        why: `ALT or AST is about ${Math.round(lft / 40)} times normal.`,
+        recommendation: "Limit acetaminophen to 2 g/day while liver tests are elevated, and count combination products.",
+        basis: "AASLD and FDA guidance: 2 g/day is the usual ceiling in liver disease.",
+        rank: 3,
+      });
+    }
+  }
+
+  // 4. SNF: controlled substances need a prescription that travels with the patient.
+  if (snf) {
+    const controlled = dc.filter((med) => hasClass(med, "opioid") && !/naloxone/i.test(med.drugId || "") && med.drugId !== "buprenorphine-naloxone");
+    const benzos = dc.filter((med) => hasClass(med, "benzo"));
+    const list = [...controlled, ...benzos];
+    if (list.length) {
+      add({
+        ruleId: "snf-controlled",
+        key: "snf-controlled",
+        category: "SNF requirement",
+        severity: "info",
+        drug: list.map((med) => med.label).join(", "),
+        title: "Controlled substances going to a SNF",
+        why: `${labels(list)}. The SNF's pharmacy needs a valid prescription for each controlled substance before it can dispense; a schedule II opioid cannot be supplied from the discharge order alone.`,
+        recommendation: "Confirm a signed prescription (or e-prescription to the SNF pharmacy) with a quantity and stop date goes with the transfer, so doses are not missed on arrival.",
+        basis: "21 CFR 1306.11 and 1306.21 (prescriptions for schedule II–V substances); SNF transfer practice.",
+        rank: 6,
+      });
+    }
   }
 }
 
@@ -10239,7 +10457,7 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
 
 /* v83: info-level discharge checklist items. They do not need a decision card;
    they show in a Review panel and in the note. */
-const CHECKLIST_RULES = new Set(["sick-day-rules", "vaccines-due", "snf-hold-parameters", "ppi-long-term", "steroid-bone", "adrenal-sick-day"]);
+const CHECKLIST_RULES = new Set(["sick-day-rules", "vaccines-due", "snf-hold-parameters", "ppi-long-term", "steroid-bone", "adrenal-sick-day", "snf-controlled"]);
 function checklistItems(result) {
   return ((result && result.flags) || []).filter((flag) => CHECKLIST_RULES.has(flag.ruleId));
 }
