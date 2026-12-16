@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#0c5c86">
+<meta name="theme-color" content="#14325C">
 <meta name="robots" content="noindex">
 <meta name="description" content="Offline discharge medication reconciliation aid, new layout. What you type stays in this browser tab until the tab closes.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,6 +12,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TCP MedRec">
 <title>Discharge Med Rec</title>
+<script>
+(function(){try{var c=localStorage.getItem("tcp-theme")||"calm";var d=c==="auto"?window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches:c==="dark";document.documentElement.dataset.theme=d?"dark":c==="signal"?"signal":"calm";}catch(e){document.documentElement.dataset.theme="calm";}})();
+</script>
 <link rel="manifest" href="./manifest-b.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" href="./icon-192.png">
@@ -1332,20 +1335,29 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
     <section class="panel" id="output" data-step-panel="note" hidden>
       <h2>Note</h2>
       <div class="glance" id="glance" aria-label="At a glance"></div>
-      <div class="actions"><button type="button" class="btn secondary" id="print-note">Print note</button></div>
-      <p class="guard" id="note-undecided" hidden></p>
-      <label class="checkline"><input type="checkbox" id="include-info"> Include lower-priority items in the chat summary</label>
-      <label class="checkline"><input type="checkbox" id="note-guidelines" checked> Include gaps in therapy</label>
-      <h3>Epic chat summary (optional)</h3>
-      <textarea id="md-out" rows="6" aria-label="Epic chat summary"></textarea>
-      <button type="button" class="btn" id="copy-md">Copy summary for chat</button>
-      <h3>Note draft</h3>
-      <textarea id="note-out" rows="8" aria-label="Note draft"></textarea>
-      <button type="button" class="btn" id="copy-note">Copy note</button>
-      <h3>START / CHANGE / CONTINUE / STOP</h3>
-      <textarea id="sum-out" rows="8" aria-label="Summary"></textarea>
-      <button type="button" class="btn" id="copy-sum">Copy summary</button>
-      <p class="note" id="copy-status" role="status"></p>
+      <div class="note-cols">
+        <div class="note-main">
+          <div class="note-head"><h3>Note for the chart</h3>
+            <button type="button" class="btn secondary" id="print-note">Print</button>
+            <button type="button" class="btn" id="copy-note">Copy note</button></div>
+          <textarea id="note-out" rows="14" aria-label="Note draft"></textarea>
+          <label class="checkline"><input type="checkbox" id="note-guidelines" checked> Include gaps in therapy</label>
+          <div class="note-head"><h3>START / CHANGE / CONTINUE / STOP</h3>
+            <button type="button" class="btn secondary" id="copy-sum">Copy summary</button></div>
+          <textarea id="sum-out" rows="8" aria-label="Summary"></textarea>
+        </div>
+        <aside class="note-side" aria-label="Before you sign">
+          <p class="guard" id="note-undecided" hidden></p>
+          <div id="note-issues"></div>
+          <section class="side-card">
+            <h3>Epic chat summary</h3>
+            <textarea id="md-out" rows="7" aria-label="Epic chat summary"></textarea>
+            <label class="checkline"><input type="checkbox" id="include-info"> Include lower-priority items</label>
+            <button type="button" class="btn secondary" id="copy-md">Copy summary for chat</button>
+          </section>
+          <p class="note" id="copy-status" role="status"></p>
+        </aside>
+      </div>
       <h3>Optional: second opinion from AI</h3>
       <div class="actions">
         <button type="button" class="btn secondary" id="copy-for-ai">Copy for AI</button>
@@ -1407,6 +1419,14 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
     </div>
     <p class="app-version tools-version"></p>
     <div id="tools-menu">
+      <label class="field theme-field">Color theme
+        <select id="theme-pick">
+          <option value="calm">Calm (navy and teal)</option>
+          <option value="dark">Dark (night shifts)</option>
+          <option value="auto">Follow this device (light or dark)</option>
+          <option value="signal">Signal (black and blue)</option>
+        </select>
+      </label>
       <div class="actions tools-actions">
         <button type="button" class="btn" id="open-howto">How to</button>
         <a class="btn secondary" href="cheatsheets.html">Cheat sheets</a>
@@ -4637,6 +4657,35 @@ function cheatSheetLinkNode(card) {
   return el("p", { class: "sheet-link" }, el("a", { href: link.href, target: "_blank", rel: "noopener" }, `Cheat sheet: ${titles[link.section] || link.section} ↗`));
 }
 
+/* v93: the phone Next button names the next medicine; swiping the card moves between medicines. */
+function phoneNextLabel(entries, index) {
+  const nextEntry = entries[index + 1];
+  if (!nextEntry) return "Next";
+  const top = headlineIssue(nextEntry.issues) || (nextEntry.issues || [])[0];
+  const name = top ? drugName(top, nextEntry.item && nextEntry.item.row) : "";
+  const word = String(name || "").split(/[\s/(]/)[0];
+  return word ? `Next: ${word.length > 11 ? `${word.slice(0, 10)}…` : word} →` : "Next →";
+}
+function wirePhoneSwipe() {
+  const host = $("phone-review");
+  if (!host || host.dataset.swipe) return;
+  host.dataset.swipe = "1";
+  let x0 = null; let y0 = null;
+  host.addEventListener("touchstart", (event) => {
+    if (event.target.closest("button, a, input, textarea, select, summary")) { x0 = null; return; }
+    x0 = event.touches[0].clientX; y0 = event.touches[0].clientY;
+  }, { passive: true });
+  host.addEventListener("touchend", (event) => {
+    if (x0 == null) return;
+    const dx = event.changedTouches[0].clientX - x0; const dy = event.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const buttons = [...host.querySelectorAll(".phone-nav button")];
+    const target = dx < 0 ? buttons[1] : buttons[0];
+    if (target && !target.disabled) target.click();
+  }, { passive: true });
+}
+
 /* v89: phone shortcut to the next medicine that still needs a decision. */
 function phoneNextUndecided(entries, index) {
   const pending = (entry) => entry.kind !== "gaps" && (entry.issues || []).some((card) => !card.chosen && card.decision !== "dismissed");
@@ -4806,7 +4855,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
     cardBox.append(toggle, open);
     const nav = el("div", { class: "actions phone-nav" });
     const prev = el("button", { type: "button", class: "btn secondary" }, "Previous");
-    const next = el("button", { type: "button", class: "btn secondary" }, "Next");
+    const next = el("button", { type: "button", class: "btn secondary" }, phoneNextLabel(entries, index));
     prev.disabled = index <= 0;
     next.disabled = index >= entries.length - 1;
     prev.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.max(0, index - 1); paint(); });
@@ -4855,7 +4904,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
   const nav = el("div", { class: "actions phone-nav" });
   const undecidedMeds = entries.filter((entry) => entry.kind !== "gaps" && entry.issues.some((card) => !card.chosen && card.decision !== "dismissed")).length;
   const prev = el("button", { type: "button", class: "btn secondary" }, "Previous");
-  const next = el("button", { type: "button", class: "btn secondary" }, "Next");
+  const next = el("button", { type: "button", class: "btn secondary" }, phoneNextLabel(entries, index));
   prev.disabled = index <= 0;
   next.disabled = index >= entries.length - 1;
   prev.addEventListener("click", () => { ui.phoneManual = true; ui.phoneIndex = Math.max(0, index - 1); paint(); });
@@ -5297,7 +5346,7 @@ function savedTheme() {
 }
 
 function applyTheme() {
-  document.documentElement.dataset.theme = "light";
+  applyColorTheme(readTheme());
 }
 function el(tag, attrs, ...kids) {
   const node = document.createElement(tag);
@@ -5318,6 +5367,7 @@ function showStep(name) {
   document.querySelectorAll("[data-step-panel]").forEach((node) => {
     node.hidden = node.getAttribute("data-step-panel") !== ui.step;
   });
+  document.body.dataset.step = ui.step;
   document.querySelectorAll(".steps .step, .bottom-nav button").forEach((node) => {
     node.classList.toggle("on", node.getAttribute("data-step") === ui.step);
   });
@@ -6312,7 +6362,7 @@ function exportRuleFeedback() {
   copyText(lines.join("\n"), $("rule-feedback-status"));
 }
 
-/* v89: one-screen summary on the Note step, laid out the way it is charted. */
+/* v93: Note step summary: four count tiles, and the open interventions in the side panel. */
 function renderGlance(result, cards) {
   const host = $("glance");
   if (!host) return;
@@ -6320,40 +6370,120 @@ function renderGlance(result, cards) {
   const rows = (result && result.rows) || [];
   const raw = (list) => ((list || []).find((med) => med && !med.unparsed) || (list || [])[0] || {}).raw || "";
   const groups = [
-    ["New", rows.filter((row) => row.status === "new").map((row) => raw(row.dcList))],
-    ["Changed", rows.filter((row) => row.status === "changed").map((row) => (raw(row.ptaList) ? `${raw(row.ptaList)} → ${raw(row.dcList)}` : `${raw(row.dcList)} (replaces a home medicine)`))],
-    ["Not on discharge list", rows.filter((row) => row.status === "omitted").map((row) => raw(row.ptaList))],
+    ["New", "new", rows.filter((row) => row.status === "new").map((row) => raw(row.dcList))],
+    ["Changed", "changed", rows.filter((row) => row.status === "changed").map((row) => (raw(row.ptaList) ? `${raw(row.ptaList)} → ${raw(row.dcList)}` : `${raw(row.dcList)} (replaces a home medicine)`))],
+    ["Not on discharge list", "stopped", rows.filter((row) => row.status === "omitted").map((row) => raw(row.ptaList))],
+    ["Continued", "continued", rows.filter((row) => row.status === "continued").map((row) => raw(row.dcList))],
   ];
-  const continued = rows.filter((row) => row.status === "continued").length;
-  if (!rows.length) { host.hidden = true; return; }
-  host.hidden = false;
+  host.hidden = !rows.length;
   const grid = el("div", { class: "glance-grid" });
-  for (const [title, items] of groups) {
-    const box = el("section", { class: "glance-box" }, el("h3", { text: `${title} (${items.length})` }));
+  for (const [title, kind, items] of groups) {
+    const box = el("details", { class: `glance-box g-${kind}` });
+    const narrow = !!(window.matchMedia && window.matchMedia("(max-width: 800px)").matches);
+    if (!narrow && kind !== "continued" && items.length) box.open = true;
+    box.append(el("summary", {}, el("span", { class: "g-n", text: String(items.length) }), el("span", { class: "g-t", text: title })));
     const list = el("ul");
     for (const item of items) list.append(el("li", { text: item }));
     if (!items.length) list.append(el("li", { class: "none", text: "None" }));
     box.append(list);
     grid.append(box);
   }
+  host.append(grid);
+  const side = $("note-issues");
+  if (!side) return;
+  side.replaceChildren();
   const open = (cards || []).filter((card) => cardOutcome(card) === "open" && card.tier !== "none");
   const recommend = (cards || []).filter((card) => cardOutcome(card) === "recommend");
   const resolved = (cards || []).filter((card) => cardOutcome(card) === "resolved");
-  const issues = el("section", { class: `glance-box issues${open.length ? " has-open" : ""}` }, el("h3", { text: `Interventions: ${resolved.length} resolved, ${recommend.length} recommended, ${open.length} undecided` }));
-  const list = el("ul");
   const short = (card) => {
     const drug = String(card.drug || "").split(" → ").pop().replace(/\s+\d.*$/, "");
     const why = String(card.reason || "").split(" Also — ")[0].replace(/\.$/, "");
-    return `${drug ? `${drug}: ` : ""}${why.length > 110 ? `${why.slice(0, 107)}…` : why}`;
+    return `${drug ? `${drug}: ` : ""}${why.length > 90 ? `${why.slice(0, 87)}…` : why}`;
   };
-  const openFix = open.filter((card) => card.tier === "fix");
-  for (const card of openFix.slice(0, 6)) list.append(el("li", { class: "open", text: `Undecided: ${short(card)}` }));
-  if (open.length > Math.min(openFix.length, 6)) list.append(el("li", { class: "open", text: `…and ${open.length - Math.min(openFix.length, 6)} more undecided. Finish them in Review.` }));
-  for (const card of recommend.slice(0, 8)) list.append(el("li", { text: `Recommend: ${short(card)}` }));
-  if (!open.length && !recommend.length) list.append(el("li", { class: "none", text: resolved.length ? "Everything is resolved." : "No interventions." }));
-  issues.append(list);
-  grid.append(issues);
-  host.append(grid, el("p", { class: "note", text: `${continued} continued unchanged.` }));
+  const card = el("section", { class: `side-card${open.length ? " has-open" : " all-done"}` });
+  card.append(el("h3", { text: open.length ? `${open.length} still undecided` : "Every flag is decided" }));
+  card.append(el("p", { class: "note", text: `${resolved.length} resolved · ${recommend.length} recommended` }));
+  const list = el("ul");
+  const fix = open.filter((item) => item.tier === "fix");
+  for (const item of (fix.length ? fix : open).slice(0, 6)) list.append(el("li", { text: short(item) }));
+  if (open.length > 6) list.append(el("li", { class: "none", text: `…and ${open.length - 6} more` }));
+  if (list.children.length) card.append(list);
+  if (open.length) {
+    const back = el("button", { type: "button", class: "btn secondary" }, "Finish in Review →");
+    back.addEventListener("click", () => showStep("review"));
+    card.append(back);
+  }
+  if (recommend.length) {
+    card.append(el("h4", { text: "Recommendations" }));
+    const rec = el("ul");
+    for (const item of recommend.slice(0, 8)) rec.append(el("li", { text: short(item) }));
+    card.append(rec);
+  }
+  side.append(card);
+}
+
+/* v93: the patient pane on the left of Review (wide screens). */
+function labTile(label, value, level) {
+  return el("div", { class: `lab-tile${level ? ` lv-${level}` : ""}` }, el("span", { class: "lt-l", text: label }), el("span", { class: "lt-v", text: value == null || value === "" ? "—" : String(value) }));
+}
+function renderPatientPane(result) {
+  const pane = $("patient-pane");
+  if (!pane) return;
+  const head = $("pp-head");
+  head.replaceChildren();
+  const p = (result && result.patient) || {};
+  const crcl = result && result.crcl != null ? Math.round(result.crcl) : null;
+  const title = [p.age != null ? `${p.age} ${String(p.sex || "").toUpperCase()}`.trim() : "", p.weightKg ? `${p.weightKg} kg` : ""].filter(Boolean).join(" · ") || "No patient yet";
+  const cards = (ui.cards || []).filter((card) => card.tier !== "none");
+  const decided = cards.filter((card) => cardOutcome(card) !== "open").length;
+  if (cards.length) {
+    const bar = el("div", { class: "pp-progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(cards.length), "aria-valuenow": String(decided), "aria-label": "Flags decided" }, el("span", { style: `width:${Math.round((decided / cards.length) * 100)}%` }));
+    head.append(el("div", { class: "pp-prog-text", text: `${decided} of ${cards.length} decided` }), bar);
+  }
+  head.append(el("div", { class: "pp-title", text: title }));
+  const disp = { snf: "SNF", home: "Home", hospice: "Hospice", rehab: "Rehab", ltc: "Long-term care" }[p.disposition] || p.disposition || "";
+  const problem = String(p.problems || "").split(/[;\n,]/).map((x) => x.trim()).filter(Boolean)[0] || "";
+  if (problem || disp) head.append(el("div", { class: "pp-sub", text: [problem, disp ? `→ ${disp}` : ""].filter(Boolean).join(" ") }));
+  const grid = el("div", { class: "pp-labs" });
+  grid.append(
+    labTile("CrCl", crcl, crcl == null ? "" : crcl < 30 ? "high" : crcl < 60 ? "mod" : ""),
+    labTile("SCr", p.scr, ""),
+    labTile("Na", p.na, p.na == null ? "" : p.na < 130 || p.na > 150 ? "high" : p.na < 135 || p.na > 145 ? "mod" : ""),
+    labTile("K", p.k, p.k == null ? "" : p.k >= 5.5 || p.k < 3.0 ? "high" : p.k > 5.0 || p.k < 3.5 ? "mod" : ""),
+  );
+  if (p.mg != null) grid.append(labTile("Mg", p.mg, p.mg < 1.7 ? "high" : p.mg < 2 ? "mod" : ""));
+  if (p.inr != null) grid.append(labTile("INR", p.inr, p.inr > 3.5 ? "high" : p.inr > 3 ? "mod" : ""));
+  head.append(grid);
+  const allergy = String(p.allergiesText || "").trim() || "Not set";
+  head.append(el("p", { class: "pp-line" }, el("b", { text: "Allergies: " }), document.createTextNode(allergy)));
+  try {
+    const t = tcpScore(p, ((result && result.pta) || []).filter((m) => !m.unparsed), ((result && result.dc) || []).filter((m) => !m.unparsed));
+    if (t && t.parts && t.parts.length) head.append(el("p", { class: "pp-line" }, el("b", { text: "TCP score: " }), document.createTextNode(`${t.score}${t.qualifies ? " (meets criteria)" : ""}`)));
+  } catch (error) { /* score unavailable */ }
+}
+
+function mountPatientPane() {
+  const layout = document.querySelector("#review .review-layout");
+  if (!layout || $("patient-pane")) return;
+  const pane = el("aside", { id: "patient-pane", class: "patient-pane", "aria-label": "Patient" });
+  pane.append(el("div", { id: "pp-head" }));
+  for (const id of ["todo-panel", "qt-panel", "ckd-panel"]) if ($(id)) pane.append($(id));
+  if ($("tier-bar")) pane.append($("tier-bar"));
+  if ($("training-start")) pane.append($("training-start"));
+  const edit = el("button", { type: "button", class: "btn ghost pp-edit" }, "Edit patient");
+  edit.addEventListener("click", () => showStep("patient"));
+  pane.append(edit);
+  layout.prepend(pane);
+}
+
+/* v93: color theme. Calm (default), dark, Signal, or follow the device. */
+const THEME_KEY = "tcp-theme";
+function readTheme() { try { return localStorage.getItem(THEME_KEY) || "calm"; } catch (error) { return "calm"; } }
+function applyColorTheme(choice) {
+  const dark = choice === "auto" ? !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) : choice === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : choice === "signal" ? "signal" : "calm";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", dark ? "#000000" : choice === "signal" ? "#0B0B0F" : "#14325C");
 }
 
 function printNote() {
@@ -7535,6 +7665,7 @@ function paint() {
   renderImplied(result);
   renderReview(result, ui.cards);
   renderGlance(result, ui.cards);
+  renderPatientPane(result);
   const loaded = linesOf("pta").length + linesOf("hosp").length + linesOf("dc").length > 0;
   if ($("coach") && loaded) $("coach").hidden = true;
   const facetHost = $("phone-facets");
@@ -7872,6 +8003,16 @@ function init() {
   }
   $("tools-open").addEventListener("click", () => { showToolsMenu(); $("tools").showModal(); });
   $("print-note").addEventListener("click", printNote);
+  mountPatientPane();
+  wirePhoneSwipe();
+  if ($("theme-pick")) {
+    $("theme-pick").value = readTheme();
+    $("theme-pick").addEventListener("change", () => {
+      try { localStorage.setItem(THEME_KEY, $("theme-pick").value); } catch (error) { /* not saved */ }
+      applyColorTheme($("theme-pick").value);
+    });
+  }
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyColorTheme(readTheme()));
   updateToolsBadge();
   $("resume-ok").addEventListener("click", () => { $("resume-banner").hidden = true; });
   $("resume-new").addEventListener("click", () => { $("resume-banner").hidden = true; requestNewPatient(); });
@@ -8945,5 +9086,121 @@ init();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
+<style id="v93-style">
+/* ===== v93: color themes ===== */
+html[data-theme="calm"][data-design="sg"] {
+  --bg: #EEF2F6; --paper: #FFFFFF; --ink: #13233A; --muted: #4A5A70; --line: #C5CEDA;
+  --blue: #0F766E; --blue-d: #0B5F58; --blue-s: #DDF2EF;
+  --high: #B00020; --high-bg: #FFE1E5; --mod: #7A4306; --mod-bg: #FFE7B0; --ok: #0B5D43; --ok-bg: #D3F2E2;
+  --chrome: #14325C; --dose: #0A35A8; --dose-bg: #E3EAFF;
+}
+html[data-theme="dark"][data-design="sg"] {
+  --bg: #0F1115; --paper: #1A1D24; --ink: #E8EAEE; --muted: #A7AFBC; --line: #343A46;
+  --blue: #6E9BFF; --blue-d: #8FB0FF; --blue-s: #1E2A4A;
+  --high: #FF8A9B; --high-bg: #4A1820; --mod: #FFD27A; --mod-bg: #4A3410; --ok: #6EE7B7; --ok-bg: #123A2A;
+  --chrome: #000000; --dose: #9DB8FF; --dose-bg: #1E2A4A;
+  color-scheme: dark;
+}
+html[data-theme="signal"][data-design="sg"] { --chrome: #0B0B0F; --dose: #0A35A8; --dose-bg: #E3EAFF; }
+html[data-theme] body { background: var(--bg); color: var(--ink); }
+html[data-theme] [data-design="sg"] .top, html[data-theme][data-design="sg"] .top,
+html[data-theme][data-design="sg"] .chrome { background: var(--chrome); }
+html[data-theme="calm"][data-design="sg"] .step .n, html[data-theme="calm"][data-design="sg"] .step .badge { color: var(--chrome); }
+/* Buttons: one filled action per screen; everything else outlined. */
+html[data-theme="dark"][data-design="sg"] .btn:not(.secondary):not(.ghost):not(.danger) { background: #3D6BE6; border-color: #3D6BE6; color: #fff; }
+html[data-theme="calm"][data-design="sg"] .panel, html[data-theme="calm"][data-design="sg"] main { background: transparent; }
+
+/* Dark: surfaces and inputs that were written as white. */
+html[data-theme="dark"] input, html[data-theme="dark"] textarea, html[data-theme="dark"] select,
+html[data-theme="dark"] dialog, html[data-theme="dark"] .panel, html[data-theme="dark"] details,
+html[data-theme="dark"] .seg label span, html[data-theme="dark"] .btn.secondary, html[data-theme="dark"] .btn.ghost,
+html[data-theme="dark"] .q, html[data-theme="dark"] .qi, html[data-theme="dark"] .sg-main, html[data-theme="dark"] .bottom-nav,
+html[data-theme="dark"] .list-tabs, html[data-theme="dark"] .banner .chip, html[data-theme="dark"] .banner button,
+
+html[data-theme="dark"] .phone-card, html[data-theme="dark"] .decs3 button, html[data-theme="dark"] .resume-banner {
+  background-color: var(--paper) !important; color: var(--ink) !important; border-color: var(--line) !important;
+}
+html[data-theme="dark"] .qi.cur { background-color: var(--blue-s) !important; }
+html[data-theme="dark"] .seg input:checked + span { background-color: var(--blue) !important; color: #0F1115 !important; border-color: var(--blue) !important; }
+html[data-theme="dark"] .decs3 button.on, html[data-theme="dark"] .decs3 button:first-child { background-color: #3D6BE6 !important; color: #fff !important; }
+html[data-theme="dark"] a { color: var(--blue-d); }
+html[data-theme="dark"] .guard { background: var(--mod-bg); color: var(--mod); }
+
+/* ===== v93: three-pane Review on wide screens ===== */
+@media (min-width: 1200px) {
+  .wrap { max-width: 1680px; }
+  body[data-step="review"] #banner { display: none; }
+  body[data-step="review"] .keys-full { display: none; }
+  #review .review-layout { display: grid !important; grid-template-columns: 272px minmax(0, 1fr); gap: 0; align-items: start; }
+  #review .review-layout > .patient-pane { position: sticky; top: 72px; max-height: calc(100vh - 84px); overflow-y: auto; }
+  #review .review-layout > #rail { display: none; }
+}
+.patient-pane { display: none; }
+@media (min-width: 1200px) { .patient-pane { display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 20px; background: var(--paper); border-right: 2px solid var(--line); box-sizing: border-box; } }
+.pp-title { font-size: 24px; font-weight: 900; line-height: 1.15; }
+.pp-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.pp-labs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.lab-tile { display: flex; flex-direction: column; padding: 8px 10px; background: var(--bg); }
+.lab-tile .lt-l { font-size: 11px; font-weight: 800; letter-spacing: .04em; color: var(--muted); }
+.lab-tile .lt-v { font-size: 21px; font-weight: 900; }
+.lab-tile.lv-mod { background: var(--mod-bg); } .lab-tile.lv-mod span { color: var(--mod); }
+.lab-tile.lv-high { background: var(--high-bg); } .lab-tile.lv-high span { color: var(--high); }
+.pp-line { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+.patient-pane .qt-panel { margin: 0; border-width: 1px; border-color: var(--line); }
+.patient-pane .qt-panel summary { font-size: 14px; padding: 10px 12px; }
+.patient-pane .tier-bar { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13px; }
+.patient-pane #training-start { width: 100%; font-size: 14px; }
+.patient-pane .pp-edit { align-self: flex-start; font-size: 13px; min-height: 36px; }
+@media (min-width: 1200px) {
+  body[data-step="review"] #review-meter { margin: 0 0 8px; }
+  #review .filters { padding: 8px 14px; }
+}
+
+.pp-prog-text { font-size: 13px; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+.pp-progress { height: 8px; background: var(--bg); margin-bottom: 14px; }
+.pp-progress span { display: block; height: 8px; background: var(--blue); }
+/* ===== v93: Lists as three cards ===== */
+@media (min-width: 900px) {
+  .lists > * { background: var(--paper); border: 2px solid var(--line); padding: 12px 14px; }
+}
+
+/* ===== v93: Note step ===== */
+.glance-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.glance-box { background: var(--paper); border: 0; border-top: 6px solid var(--line); padding: 10px 12px; }
+.glance-box summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; }
+.glance-box summary::-webkit-details-marker { display: none; }
+.glance-box .g-n { font-size: 30px; font-weight: 900; line-height: 1; }
+.glance-box .g-t { font-size: 15px; font-weight: 800; }
+.glance-box ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.glance-box li { margin: 3px 0; overflow-wrap: anywhere; }
+.glance-box li.none { list-style: none; margin-left: -18px; color: var(--muted); }
+.g-new { border-top-color: var(--dose) !important; } .g-changed { border-top-color: #B54708 !important; }
+.g-stopped { border-top-color: var(--high) !important; } .g-continued { border-top-color: var(--ok) !important; }
+.note-cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+.note-main { background: var(--paper); border: 2px solid var(--line); padding: 14px 16px; }
+.note-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+.note-head h3 { flex: 1; margin: 0; }
+.note-main textarea#note-out { font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.55; min-height: 340px; }
+.note-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 72px; }
+.side-card { background: var(--paper); border: 2px solid var(--line); padding: 14px 16px; }
+.side-card h3 { margin: 0 0 6px; font-size: 17px; }
+.side-card h4 { margin: 12px 0 4px; font-size: 14px; }
+.side-card ul { margin: 6px 0 10px; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+.side-card li.none { list-style: none; margin-left: -18px; color: var(--muted); }
+.side-card.has-open { border-color: var(--high); } .side-card.has-open > h3 { color: var(--high); }
+.side-card.all-done { border-color: var(--ok); } .side-card.all-done > h3 { color: var(--ok); }
+.side-card textarea { width: 100%; box-sizing: border-box; }
+@media (max-width: 1000px) {
+  .note-cols { grid-template-columns: 1fr; }
+  .note-side { position: static; order: -1; }
+  .glance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ===== v93: phone ===== */
+@media (max-width: 800px) {
+  .phone-swipe-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+}
+.theme-field { margin: 0 0 12px; max-width: 320px; }
+</style>
 </body>
 </html>

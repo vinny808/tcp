@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#0B0B0F">
+<meta name="theme-color" content="#14325C">
 <meta name="robots" content="noindex">
 <title>Cheat sheets | Discharge Med Rec</title>
 <link rel="apple-touch-icon" href="./icon-180.png">
@@ -216,6 +216,79 @@ section.sheet{border-top-width:8px}
 .grp h3{border-left:5px solid currentColor;padding-left:8px}
 @media (max-width:700px){.hl-key{display:none}.find button{font-size:.82rem;white-space:nowrap;padding:0 8px}.find input{flex:1 1 90px}}
 @media print{mark.hl{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* ===== v93: themes, sidebar, tiles, drug card ===== */
+:root{--c-dose:#0A35A8}
+html[data-theme="calm"] body{background:#EEF2F6;color:#13233A}
+html[data-theme="calm"] header.top{background:#14325C}
+html[data-theme="calm"] section.sheet,html[data-theme="calm"] footer.src{border-color:#C5CEDA;border-top-width:8px}
+html[data-theme="calm"] th{background:#14325C}
+html[data-theme="calm"] .jumps a,html[data-theme="calm"] .find input,html[data-theme="calm"] .find button{border-color:#9DAABB}
+html[data-theme="calm"] .bar{background:#EEF2F6;border-bottom-color:#C5CEDA}
+html[data-theme="calm"] .topbtn{background:#0F766E}
+html[data-theme="dark"]{color-scheme:dark;--c-dose:#9DB8FF}
+html[data-theme="dark"] body{background:#0F1115;color:#E8EAEE}
+html[data-theme="dark"] header.top{background:#000}
+html[data-theme="dark"] section.sheet,html[data-theme="dark"] footer.src,html[data-theme="dark"] .bar,html[data-theme="dark"] .find input,html[data-theme="dark"] .find button,html[data-theme="dark"] .jumps a,html[data-theme="dark"] .sec-print,html[data-theme="dark"] .cs-tiles a,html[data-theme="dark"] .drug-card,html[data-theme="dark"] .cs-side{background:#1A1D24;color:#E8EAEE;border-color:#343A46}
+html[data-theme="dark"] section.sheet>.sec-head h2,html[data-theme="dark"] .grp h3,html[data-theme="dark"] .box h3,html[data-theme="dark"] td,html[data-theme="dark"] td:first-child strong{color:#E8EAEE}
+html[data-theme="dark"] .lead,html[data-theme="dark"] .src-line,html[data-theme="dark"] td[data-label]::before{color:#A7AFBC}
+html[data-theme="dark"] th{background:#000;color:#fff}
+html[data-theme="dark"] tr:nth-child(even) td{background:#20242C}
+html[data-theme="dark"] td{border-bottom-color:#343A46}
+html[data-theme="dark"] .box{background:#1E2A4A;color:#E8EAEE}
+html[data-theme="dark"] a,html[data-theme="dark"] .src-line a{color:#8FB0FF}
+html[data-theme="dark"] mark.hl-stop{background:#4A1820;color:#FF8A9B}
+html[data-theme="dark"] mark.hl-limit{background:#4A3410;color:#FFD27A}
+html[data-theme="dark"] mark.hl-dose{background:#1E2A4A;color:#9DB8FF}
+html[data-theme="dark"] mark.hl-ok{background:#123A2A;color:#6EE7B7}
+html[data-theme="dark"] .tag{background:#123A2A;color:#6EE7B7}
+html[data-theme="dark"] tr{border-color:#343A46}
+html[data-theme="dark"] .sec-toggle{color:#E8EAEE}
+.cs-layout{display:block}
+.cs-side{display:none}
+@media (min-width:1100px){
+ .wrap{max-width:1440px}
+ .cs-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+ .cs-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:120px;padding:12px 0;font-size:14px}
+ .jumps{display:none!important}
+}
+.cs-side-top{background:var(--blue,#0A3FC9);color:#fff!important;font-weight:800;padding:10px 12px;text-decoration:none}
+html[data-theme="calm"] .cs-side-top{background:#0F766E}
+.cs-group{display:flex;flex-direction:column;gap:1px}
+.cs-group span{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4A5A70;padding:0 12px 4px}
+html[data-theme="dark"] .cs-group span{color:#A7AFBC}
+html[data-theme="dark"] .cs-group a{color:#E8EAEE}
+.cs-group a{display:flex;align-items:center;gap:10px;padding:7px 12px;color:inherit;font-weight:700;text-decoration:none}
+.cs-group a:hover{background:rgba(15,118,110,.08)}
+.cs-group i{width:10px;height:10px;flex:none}
+.cs-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0}
+.cs-tiles a{display:flex;flex-direction:column;background:#fff;border-top:5px solid;padding:10px 12px;color:inherit;text-decoration:none}
+.cs-tiles b{font-size:22px;font-weight:900;line-height:1.1}
+.cs-tiles span{font-size:13px;color:#4A5A70;margin-top:3px}
+html[data-theme="dark"] .cs-tiles span{color:#A7AFBC}
+@media (max-width:1000px){.cs-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.cs-tiles b{font-size:18px}}
+@media (max-width:520px){.cs-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.drug-card{background:#fff;border:2px solid #13233A;margin:0 0 14px}
+.dc-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border-bottom:2px solid currentColor}
+.dc-head h2{margin:0;font-size:30px;font-weight:900}
+.dc-chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip-c{font-size:12px;font-weight:800;background:#E3EAFF;color:#0A35A8;padding:3px 8px;text-transform:uppercase;letter-spacing:.04em}
+html[data-theme="dark"] .chip-c{background:#1E2A4A;color:#9DB8FF}
+.dc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.dc-block{padding:14px 18px;border-bottom:1px solid #D6D9DE;border-right:1px solid #D6D9DE}
+html[data-theme="dark"] .dc-block{border-color:#343A46}
+.dc-block h3{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.08em}
+.dc-block p{margin:0 0 6px;line-height:1.55}
+.dc-block ul{margin:0;padding-left:18px;line-height:1.55}
+.v-dose{font-weight:750;background:#E3EAFF;color:#0A35A8;padding:0 4px}
+.v-lim{font-weight:750;background:#FFE7B0;color:#6B3A00;padding:0 4px}
+.v-stop{font-weight:750;background:#FFE1E5;color:#A3001B;padding:0 4px}
+html[data-theme="dark"] .v-dose{background:#1E2A4A;color:#9DB8FF}
+html[data-theme="dark"] .v-lim{background:#4A3410;color:#FFD27A}
+html[data-theme="dark"] .v-stop{background:#4A1820;color:#FF8A9B}
+.dc-foot{padding:10px 18px;font-size:14px;background:rgba(0,0,0,.03)}
+@media (max-width:700px){.dc-grid{grid-template-columns:1fr}.dc-head h2{font-size:24px}}
+@media print{.cs-side,.cs-tiles{display:none!important}.cs-layout{display:block}}
 </style>
 </head>
 <body>
@@ -807,6 +880,76 @@ section.sheet{border-top-width:8px}
 })();
 </script>
 <script>
+/* v93: theme, grouped sidebar, threshold tiles, and drug lookup. */
+(function(){
+  // Theme (shared with Med Rec).
+  try{var c=localStorage.getItem('tcp-theme')||'calm';var d=c==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches):c==='dark';document.documentElement.dataset.theme=d?'dark':c==='signal'?'signal':'calm';}catch(e){document.documentElement.dataset.theme='calm';}
+
+  var main=document.getElementById('sheets');if(!main)return;
+  var bar=main.querySelector('.bar');
+  // Layout: sidebar + content.
+  var layout=document.createElement('div');layout.className='cs-layout';
+  var side=document.createElement('nav');side.className='cs-side';side.setAttribute('aria-label','Sections');
+  var content=document.createElement('div');content.className='cs-content';
+  var groups=[
+    ['Labs',[['raise','Potassium high','#B54708'],['lower','Potassium low','#B54708']]],
+    ['Dosing',[['renal','Kidney function','#1D4ED8'],['weight','Weight-based','#1D4ED8'],['maxdose','Maximum doses','#1D4ED8'],['conv','Conversions','#4A5A70']]],
+    ['Safety',[['anticoag','Anticoagulation','#9F1239'],['allergy','Allergies','#C2416F'],['qt','QT risk','#7C3AED'],['beers','Beers','#0E7C86']]],
+    ['Conditions and discharge',[['hf','Heart failure','#B42318'],['snf','SNF orders','#0E7C86'],['abx','Antibiotic days','#0B5D43'],['sources','Sources','#4A5A70']]]
+  ];
+  var h='<a class="cs-side-top" href="#" data-top="1">Drug lookup</a>';
+  groups.forEach(function(g){h+='<div class="cs-group"><span>'+g[0]+'</span>';g[1].forEach(function(l){h+='<a href="#'+l[0]+'"><i style="background:'+l[2]+'"></i>'+l[1]+'</a>';});h+='</div>';});
+  side.innerHTML=h;
+  var kids=[].slice.call(main.children).filter(function(n){return n!==bar;});
+  kids.forEach(function(n){content.appendChild(n);});
+  var foot=document.getElementById('sources');if(foot&&foot.parentNode!==content)content.appendChild(foot);
+  layout.appendChild(side);layout.appendChild(content);main.appendChild(layout);
+
+  // Threshold tiles.
+  var tiles=[['raise','K ≥ 5.5','Same-day hold decisions','#B54708'],['qt','QTc > 500','Stop QT drugs','#7C3AED'],['qt','Mg < 2.0','Replete with QT drugs','#7C3AED'],['anticoag','INR > 3.5','Hold, recheck 1–2 days','#9F1239'],['renal','CrCl < 30','Check every renal drug','#1D4ED8'],['beers','Age 65+','Beers applies','#0E7C86']];
+  var t='<div class="cs-tiles" aria-label="Key thresholds">';
+  tiles.forEach(function(x){t+='<a href="#'+x[0]+'" style="border-top-color:'+x[3]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></a>';});
+  t+='</div><section class="drug-card" id="drug-card" hidden aria-live="polite"></section>';
+  content.insertAdjacentHTML('afterbegin',t);
+  side.querySelector('[data-top]').addEventListener('click',function(e){e.preventDefault();var q=document.getElementById('q');if(q){q.focus();window.scrollTo({top:0,behavior:'instant'});}});
+
+  // Drug lookup card.
+  var CLASS_NAMES={anticoagulant:'Anticoagulant',doac:'DOAC',antibiotic:'Antibiotic',opioid:'Opioid',benzo:'Benzodiazepine',zdrug:'Z-drug',ssri:'SSRI',snri:'SNRI',statin:'Statin',beta_blocker:'Beta blocker',acei:'ACE inhibitor',arb:'ARB',nsaid:'NSAID',antipsychotic:'Antipsychotic',insulin:'Insulin',sulfonylurea:'Sulfonylurea',sglt2:'SGLT2 inhibitor',glp1:'GLP-1 RA',loop:'Loop diuretic',thiazide:'Thiazide',mra:'MRA',ppi:'PPI',steroid:'Steroid',anticonvulsant:'Anticonvulsant',antiplatelet:'Antiplatelet',qt:'QT risk',qt_high_risk:'QT: known risk',beers:'Beers',anticholinergic:'Anticholinergic',serotonin:'Serotonergic',cephalosporin:'Cephalosporin',quinolone:'Fluoroquinolone',macrolide:'Macrolide'};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function block(title,color,body){return '<div class="dc-block"><h3 style="color:'+color+'">'+title+'</h3>'+body+'</div>';}
+  function find(term){
+    if(typeof lookupInText!=='function'||!term||term.length<3)return null;
+    var d=lookupInText(term);if(!d)return null;
+    var t=term.toLowerCase();
+    var named=(d.names||[]).some(function(n){return n.indexOf(t)===0||t.indexOf(n)===0;})||String(d.label).toLowerCase().indexOf(t)===0;
+    return named?d:null;
+  }
+  function render(){
+    var card=document.getElementById('drug-card');var q=document.getElementById('q');if(!card||!q)return;
+    var d=find(q.value.trim());
+    if(!d){card.hidden=true;card.innerHTML='';return;}
+    var classes=(d.classes||[]).filter(function(c){return CLASS_NAMES[c];}).map(function(c){return '<span class="chip-c">'+CLASS_NAMES[c]+'</span>';}).join('');
+    var parts=[];
+    var limit=(typeof MAX_DOSE!=='undefined')&&MAX_DOSE[d.id];
+    if(limit){var m='<p><span class="v-dose">'+limit.daily+' mg/day</span> usual adult maximum';if(limit.older)m+='; <span class="v-dose">'+limit.older.daily+' mg/day</span> at <span class="v-lim">age '+limit.older.age+'+</span>';(limit.renal||[]).forEach(function(b){m+='; '+(b.daily===0?'<span class="v-stop">avoid</span>':'<span class="v-dose">'+b.daily+' mg/day</span>')+' at <span class="v-lim">CrCl under '+b.below+'</span>';});m+='.</p>';if(limit.note)m+='<p>'+esc(limit.note)+'</p>';parts.push(block('MAXIMUM DOSE','var(--c-dose)',m));}
+    if(d.renal&&d.renal.note)parts.push(block('KIDNEY FUNCTION','var(--c-dose)','<p>'+esc(d.renal.note)+'</p>'));
+    if((d.classes||[]).indexOf('beers')>-1&&typeof beersPlan==='function'){try{var b=beersPlan({drugId:d.id,label:d.label,classes:d.classes,prn:false,raw:'',indication:''},{});parts.push(block('BEERS (AGE 65+)','#0E7C86','<p><b>Safer plan:</b> '+esc(b.plan)+'</p><p><b>Stopping:</b> '+esc(b.taper)+'</p>'));}catch(e){}}
+    var qt=(d.classes||[]).indexOf('qt_high_risk')>-1?'Known risk of torsades.':(d.classes||[]).indexOf('qt')>-1?'Can prolong the QT.':'';
+    if(qt)parts.push(block('QT','#7C3AED','<p>'+qt+' Check a recent QTc, K at least 4.0 and Mg at least 2.0, and other QT drugs on the list.</p>'));
+    if(typeof MME_FACTOR!=='undefined'&&MME_FACTOR[d.id]!=null)parts.push(block('OPIOID CONVERSION','#4A5A70','<p>MME factor <span class="v-dose">'+MME_FACTOR[d.id]+'</span> (CDC 2022). The app warns at 50 MME/day and above.</p>'));
+    if(typeof PRED_EQUIV!=='undefined'&&PRED_EQUIV[d.id]!=null)parts.push(block('STEROID EQUIVALENT','#4A5A70','<p><span class="v-dose">'+Math.round(5/PRED_EQUIV[d.id]*100)/100+' mg</span> equals prednisone 5 mg.</p>'));
+    if(typeof ALLERGY_CROSS!=='undefined'){var lab=String(d.label).toLowerCase();var rows=ALLERGY_CROSS.filter(function(a){var txt=(a.allergy+' '+a.drugs).toLowerCase();return txt.indexOf(lab)>-1||(d.classes||[]).some(function(c){return CLASS_NAMES[c]&&txt.indexOf(CLASS_NAMES[c].toLowerCase())>-1;});});
+      if(rows.length)parts.push(block('ALLERGY CROSS-REACTIVITY','#C2416F','<ul>'+rows.slice(0,3).map(function(a){return '<li><b>'+esc(a.allergy)+' → '+esc(a.drugs)+':</b> '+esc(a.action)+'</li>';}).join('')+'</ul>'));}
+    // Sections that mention it.
+    var counts=[];[].forEach.call(document.querySelectorAll('section.sheet'),function(s){var n=s.querySelectorAll('tbody tr[data-q]:not(.hide)').length;if(n){var h2=s.querySelector('h2');counts.push('<a href="#'+s.id+'">'+esc((h2?h2.textContent:s.id).replace(/^[▾▸\s]*\d+\.\s*/,''))+' ('+n+')</a>');}});
+    if(!parts.length)parts.push(block('IN THE CHEAT SHEETS','#4A5A70','<p>No drug-specific limits in the app for '+esc(d.label)+'. The rows below mention it.</p>'));
+    card.innerHTML='<div class="dc-head"><h2>'+esc(d.label)+'</h2><div class="dc-chips">'+classes+'</div></div><div class="dc-grid">'+parts.join('')+'</div>'+(counts.length?'<div class="dc-foot"><b>Rows below:</b> '+counts.join(' · ')+'</div>':'');
+    card.hidden=false;
+  }
+  window.__csRenderDrug=render;
+})();
+</script>
+<script>
 (function(){
   var q=document.getElementById('q'),count=document.getElementById('count'),clear=document.getElementById('clear'),none=document.getElementById('none');
   var rows=[].slice.call(document.querySelectorAll('tbody tr[data-q]'));
@@ -817,8 +960,11 @@ section.sheet{border-top-width:8px}
     [].forEach.call(document.querySelectorAll('section.sheet'),function(s){
       var any=!!s.querySelector('tbody tr:not(.hide)');
       var n=s.querySelector('.sec-none');if(n)n.style.display=(words.length&&!any)?'block':'none';
+      s.classList.toggle('hide',words.length>0&&!any);
       [].forEach.call(s.querySelectorAll('.box'),function(b){b.classList.toggle('hide',words.length>0&&!any);});
     });
+    var tl=document.querySelector('.cs-tiles');if(tl)tl.classList.toggle('hide',words.length>0);
+    if(window.__csRenderDrug)window.__csRenderDrug();
     count.textContent=words.length?('Showing '+shown+' of '+rows.length+' rows'):(rows.length+' rows');
     none.style.display=(words.length&&!shown)?'block':'none';
   }

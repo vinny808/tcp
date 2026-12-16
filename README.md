@@ -36,6 +36,10 @@ Keys: Alt+1–4 jump to Patient, Lists, Review, Note; Ctrl/Cmd+Enter adds a past
 The Note step opens with an at-a-glance summary (new, changed, not on the discharge list, interventions) and a **Print note** button.
 Tools → Rule review lists rules dismissed at least half the time; a dot on Tools appears when that list has not been opened for 30 days.
 
+## Themes and layout
+
+Tools → Color theme: Calm (navy and teal, the default), Dark, Follow this device, or Signal (black and blue). The choice is shared with the cheat sheets. On wide screens Review has three panes: the patient (labs, allergies, progress, Before discharge), the medicine queue, and the decision. The cheat sheets have a grouped sidebar, threshold tiles, and a drug lookup card built from `rules.js` (maximum dose, kidney note, Beers plan, QT, MME or steroid factor, allergy cross-reactivity).
+
 ## Version
 
 `APP_VERSION` and `APP_RELEASED` at the top of the v91 block in `rules.js` set the version shown on the site (top bar, Tools, and page footers). Bump both, and the `CACHE` name in `sw.js`, with every release. When online, the time shown is when the running copy of `rules.js` was published.
