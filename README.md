@@ -29,6 +29,13 @@ The **Copy as a test case** button under any paste box copies the paste (identif
 `applyV88Allergy()` matches any drug in the allergy list against the drug table (brands too), reads plural class names ("NSAIDs", "beta blockers"), and checks known cross-reactivity: aspirin and nonselective NSAIDs, phenanthrene opioids, dopamine-blocking antiemetics, ceftazidime and aztreonam, aromatic anticonvulsants, and penicillin with carbapenems (information only). Intolerances (nausea, GI upset, cough) are moderate, not high.
 `MAX_DOSE` in `rules.js` holds daily ceilings for about 80 drugs, with lower ceilings by age and CrCl; ranges such as "1-2 tablets every 4 hours" count the larger number.
 
+## Saved work, keys, and printing
+
+The current patient is kept in this browser for 24 hours, so a closed tab picks up where it left off; **New patient** clears it.
+Keys: Alt+1–4 jump to Patient, Lists, Review, Note; Ctrl/Cmd+Enter adds a paste; J/K, R, N, D, U, Z in Review; ? lists them.
+The Note step opens with an at-a-glance summary (new, changed, not on the discharge list, interventions) and a **Print note** button.
+Tools → Rule review lists rules dismissed at least half the time; a dot on Tools appears when that list has not been opened for 30 days.
+
 ## Training mode
 
 Load a TCP 4.0 training case or a realistic patient, go to Review, and choose "Practice this case". The app hides

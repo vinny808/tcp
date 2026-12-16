@@ -1087,5 +1087,192 @@
    "loperamide-caution"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "S1 sertraline + fentanyl patch counts as serotonergic",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Sertraline 100 mg PO daily",
+   "Fentanyl 25 mcg patch q72h"
+  ],
+  "mustInclude": [
+   "serotonin-load"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "S2 anticoagulant + aspirin + ticagrelor is triple therapy",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Apixaban 5 mg PO BID",
+   "Aspirin 81 mg PO daily",
+   "Ticagrelor 90 mg PO BID"
+  ],
+  "mustInclude": [
+   "ddi-antiplatelet"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "L1 INR 5.4 on warfarin",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": "",
+   "inr": 5.4
+  },
+  "pta": [],
+  "dc": [
+   "Warfarin 5 mg PO daily"
+  ],
+  "mustInclude": [
+   "inr-high-warfarin"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "L2 A1c 6.4 at 78 on glipizide and insulin",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 78,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": "",
+   "a1c": 6.4
+  },
+  "pta": [],
+  "dc": [
+   "Glipizide 10 mg PO BID",
+   "Insulin glargine 20 units subcut nightly"
+  ],
+  "mustInclude": [
+   "a1c-overtreated"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "L3 A1c 11 on metformin alone",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": "Type 2 diabetes",
+   "a1c": 11.2
+  },
+  "pta": [],
+  "dc": [
+   "Metformin 1000 mg PO BID"
+  ],
+  "mustInclude": [
+   "a1c-high"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "L4 ALT 210 with atorvastatin and acetaminophen",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": "",
+   "alt": 210,
+   "ast": 150
+  },
+  "pta": [],
+  "dc": [
+   "Atorvastatin 80 mg PO nightly",
+   "Acetaminophen 650 mg PO q6h PRN pain"
+  ],
+  "mustInclude": [
+   "lft-hepatotoxic",
+   "lft-apap"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "L5 normal labs stay quiet",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "home",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": "",
+   "alt": 30,
+   "ast": 28,
+   "a1c": 7.8,
+   "inr": 2.4
+  },
+  "pta": [],
+  "dc": [
+   "Atorvastatin 80 mg PO nightly",
+   "Glipizide 5 mg PO daily",
+   "Warfarin 5 mg PO daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "lft-hepatotoxic",
+   "a1c-overtreated",
+   "inr-high-warfarin"
+  ]
+ },
+ {
+  "name": "N3 SNF opioid needs a prescription with the transfer",
+  "patient": {
+   "sex": "m",
+   "allergiesText": "NKDA",
+   "dischargeDate": "2026-12-15",
+   "disposition": "snf",
+   "age": 70,
+   "weightKg": 80,
+   "scr": 1.0,
+   "problems": ""
+  },
+  "pta": [],
+  "dc": [
+   "Oxycodone 5 mg PO q6h PRN severe pain"
+  ],
+  "mustInclude": [
+   "snf-controlled"
+  ],
+  "mustExclude": []
  }
 ]
