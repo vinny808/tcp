@@ -1,0 +1,19 @@
+Scheduled Medications
+cefTRIAXone (ROCEPHIN) 1 g in sodium chloride 0.9 % 50 mL IVPB
+1 g, Intravenous, Every 24 hours, First dose on Wed 12/10/26 at 1000
+heparin (porcine) injection 5,000 Units
+5,000 Units, Subcutaneous, Every 8 hours
+metoprolol tartrate (LOPRESSOR) tablet 25 mg
+25 mg, Oral, 2 times daily
+furosemide (LASIX) injection 40 mg
+40 mg, Intravenous, 2 times daily
+insulin lispro (HumaLOG) injection 0-10 Units
+0-10 Units, Subcutaneous, 3 times daily with meals
+PRN Medications
+acetaminophen (TYLENOL) tablet 650 mg
+650 mg, Oral, Every 6 hours PRN, mild pain (1-3) or fever
+ondansetron (ZOFRAN) injection 4 mg
+4 mg, Intravenous, Every 6 hours PRN, nausea
+Continuous Infusions
+sodium chloride 0.9 % infusion
+75 mL/hr, Intravenous, Continuous

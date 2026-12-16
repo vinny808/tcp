@@ -14,6 +14,21 @@ Nothing typed or scanned is saved or sent anywhere; everything runs on the devic
 - `medrec-d.html`, `medrec-a.html`, `medrec-c.html`, `medrec.html`, `index.html`: redirects to Signal, kept so old bookmarks and home-screen icons still work. Original B was retired in v80.
 - `sw.js`: offline cache. Bump `CACHE` whenever any cached file changes.
 
+## Pasting from Epic
+
+`readEpicPaste()` in `rules.js` reads text copied from Epic before parsing:
+the AVS "Your Medication List" (START / CHANGE / CONTINUE / STOP sections, "Commonly known as", "(X mg total)" doses),
+Med Rec / Prior to Admission tables (tab-separated, with Not Taking / Taking Differently),
+and inpatient order lists ("25 mg, Oral, 2 times daily"). STOP-section medicines are set aside, prescriber names,
+pharmacy blocks, and timestamps are dropped, and Epic's spelled-out numbers ("2 (two) times a day") are normalized.
+Samples live in `tests/epic/`; add a real de-identified paste there with its expected result whenever a format breaks.
+
+## Training mode
+
+Load a TCP 4.0 training case or a realistic patient, go to Review, and choose "Practice this case". The app hides
+its flags; the learner marks problems by TCP category per medicine, then "Check my answers" scores them against
+the case's answer key (`expect` in the example).
+
 ## Tests
 
 ```
@@ -21,4 +36,6 @@ node tests/run-tests.js
 ```
 
 - `tests/practice-cases.json`: the eight TCP 4.0 practice cases (plus a workflow case). Each lists rules that must fire and rules that must not.
+- `tests/epic/`: Epic paste samples and `expected.json`.
+- `.github/workflows/tests.yml`: runs the tests on every pull request; a green check means safe to merge.
 - `tests/examples-snapshot.json`: the rules each built-in example raises. If you change a rule on purpose, run `node tests/run-tests.js --update` and review the diff before committing.
