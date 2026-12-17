@@ -12,7 +12,7 @@
 - Current text: "Starter pack ends on day 21: confirm the next fill"
 - Problem: The Xarelto starter pack has 51 tablets (42 × 15 mg plus 9 × 20 mg) and covers 30 days: 15 mg twice daily on days 1–21, then 20 mg daily on days 22–30. Day 21 is the dose change, not the end of supply.
 - Suggested replacement text: "Starter pack covers 30 days: switches to 20 mg daily on day 22; confirm the next fill before day 30 (count inpatient days already given)"
-- Source: https://healthy.kaiserpermanente.org/health-wellness/drug-encyclopedia/drug.rivaroxaban-15-mg-42-20-mg-9-tablets-in-a-starter-pack.582760 ; https://www.singlecare.com/prescription/xarelto-starter-pack/what-is
+- Source: https://www.singlecare.com/prescription/xarelto-starter-pack/what-is
 
 ## Finding 3 — ERROR
 - Drug and field: apixaban.watch[1]

@@ -9939,8 +9939,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "96";
-const APP_RELEASED = "2026-12-16T10:00:00-08:00";
+const APP_VERSION = "97";
+const APP_RELEASED = "2026-12-16T16:10:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10565,7 +10565,7 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
         title: "SNF orders have no hold parameters",
         why: `${named(needsHold)} ${needsHold.length === 1 ? "has" : "have"} no "hold if" instruction. SNF nurses give what is written.${patient.sbp != null ? ` Discharge BP ${patient.sbp}${patient.dbp != null ? `/${patient.dbp}` : ""}.` : ""}`,
         recommendation: "If your site uses them, suggest hold parameters, for example: hold for SBP under 100 or HR under 55 (beta blockers, diltiazem, verapamil, digoxin), hold for SBP under 100 (other antihypertensives), and hold basal insulin and call if not eating or glucose under 100.",
-        basis: "Local SNF practice, not in the KP SNF reference tool. Confirm the thresholds your site and SNF partners use.",
+        basis: "Local SNF practice standard. Confirm the thresholds your site and SNF partners use.",
         hideMd: true,
         rank: 8,
       });
