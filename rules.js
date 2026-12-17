@@ -10064,8 +10064,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "105";
-const APP_RELEASED = "2026-12-17T09:15:00-08:00";
+const APP_VERSION = "106";
+const APP_RELEASED = "2026-12-17T09:40:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11437,10 +11437,53 @@ function epicFitScore(med, orphan) {
    mixed in. When the names are bulleted and the directions follow them as one block, pair them in order. */
 const EPIC_COL_SIG_RE = /^(?:take|inject|inhale|apply|place|use|instill|give|dissolve|chew|insert|spray|administer|infuse|swish|unwrap|nebulize)\b/i;
 const EPIC_COL_QTY_RE = /^\d[\d,]*(?:\.\d+)?\s*(?:ml|tablets?|tabs?|capsules?|caps?|each|pens?|units?|g|grams?|patch(?:es)?|suppositor(?:y|ies)|inhalers?|boxes?|vials?|kits?|packets?|bottles?|syringes?)?$/i;
-const EPIC_COL_BULLET_RE = /^[•·▪●◦*\-–]\s+/;
+const EPIC_COL_BULLET_RE = /^[•·▪●◦*\-–]\s+(?=[A-Za-z])/;
+/* v106: common misreads in photographed directions. */
+function epicFixSigOcr(line) {
+  return String(line || "")
+    .replace(/^[A-Z]ake\b(?=\s+\d|\s+by\b)/, "Take")
+    .replace(/\bdally\b/gi, "daily")
+    // "every & (eight) hours": the spelled-out number in parentheses is the reliable one.
+    .replace(/\bevery\s+\S{1,2}\s+\((one|two|three|four|six|eight|twelve)\)\s+hours?\b/gi, (all, word) => `every ${({ one: 1, two: 2, three: 3, four: 4, six: 6, eight: 8, twelve: 12 })[word.toLowerCase()]} hours`)
+    .replace(/\b(\d+)\s+uni[ts]{1,2}\b/gi, "$1 units")
+    .replace(/\bunitm[lL]\b/g, "unit/mL")
+    .replace(/\bt[ea]blets?\b/gi, (w) => w.replace(/^t[ea]/i, "ta"))
+    .replace(/(^|[^\d.,])(\d{1,3})\.000(?=\s*(?:mg|mcg|units?)?\b(?![.,]\d))/g, "$1$2,000");
+}
+
+/* v106: rows pasted from a bulleted table where each medicine's name, directions, and dispense quantity
+   arrive together but wrapped onto several lines ("• Tacrolimus (PROGRAF) 0.5 mg" / "Take 1 capsule by" /
+   "100 capsule" / "mouth every evening"). Each bullet starts a medicine; lines before its first directions
+   line are the name, the rest are directions, quantities and stray single marks are dropped. */
+function epicBulletRows(rows) {
+  const blocks = [];
+  rows.forEach((l, i) => {
+    if (i === 0 || EPIC_COL_BULLET_RE.test(l)) blocks.push([l.replace(EPIC_COL_BULLET_RE, "")]);
+    else blocks[blocks.length - 1].push(l);
+  });
+  if (blocks.length < 3 || blocks.length - 1 < rows.filter((l) => EPIC_COL_BULLET_RE.test(l)).length) return null;
+  const quantities = [];
+  const pairs = [];
+  for (const block of blocks) {
+    const k = block.findIndex((l) => EPIC_COL_SIG_RE.test(l));
+    if (k < 1) return null;
+    const sig = [];
+    for (const l of block.slice(k)) {
+      if (EPIC_COL_QTY_RE.test(l)) { quantities.push(l); continue; }
+      if (/^\S{1,2}$/.test(l)) continue;
+      sig.push(l);
+    }
+    pairs.push({ name: block.slice(0, k).join(" ").replace(/\s+/g, " ").trim(), sig: sig.join(" ").replace(/\s+/g, " ").trim() });
+  }
+  if (pairs.filter((pair) => (parseLine(pair.name) || {}).drugId).length < pairs.length - 1) return null;
+  return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: [], quantities };
+}
+
 function epicColumns(raw) {
   const rows = String(raw || "").split("\n").map((l) => l.replace(/\u00a0/g, " ").trim()).filter(Boolean)
-    .map((l) => l.replace(/^[A-Z]ake\b(?=\s+\d|\s+by\b)/, "Take"));
+    .map(epicFixSigOcr);
+  const byRow = epicBulletRows(rows);
+  if (byRow) return byRow;
   const first = rows.findIndex((l) => EPIC_COL_SIG_RE.test(l.replace(EPIC_COL_BULLET_RE, "")));
   if (first < 2) return null;
   const nameRows = rows.slice(0, first);
@@ -11452,10 +11495,11 @@ function epicColumns(raw) {
     if (i === 0 || EPIC_COL_BULLET_RE.test(l)) names.push(l.replace(EPIC_COL_BULLET_RE, ""));
     else names[names.length - 1] += ` ${l}`;
   });
+  const quantities = [];
   const gather = (split) => {
     const sigs = [];
     for (const row of sigRows) {
-      if (EPIC_COL_QTY_RE.test(row)) continue;
+      if (EPIC_COL_QTY_RE.test(row)) { if (split) quantities.push(row); continue; }
       const pieces = split ? row.split(/\s+(?=(?:Take|Inject|Inhale|Apply|Place|Use|Instill|Give|Dissolve|Chew|Insert|Unwrap)\s+(?:\d|by|and|one|two|half|as)\b)/) : [row];
       pieces.forEach((piece, k) => {
         if (EPIC_COL_SIG_RE.test(piece) && (k > 0 || !sigs.length || /^[A-Z]/.test(piece))) sigs.push(piece);
@@ -11472,7 +11516,7 @@ function epicColumns(raw) {
   // Sanity check: a dose form that contradicts its directions (a capsule given as "tablets") means the order slipped.
   const misfits = pairs.filter((pair) => epicFitScore({ name: pair.name }, { sig: [pair.sig], cells: [] }) < 0).map((pair) => `${pair.name} ${pair.sig}`);
   if (misfits.length > 1) return null;
-  return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: misfits };
+  return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: misfits, quantities };
 }
 
 /** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], check: string[], dropped: number }} */
@@ -11482,6 +11526,8 @@ function readEpicPaste(text) {
   const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0, leftOut: [] };
   // v104: remember each dropped line for the preview's "lines left out" row. Recording never changes what is read.
   const dropLine = (text) => { if (String(text || "").trim()) out.leftOut.push({ text: String(text).trim(), reason: leftOutReason(text, "epic") }); };
+  // v105: dispense quantities removed while pairing a column-by-column paste still show in "lines left out".
+  if (columns) for (const qty of columns.quantities) { out.leftOut.push({ text: qty, reason: "Rx detail" }); out.dropped += 1; }
   if (!out.epic) return out;
   let section = "";
   let label = "";
