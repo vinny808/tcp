@@ -652,6 +652,9 @@ const DRUGS = [
   D("testosterone", "Testosterone", ["androgel", "testim", "depo testosterone", "testosterone cypionate", "testosterone enanthate", "xyosted"], ["hormone"]),
   D("diphenoxylate-atropine", "Diphenoxylate/atropine", ["lomotil", "diphenoxylate"], ["antidiarrheal", "anticholinergic"]),
   D("cefiderocol", "Cefiderocol", ["fetroja"], ["antibiotic", "cephalosporin"]),
+  // v98: hospice comfort-kit items seen on a real AVS.
+  D("atropine", "Atropine drops", ["isopto atropine", "atropine drops", "atropine 1%", "atropine ophthalmic"], ["anticholinergic"]),
+  D("lubricant-jelly", "Lubricant jelly", ["surgilube", "surgical lubricant", "lubricant surgical jelly", "lubricating jelly", "k-y jelly"], ["topical"]),
 ];
 
 const ALIASES = [];
@@ -1556,7 +1559,8 @@ function strengthKey(med) {
 function parseLine(rawLine) {
   const raw = cleanQuotes(String(rawLine || "")).replace(/\s+/g, " ").trim();
   if (!raw) return null;
-  const stripped = raw.replace(/^[\s>*•\-–—]+/, "").replace(/^\d+[.)]\s+/, "").trim();
+  // v98: "1,000 mcg" is one thousand, not 1 and 000.
+  const stripped = raw.replace(/^[\s>*•\-–—]+/, "").replace(/^\d+[.)]\s+/, "").replace(/(\d),(\d{3})(?!\d)/g, "$1$2").trim();
   if (!stripped) return null;
 
   let drug = lookupInText(stripped);
@@ -9939,8 +9943,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "97";
-const APP_RELEASED = "2026-12-16T16:10:00-08:00";
+const APP_VERSION = "98";
+const APP_RELEASED = "2026-12-16T18:30:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11100,7 +11104,7 @@ const EPIC_SIG_START_RE = /^(?:dosage:\s*)?(?:take|inject|inhale|apply|place|use
 
 function epicLooksLike(text) {
   const t = String(text || "");
-  return EPIC_ORDER_LINE_RE.test(String(text || "").split("\n").map((l) => l.trim()).find((l) => EPIC_ORDER_LINE_RE.test(l)) || "") || /scheduled medications|prn medications|continuous infusions|commonly known as:|\b(?:start|stop|continue) taking these medications|change how you take|\d+\s*\((?:one|two|three|four|six|eight|twelve)\)|\(\d+(?:\.\d+)?\s*(?:mg|mcg|g|units?)\s+total\)|\t/i.test(t);
+  return EPIC_ORDER_LINE_RE.test(String(text || "").split("\n").map((l) => l.trim()).find((l) => EPIC_ORDER_LINE_RE.test(l)) || "") || /scheduled medications|prn medications|continuous infusions|commonly known as:|discharge instructions\/avs|morning\s+afternoon\s+evening|\bas needed\s*$|\b(?:start|stop|continue) taking these medications|change how you take|\d+\s*\((?:one|two|three|four|six|eight|twelve)\)|\(\d+(?:\.\d+)?\s*(?:mg|mcg|g|units?)\s+total\)|\t/i.test(t);
 }
 
 function epicCleanSig(sig) {
@@ -11130,7 +11134,9 @@ function epicEntry(nameLine, sigLines, extras) {
   const range = /\b\d+(?:\.\d+)?\s*(?:-|to|or)\s*\d+(?:\.\d+)?\s*(?:tabs?|tablets?|caps?|capsules?|puffs?|units?)\b/i.test(sig);
   const total = sig.match(/\(\s*([\d.,]+(?:\s*-\s*[\d.,]+)?\s*(?:mg|mcg|g|units?|mL|mEq))\s+total\s*\)/i);
   const direct = sig.match(/^(?:take|inject|give|inhale|apply|place|use|instill)\s+([\d.]+\s*(?:mg|mcg|g|units?|mL|mEq))\b/i);
-  const dose = !range && (total ? total[1] : direct ? direct[1] : "");
+  // A volume ("Inject 1 mL") is not the dose when the name gives a concentration ("1,000 mcg/mL").
+  const concentration = /\/\s*ml\b/i.test(nameLine || "") && direct && /ml/i.test(direct[1]);
+  const dose = !range && !concentration && (total ? total[1] : direct ? direct[1] : "");
   let rest = sig;
   if (dose) {
     rest = rest
@@ -11142,39 +11148,102 @@ function epicEntry(nameLine, sigLines, extras) {
   return [nameClean, sig, ...extras].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }
 
+/* v98: printed and on-screen AVS layouts (patient medication schedule grid).
+   Lines that are never part of a medication: page headers and footers, patient identifiers,
+   the Morning/Afternoon/Evening/Bedtime/As Needed grid, its check marks and dose cells, and labels. */
+const EPIC_NOISE_RE = new RegExp([
+  "^kaiser\\b", "foundation hospitals?$", "^[A-Z][A-Z\\- ]+HOSPITAL$", "\\b(?:blvd|boulevard|avenue|ave|street|st|road|rd|drive|dr|way|suite)\\.?$",
+  "^[A-Za-z .]+,?\\s+[A-Z]{2}\\s+\\d{5}(?:-\\d{4})?$", "\\bdraft\\b", "\\bpreliminary\\b", "discharge instructions", "after visit summary", "\\bavs$",
+  "^printed\\b", "^page \\d+ of \\d+$", "\\bmrn\\b", "\\bdob\\b", "legal sex", "^adm(?:it(?:ted)?)?:", "^d\\/c:", "transcribe", "^to reorder",
+  "recycle", "all rights reserved", "^medications?(?:\\s*\\(continued\\))?$", "^taking(?:\\s*\\(continued\\))?$", "\\(continued\\)$",
+  "^generic drug:", "^brand(?: name)?:", "^(?:morning|afternoon|evening|bedtime|night|noon|as needed)(?:[\\s\\t]+(?:morning|afternoon|evening|bedtime|night|noon|as needed))*$",
+].join("|"), "i");
+const EPIC_LABEL_RE = /^(start|new|change|changed|continue|stop|stopped|discontinue|resume)\b[\s:]*/i;
+const EPIC_GRID_CELL_RE = /^[✓✔√☑✗xX\s]*(?:(?:\d+(?:\.\d+)?|half|one|two|1\/2|½)\s*(?:mg|mcg|g|units?|tablets?|tabs?|capsules?|caps?|suppositor(?:y|ies)|drops?|puffs?|sprays?|patch(?:es)?|ml|applications?|packets?|inhalations?)?)?\s*$/i;
+const EPIC_PATIENT_LINE_RE = /^[A-Z][A-Za-z'\-]+,\s*[A-Z][A-Za-z'\-]+(?:\s+[A-Z]\.?)?(?:\s+\d{6,})?$/;
+const EPIC_KIT_RE = /"?\s*hospice\s+c-?\s*kit\s*"?\s*(?:contact hospice authorizing provider prior to administration of first dose\.?)?/i;
+
+function epicSplitLines(raw) {
+  // Tab rows from a medication table stay whole; tab rows from the AVS grid are split into their cells.
+  const out = [];
+  for (const rawLine of raw.split("\n")) {
+    if (!/\t/.test(rawLine)) { out.push(rawLine); continue; }
+    const cells = rawLine.split("\t").map((cell) => cell.replace(/\u00a0/g, " ").trim());
+    const kept = cells.filter((cell) => cell && !EPIC_GRID_CELL_RE.test(cell) && !EPIC_NOISE_RE.test(cell));
+    const first = kept[0] || "";
+    const medTable = kept.length >= 2 && !EPIC_LABEL_RE.test(first) && (parseLine(first) || {}).drugId && EPIC_SIG_START_RE.test(kept[1] || "");
+    if (medTable || /^(?:medication|name|drug)$/i.test(cells[0] || "")) { out.push(rawLine); continue; }
+    for (const cell of kept) out.push(cell);
+    if (!kept.length) out.push("");
+  }
+  return out;
+}
+
+function epicDedupeSig(sigLines) {
+  // Epic repeats the sig in the grid ("Take 1 tablet daily Take 1 tablet daily for 3 days"): keep the fuller one.
+  const lines = [];
+  for (const line of sigLines) {
+    const norm = line.toLowerCase().replace(/\s+/g, " ").trim();
+    if (lines.some((have) => have.toLowerCase().replace(/\s+/g, " ").trim() === norm)) continue;
+    lines.push(line);
+  }
+  let joined = lines.join(" ").replace(/\s+/g, " ").trim();
+  const parts = joined.split(/\s+(?=(?:take|inject|inhale|apply|place|use|instill|give|dissolve|chew|insert|unwrap)\b)/i);
+  if (parts.length > 1) {
+    const keep = parts.filter((part, idx) => !parts.some((other, k) => k !== idx && other.length > part.length && other.toLowerCase().startsWith(part.toLowerCase().replace(/[.\s]+$/, ""))));
+    joined = keep.join(" ");
+  }
+  return joined
+    .replace(/\s*\bor use as directed by (?:hospice )?(?:medical )?staff\b\.?/gi, "")
+    .replace(/\blast dose:?\s*(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/i, "until $1")
+    .replace(/\s+\./g, ".")
+    .trim();
+}
+
 /** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], dropped: number }} */
 function readEpicPaste(text) {
   const raw = String(text || "").replace(/\r\n?/g, "\n");
   const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], dropped: 0 };
   if (!out.epic) return out;
   let section = "";
+  let label = "";
   let current = null;
   const flush = () => {
     if (!current) return;
-    const entry = epicEntry(current.name, current.sig, current.extras);
-    if (current.section === "stop") out.stopped.push(entry);
+    const sigText = epicDedupeSig(current.sig);
+    const entry = epicEntry(current.name, sigText ? [sigText] : [], current.extras);
+    if (current.section === "stop" || current.label === "stop") out.stopped.push(entry);
     else {
       out.lines.push(current.notTaking ? `${entry} [patient not taking]` : entry);
       if (current.notTaking) out.notTaking.push(entry);
     }
     current = null;
   };
-  for (const rawLine of raw.split("\n")) {
-    const line = rawLine.replace(/ /g, " ").trim();
+  const lines = epicSplitLines(raw).map((l) => l.replace(/\u00a0/g, " ").trim());
+  const looksLikeName = (line, idx) => {
+    if (!line || line.length > 70 || EPIC_SIG_START_RE.test(line) || EPIC_KIT_RE.test(line)) return false;
+    if (/[.:;]$/.test(line) || /\b(?:by mouth|every|daily|as needed|times a day)\b/i.test(line)) return false;
+    if ((parseLine(line) || {}).drugId) return true;
+    // An unknown product counts as a medication when Epic's next line is its "Commonly known as", generic name, kit note, or sig.
+    const next = lines.slice(idx + 1).find((l) => l && !EPIC_GRID_CELL_RE.test(l));
+    return !!next && (/^(?:commonly known as|generic drug):/i.test(next) || EPIC_KIT_RE.test(next) || EPIC_SIG_START_RE.test(next));
+  };
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    let line = lines[idx];
     if (!line) continue;
-    if (/\t/.test(rawLine)) {
-      // Table row: name, sig, and other cells (last dose, taking status).
-      const cells = rawLine.split("\t").map((cell) => cell.trim());
+    if (/\t/.test(line)) {
+      // Medication table row: name, sig, and other cells (last dose, taking status).
+      const cells = line.split("\t").map((cell) => cell.trim());
       if (/^(?:medication|name|drug)$/i.test(cells[0]) || !cells[0]) { out.dropped += 1; continue; }
       flush();
       const notTaking = cells.slice(2).some((cell) => /^not taking$/i.test(cell));
       const differently = cells.slice(2).some((cell) => /taking differently/i.test(cell));
-      const name = cells[0];
-      const sig = EPIC_SIG_START_RE.test(cells[1] || "") ? [cells[1]] : [];
-      current = { name, sig, extras: differently ? ["[patient taking differently]"] : [], section, notTaking };
+      current = { name: cells[0], sig: EPIC_SIG_START_RE.test(cells[1] || "") ? [cells[1]] : [], extras: differently ? ["[patient taking differently]"] : [], section, label, notTaking };
+      label = "";
       flush();
       continue;
     }
+    if (EPIC_NOISE_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line) || EPIC_GRID_CELL_RE.test(line)) { out.dropped += 1; continue; }
     const start = line.match(/^start taking on:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
     if (start) { if (current) current.extras.push(`start ${start[1]}`); continue; }
     const end = line.match(/^(?:stop|end) taking on:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
@@ -11185,6 +11254,21 @@ function readEpicPaste(text) {
       out.dropped += 1;
       continue;
     }
+    // START / CHANGE / STOP labels, alone or in front of the drug name.
+    const lab = line.match(EPIC_LABEL_RE);
+    if (lab && (line.length === lab[0].length || looksLikeName(line.slice(lab[0].length), idx))) {
+      flush();
+      label = /^stop|discontinue/i.test(lab[1]) ? "stop" : /^change/i.test(lab[1]) ? "change" : /^start|new/i.test(lab[1]) ? "start" : "";
+      line = line.slice(lab[0].length).trim();
+      out.dropped += line ? 0 : 1;
+      if (!line) continue;
+    }
+    if (EPIC_KIT_RE.test(line)) {
+      if (current && !current.extras.includes("[hospice comfort kit]")) current.extras.push("[hospice comfort kit]");
+      const restLine = line.replace(EPIC_KIT_RE, "").trim();
+      if (!restLine) continue;
+      line = restLine;
+    }
     if (EPIC_DROP_RE.test(line) || /^[A-Z][A-Za-z.'-]+,? [A-Z][A-Za-z.'-]+,? (?:MD|DO|NP|PA|PA-C|RN|PharmD|CNP|APRN)\b/.test(line)) { out.dropped += 1; continue; }
     if (current && EPIC_ORDER_LINE_RE.test(line)) {
       // Inpatient order format: "25 mg, Oral, 2 times daily". Build the line from the drug name and this.
@@ -11194,10 +11278,10 @@ function readEpicPaste(text) {
       continue;
     }
     if (current && EPIC_SIG_START_RE.test(line)) { current.sig.push(line); continue; }
-    const med = parseLine(line);
-    if (med && med.drugId && !EPIC_SIG_START_RE.test(line)) {
+    if (looksLikeName(line, idx)) {
       flush();
-      current = { name: line, sig: [], extras: [], section, notTaking: false };
+      current = { name: line, sig: [], extras: [], section, label, notTaking: false };
+      label = "";
       continue;
     }
     if (current && current.sig.length) { current.sig.push(line); continue; }
