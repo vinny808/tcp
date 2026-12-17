@@ -1,0 +1,161 @@
+[
+ {
+  "name": "STOP-only paste is set aside, not added",
+  "text": "Stop taking these medications\nWarfarin 5 mg daily\nIbuprofen 800 mg three times daily as needed",
+  "active": [],
+  "stopped": 2
+ },
+ {
+  "name": "dictated numbered list on one line",
+  "text": "DISCHARGE MEDICATIONS: 1. Metoprolol tartrate 25 mg p.o. b.i.d. 2. Simvastatin 20 mg p.o. daily. NEW MEDICATIONS: 1. Prednisone 20 mg p.o. daily for seven days. 2. Cephalexin 500 mg p.o. q.6h.",
+  "active": [
+   "metoprolol-tartrate|bid",
+   "simvastatin|daily",
+   "prednisone|daily",
+   "cephalexin|q6h"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "numbered list continued on the next line",
+  "text": "1. Coreg 12.5 mg p.o. b.i.d. 2. Lipitor 10 mg p.o. at bedtime. 3. Synthroid 0.1 mg p.o. daily.\n4. Lasix 40 mg p.o. b.i.d. 5. Zyrtec 10 mg p.o. daily.",
+  "active": [
+   "carvedilol|bid",
+   "atorvastatin|nightly",
+   "levothyroxine|daily",
+   "furosemide|bid",
+   "cetirizine|daily"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "numbered taper steps stay with the medicine",
+  "text": "Prednisone taper: 1. Days 1-3 take 40 mg daily 2. Days 4-6 take 20 mg daily",
+  "active": [
+   "prednisone|daily"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "headings and allergy lines are left out",
+  "text": "Home meds:\nLisinopril 10 mg daily\nAspirin 81 mg daily\nAllergies: penicillin, sulfa\nMedication Name How Much How Often Reason for taking",
+  "active": [
+   "lisinopril|daily",
+   "aspirin|daily"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "leading decimal doses are not read 10 or 100 times too high",
+  "text": "Synthroid .05 mg daily\nDigoxin .125 mg daily\nFlomax .4 mg qhs\nWarfarin 5.0 mg daily",
+  "active": [
+   "levothyroxine|daily",
+   "digoxin|daily",
+   "tamsulosin|nightly",
+   "warfarin|daily"
+  ],
+  "strengths": [
+   0.05,
+   0.125,
+   0.4,
+   5
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "several medicines run together on one line",
+  "text": "lisinopril 10mg daily amlodipine 5mg daily metoprolol succinate 50mg daily aspirin 81mg daily",
+  "active": [
+   "lisinopril|daily",
+   "amlodipine|daily",
+   "metoprolol-succinate|daily",
+   "aspirin|daily"
+  ],
+  "strengths": [
+   10,
+   5,
+   50,
+   81
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "copied table with its columns collapsed into one line",
+  "text": "Medication Sig Dispense Refill lisinopril 10 MG tablet Take 1 tablet by mouth daily 90 tablet 3 metFORMIN 500 MG tablet Take 1 tablet by mouth 2 times daily with meals 180 tablet 3",
+  "active": [
+   "lisinopril|daily",
+   "metformin|bid"
+  ],
+  "strengths": [
+   10,
+   500
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "combination products written with a dash or 'and' stay whole",
+  "text": "calcium carbonate 600 mg-vitamin D 400 units bid\namlodipine 10 mg and benazepril 20 mg daily",
+  "active": [
+   "calcium-carbonate|bid",
+   "amlodipine|daily"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "fax OCR misreads are repaired; KCl stays KCl",
+  "text": "LISINOPRIL 1O MG TAB - TAKE l TAB P0 DAlLY\nMETFORMIN 5OO MG TAB TAKE 1 TAB P0 BlD\nKCl 20 mEq daily",
+  "active": [
+   "lisinopril|daily",
+   "metformin|bid",
+   "potassium-chloride|daily"
+  ],
+  "strengths": [
+   10,
+   500,
+   20
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "allergies, vitals, history, labs and prescription details are left out",
+  "text": "Allergies: Penicillin, Sulfa\nBP 142/88 HR 76\nPMH: HTN, DM2, hx warfarin-associated GI bleed\nLabs: K 5.4, INR 2.3\nRx: Losartan 50 mg tab\nSig: 1 PO daily\nDisp: #90 Refills: 3\nNDC 12345-678-90\nPrescriber: Dr. Pat Example MD\nPharmacy: Example Drug (555) 010-0199",
+  "active": [
+   "losartan|daily"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "line breaks inside a word or number are put back",
+  "text": "Furosemide 40 mg PO dai\nly\nGabapentin 3\n00 mg PO TID",
+  "active": [
+   "furosemide|daily",
+   "gabapentin|tid"
+  ],
+  "strengths": [
+   40,
+   300
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "sliding-scale rows and taper days stay with their medicine",
+  "text": "Insulin lispro per sliding scale with meals:\nBG 150-199: 2 units\nBG 200-249: 4 units\n>350: 10 units and call MD\nPrednisone 10 mg tablets taper:\nMon 12/14: 40 mg\nTue 12/15: 30 mg\nSat 12/19: stop\nOmeprazole 20 mg daily",
+  "active": [
+   "insulin-lispro|meals",
+   "prednisone|",
+   "omeprazole|daily"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "a patient who stopped a medicine on their own is marked not taking",
+  "text": "Coreg 6.25 BID; pt stopped Zoloft 2 wks ago on own; Imdur 30 daily",
+  "active": [
+   "carvedilol|bid",
+   "sertraline|",
+   "isosorbide-mononitrate|daily"
+  ],
+  "notTaking": 1,
+  "stopped": 0
+ }
+]

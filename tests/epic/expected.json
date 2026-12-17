@@ -131,5 +131,50 @@
     ],
     "stopped": 0,
     "check": 2
+  },
+  "stop-only.txt": {
+    "meds": [],
+    "stopped": 2,
+    "check": 0
+  },
+  "discontinued-section.txt": {
+    "meds": [
+      "lisinopril|daily",
+      "metformin|bid",
+      "atorvastatin|nightly"
+    ],
+    "stopped": 2,
+    "check": 0
+  },
+  "table-status-cells.txt": {
+    "meds": [
+      "amlodipine|daily",
+      "atorvastatin|nightly",
+      "gabapentin|tid",
+      "sertraline|daily"
+    ],
+    "stopped": 1,
+    "check": 0
+  },
+  "bare-sig-lines.txt": {
+    "meds": [
+      "metoprolol-succinate|daily",
+      "furosemide|qam",
+      "sertraline|daily",
+      "tamsulosin|nightly"
+    ],
+    "stopped": 0,
+    "check": 0
+  },
+  "unknown-products-own-line.txt": {
+    "meds": [
+      "lisinopril|daily",
+      "null|daily",
+      "null|daily",
+      "amlodipine|daily",
+      "null|daily"
+    ],
+    "stopped": 2,
+    "check": 0
   }
 }

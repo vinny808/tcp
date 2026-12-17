@@ -1,0 +1,6 @@
+Medication	Sig	Status
+amlodipine 5 mg tablet	Take 1 tablet by mouth daily	Taking
+atorvastatin 40 mg tablet	Take 1 tablet by mouth nightly	Taking
+gabapentin 300 mg capsule	Take 1 capsule by mouth 3 times a day	Patient not taking: reported 12/1
+omeprazole 20 mg capsule	Take 1 capsule by mouth daily	Discontinued
+sertraline 50 mg tablet	Take 1 tablet by mouth daily	Not Taking: patient choice

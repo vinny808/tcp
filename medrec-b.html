@@ -1147,6 +1147,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
                 <textarea class="paste-box" id="paste-pta" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lisinopril 20 mg PO daily&#10;Metformin 1000 mg PO BID&#10;Furosemide 40 mg PO daily"></textarea>
               </label>
               <ul class="paste-preview" id="paste-preview-pta" aria-live="polite"></ul>
+              <details class="leftout" id="paste-leftout-pta" hidden></details>
               <div class="actions">
                 <button type="button" class="btn" id="paste-add-pta" disabled>Add to list</button>
                 <button type="button" class="btn secondary paste-case" id="paste-case-pta" hidden title="Copies this paste and how it was read, with names and identifiers removed, so it can be added to the tests">Copy as a test case</button>
@@ -1170,6 +1171,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
                 <textarea class="paste-box" id="paste-hosp" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lisinopril 20 mg PO daily&#10;Metformin 1000 mg PO BID&#10;Furosemide 40 mg PO daily"></textarea>
               </label>
               <ul class="paste-preview" id="paste-preview-hosp" aria-live="polite"></ul>
+              <details class="leftout" id="paste-leftout-hosp" hidden></details>
               <div class="actions">
                 <button type="button" class="btn" id="paste-add-hosp" disabled>Add to list</button>
                 <button type="button" class="btn secondary paste-case" id="paste-case-hosp" hidden title="Copies this paste and how it was read, with names and identifiers removed, so it can be added to the tests">Copy as a test case</button>
@@ -1194,6 +1196,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
                 <textarea class="paste-box" id="paste-dc" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lisinopril 20 mg PO daily&#10;Metformin 1000 mg PO BID&#10;Furosemide 40 mg PO daily"></textarea>
               </label>
               <ul class="paste-preview" id="paste-preview-dc" aria-live="polite"></ul>
+              <details class="leftout" id="paste-leftout-dc" hidden></details>
               <div class="actions">
                 <button type="button" class="btn" id="paste-add-dc" disabled>Add to list</button>
                 <button type="button" class="btn secondary paste-case" id="paste-case-dc" hidden title="Copies this paste and how it was read, with names and identifiers removed, so it can be added to the tests">Copy as a test case</button>
@@ -1572,17 +1575,19 @@ function normalizeMedLine(line) {
 }
 
 /** One pasted blob can hold several drugs, one per line, semicolon, tab, bullet, or comma. */
-function medEntryParts(text) {
+function medEntryParts(text, leftOut) {
+  const dropHeading = (line) => { if (leftOut && String(line).trim()) leftOut.push({ text: String(line).trim(), reason: leftOutReason(line, "heading") }); };
   const rough = String(text || "")
     .split(/\r?\n|;+|\t+|\s*[•·]\s*/)
     .map((line) => line.trim().replace(/[ \t]+/g, " "))
-    .filter(Boolean);
+    .filter((line) => { if (line && isMedListHeading(line)) dropHeading(line); return line && !isMedListHeading(line); });
   const parts = [];
-  for (const line of rough) parts.push(...splitCommaDrugs(line));
+  for (const line of rough) parts.push(...splitCommaDrugs(line).filter((part) => { if (isMedListHeading(part)) dropHeading(part); return !isMedListHeading(part); }));
   const cleaned = parts.length ? parts : splitMedText(text);
-  return cleaned
+  if (!parts.length && leftOut) leftOut.length = 0;
+  return tidyPasteParts(cleaned
     .map((line) => line.trim().replace(/^[•·]\s*/, "").replace(/^[-*]\s+/, "").replace(/^\d+[.)]\s+/, "").replace(/[ \t]+/g, " ").trim())
-    .filter(Boolean);
+    .filter(Boolean), leftOut);
 }
 
 /** Add one line to each selected list. An identical line already there is left as it is. */
@@ -5453,8 +5458,50 @@ function parsedChips(med) {
 /** v86: one entry per medicine from any paste; Epic copies are read by readEpicPaste. */
 function pasteParts(text) {
   const epic = readEpicPaste(text);
-  if (epic.epic && epic.lines.length) return { parts: epic.lines, stopped: epic.stopped, epic: true, dropped: epic.dropped, check: epic.check || [] };
-  return { parts: medEntryParts(text), stopped: [], epic: false, dropped: 0, check: [] };
+  // v104: a paste of only stopped medicines still goes through the Epic reader, so they are shown as stopped, not added.
+  if (epic.epic && (epic.lines.length || epic.stopped.length)) return { parts: epic.lines, stopped: epic.stopped, epic: true, dropped: epic.dropped, check: epic.check || [], leftOut: epic.leftOut || [] };
+  const leftOut = [];
+  return { parts: medEntryParts(text, leftOut), stopped: [], epic: false, dropped: 0, check: [], leftOut };
+}
+
+/** v104: lines moved back from "lines left out" for this paste box (reset when the pasted text changes). */
+function pasteAddedBack(listId, text) {
+  ui.pasteBack = ui.pasteBack || {};
+  const state = ui.pasteBack[listId];
+  if (!state || state.text !== text) return [];
+  return state.items;
+}
+
+function renderLeftOut(listId, text, read, back) {
+  const row = $("paste-leftout-" + listId);
+  if (!row) return;
+  // Each "Add as med" takes one matching left-out line away (the same text can be left out twice).
+  const pending = back.map((item) => item.text + "\u0000" + item.reason);
+  const left = orderLeftOut(text, (read.leftOut || []).filter((item) => {
+    const at = pending.indexOf(item.text + "\u0000" + item.reason);
+    if (at < 0) return true;
+    pending.splice(at, 1);
+    return false;
+  }));
+  row.hidden = !left.length;
+  row.replaceChildren();
+  if (!left.length) return;
+  const cats = leftOutCategories(left);
+  row.append(el("summary", {}, el("span", { class: "lo-caret", "aria-hidden": "true" }),
+    el("span", {}, el("span", { class: "lo-count" }, left.length + " line" + (left.length === 1 ? "" : "s") + " left out"), cats.length ? " (" + cats.join(", ") + ")" : "")));
+  const list = el("ul", { class: "leftout-list" });
+  for (const item of left) {
+    const button = el("button", { type: "button", class: "btn ghost lo-add", "aria-label": "Add as med: " + item.text }, "Add as med");
+    button.addEventListener("click", () => {
+      ui.pasteBack = ui.pasteBack || {};
+      const state = ui.pasteBack[listId] && ui.pasteBack[listId].text === text ? ui.pasteBack[listId] : { text, items: [] };
+      state.items = [...state.items, item];
+      ui.pasteBack[listId] = state;
+      renderPaste(listId);
+    });
+    list.append(el("li", {}, el("span", { class: "lo-raw" }, item.text), el("span", { class: "lo-why" }, item.reason), button));
+  }
+  row.append(list);
 }
 
 function renderPaste(listId) {
@@ -5470,7 +5517,9 @@ function renderPaste(listId) {
   toggle.hidden = open;
   toggle.setAttribute("aria-expanded", open ? "true" : "false");
   const read = pasteParts(box.value);
-  const parts = read.parts;
+  // v104: lines the user moved back from "lines left out" with "Add as med" are kept, exactly as pasted.
+  const back = pasteAddedBack(listId, box.value);
+  const parts = [...read.parts, ...back.map((item) => item.text)];
   preview.replaceChildren();
   if (read.epic) preview.append(el("li", { class: "epic-note" }, `Read as an Epic copy: ${parts.length} medicine${parts.length === 1 ? "" : "s"}${read.dropped ? `, ${read.dropped} header, name, or date line${read.dropped === 1 ? "" : "s"} left out` : ""}.`));
   let toFix = 0;
@@ -5491,6 +5540,7 @@ function renderPaste(listId) {
   for (const line of read.stopped) {
     preview.append(el("li", { class: "warn stopped" }, el("span", { class: "mark", "aria-hidden": "true" }, "✕"), el("span", { class: "raw" }, `${line}: in the STOP section, so it was not added`)));
   }
+  renderLeftOut(listId, box.value, read, back);
   add.disabled = !parts.length;
   if ($("paste-case-" + listId)) $("paste-case-" + listId).hidden = !box.value.trim();
   add.textContent = parts.length
@@ -5527,7 +5577,7 @@ function pasteTestCase(listId) {
 
 function addPasted(listId) {
   const box = $("paste-" + listId);
-  const parts = pasteParts(box.value).parts;
+  const parts = [...pasteParts(box.value).parts, ...pasteAddedBack(listId, box.value).map((item) => item.text)];
   if (!parts.length) return;
   const before = linesOf(listId);
   let lists = { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") };
@@ -8735,6 +8785,22 @@ mark.hl-stop { background: var(--high-bg); color: var(--high); }
 mark.hl-limit { background: var(--mod-bg); color: var(--mod); }
 mark.hl-dose { background: var(--dose-bg, #E3EAFF); color: var(--dose, #0A35A8); }
 mark.hl-ok { background: var(--ok-bg); color: var(--ok); }
+</style>
+<style id="v104-leftout-style">
+/* v104: lines the paste reader left out, under the paste preview */
+.leftout { margin: -2px 0 6px; border-bottom: 1px solid var(--line); }
+.leftout[hidden] { display: none; }
+.leftout > summary { display: flex; align-items: baseline; gap: 6px; cursor: pointer; list-style: none; min-height: 36px; padding: 6px 0; color: var(--muted); font-size: 13px; }
+.leftout > summary::-webkit-details-marker { display: none; }
+.leftout > summary .lo-caret { display: inline-block; width: 1em; font-size: 12px; }
+.leftout > summary .lo-caret::before { content: "\25B8"; }
+.leftout[open] > summary .lo-caret::before { content: "\25BE"; }
+.leftout > summary .lo-count { font-weight: 700; }
+.leftout-list { list-style: none; margin: 0; padding: 0 0 4px; }
+.leftout-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 8px; padding: 4px 0 4px 1em; border-top: 1px dashed var(--line); }
+.leftout-list .lo-raw { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.leftout-list .lo-why { font-size: 12px; line-height: 18px; padding: 0 6px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); background: var(--bg); font-weight: 600; }
+.leftout-list .lo-add { min-height: 32px; min-width: 0; padding: 2px 10px; font-size: 13px; border-radius: 8px; white-space: nowrap; }
 </style>
 </body>
 </html>
