@@ -1528,23 +1528,6 @@ const COMMON_STRENGTHS = {
 
 const ROUTE_CHIPS = ["PO", "subcut", "IV", "topical", "inh", "ophth"];
 
-const FREQ_CHIPS = [
-  { id: "daily", label: "Daily" },
-  { id: "BID", label: "BID" },
-  { id: "TID", label: "TID" },
-  { id: "QID", label: "QID" },
-  { id: "q12h", label: "q12h" },
-  { id: "q8h", label: "q8h" },
-  { id: "q6h", label: "q6h" },
-  { id: "q4h", label: "q4h" },
-  { id: "nightly", label: "QHS" },
-  { id: "every morning", label: "qAM" },
-  { id: "q4-6h PRN", label: "q4–6h PRN" },
-  { id: "weekly", label: "Weekly" },
-];
-
-const PRN_CHIPS = ["pain", "sleep", "nausea", "constipation", "anxiety", "shortness of breath"];
-
 function strengthsFor(drugId) {
   return COMMON_STRENGTHS[drugId] ? COMMON_STRENGTHS[drugId].slice() : [];
 }
@@ -1926,16 +1909,6 @@ function flagTouches(flag, med) {
 }
 
 /** Discharge meds that carry a renal badge, in list order. */
-function renalReview(dcMeds, crcl, flags) {
-  const out = [];
-  for (const med of dcMeds || []) {
-    const badge = renalBadgeFor(med, crcl, flags);
-    if (!badge) continue;
-    out.push({ drugId: med.drugId, name: med.label || med.raw, raw: med.raw, badge });
-  }
-  return out;
-}
-
 /**
  * Drug-level consideration badges from the SNF discharge reference.
  * Red: the entered data shows a problem. Amber: a fact needed to check is missing.
@@ -2138,18 +2111,6 @@ function considerationBadges(med, patient = {}, flags = []) {
   return out;
 }
 
-function considerationSummary(dcMeds, patient, flags) {
-  const counts = {};
-  const items = [];
-  for (const med of dcMeds || []) {
-    for (const item of considerationBadges(med, patient, flags)) {
-      counts[item.topic] = (counts[item.topic] || 0) + 1;
-      items.push({ drugId: med.drugId, name: med.label || med.raw, topic: item.topic, label: item.label, tone: item.tone, detail: item.detail });
-    }
-  }
-  return { counts, items };
-}
-
 /** Shared labels for risk tags and action tags. Both layouts use these words. */
 
 const ACTION_URGENCY = { STOP: 0, HOLD: 1, CHANGE: 2, CLARIFY: 4, MONITOR: 5, START: 6, CONSIDER: 3, CONTINUE: 7 };
@@ -2175,25 +2136,10 @@ function actionTagModel(card = {}) {
 }
 
 /** Index at which the guideline section sits: after the last urgent row, or 0. */
-function gapPlaceIndex(items, isUrgent) {
-  let last = -1;
-  (items || []).forEach((item, index) => {
-    if (isUrgent(item)) last = index;
-  });
-  return last + 1;
-}
-
 /** A decision click keeps that card expanded. It does not add the card to the closed set. */
 function keepRowOpen(closedIds, cardId) {
   const next = new Set(closedIds || []);
   next.delete(cardId);
-  return next;
-}
-
-function toggleRowOpen(closedIds, cardId) {
-  const next = new Set(closedIds || []);
-  if (next.has(cardId)) next.delete(cardId);
-  else next.add(cardId);
   return next;
 }
 
@@ -2208,13 +2154,6 @@ function gapCardVisible(card, filters = {}) {
   if (filters.categoryFilter === "high" && card.severity !== "high") return false;
   if (filters.categoryFilter && filters.categoryFilter !== "high" && card.category !== filters.categoryFilter) return false;
   return true;
-}
-
-function riskFirst(cards) {
-  const severity = { high: 0, moderate: 1, info: 2, none: 3 };
-  return (cards || []).slice().sort((a, b) => (ACTION_URGENCY[a.action] ?? 9) - (ACTION_URGENCY[b.action] ?? 9)
-    || (severity[a.severity] ?? 3) - (severity[b.severity] ?? 3)
-    || String(a.drug || "").localeCompare(String(b.drug || "")));
 }
 
 /**
@@ -2554,275 +2493,6 @@ function shortTitle(id) {
 
 function R(id, trigger, action, basis) {
   return { id, title: shortTitle(id), trigger, action, basis };
-}
-
-const RULEBOOK = [
-  R("abx-indication", "Antibiotic with no infection named in the sig or problems.", "CLARIFY the indication.", "TCP checklist: an antibiotic needs the infection, not only a duration."),
-  R("arni-sbp", "Sacubitril/valsartan at 49/51 mg or higher with systolic pressure at or under 100.", "CLARIFY a lower start.", "Per labeling — a low systolic pressure uses a lower ARNI start."),
-  R("course-open", "Systemic antibiotic or steroid with no end date.", "CLARIFY the stop date.", "A finite systemic course needs an end date."),
-  R("ddi-ach-chei", "An anticholinergic together with donepezil, rivastigmine, or galantamine.", "CLARIFY stopping the anticholinergic.", "The anticholinergic opposes the cholinesterase inhibitor. A Beers card does not replace this."),
-  R("ddi-warfarin-inr", "Warfarin plus an antibiotic that was not on the home list, other than the strong interactors.", "MONITOR the INR.", "A new antibiotic can move the INR. Strong interactors stay on their own check."),
-  R("dose-metoclopramide", "Metoclopramide above 5 mg a dose or about 15 mg/day after age 65.", "CLARIFY the older-adult ceiling.", "AGS Beers Criteria — avoid unless gastroparesis. Older-adult regimens are commonly capped near 5 mg three times daily."),
-  R("k-high-cni", "Tacrolimus or cyclosporine when potassium is above 5 and no RAS agent is listed.", "CLARIFY and name the calcineurin inhibitor.", "Per labeling — tacrolimus and cyclosporine can raise potassium."),
-  R("switch-doac-crcl", "A DOAC was switched to warfarin at CrCl 15 to 49 without a valve or antiphospholipid syndrome.", "CLARIFY the reason for the switch.", "Low CrCl at or above 15 is not, by itself, a reason to switch a DOAC to warfarin."),
-  R("valve-aspirin", "Aspirin plus warfarin when a mechanical valve is listed.", "CLARIFY whether aspirin should continue.", "AHA/ACC valve guidance — aspirin with warfarin is not automatic."),
-  R("adherence-100", "Chronic maintenance medicine with no 90- or 100-day supply noted.", "Note a 100-day supply when coverage allows.", "TCP adherence step for maintenance medicines."),
-  R("allergy-acei", "ACE inhibitor ordered against an ACE-inhibitor allergy.", "Stop unless prior tolerance is documented.", "TCP checklist: drug or class allergy."),
-  R("allergy-asa", "Aspirin ordered against an aspirin allergy.", "Stop if the reaction was respiratory or anaphylactoid.", "TCP checklist: drug allergy."),
-  R("allergy-ceph", "Cephalosporin ordered against a cephalosporin allergy.", "Stop unless tolerance is documented.", "TCP checklist: drug or class allergy."),
-  R("allergy-contrast", "Iodinated contrast ordered against a contrast allergy.", "Do not give it unless the reaction and any premedication plan are documented.", "TCP checklist: drug or class allergy."),
-  R("allergy-latex-documented", "Latex is on the allergy list and no current medicine maps to it.", "Write the latex allergy and the reaction on the discharge instructions.", "TCP checklist: a documented allergy is written down even when no current drug matches it."),
-  R("allergy-nsaid", "NSAID ordered against an NSAID allergy.", "Stop unless tolerance is documented.", "TCP checklist: drug or class allergy."),
-  R("allergy-opioid", "Opioid ordered against an opioid allergy.", "Confirm the reaction before it continues.", "TCP checklist: drug or class allergy."),
-  R("allergy-pcn-ceph", "Cephalosporin ordered and a penicillin allergy is listed.", "CLARIFY. A severe reaction needs an explicit decision.", "Training step: review cephalosporins when penicillin allergy is documented."),
-  R("allergy-penicillin", "Penicillin ordered against a penicillin allergy.", "Stop unless tolerance is documented.", "TCP checklist: drug or class allergy."),
-  R("allergy-quinolone", "Quinolone ordered against a quinolone allergy.", "Stop unless tolerance is documented.", "TCP checklist: drug or class allergy."),
-  R("allergy-steroid", "Corticosteroid ordered against a corticosteroid allergy, including a dose pack or Medrol Dosepak named in the allergy list.", "Confirm the reaction before it continues.", "TCP checklist: drug or class allergy."),
-  R("allergy-sulfa-abx", "Sulfonamide antibiotic ordered against a sulfonamide-antibiotic allergy.", "Do not rely on the class label alone. Confirm the reaction.", "SNF reference and TCP checklist."),
-  R("allergy-sulfa-nonabx", "Loop, thiazide, or other non-antibiotic sulfonamide with a sulfa allergy on the list.", "Note it. Do not auto-stop a loop diuretic for a sulfa-antibiotic allergy.", "Cross-reactivity is not assumed. TCP checklist asks for the reaction."),
-  R("allergy-sulfa-vague", "Sulfonamide antibiotic ordered and the sulfa allergy is not specific.", "CLARIFY the reaction before the antibiotic continues.", "TCP checklist: unspecified sulfa allergy."),
-  R("apap-max", "Scheduled acetaminophen above 3 g or 4 g a day, depending on the risk factors encoded.", "Lower the daily total.", "Per labeling — acetaminophen maximum daily dose."),
-  R("freq-unparsed", "A scheduled medicine has a strength and no frequency the parser can read.", "CLARIFY the frequency before dose math.", "A missing frequency is not guessed. One-time doses, PRN without an interval, and supplies are excluded."),
-  R("apixaban-dose", "Apixaban 5 mg with two of age ≥ 80, weight ≤ 60 kg, SCr ≥ 1.5 for atrial fibrillation.", "CHANGE to 2.5 mg BID when two criteria are met.", "Per labeling — apixaban dose reduction uses two of three criteria, not CrCl alone."),
-  R("as-directed", "Order says as directed or use as directed.", "Rewrite a complete sig.", "TCP unclear-sig check. SNF orders cannot say as directed."),
-  R("beers", "Beers high-risk medicine and age 65 or older.", "CLARIFY deprescribing.", "AGS Beers Criteria. TCP optimize step."),
-  R("beers-need-age", "Beers medicine and age was not entered.", "Enter the age.", "Beers Criteria apply at 65 and older."),
-  R("bridge-anticoagulant", "Injectable anticoagulant listed with an oral anticoagulant.", "Write an exact stop, not 'until therapeutic'.", "TCP guide and SNF reference: bridging needs a calendar end or a named INR plan."),
-  R("chf-diuretic", "Heart-failure diuretic written as a range.", "CHANGE to one daily dose.", "TCP heart-failure box: one diuretic dose, not 1–2 tablets."),
-  R("chf-no-loop", "Heart-failure review and no loop diuretic on the discharge list.", "CLARIFY whether a loop was stopped on purpose.", "TCP heart-failure review."),
-  R("chf-sbp", "Heart failure with a low systolic pressure and a new or uptitrated GDMT medicine.", "CLARIFY blood pressure before adding another pillar.", "TCP heart-failure review: do not stack vasodilators into hypotension."),
-  R("commission-acid", "New acid suppression with no GI indication.", "Remove hospital stress-ulcer prophylaxis.", "TCP commission check."),
-  R("commission-heparin", "Subcutaneous heparin on a home discharge.", "Stop unless there is an outpatient plan.", "TCP commission check: hospital VTE prophylaxis."),
-  R("commission-listed", "Line says discontinued, completed, or do not continue.", "Remove it from the discharge list.", "TCP commission check."),
-  R("crcl-missing", "A renally adjusted medicine is ordered and CrCl was not entered.", "Enter age, sex, weight, and SCr, or type a CrCl.", "TCP dose-adjustment step. Cockcroft-Gault is not an eGFR."),
-  R("ddi-ace-arb", "An ACE inhibitor and an ARB are both on the discharge list.", "CLARIFY which single RAS agent remains.", "Standard guidance: do not combine an ACE inhibitor with an ARB."),
-  R("ddi-antiplatelet", "Antiplatelet plus oral anticoagulant.", "CLARIFY the antiplatelet indication.", "TCP optimize step: extra antithrombotic therapy needs a current reason."),
-  R("ddi-arni-ras", "ARNI together with an ACE inhibitor or an ARB.", "Stop the ACE inhibitor (36-hour gap) or the ARB.", "Per labeling — sacubitril/valsartan is contraindicated with an ACE inhibitor or another ARB."),
-  R("ddi-clopidogrel-ppi", "Clopidogrel with omeprazole or esomeprazole.", "CLARIFY. Do not auto-switch the PPI.", "Per labeling — avoid omeprazole and esomeprazole with clopidogrel."),
-  R("ddi-lithium", "Lithium with an ACE inhibitor, ARB, NSAID, or thiazide.", "CLARIFY a lithium level. Do not change the milligrams.", "Per labeling — those drugs reduce lithium clearance."),
-  R("ddi-mra-k", "MRA with KCl, potassium above 5.0, or very low CrCl. 5.5 and 6.0 are stronger holds.", "Hold the MRA and stop routine KCl when potassium is above 5.0.", "Per labeling — spironolactone is contraindicated when potassium is > 5.0 mEq/L. TCP labs step."),
-  R("ddi-mtx-tmp", "Methotrexate with trimethoprim/sulfamethoxazole.", "CLARIFY. Avoid the pair unless counts are followed.", "Per labeling — marrow toxicity when methotrexate is combined with trimethoprim."),
-  R("ddi-nsaid-ac", "NSAID plus an oral anticoagulant.", "Stop the NSAID unless a short course is documented.", "Per labeling — NSAIDs increase anticoagulant bleeding."),
-  R("ddi-nsaid-chf", "NSAID and heart failure.", "Stop the NSAID.", "TCP guide: no NSAIDs in heart failure."),
-  R("ddi-nsaid-ckd", "NSAID and low kidney function or CKD.", "Stop the NSAID unless a short monitored course is documented.", "Per labeling and standard drug-disease caution."),
-  R("ddi-opioid-benzo", "Opioid plus a benzodiazepine.", "CLARIFY which agent can stop.", "Per labeling — boxed warning against using opioids and benzodiazepines together."),
-  R("ddi-qt-highrisk", "Two or more distinct CredibleMeds Known Risk (High-risk QT) medicines on the discharge list. Replaces the moderate QT-combination card for that list.", "Review whether one can be stopped or replaced. Check ECG/QTc, K, and Mg; correct low K/Mg.", "CredibleMeds Known Risk of TdP list (Dec 2023 plus 2024 KR changes); additive QT risk."),
-  R("renal-ckd-avoid", "A medicine to avoid, or contraindicated, below a kidney threshold (CKD-SPEC): eplerenone, spironolactone, amiloride, triamterene, tramadol ER, bisphosphonates, lithium, exenatide, sodium phosphate enema, rivaroxaban, edoxaban, dabigatran, probenecid.", "CLARIFY: stop or replace, or document why it stays. The card shows the threshold, source, and the patient value.", "Product labels and 2023 Beers Table 6."),
-  R("renal-ckd-dose", "A CKD dose adjustment (levetiracetam, lithium 30–89, glipizide, fenofibrate, cimetidine). Separate from Avoid.", "Confirm the dose fits the kidney function.", "Product labels and 2023 Beers Table 6."),
-  R("renal-ckd-review", "Apixaban at CrCl <15 or dialysis; SGLT2 inhibitor initiation or glycemic-use limits. Review, not avoid.", "Review the indication with the prescriber.", "Eliquis, Farxiga, Jardiance, Invokana labels; KDIGO 2022."),
-  R("renal-ckd-caution", "Caution in CKD with no numeric cutoff: glyburide, glimepiride, meperidine, fosfomycin, digoxin, magnesium and aluminum products.", "Review and document the plan.", "Labels and app cheat sheet; numeric thresholds marked Unverified where not checked."),
-  R("renal-ckd-check", "CKD is on the problem list and no eGFR or CrCl was entered, with a medicine that has a kidney threshold.", "Enter the kidney number and re-check. The card does not claim the threshold is crossed.", "CKD-SPEC trigger logic."),
-  R("ddi-qt", "Two or more medicines in the QT class.", "Drop one if possible and check K, Mg, and QTc.", "TCP labs step: additive QT risk."),
-  R("ddi-qt-lowk", "A QT-prolonging medicine and potassium under 3.5.", "CLARIFY repletion and a QTc. Do not add another QT medicine.", "TCP labs step. Hypokalemia increases torsades risk."),
-  R("ddi-serotonin", "Two different serotonergic medicines (SSRI, SNRI, tramadol, trazodone, linezolid).", "CLARIFY which one remains.", "Per labeling — serotonin-syndrome warnings when these are combined."),
-  R("ddi-statin-cyp", "Simvastatin or lovastatin with clarithromycin, or atorvastatin above 20 mg with clarithromycin.", "CLARIFY the contraindicated pair. Atorvastatin must not exceed 20 mg.", "Per labeling — strong CYP3A4 inhibition. Atorvastatin cap with clarithromycin is 20 mg daily."),
-  R("ddi-warfarin-interact", "Warfarin with TMP-SMX, metronidazole, fluconazole, amiodarone, clarithromycin, or a listed antibiotic.", "CLARIFY the next INR. Do not invent a warfarin dose.", "Per labeling — these drugs raise the INR. TCP anticoagulation step."),
-  R("doac-load", "Rivaroxaban or apixaban lead-in dose with no duration.", "Write the lead-in stop date.", "Per labeling — the lead-in is a finite course."),
-  R("dose-change", "High-risk medicine dose differs from the home list. If the hospital dose already changed, confirm which dose is intended.", "CLARIFY the intended dose against the current CrCl.", "Med-rec comparison. Training example: lisinopril 10 mg to 20 mg."),
-  R("dose-citalopram", "Citalopram above 20 mg after age 60, or above 40 mg.", "Change to the labeled maximum.", "Per labeling — citalopram maximum is 20 mg daily after age 60."),
-  R("dose-digoxin", "Digoxin dose high for the CrCl or for heart failure.", "CLARIFY a lower dose or a level.", "Per labeling — digoxin is renally cleared and the heart-failure dose is modest."),
-  R("duplicate-acid", "Two acid-suppression medicines and no 1st or 2nd line.", "Keep one unless a reason is written.", "SNF reference: PPI plus H2 blocker is duplicate therapy."),
-  R("duplicate-anticoagulant", "Two oral anticoagulants.", "Keep one.", "TCP duplication check."),
-  R("duplicate-bb", "Two beta blockers.", "Keep one.", "TCP checklist: same class twice."),
-  R("duplicate-bowel", "Two or more bowel medicines and no order of use.", "Label 1st and 2nd line or drop the extra.", "SNF reference."),
-  R("duplicate-class", "Two PPIs, two statins, two SSRIs, two benzodiazepines, or two long-acting opioids.", "Keep one unless both are intended.", "TCP checklist: same therapeutic class twice."),
-  R("duplicate-pain", "Two PRN pain medicines and no 1st or 2nd line.", "Write the order of use.", "TCP checklist."),
-  R("duplicate-same", "The same drug appears twice.", "Keep one sig.", "TCP checklist: same drug twice."),
-  R("duplicate-sleep", "Two PRN sleep medicines and no 1st or 2nd line.", "Keep one, especially if a benzodiazepine is included.", "TCP checklist and SNF reference."),
-  R("duration-abx", "Antibiotic without a calendar start and stop.", "Add the dates. Do not restart the clock at discharge.", "TCP duration check. Day 1 is the start date."),
-  R("duration-injectable-ac", "Enoxaparin, dalteparin, or fondaparinux with no stop date.", "Write the stop date.", "SNF reference: finite anticoagulants need an end date."),
-  R("duration-steroid-dates", "Steroid course with a day count but no calendar end.", "Write the last dose date.", "TCP duration check."),
-  R("guide-arni-washout", "A home ACE inhibitor was switched to an ARNI on the discharge list.", "Confirm a 36 hour washout. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-arni-angioedema", "An ARNI is on the discharge list and angioedema is in the history.", "Confirm stopping the ARNI. Do not start an ACE inhibitor.", "2022 AHA/ACC/HFSA heart failure guideline. Angioedema is a reason not to use an ACE inhibitor or an ARNI."),
-  R("guide-comfort", "Hospice or comfort care is documented.", "Collapse the prevention gaps into one line.", "Comfort-focused care is not a setting for routine prevention starts."),
-  R("guide-not-started", "The reviewer marked a guideline class as intentionally not started.", "Record that the class was intentionally not started. Do not invent a dose.", "A documented intentional stop suppresses the missing-class suggestion."),
-  R("guide-unrecognized", "A discharge line is not in the drug table and does not look like a missing class.", "Review the line. Class cards are left unchanged.", "An unrecognized supplement or brand does not by itself change a statin or SGLT2 suggestion."),
-  R("guide-osteo-calcium", "An osteoporosis agent is listed without calcium and vitamin D.", "Consider calcium with vitamin D. Do not invent a dose.", "2020 AACE/ACE postmenopausal osteoporosis algorithm and the Bone Health and Osteoporosis Foundation clinician's guide."),
-  R("gdmt-need-ef", "Heart-failure review and EF was not entered.", "Enter the EF.", "GDMT checks use EF under 40%."),
-  R("hepatic-metronidazole", "Metronidazole every 8 hours and Child-Pugh C.", "Change 500 mg every 8 hours to every 12 hours.", "SNF reference example. Per labeling for severe hepatic impairment."),
-  R("insulin-scale", "Sliding-scale insulin without a written scale.", "Write the scale or stop the order.", "SNF reference: a scale must be on the order."),
-  R("k-high-ksparing", "Amiloride or triamterene and potassium above 5.0. At or above 5.5 the label contraindicates amiloride.", "Hold at ≥ 5.5. CLARIFY between 5.0 and 5.5.", "Per labeling — amiloride is contraindicated when potassium is > 5.5 mEq/L."),
-  R("k-high-ras", "ACE inhibitor, ARB, or ARNI and potassium above 5.0. Stronger at ≥ 5.5 and ≥ 6.0.", "CLARIFY hold or a dose reduction. Do not invent the new dose.", "Per labeling — RAS agents cause hyperkalemia. TCP labs step."),
-  R("k-high-supplement", "Potassium chloride and potassium above 5.0. Stronger at ≥ 5.5 and ≥ 6.0.", "STOP or hold the supplement.", "Per labeling and TCP labs step — do not give KCl when potassium is above 5.0 mEq/L."),
-  R("k-high-tmp", "Trimethoprim/sulfamethoxazole and potassium above 5.0.", "CLARIFY. The infection decides whether it can stop.", "Per labeling — trimethoprim can cause hyperkalemia."),
-  R("k-low-digoxin", "Digoxin and potassium under 3.5.", "CLARIFY repletion. Do not change the digoxin dose from this rule.", "Per labeling — hypokalemia increases digoxin effect."),
-  R("k-low-diuretic", "Potassium under 3.5, a loop or thiazide, and no potassium supplement.", "CLARIFY starting KCl. No default milliequivalent dose.", "TCP labs step. Loop and thiazide diuretics lower potassium."),
-  R("k-missing", "RAS agent or MRA and potassium was not entered.", "Enter the latest potassium.", "TCP labs step."),
-  R("omission", "Home medicine missing from discharge and not a class switch.", "CLARIFY resume, hold, or stop.", "TCP checklist. SNF example: furosemide held in the hospital."),
-  R("pain-scale", "PRN pain medicine with no pain score.", "Add a pain score.", "SNF reference."),
-  R("prn-indication", "PRN order with no indication.", "Name the indication.", "TCP unclear-sig check."),
-  R("range-order", "A dose or frequency range.", "Write one dose and one frequency.", "SNF reference: no ranges."),
-  R("renal-acyclovir", "Oral acyclovir and CrCl at or under 25.", "CLARIFY the indication-specific interval. The zoster table is cited, not assumed.", "Per labeling — acyclovir interval lengthens as CrCl falls."),
-  R("renal-allopurinol", "Allopurinol and CrCl under 30.", "CLARIFY a reduced dose. No milligram is assigned.", "Per labeling — reduce allopurinol in renal impairment. Confirm the current table."),
-  R("renal-atenolol", "Atenolol dose high for the CrCl.", "Lengthen the interval or lower the dose per the label.", "Per labeling — atenolol is renally cleared."),
-  R("renal-baclofen", "Baclofen and CrCl under 30.", "CLARIFY a lower dose or longer interval. No single dose is encoded.", "Per labeling — baclofen is excreted by the kidney."),
-  R("renal-cephalexin", "Cephalexin dose or interval above the labeled renal adjustment.", "CHANGE to the labeled lower dose.", "Per labeling — cephalexin is reduced when renal function is markedly impaired."),
-  R("renal-cefazolin", "Cefazolin given more often than the labeled interval for the CrCl band.", "CLARIFY half the usual dose at the labeled interval. The aid does not halve an unconfirmed dose.", "Per labeling — CrCl 11–34: half dose every 12 hours; CrCl ≤ 10: half dose every 18–24 hours."),
-  R("renal-cipro", "Ciprofloxacin interval too short for the CrCl.", "Lengthen the interval per the label.", "Per labeling — ciprofloxacin is renally adjusted."),
-  R("renal-doac", "Rivaroxaban, dabigatran, or edoxaban outside the labeled renal range.", "CLARIFY or change to the labeled dose. Avoid when the label says avoid.", "Per labeling — each DOAC has its own CrCl cutoff."),
-  R("ddi-dofetilide", "Dofetilide with verapamil, cimetidine, trimethoprim, ketoconazole, HCTZ, megestrol, prochlorperazine, or dolutegravir.", "CLARIFY stopping one of the pair. Do not combine them.", "Per labeling — those drugs are contraindicated with dofetilide."),
-  R("renal-dofetilide", "Dofetilide above the labeled CrCl cap, or CrCl under 20.", "STOP if CrCl < 20. Otherwise do not exceed 250 mcg BID (CrCl 40–60) or 125 mcg BID (CrCl 20–39).", "Per labeling — Tikosyn renal dosing table. CrCl uses actual body weight."),
-  R("renal-fondaparinux", "Fondaparinux at CrCl under 30, or prophylaxis under 50 kg.", "Stop it. Treatment doses are weight-banded when CrCl is 30 or higher.", "Per labeling — contraindicated at CrCl under 30 for every indication, and prophylaxis is contraindicated under 50 kg."),
-  R("renal-duloxetine", "Duloxetine and CrCl under 30.", "Stop duloxetine.", "Per labeling — avoid duloxetine when CrCl is < 30 mL/min."),
-  R("renal-enoxaparin", "Enoxaparin treatment or prophylaxis not adjusted for CrCl under 30, or a low-weight prophylactic dose.", "Use the labeled once-daily treatment dose or 30 mg prophylactic dose.", "Per labeling — CrCl < 30: treatment 1 mg/kg daily; prophylaxis 30 mg daily."),
-  R("renal-famotidine", "Famotidine dose high for the CrCl.", "Reduce to the labeled renal dose.", "Per labeling — famotidine is renally cleared."),
-  R("renal-fluconazole", "Multiple-dose fluconazole and CrCl at or under 50. A one-time 150 mg dose is not halved.", "CLARIFY 50% of the usual dose after the loading dose.", "Per labeling — fluconazole multiple-dose renal adjustment."),
-  R("renal-gabapentin", "Gabapentin above the labeled daily maximum for the CrCl.", "Change to the labeled regimen.", "Per labeling — gabapentin renal table."),
-  R("renal-levofloxacin", "Levofloxacin interval too short for the CrCl.", "Extend the interval per the label.", "Per labeling — levofloxacin renal table."),
-  R("renal-metformin", "Metformin and eGFR/CrCl in the labeled avoid or do-not-start range.", "Stop if eGFR is under 30.", "Per labeling — metformin is contraindicated at eGFR < 30."),
-  R("renal-nitrofurantoin", "Nitrofurantoin and CrCl under 30, or the labeled avoidance cutoff.", "Stop nitrofurantoin.", "Per labeling — nitrofurantoin is avoided when renal function is too low."),
-  R("renal-opioid", "Morphine or tramadol and CrCl under 30.", "Prefer another opioid, or use the labeled tramadol interval.", "Per labeling and Beers — morphine metabolites accumulate. Tramadol interval is every 12 hours under CrCl 30."),
-  R("renal-oseltamivir", "Oseltamivir dose or interval not adjusted for the CrCl.", "Use the labeled renal dose.", "Per labeling — oseltamivir renal table."),
-  R("renal-pregabalin", "Pregabalin above the labeled daily maximum for the CrCl.", "Change to the labeled regimen.", "Per labeling — pregabalin renal table."),
-  R("renal-sitagliptin", "Sitagliptin dose high for the CrCl.", "Use 50 mg or 25 mg per the labeled band.", "Per labeling — sitagliptin 100 mg, 50 mg, or 25 mg by renal function."),
-  R("renal-smx", "Trimethoprim/sulfamethoxazole dose or interval not adjusted, or CrCl under 15.", "Use the labeled renal interval, or avoid when CrCl is under 15.", "Per labeling — TMP-SMX renal dosing."),
-  R("renal-sotalol", "Sotalol with CrCl under 60, potassium under 4, or asthma.", "CLARIFY the interval. Do not invent a new milligram dose.", "Per labeling — intervals lengthen as CrCl falls. Contraindicated when potassium is under 4, baseline QTc is over 450 ms for atrial fibrillation, or the patient has asthma."),
-  R("renal-valacyclovir", "Valacyclovir and CrCl under 50.", "CLARIFY the indication-specific table. No single dose is encoded.", "Per labeling — valacyclovir renal rows differ for zoster, recurrent genital herpes, and labialis."),
-  R("snf-psych", "SNF psychotropic order missing consent, diagnosis, behavior, or a 14-day PRN stop.", "Complete the CMS elements.", "CMS psychotropic requirements cited by the SNF reference."),
-  R("steroid-taper", "Steroid taper, burst, or as-directed course without a written schedule.", "Write each day's dose.", "SNF reference: steroid tapers need a schedule."),
-  R("three-commission", "Inpatient-only therapy carried to discharge: VTE prophylaxis, sliding-scale insulin, an unconverted IV medicine, or a PRN comfort medicine.", "CLARIFY or stop it.", "Med-rec navigator: hospital-only orders should not ride onto the discharge list."),
-  R("three-course", "Antibiotic or steroid started in the hospital and continued, without a stop date that counts days already given.", "Write the remaining days. Day 1 is the inpatient start.", "TCP duration check."),
-  R("three-gdmt", "Heart-failure medicine started in the hospital and new at discharge, and nothing higher-risk blocks it.", "START and write the indication.", "TCP heart-failure review."),
-  R("three-interchange", "Formulary interchange (statin, PPI, RAS agent that is not an ARNI, or similar) carried from hospital to discharge.", "Suggest reverting to the home drug unless the switch was intended.", "Med-rec navigator."),
-  R("three-resume-confirm", "Home medicine is on the discharge list but was held or not given in the hospital.", "Confirm it is intended to resume.", "Three-way reconciliation."),
-  R("topical-site", "Topical order without a body site.", "Name the site, frequency, and duration.", "SNF reference."),
-  R("trough-plan", "Vancomycin or an aminoglycoside without a target and a weekday draw.", "Write the target and the next draw. Avoid weekends.", "SNF reference."),
-  R("unparsed", "A line could not be read as a medication.", "Rewrite drug, strength, route, and frequency.", "TCP unclear-sig check."),
-  R("warfarin-plan", "Warfarin without an INR goal, the next weekday PT/INR, and who manages the dose.", "Add those three items.", "Warfarin orders need an indication, a goal INR, the next weekday draw, and who changes the dose."),
-  R("mtx-daily", "Oral methotrexate scheduled every day.", "HIGH. CLARIFY a weekly dose and folic acid.", "Per labeling — non-oncology oral methotrexate is once weekly. Daily dosing is a toxicity error."),
-  R("ddi-triple-whammy", "NSAID plus ACE inhibitor, ARB, or ARNI plus a diuretic, with or without heart failure.", "Stop the NSAID unless a short course is documented.", "Standard guidance — the triple whammy raises acute kidney injury risk."),
-  R("lithium-monitor", "Lithium is on the list, with or without an interacting drug.", "CLARIFY level, sodium, kidney function, and thyroid.", "Per labeling — routine lithium monitoring."),
-  R("ddi-linezolid-serotonin", "Linezolid with an SSRI, SNRI, or tramadol.", "HIGH. CLARIFY holding the serotonergic drug.", "Per labeling — linezolid and serotonergic drugs risk serotonin syndrome."),
-  R("meperidine-avoid", "Meperidine at age 65 or older, or CrCl under 30.", "Stop it. Do not invent the replacement dose.", "Beers Criteria and labeling — normeperidine accumulates."),
-  R("renal-rosuvastatin", "Rosuvastatin above 10 mg and CrCl under 30.", "Do not exceed 10 mg once daily.", "Per labeling — rosuvastatin maximum is 10 mg daily when CrCl is under 30."),
-  R("renal-colchicine", "Colchicine and CrCl under 30.", "CLARIFY the indication. Do not assign milligrams.", "Per labeling — treatment courses are limited to once every 2 weeks when CrCl is under 30."),
-  R("su-older", "Sulfonylurea at age 65 or older, especially with low kidney function.", "CLARIFY hypoglycemia risk. Glyburide and glimepiride are higher risk.", "AGS Beers Criteria."),
-  R("naloxone-coprescribe", "Opioid plus benzodiazepine, or an opioid at about 50 MME/day or more, and no naloxone.", "CLARIFY offering naloxone. No device or dose is chosen.", "CDC opioid guidance."),
-  R("ras-recheck", "New ACE inhibitor, ARB, ARNI, or MRA, even when potassium is normal.", "MONITOR potassium and creatinine in 3 to 7 days.", "Standard monitoring after a new RAS agent or MRA."),
-  R("mg-low", "Magnesium under 1.7 mg/dL.", "CLARIFY repletion. No dose is encoded.", "Usual reference range and QT or potassium replacement caution."),
-  R("crcl-implausible", "Weight under 35 kg or 150 kg and above, or creatinine under 0.3 or over 12.", "Confirm the entry before trusting CrCl.", "Data check for Cockcroft-Gault, not a dose."),
-  R("ddi-doac-parenteral", "Enoxaparin or another injectable anticoagulant with a DOAC such as dabigatran.", "Keep one anticoagulant. This is duplication, not an INR bridge.", "Overlapping anticoagulation."),
-  R("problem-contradiction", "A checked problem is also typed as absent or resolved.", "Uncheck the box or edit the typed line.", "The checklist and the other-problems box have to describe the same patient."),
-  R("problem-af-anticoag", "Atrial fibrillation or flutter with no oral anticoagulant, or with aspirin alone.", "CLARIFY anticoagulation using CHA2DS2-VASc. Do not pick the drug.", "AHA/ACC atrial fibrillation guideline."),
-  R("problem-pregnancy-risk", "Pregnancy plus an ACE inhibitor, ARB, ARNI, warfarin, statin, methotrexate, valproate, isotretinoin, tetracycline, or fluoroquinolone.", "Stop or replace only with an obstetric decision.", "Per labeling — these drugs are avoided in pregnancy."),
-  R("problem-seizure-threshold", "Seizure disorder plus tramadol, bupropion, meperidine, a carbapenem, a fluoroquinolone, or a high-dose beta-lactam.", "CLARIFY. Do not invent a dose.", "Per labeling — these drugs can lower the seizure threshold."),
-  R("problem-seizure-omission", "Home antiepileptic missing at discharge when a seizure disorder is listed.", "CLARIFY the omission. Do not invent the restart dose.", "TCP omission check."),
-  R("problem-parkinson-block", "Parkinson disease plus metoclopramide, prochlorperazine, a typical antipsychotic, or promethazine.", "Stop the dopamine blocker unless an exception is documented.", "Per labeling — dopamine blockers worsen Parkinson disease."),
-  R("problem-parkinson-omission", "Home carbidopa/levodopa, a dopamine agonist, amantadine, an MAO-B inhibitor, or entacapone missing at discharge.", "CLARIFY the omission. Do not invent the restart dose.", "AAN Parkinson guideline."),
-  R("problem-cirrhosis-nsaid", "Cirrhosis plus an NSAID.", "Stop the NSAID.", "AASLD guidance — avoid NSAIDs in cirrhosis."),
-  R("problem-cirrhosis-apap", "Cirrhosis plus acetaminophen over 2 g/day, or an unparsed acetaminophen dose.", "CLARIFY the daily total.", "AASLD guidance — limit acetaminophen in cirrhosis."),
-  R("problem-cirrhosis-cns", "Cirrhosis plus a benzodiazepine or an opioid.", "CLARIFY encephalopathy risk.", "AASLD guidance."),
-  R("problem-cirrhosis-ppi", "Cirrhosis plus a PPI and no GERD, ulcer, or bleed indication.", "CLARIFY the indication.", "AASLD guidance — a PPI in cirrhosis needs an indication."),
-  R("problem-he-treatment", "Hepatic encephalopathy and neither lactulose nor rifaximin.", "CLARIFY the encephalopathy plan.", "AASLD hepatic encephalopathy guidance."),
-  R("problem-gib-nsaid", "GI bleed history plus an NSAID.", "Stop the NSAID unless a short course is documented.", "Per labeling and standard GI practice."),
-  R("problem-gib-ppi", "GI bleed history plus an anticoagulant or antiplatelet and no PPI.", "CLARIFY gastroprotection. This is not the dual-therapy rule.", "ACG and standard GI practice."),
-  R("problem-qt-drug", "QT history plus a known QT-risk drug, including azoles, amiodarone, sotalol, dofetilide, escitalopram, hydroxyzine, or trazodone. Olanzapine and risperidone are moderate.", "CLARIFY. Check potassium and magnesium. Do not invent a dose.", "CredibleMeds and product labeling."),
-  R("problem-transplant-interact", "Tacrolimus or cyclosporine plus an azole, a macrolide, diltiazem, verapamil, or rifampin.", "CLARIFY a level plan. Do not invent the dose.", "Per labeling — these drugs change calcineurin-inhibitor levels."),
-  R("problem-transplant-omission", "Home immunosuppressant, including an mTOR inhibitor or chronic prednisone, missing at discharge.", "CLARIFY with the transplant team. Do not invent the restart dose.", "Transplant labeling and AST practice."),
-  R("problem-psych-new", "New psychotropic at a SNF when depression or another psychiatric problem is listed.", "CLARIFY indication and consent.", "CMS psychotropic requirements cited by the SNF reference."),
-  R("problem-ssri-bleed", "SSRI or SNRI plus an oral anticoagulant, whether or not a psychiatric problem is listed. An explicit denial of that problem suppresses it.", "CLARIFY whether both continue.", "Per labeling — SSRIs and SNRIs increase bleeding with anticoagulants."),
-  R("problem-myasthenia", "Myasthenia gravis plus a fluoroquinolone.", "Avoid the fluoroquinolone.", "Per labeling — boxed warning."),
-  R("problem-myasthenia-other", "Myasthenia gravis plus an aminoglycoside, macrolide, magnesium, or beta blocker.", "CLARIFY whether it should stay.", "Per labeling — these drugs can worsen myasthenia."),
-  R("problem-dementia-cns", "Dementia plus an anticholinergic or antipsychotic at any age, except when the age-65 Beers card already covers that same medicine.", "CLARIFY deprescribing.", "AGS Beers Criteria 2023."),
-  R("problem-falls-bp", "Falls history plus a new or increased antihypertensive.", "CLARIFY the blood-pressure goal.", "AGS Beers Criteria 2023."),
-  R("problem-falls-cns", "Falls history plus an opioid, gabapentinoid, trazodone, mirtazapine, Z-drug, benzodiazepine, or muscle relaxant that the Beers card does not already cover.", "CLARIFY whether it can stop. Do not invent a lower dose.", "AGS Beers Criteria 2023."),
-  R("problem-airway-bb", "Asthma or COPD plus propranolol, nadolol, carvedilol, labetalol, or sotalol.", "CLARIFY a cardioselective alternative if a beta blocker is required.", "Per labeling — nonselective beta blockers can provoke bronchospasm."),
-  R("problem-hf-nondhp", "Heart failure plus diltiazem or verapamil. The NSAID heart-failure rule is separate.", "CLARIFY stopping it.", "AHA/ACC heart-failure guidance."),
-  R("problem-hf-tzd", "Heart failure plus a thiazolidinedione.", "CLARIFY stopping it.", "Per labeling — pioglitazone is contraindicated in symptomatic heart failure."),
-  R("problem-hf-dronedarone", "Heart failure plus dronedarone (Multaq). High when NYHA class IV, recent decompensation, or permanent AF is documented; otherwise moderate.", "CLARIFY stopping or confirming dronedarone.", "Per labeling (boxed warning)."),
-  R("problem-af-dronedarone-permanent", "Dronedarone (Multaq) with permanent atrial fibrillation and no heart failure.", "CLARIFY stopping dronedarone.", "Per labeling (boxed warning)."),
-  R("problem-urinary", "BPH, retention, or incontinence plus an anticholinergic, a decongestant, or a diuretic when incontinence is the problem.", "CLARIFY whether it should stay.", "AGS Beers Criteria 2023. Decongestants can worsen retention. Diuretics can worsen incontinence."),
-  R("problem-osa-sedative", "OSA or sleep apnea plus an opioid, benzodiazepine, sedative-hypnotic, or gabapentinoid.", "CLARIFY whether it can stop.", "American Academy of Sleep Medicine caution."),
-  R("problem-valve-doac", "Mechanical heart valve plus a DOAC.", "Stop the DOAC and CLARIFY warfarin. Do not invent the dose.", "AHA/ACC valve guidance and DOAC labeling."),
-  R("problem-valve-warfarin", "Mechanical heart valve and no warfarin.", "CLARIFY warfarin.", "AHA/ACC valve guidance."),
-  R("ckd-stage-estimate", "CKD stage 3a, 3b, 4, or 5 and no measured eGFR or CrCl.", "Enter a measured value. The stage midpoint is labeled as an estimate and is used for CrCl checks.", "KDIGO CKD staging."),
-  R("ckd-stage-discrepancy", "A CKD stage implies worse function than the calculated Cockcroft-Gault CrCl.", "Confirm a measured eGFR. Checks keep the calculated CrCl.", "KDIGO CKD staging."),
-  R("problem-tobacco", "Tobacco use and no nicotine replacement or varenicline on the list. Never-smoker and quit-smoking text suppress it.", "CLARIFY an offer of cessation therapy. Do not pick the product.", "USPSTF tobacco-cessation recommendation."),
-  R("problem-tobacco-antipsychotic", "Tobacco use plus clozapine or olanzapine.", "CLARIFY a level or dose review if smoking status changed.", "Per labeling — smoke induces CYP1A2."),
-  R("problem-substance", "Other substance use on the problem list.", "CLARIFY withdrawal treatment and interactions.", "TCP optimize step."),
-  R("problem-pah", "Pulmonary hypertension on the problem list.", "CLARIFY that the specialty regimen was not dropped. Do not invent a dose.", "CHEST/AHA pulmonary hypertension guidance."),
-  R("problem-sensory", "Hearing or vision impairment on the problem list.", "Use counseling and labels the patient can use.", "TCP education step."),
-  R("guide-hf-summary", "HFrEF on the checklist or in the problem text, including EF 40% or less.", "Show a 4-pillar checklist plus the loop diuretic. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-ras", "HFrEF and no ARNI, ACE inhibitor, or ARB on the discharge list.", "Consider an ARNI first. An ACE inhibitor needs a 36 hour washout. Flag angioedema.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-bb", "HFrEF without carvedilol, metoprolol succinate, or bisoprolol, or with tartrate or atenolol instead.", "Consider an evidence-based beta blocker. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-mra", "HFrEF and no spironolactone or eplerenone on the discharge list.", "Consider an MRA unless K is above 5.0 or eGFR is under 30.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-sglt2", "HFrEF, HFmrEF, or HFpEF and no SGLT2 inhibitor on the discharge list.", "Consider dapagliflozin, empagliflozin, or sotagliflozin unless eGFR is under 20 or type 1 diabetes is listed.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-loop", "Heart failure at any EF with congestion noted (edema, volume overload, orthopnea, JVD, rales, weight gain, decompensation) and no loop diuretic on the discharge list. Negated or resolved wording is ignored.", "Consider a loop diuretic (class 1). Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-stageb", "Stage B heart failure (asymptomatic LV dysfunction) documented.", "ACE inhibitor or ARB and an evidence-based beta blocker when EF is 40% or less; statin after MI. No MRA or SGLT2 inhibitor heart-failure card.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-impef", "Heart failure with improved EF (HFimpEF) documented.", "Continue GDMT after EF improvement (class 1; TRED-HF).", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-impef-ras", "HFimpEF with no ARNI, ACE inhibitor, or ARB on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-impef-bb", "HFimpEF with no evidence-based beta blocker on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-impef-mra", "HFimpEF with no MRA on the discharge list, or a stop note.", "Confirm; withdrawal after EF improvement is not recommended.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-arni-switch", "HFrEF on an ACE inhibitor or ARB and no ARNI.", "Consider switching to an ARNI (class 1), 36 hour ACE inhibitor washout. Caution when SBP is under 100.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-ivabradine", "EF 35% or less, sinus rhythm, resting heart rate 70 or more, on an evidence-based beta blocker.", "Consider ivabradine once the beta blocker is at the maximally tolerated dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-ef-range", "The typed EF is a range that crosses 40%.", "Confirm the EF. The lower number is used.", "2022 AHA/ACC/HFSA heart failure guideline (EF classes)."),
-  R("guide-hf-vericiguat", "HFrEF with a recent worsening heart-failure event.", "Consider vericiguat after the four pillars are optimized.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-hf-sglt2-agent", "Heart failure with canagliflozin, ertugliflozin, or bexagliflozin as the only SGLT2 inhibitor.", "Consider switching to dapagliflozin, empagliflozin, or sotagliflozin.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("problem-hf-class1", "Heart failure plus flecainide, propafenone, or disopyramide. High in HFrEF, moderate otherwise.", "CLARIFY stopping it.", "2022 AHA/ACC/HFSA heart failure guideline (class 3: Harm in HFrEF)."),
-  R("problem-hf-dpp4", "Heart failure plus saxagliptin or alogliptin.", "CLARIFY a switch to sitagliptin, linagliptin, or an SGLT2 inhibitor.", "Per labeling — heart-failure hospitalization warning."),
-  R("problem-hf-itraconazole", "Heart failure plus systemic itraconazole.", "CLARIFY whether it is needed; avoid for onychomycosis in heart failure.", "Per labeling (boxed warning)."),
-  R("ddi-vericiguat", "Vericiguat plus a nitrate, riociguat, or a PDE5 inhibitor.", "CLARIFY which agent stays; do not combine.", "Per labeling — Verquvo."),
-  R("guide-hf-hidn", "HFrEF and self-identified African American, or ACE/ARB/ARNI not tolerated, without hydralazine plus isosorbide dinitrate.", "Consider the pair. Do not invent a dose.", "2022 AHA/ACC/HFSA heart failure guideline and the 2024 ACC expert consensus decision pathway for HFrEF."),
-  R("guide-htn-none", "Hypertension and no antihypertensive on the discharge list.", "CLARIFY. Preferred first-line classes are a thiazide, an ACE inhibitor or ARB, and a dihydropyridine calcium blocker.", "2025 AHA/ACC guideline for high blood pressure."),
-  R("guide-htn-compelling", "Hypertension with diabetes, CKD, or albuminuria and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Heart failure uses GDMT.", "2025 AHA/ACC guideline for high blood pressure."),
-  R("guide-htn-ckd-lowalb", "CKD with hypertension, no diabetes, and a documented UACR under 30, with no ACE inhibitor or ARB and no contraindication.", "Optional. An ACE inhibitor or ARB is reasonable, not required.", "ACC/AHA 2017 hypertension guideline (CKD stage 3 or higher)."),
-  R("guide-htn-dual", "An ACE inhibitor is combined with an ARB or an ARNI on the discharge list.", "CLARIFY which single RAS agent should remain. An ACE inhibitor needs a 36 hour washout before an ARNI.", "2025 AHA/ACC guideline for high blood pressure."),
-  R("guide-statin-ascvd", "CAD, stroke, TIA, or PAD without a high-intensity statin, unless age is over 75 or intolerance is documented.", "Consider a high-intensity statin. Classify intensity from the parsed dose. CLARIFY an unparsed dose.", "2018 AHA/ACC/multisociety cholesterol guideline and the 2022 ACC expert consensus on nonstatin therapies."),
-  R("guide-statin-dm", "Diabetes and age 40–75 without at least a moderate-intensity statin.", "Consider a moderate-intensity statin. CLARIFY a missing age or an unparsed dose.", "2018 AHA/ACC/multisociety cholesterol guideline and the 2022 ACC expert consensus on nonstatin therapies."),
-  R("guide-dm-organ", "Type 2 diabetes with ASCVD, heart failure, or CKD and no SGLT2 inhibitor or proven GLP-1 receptor agonist.", "Consider one or both, independent of A1c. Heart failure and CKD favor an SGLT2 inhibitor.", "ADA Standards of Care in Diabetes—2026."),
-  R("guide-dm-ace", "Diabetes with CKD and albuminuria and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Do not invent a dose.", "ADA Standards of Care in Diabetes—2026."),
-  R("guide-dm-finerenone", "Diabetes with CKD and albuminuria and no finerenone.", "Consider finerenone. CLARIFY if K is above 5 or eGFR is under 25.", "ADA Standards of Care in Diabetes—2026."),
-  R("guide-dm-su", "A sulfonylurea in an older adult or in CKD.", "CLARIFY hypoglycemia risk. Do not invent a dose.", "ADA Standards of Care in Diabetes—2026 and the AGS Beers Criteria."),
-  R("guide-ckd-ras", "CKD with diabetes or albuminuria and no ACE inhibitor or ARB.", "Consider a maximally tolerated ACE inhibitor or ARB. Do not invent a dose.", "KDIGO 2024 CKD guideline."),
-  R("guide-ckd-sglt2", "CKD with diabetes or albuminuria, eGFR 20 or more, and no SGLT2 inhibitor.", "Consider an SGLT2 inhibitor. CLARIFY if eGFR is missing or under 20.", "KDIGO 2024 CKD guideline."),
-  R("guide-ckd-statin", "CKD at age 50 or older and no statin.", "Consider a statin. CLARIFY a missing age.", "KDIGO 2024 CKD guideline."),
-  R("guide-cad-antiplatelet", "CAD and no antiplatelet on the discharge list.", "Consider aspirin. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
-  R("guide-cad-p2y12", "An ACS, MI, PCI, or stent within 12 months (box checked on Signal, or typed with a date) and no P2Y12 inhibitor. On an anticoagulant it asks to confirm the plan. A typed event with no date gets an info card to confirm the date. Chronic or old CAD and CABG alone never fire.", "CLARIFY whether a P2Y12 inhibitor is intended. Confirm the date when it is missing.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
-  R("guide-cad-bb", "A recent MI or ACS (within 12 months), or CAD with EF 40% or less, and no beta blocker on the discharge list.", "Consider a beta blocker, especially when EF is 40% or less.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
-  R("guide-cad-ras", "CAD with EF 40% or less, diabetes, hypertension, or CKD, and no ACE inhibitor or ARB.", "Consider an ACE inhibitor or ARB. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
-  R("guide-cad-sln", "CAD and no sublingual nitroglycerin on the discharge list.", "Consider sublingual nitroglycerin as needed. Do not invent a dose.", "2023 AHA/ACC chronic coronary disease guideline and the 2025 ACC/AHA ACS guideline."),
-  R("guide-af-rate", "Atrial fibrillation and no beta blocker, non-dihydropyridine calcium blocker, or rhythm agent.", "Consider rate control. Anticoagulation stays on its own rule.", "2023 ACC/AHA/ACCP/HRS atrial fibrillation guideline."),
-  R("guide-stroke-antithrombotic", "Stroke or TIA and no antiplatelet or anticoagulant.", "Consider an antiplatelet or confirm anticoagulation. Do not invent a dose.", "2021 AHA/ASA guideline for prevention of stroke after stroke or TIA."),
-  R("guide-stroke-bp", "Stroke or TIA and no blood-pressure medicine.", "Consider blood-pressure treatment. CLARIFY a missing SBP.", "2021 AHA/ASA guideline for prevention of stroke after stroke or TIA."),
-  R("guide-copd-laba", "COPD and only a short-acting bronchodilator, or no inhaler, on the discharge list.", "Consider a LAMA or LABA. CLARIFY when no inhaler was listed.", "GOLD 2025 report."),
-  R("guide-osteo", "Osteoporosis or a fragility fracture and no bisphosphonate or other agent.", "Consider calcium with vitamin D and a treatment agent. CLARIFY a missing eGFR.", "2020 AACE/ACE postmenopausal osteoporosis algorithm and the Bone Health and Osteoporosis Foundation clinician's guide."),
-  R("hhs-art-missing", "An antiretroviral on the home list is not on the discharge list.", "CLARIFY that ART was continued or replaced. Do not drop it from this aid.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-changed", "An antiretroviral on the home list is not fully matched by the discharge regimen, and the discharge regimen looks complete (a planned switch).", "CLARIFY that the switch was intended and the old agents should stop. Do not drop it from this aid.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-incomplete", "Discharge antiretrovirals do not form a complete regimen.", "CLARIFY the full regimen. Do not invent the missing agent.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-booster-statin", "Ritonavir or cobicistat with simvastatin or lovastatin.", "CLARIFY stopping that statin. Do not invent a replacement dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-booster-steroid", "Ritonavir or cobicistat with inhaled or intranasal fluticasone or budesonide.", "CLARIFY an alternative inhaled steroid. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-booster-doac", "Ritonavir or cobicistat with rivaroxaban or apixaban.", "CLARIFY whether the DOAC should stay. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-booster-amiodarone", "Ritonavir or cobicistat with amiodarone.", "CLARIFY avoiding the combination. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-booster-sildenafil", "Ritonavir or cobicistat with sildenafil used for pulmonary arterial hypertension.", "CLARIFY avoiding sildenafil for PAH. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-insti-cation", "An integrase inhibitor with calcium, iron, magnesium, aluminum, zinc, an antacid, or a multivitamin.", "CLARIFY and counsel on timing per the label (for example, together with food, or separated by about 2 hours). Do not invent a schedule.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-acid-ppi", "Rilpivirine or atazanavir with a proton pump inhibitor.", "CLARIFY stopping the proton pump inhibitor. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-art-acid-h2", "Rilpivirine or atazanavir with an H2 blocker.", "CLARIFY the label's timing. Do not invent a dose.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("hhs-oi-pjp", "HIV with a CD4 under 200 (or under 14%), using the last CD4 value, and no TMP-SMX, dapsone, atovaquone, or pentamidine.", "CLARIFY whether TMP-SMX prophylaxis is indicated. Do not invent a dose.", "HHS opportunistic infection guidelines."),
-  R("cdc-prep-missing", "Emtricitabine/tenofovir DF or TAF for PrEP is on the home list and no antiretroviral is on the discharge list.", "CLARIFY whether PrEP should continue. Do not invent a dose.", "CDC 2021 PrEP guideline."),
-  R("cdc-prep-tdf-crcl", "A tenofovir DF product and CrCl under 60 (Stribild under 70; Atripla, Complera, Symfi, Delstrigo, Cimduo under 50).", "CLARIFY whether tenofovir DF should stay. Do not invent a dose.", "CDC 2021 PrEP guideline."),
-  R("chest-vte-apixaban-leadin", "Apixaban 10 mg twice daily for VTE with no lead-in stop.", "CLARIFY the VTE treatment phase. The label lead-in is 7 days. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
-  R("chest-vte-apixaban-phase", "Apixaban 2.5 mg with a VTE indication.", "CLARIFY whether this is prevention after a completed course. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
-  R("chest-vte-rivaroxaban-phase", "Rivaroxaban 10 mg daily with a VTE indication.", "CLARIFY whether this is prevention after a completed course. Do not invent a dose.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
-  R("chest-vte-duration", "A DOAC listed for VTE with no duration or indefinite plan, or rivaroxaban 15 mg twice daily with no day-21 stop. Skipped with AFib or history-only VTE.", "CLARIFY the indication and planned length. Do not assign a stop date.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
-  R("chest-doac-antiplatelet", "A DOAC plus an antiplatelet and no coronary, stent, ACS, or stroke indication.", "CLARIFY why both are needed. Do not stop either from this aid.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
-  R("gina-laba-no-ics", "Asthma and a LABA without an inhaled corticosteroid.", "CLARIFY an ICS-containing regimen. Do not invent a dose.", "GINA 2025 asthma strategy."),
-  R("hhs-art-none", "HIV listed and no antiretroviral on the discharge list. Lower priority for elite controller, declined ART, ID-directed interruption, or comfort care.", "CLARIFY the regimen (home regimen or ID plan). Do not invent a regimen.", "HHS adult and adolescent antiretroviral guidelines."),
-  R("chest-vte-no-anticoag", "VTE listed and no oral or parenteral anticoagulant. Skipped for history-only VTE.", "CLARIFY whether this is an active VTE needing treatment, or history.", "CHEST 2021 antithrombotic therapy for VTE guideline."),
-  R("gina-no-ics", "Asthma and no inhaled corticosteroid: no airway medicine at all, or a LAMA without an ICS. A leukotriene antagonist alone is accepted.", "CLARIFY an ICS-containing regimen. Do not invent a dose.", "GINA 2025 asthma strategy."),
-  R("oud-moud", "Opioid use disorder and no buprenorphine, buprenorphine-naloxone, methadone, or naltrexone.", "CLARIFY whether medication for OUD was offered or is continuing.", "ASAM national practice guideline for opioid use disorder."),
-  R("oud-naloxone", "Opioid use disorder and no naloxone or nalmefene rescue product.", "Consider a naloxone rescue kit. Do not invent the device or dose.", "CDC opioid guidance."),
-  R("dm1-insulin-missing", "Type 1 diabetes and no insulin on the discharge list. Pump mentioned: clarify the pump plan and backup basal insulin.", "CLARIFY the insulin regimen. Do not invent a dose.", "ADA Standards of Care in Diabetes."),
-  R("guide-pad-antiplatelet", "PAD with no antiplatelet and no anticoagulant.", "Consider aspirin or clopidogrel. CLARIFY with an aspirin allergy or bleeding risk.", "2024 ACC/AHA multisociety guideline for lower extremity peripheral artery disease."),
-  R("label-cilostazol-hf", "Cilostazol with heart failure.", "CLARIFY stopping cilostazol.", "Per labeling (boxed warning)."),
-  R("problem-af-anticoag-ci", "Atrial fibrillation with no anticoagulant and a documented contraindication, LAAO, or declined anticoagulation.", "CLARIFY that the documented reason still applies.", "AHA/ACC atrial fibrillation guideline."),
-  R("gina-saba-only", "Asthma and only a short-acting beta agonist.", "Consider an ICS-containing reliever. Do not invent a dose.", "GINA 2025 asthma strategy."),
-  R("start-opioid-laxative", "Age 65 or older and a scheduled opioid with no laxative. Signal only.", "Consider a laxative. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
-  R("stopp-thiazide-gout", "Age 65 or older, a thiazide, and gout. Signal only.", "CLARIFY whether the thiazide should stay. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
-  R("stopp-theophylline", "Age 65 or older and theophylline as the only airway medicine. Signal only.", "CLARIFY a preferred inhaled regimen. Do not invent a dose.", "STOPP/START criteria version 3 (2023)."),
-].sort((a, b) => a.id.localeCompare(b.id));
-
-function rulebookEntry(id) {
-  return RULEBOOK.find((entry) => entry.id === id) || null;
 }
 
 /**
@@ -3217,153 +2887,6 @@ function buildAskPrompt(input, result, opts) {
  * Optional online Ask Grok call. The API key never lives in this file.
  * The page saves it on the device under the names below.
  */
-
-const XAI_URL = "https://api.x.ai/v1/chat/completions";
-const DEFAULT_GROK_MODEL = "grok-4.7";
-const XAI_KEY_STORAGE = "tcp-medrec-xai-key";
-const XAI_MODEL_STORAGE = "tcp-medrec-xai-model";
-
-const ACTIONS = {
-  STOP: "STOP",
-  HOLD: "HOLD",
-  "CHANGE DOSE": "CHANGE",
-  CHANGE: "CHANGE",
-  CLARIFY: "CLARIFY",
-  "CLARIFY WITH MD": "CLARIFY",
-  CONTINUE: "CONTINUE",
-  START: "START",
-  CONSIDER: "CONSIDER",
-};
-
-function readStoredKey(storage) {
-  if (!storage) return "";
-  try {
-    return storage.getItem(XAI_KEY_STORAGE) || "";
-  } catch (error) {
-    return "";
-  }
-}
-
-function readStoredModel(storage) {
-  if (!storage) return DEFAULT_GROK_MODEL;
-  try {
-    return storage.getItem(XAI_MODEL_STORAGE) || DEFAULT_GROK_MODEL;
-  } catch (error) {
-    return DEFAULT_GROK_MODEL;
-  }
-}
-
-function saveStoredSettings(storage, key, model) {
-  storage.setItem(XAI_KEY_STORAGE, key || "");
-  storage.setItem(XAI_MODEL_STORAGE, (model || DEFAULT_GROK_MODEL).trim() || DEFAULT_GROK_MODEL);
-}
-
-function clearStoredSettings(storage) {
-  storage.removeItem(XAI_KEY_STORAGE);
-  storage.removeItem(XAI_MODEL_STORAGE);
-}
-
-function buildAiBody(model, prompt) {
-  return {
-    model: model || DEFAULT_GROK_MODEL,
-    messages: [{ role: "user", content: prompt }],
-  };
-}
-
-function normalizeAction(value) {
-  const key = String(value || "").trim().toUpperCase();
-  if (ACTIONS[key]) return { action: ACTIONS[key], known: true };
-  return { action: key || "UNSPECIFIED", known: false };
-}
-
-function normalizeSeverity(value) {
-  const key = String(value || "").trim().toLowerCase();
-  if (key === "high" || key === "moderate" || key === "info") return { severity: key, known: true };
-  return { severity: key || "unspecified", known: false };
-}
-
-function cardsFromAiArray(items) {
-  if (!Array.isArray(items)) {
-    return { ok: false, error: "The model did not return a JSON array of suggestions.", cards: [] };
-  }
-  const cards = items.map((item, index) => {
-    const actionInfo = normalizeAction(item && item.action);
-    const severityInfo = normalizeSeverity(item && item.severity);
-    const labels = { STOP: "STOP", HOLD: "HOLD", CHANGE: "CHANGE DOSE", CLARIFY: "CLARIFY WITH MD", CONTINUE: "CONTINUE", START: "START", CONSIDER: "CONSIDER ADDING" };
-    return {
-      id: `ai|${index}|${String((item && item.drug) || "suggestion").slice(0, 40)}`,
-      drug: String((item && item.drug) || "Suggestion").slice(0, 180),
-      action: actionInfo.action,
-      actionLabel: labels[actionInfo.action] || actionInfo.action,
-      actionKnown: actionInfo.known,
-      suggestedSig: String((item && item.suggestedSig) || "").slice(0, 180),
-      severity: severityInfo.severity,
-      severityKnown: severityInfo.known,
-      rationale: String((item && (item.rationale || item.reason)) || "No rationale returned.").slice(0, 1200),
-      basis: String((item && item.basis) || "AI suggestion — verify against the label.").slice(0, 800),
-      ai: true,
-      verifyLabel: "AI suggestion — verify",
-    };
-  });
-  return { ok: true, error: "", cards };
-}
-
-function parseAiContent(content) {
-  let text = String(content || "").trim();
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenced) text = fenced[1].trim();
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch (error) {
-    return { ok: false, error: "The model reply was not valid JSON. The raw reply is kept below.", cards: [], raw: String(content || "") };
-  }
-  const items = Array.isArray(parsed) ? parsed : (parsed && (parsed.suggestions || parsed.results || parsed.cards));
-  return cardsFromAiArray(items);
-}
-
-async function askGrok({ apiKey, model, prompt, fetchImpl }) {
-  if (!apiKey) return { ok: false, error: "No API key is saved on this device. Open Settings, paste your own xAI key, and save it.", cards: [] };
-  const fetchFn = fetchImpl;
-  if (typeof fetchFn !== "function") return { ok: false, error: "This browser cannot make the request.", cards: [] };
-  let response;
-  try {
-    response = await fetchFn(XAI_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(buildAiBody(model, prompt)),
-    });
-  } catch (error) {
-    const message = error && error.message ? error.message : "network error";
-    return { ok: false, error: `Could not reach api.x.ai (${message}). If you are offline, use Copy for AI instead. This call is not cached.`, cards: [] };
-  }
-  let raw = "";
-  try {
-    raw = await response.text();
-  } catch (error) {
-    raw = "";
-  }
-  if (!response.ok) {
-    if (response.status === 400 && /model/i.test(raw)) {
-      const rejected = model || DEFAULT_GROK_MODEL;
-      const others = ["grok-4.7", "grok-4.6", "grok-4.5"].filter((item) => item !== rejected);
-      return { ok: false, error: `The model "${rejected}" was rejected. Try ${others.join(" or ")}. ${raw.slice(0, 240)}`, cards: [] };
-    }
-    if (response.status === 401) return { ok: false, error: "The API key was rejected (401). Clear it and paste a current xAI key.", cards: [] };
-    return { ok: false, error: `The request failed (${response.status}). ${raw.slice(0, 240)}`, cards: [] };
-  }
-  let data;
-  try {
-    data = JSON.parse(raw);
-  } catch (error) {
-    return { ok: false, error: "The API response was not JSON.", cards: [] };
-  }
-  const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-  return parseAiContent(content);
-}
 
 const SRC = {
   guide: "TCP Quick Guide for OCS Pharmacists.docx",
@@ -3838,14 +3361,6 @@ function allergyLocked({ nkda, classes, other, notes } = {}) {
   return chosen ? "" : "Review is locked until you mark NKDA or choose an allergy.";
 }
 
-function statusTag(card) {
-  if (!card) return { symbol: "✓", text: "✓ CONTINUE", severity: "ok" };
-  const action = card.action || "NOTE";
-  if (card.severity === "high") return { symbol: "▲", text: `▲ ${action} · HIGH`, severity: "high" };
-  if (card.severity === "moderate") return { symbol: "■", text: `■ ${action} · MODERATE`, severity: "moderate" };
-  return { symbol: "✓", text: `✓ ${action}`, severity: "ok" };
-}
-
 function decisionPatch(choice) {
   if (choice === "send") return { decision: "pending", includeInMd: true, chosen: true };
   if (choice === "note") return { decision: "accepted", includeInMd: false, chosen: true };
@@ -3872,12 +3387,6 @@ function undecidedIssueButton(root, choice) {
   }) || null;
 }
 
-function decisionMeter(rows, cards) {
-  const list = decisionCards(rows, cards);
-  const open = undecidedCount(list);
-  return { decided: list.length - open, total: list.length };
-}
-
 function segmentChoice(card) {
   if (!card || !card.chosen) return "";
   if (card.decision === "dismissed") return "dismiss";
@@ -3898,10 +3407,6 @@ function cardsForRow(row, cards) {
     const name = String(card.drug || "").toLowerCase();
     return name.length > 2 && blob.includes(name);
   });
-}
-
-function quietContinued(rows, cards) {
-  return (rows || []).filter((row) => row.status === "continued" && cardsForRow(row, cards).length === 0);
 }
 
 /** Cards that have a decision control. Quiet continued rows are not in this list. */
@@ -3934,10 +3439,6 @@ function withIncomplete(text, count) {
   return `Review incomplete: ${n} ${word} undecided\n${text}`;
 }
 
-function stripIncomplete(text) {
-  return String(text || "").replace(/^Review incomplete: \d+ items? undecided\n/, "");
-}
-
 /** Issues stay in id order so a decision does not move the buttons. */
 function stableRowIssues(row, cards) {
   return cardsForRow(row, cards).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
@@ -3953,27 +3454,6 @@ function headlineIssue(issues) {
 }
 
 /** Phone cards are built from visibleRows() items, which are { row, index, rank }. */
-function phoneLists(slide) {
-  const item = slide && slide.item;
-  if (item && item.row) {
-    return {
-      pta: item.row.ptaList || [],
-      hosp: item.row.hospList || [],
-      dc: item.row.dcList || [],
-      drugOnly: false,
-      drug: "",
-    };
-  }
-  const card = slide && slide.card;
-  return {
-    pta: [],
-    hosp: [],
-    dc: [],
-    drugOnly: true,
-    drug: (card && card.drug) || (item && item.summary) || "",
-  };
-}
-
 /** Chips for filters that are not the default Risk-first view. */
 function activeFilterChips(state = {}) {
   const chips = [];
@@ -4114,9 +3594,6 @@ function timelineModel(ptaList, hospList, dcList, showHospital = true) {
 /** Per-design review. Signal uses the queue. Original B keeps the shared table. */
 
 const VERB_WORD = { stop: "Stop", hold: "Hold", dose: "Dose", clarify: "Clarify", interaction: "Interaction", duplicate: "Duplicate", allergy: "Allergy", start: "Start", monitor: "Monitor", continue: "Continue" };
-const FACET_ACTIONS = [["stop", "Stop"], ["hold", "Hold"], ["dose", "Dose"], ["gap", "Gap in therapy"], ["clarify", "Clarify"], ["interaction", "Interaction"], ["duplicate", "Duplicate"], ["start", "Start"], ["monitor", "Monitor"]];
-const FACET_RISKS = [["problem", "Problem only"], ["renal", "Renal"], ["highalert", "High-alert"], ["duration", "Stop date"], ["qt", "QT"], ["k", "K+"], ["hepatic", "Hepatic"], ["beers", "Beers"], ["inr", "INR"], ["level", "Level"], ["psych", "Psych"]];
-
 function currentDesign() {
   return document.documentElement.dataset.design || "sg";
 }
@@ -4547,20 +4024,6 @@ function chooseEntry(entries) {
   if (current && ui.pinSelection) return current;
   ui.pinSelection = false;
   return entries.find(open) || current || entries[0] || null;
-}
-
-function miniColumns(item, hosp) {
-  const row = item.row || {};
-  const wrap = el("div", { class: "mini" });
-  const add = (label, list) => {
-    const text = columnText(list);
-    if (!text && label === "Hosp" && !hosp) return;
-    wrap.append(el("div", {}, el("b", { text: label }), el("span", { text: text || "—" })));
-  };
-  add("Home", row.ptaList);
-  add("Hosp", row.hospList);
-  add("Dc", row.dcList);
-  return wrap;
 }
 
 function selectEntry(key) {
@@ -5281,27 +4744,6 @@ function applyCardState(cards, state = {}, includeLow = false) {
       chosen: !!saved.chosen,
     };
   }));
-}
-
-function exampleBundle(example, options = {}) {
-  const patient = options.patient || patientFromExample(example);
-  const result = analyze({
-    patient,
-    ptaText: example.ptaText || "",
-    hospText: example.hospText || "",
-    dcText: example.dcText || "",
-  });
-  const cards = applyCardState(buildSuggestions(result), options.decisions || {}, !!options.includeLow);
-  const noteCards = options.includeGuidelines === false ? cards.filter((card) => card.category !== "Guideline gap") : cards;
-  return {
-    patient,
-    chf: !!patient.chf,
-    result,
-    cards,
-    md: formatSuggestionMd(cards, result),
-    note: formatSuggestionNote(result, noteCards),
-    summary: formatSuggestionSummary(cards, result),
-  };
 }
 
 /** Show the control after the reader has moved about one viewport. */
@@ -7584,43 +7026,6 @@ function renderReview(result, cards) {
     const toggle = phone ? document.querySelector("#phone-review [data-gap-toggle]") : $("gap-toggle");
     setTimeout(() => { if (toggle && toggle.isConnected) toggle.focus(); }, 0);
   }
-}
-
-function guideBlock(gapCards) {
-  const section = el("section", { class: "guide-group", id: "guide-group" });
-  section.append(el("h3", { text: `Gaps in therapy (${gapCards.length})` }));
-  const toggle = el("button", { type: "button", class: "btn secondary", id: "gap-toggle", "aria-expanded": ui.gapsCollapsed ? "false" : "true" }, ui.gapsCollapsed ? "Show gaps in therapy" : "Hide gaps in therapy");
-  const body = el("div");
-  body.hidden = !!ui.gapsCollapsed;
-  for (const card of gapCards) {
-    const article = el("article", { class: "detail flag-row" });
-    article.dataset.card = card.id;
-    article.dataset.key = `card-${card.id}`;
-    article.tabIndex = 0;
-    const focusGap = () => {
-      article.focus({ preventScroll: true });
-      const rows = visibleFlagRows();
-      const at = rows.indexOf(article);
-      if (at >= 0) ui.focusRow = at;
-    };
-    article.addEventListener("pointerdown", focusGap);
-    article.addEventListener("click", (event) => {
-      if (event.target.closest("button, a, input")) return;
-      focusGap();
-    });
-    article.setAttribute("aria-hidden", "false");
-    article.append(actionTag(card), el("p", { text: `${severityWords(card)} ${card.drug}` }), reasonLine(card.reason || "", card.basis, "detail", card.drug));
-    article.append(decisionButtons(card));
-    body.append(article);
-  }
-  toggle.addEventListener("click", (event) => {
-    event.stopPropagation();
-    ui.gapsCollapsed = !ui.gapsCollapsed;
-    ui.focusGapToggle = true;
-    paint();
-  });
-  section.append(toggle, body);
-  return section;
 }
 
 function outputs(result, cards) {

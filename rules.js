@@ -754,31 +754,6 @@ function switchKey(med) {
   return null;
 }
 
-const ALLERGY_OPTIONS = [
-  { id: "penicillin", label: "Penicillin" },
-  { id: "cephalosporin", label: "Cephalosporin" },
-  { id: "sulfonamide_abx", label: "Sulfonamide antibiotic" },
-  { id: "sulfa_vague", label: "Sulfa, type not specified" },
-  { id: "nsaid", label: "NSAID" },
-  { id: "aspirin", label: "Aspirin" },
-  { id: "opioid", label: "Opioid" },
-  { id: "acei", label: "ACE inhibitor" },
-  { id: "quinolone", label: "Quinolone" },
-  { id: "macrolide", label: "Macrolide" },
-  { id: "tetracycline", label: "Tetracycline" },
-  { id: "vancomycin", label: "Vancomycin" },
-  { id: "clindamycin", label: "Clindamycin" },
-  { id: "codeine", label: "Codeine" },
-  { id: "morphine", label: "Morphine" },
-  { id: "contrast", label: "Iodinated contrast" },
-  { id: "latex", label: "Latex" },
-  { id: "anticonvulsant", label: "Anticonvulsant" },
-  { id: "statin", label: "Statin" },
-  { id: "heparin", label: "Heparin" },
-  { id: "anesthetic", label: "Local anesthetic" },
-  { id: "trimethoprim", label: "Trimethoprim" },
-];
-
 function allergyIdsFromText(text) {
   const lines = String(text || "").split(/\n+/).map((line) => line.trim()).filter(Boolean);
   const kept = lines
@@ -942,8 +917,6 @@ const CHECKLIST = [
   "Adherence",
 ];
 
-const EXTRA_CATEGORIES = ["SNF requirement", "Optimization"];
-
 /**
  * Cockcroft-Gault and inclusive course dates.
  * Dates are YYYY-MM-DD interpreted as UTC so a timezone cannot shift the day.
@@ -1005,19 +978,6 @@ function formatLong(iso) {
   const d = utcDate(iso);
   if (!d) return "";
   return `${WEEKDAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
-}
-
-function weekdayName(iso) {
-  const d = utcDate(iso);
-  if (!d) return null;
-  return WEEKDAYS[d.getUTCDay()];
-}
-
-function isWeekendIso(iso) {
-  const d = utcDate(iso);
-  if (!d) return false;
-  const day = d.getUTCDay();
-  return day === 0 || day === 6;
 }
 
 /**
@@ -1748,14 +1708,6 @@ function parseMedList(text) {
   return meds;
 }
 
-function painHasSeverity(med) {
-  const text = `${med.indication || ""} ${med.raw || ""}`;
-  return /\b(mild|moderate|severe|breakthrough)\b/i.test(text)
-    || /\b(?:pain\s*)?(?:score|scale)\b/i.test(text)
-    || /\b[1-9]\s*[-–]\s*(?:10|[0-9])\b/.test(text)
-    || /\b(1-3|4-6|7-9|7-10)\b/.test(text);
-}
-
 function hasStepLanguage(meds) {
   return meds.some((m) => /1st|2nd|3rd|first line|second line|third line|if (?:no|not) (?:relief|effective|bm|bowel movement)|if ineffective|stepwise|breakthrough|if (?:the )?first/i.test(m.raw || ""));
 }
@@ -2115,10 +2067,6 @@ function legacyRows(rows, pta, hosp, dc) {
   return out;
 }
 
-function rowsTouching(rows, drugId) {
-  return (rows || []).filter((r) => r.ptaList.concat(r.hospList || [], r.dcList).some((m) => m.drugId === drugId));
-}
-
 /**
  * Structured problem checklist. Each phrase is the same text a typed problem
  * list would contain, so the existing disease checks see one merged string.
@@ -2365,10 +2313,6 @@ const SYNONYMS = {
   hypokalemia: ["hypokalemia", "low potassium"],
   comfort: ["hospice", "comfort care", "comfort measures", "end of life", "end-of-life"],
 };
-
-function problemById(id) {
-  return BY_ID.get(id) || null;
-}
 
 function escapeReg(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -4503,15 +4447,6 @@ function guideStopped(patient, pta, phrases) {
   });
 }
 
-function medicationListsReplaced(beforeText, afterText) {
-  const before = String(beforeText || "").toLowerCase().split("\n").map((line) => line.trim()).filter(Boolean);
-  const after = new Set(String(afterText || "").toLowerCase().split("\n").map((line) => line.trim()).filter(Boolean));
-  if (!before.length) return false;
-  let same = 0;
-  for (const line of before) if (after.has(line)) same += 1;
-  return same / before.length < 0.5;
-}
-
 function named(meds, pred) {
   return meds.filter(pred).map((med) => med.label).filter(Boolean);
 }
@@ -5643,10 +5578,6 @@ function addCkd(ctx, skipRas, lipidFlags) {
 
 let guideNowMs = null;
 
-function setGuideToday(iso) {
-  guideNowMs = iso ? Date.parse(`${String(iso).slice(0, 10)}T12:00:00Z`) : null;
-}
-
 function nowMs() {
   return guideNowMs != null ? guideNowMs : Date.now();
 }
@@ -6189,10 +6120,6 @@ function cd4Info(patient) {
   }
   if (out.count == null && textCount != null) out.count = textCount;
   return out;
-}
-
-function cd4Of(patient) {
-  return cd4Info(patient).count;
 }
 
 function hivOn(patient) {
@@ -7039,10 +6966,6 @@ function efParse(text) {
   return { value, priorLow: chainLow || (sawPriorLow && value != null && value > 40), range: value != null ? range : null };
 }
 
-function efFromText(text) {
-  return efParse(text).value;
-}
-
 function normPatient(p = {}) {
   const allergyClasses = Array.isArray(p.allergyClasses) ? p.allergyClasses.slice() : [];
   const patient = {
@@ -7120,10 +7043,6 @@ function normPatient(p = {}) {
 
 function blob(patient, med) {
   return `${med ? med.raw : ""}\n${patient.monitoringNotes || ""}`;
-}
-
-function mentions(text, re) {
-  return re.test(String(text || ""));
 }
 
 function dailyAmount(med) {
@@ -9984,8 +9903,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "100";
-const APP_RELEASED = "2026-12-16T18:45:00-08:00";
+const APP_VERSION = "101";
+const APP_RELEASED = "2026-12-16T19:05:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
