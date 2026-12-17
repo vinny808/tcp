@@ -1,0 +1,9 @@
+START taking these medications
+Lisinopril 10 mg daily
+Metformin 500 mg twice daily with meals
+CONTINUE taking these medications
+Aspirin 81 mg daily
+Atorvastatin 40 mg nightly
+STOP taking these medications
+Warfarin 5 mg daily
+Ibuprofen 400 mg every 6 hours as needed for pain

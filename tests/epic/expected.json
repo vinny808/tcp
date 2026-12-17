@@ -51,5 +51,14 @@
       "tamsulosin|daily"
     ],
     "stopped": 0
+  },
+  "sections-one-line.txt": {
+    "meds": [
+      "lisinopril|daily",
+      "metformin|bid",
+      "aspirin|daily",
+      "atorvastatin|nightly"
+    ],
+    "stopped": 2
   }
 }

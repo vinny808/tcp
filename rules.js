@@ -9984,8 +9984,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "99";
-const APP_RELEASED = "2026-12-16T17:55:00-08:00";
+const APP_VERSION = "100";
+const APP_RELEASED = "2026-12-16T18:45:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11193,7 +11193,7 @@ function epicEntry(nameLine, sigLines, extras) {
    Lines that are never part of a medication: page headers and footers, patient identifiers,
    the Morning/Afternoon/Evening/Bedtime/As Needed grid, its check marks and dose cells, and labels. */
 const EPIC_NOISE_RE = new RegExp([
-  "^kaiser\\b", "foundation hospitals?$", "^[A-Z][A-Z\\- ]+HOSPITAL$", "\\b(?:blvd|boulevard|avenue|ave|street|st|road|rd|drive|dr|way|suite)\\.?$",
+  "foundation hospitals?$", "^[A-Z][A-Z\\- ]+HOSPITAL$", "\\b(?:blvd|boulevard|avenue|ave|street|st|road|rd|drive|dr|way|suite)\\.?$",
   "^[A-Za-z .]+,?\\s+[A-Z]{2}\\s+\\d{5}(?:-\\d{4})?$", "\\bdraft\\b", "\\bpreliminary\\b", "discharge instructions", "after visit summary", "\\bavs$",
   "^printed\\b", "^page \\d+ of \\d+$", "\\bmrn\\b", "\\bdob\\b", "legal sex", "^adm(?:it(?:ted)?)?:", "^d\\/c:", "transcribe", "^to reorder",
   "recycle", "all rights reserved", "^medications?(?:\\s*\\(continued\\))?$", "^taking(?:\\s*\\(continued\\))?$", "\\(continued\\)$",
@@ -11262,9 +11262,10 @@ function readEpicPaste(text) {
   };
   const lines = epicSplitLines(raw).map((l) => l.replace(/\u00a0/g, " ").trim());
   const looksLikeName = (line, idx) => {
-    if (!line || line.length > 70 || EPIC_SIG_START_RE.test(line) || EPIC_KIT_RE.test(line)) return false;
-    if (/[.:;]$/.test(line) || /\b(?:by mouth|every|daily|as needed|times a day)\b/i.test(line)) return false;
+    if (!line || EPIC_SIG_START_RE.test(line) || EPIC_KIT_RE.test(line)) return false;
+    // v100: a known drug starts a new medicine even when the whole order is on one line ("Lisinopril 10 mg daily").
     if ((parseLine(line) || {}).drugId) return true;
+    if (line.length > 70 || /[.:;]$/.test(line) || /\b(?:by mouth|every|daily|as needed|times a day)\b/i.test(line)) return false;
     // An unknown product counts as a medication when Epic's next line is its "Commonly known as", generic name, kit note, or sig.
     const next = lines.slice(idx + 1).find((l) => l && !EPIC_GRID_CELL_RE.test(l));
     return !!next && (/^(?:commonly known as|generic drug):/i.test(next) || EPIC_KIT_RE.test(next) || EPIC_SIG_START_RE.test(next));
