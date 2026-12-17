@@ -60,5 +60,51 @@
       "atorvastatin|nightly"
     ],
     "stopped": 2
+  },
+  "pta-screen-text.txt": {
+    "meds": [
+      "apixaban|bid",
+      "aspirin|daily",
+      "clopidogrel|daily",
+      "coenzyme-q10|daily"
+    ],
+    "stopped": 0
+  },
+  "pta-screen-scan.txt": {
+    "meds": [
+      "apixaban|",
+      "aspirin|daily",
+      "clopidogrel|daily",
+      "coenzyme-q10|daily"
+    ],
+    "stopped": 0
+  },
+  "pta-wrapped-sig.txt": {
+    "meds": [
+      "metoprolol-tartrate|bid",
+      "lisinopril|nightly",
+      "warfarin|daily"
+    ],
+    "stopped": 0
+  },
+  "avs-page5-paste.txt": {
+    "meds": [
+      "oxycodone|q6h",
+      "pantoprazole|bid",
+      "senna|bid",
+      "lubricant-jelly|",
+      "tamsulosin|daily"
+    ],
+    "stopped": 0
+  },
+  "avs-page5-scan.txt": {
+    "meds": [
+      "oxycodone|q6h",
+      "pantoprazole|bid",
+      "senna|bid",
+      "lubricant-jelly|",
+      "tamsulosin|daily"
+    ],
+    "stopped": 0
   }
 }
