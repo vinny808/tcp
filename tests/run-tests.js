@@ -217,4 +217,15 @@ if (process.argv.includes("--update") || !fs.existsSync(snapPath)) {
 }
 
 console.log(failures ? `\n${failures} failure(s). If a change was intended, run with --update.` : "\nAll tests passed.");
+// v107: the offline worker must exist and its cache name must match the app version (v106 shipped an empty sw.js).
+{
+  const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
+  const appVersion = (fs.readFileSync(path.join(__dirname, "..", "rules.js"), "utf8").match(/const APP_VERSION = "(\d+)"/) || [])[1];
+  const cache = (sw.match(/const CACHE = "tcp-medrec-v(\d+)"/) || [])[1];
+  const ok = sw.length > 500 && /addEventListener\("fetch"/.test(sw) && cache === appVersion;
+  if (!ok) { fail(`offline worker: sw.js ${sw.length} bytes, cache v${cache}, app v${appVersion}`); }
+  else console.log(`ok   offline worker sw.js present, cache v${cache}`);
+}
+
 process.exit(failures ? 1 : 0);
+
