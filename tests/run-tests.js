@@ -57,6 +57,7 @@ for (const [file, want] of Object.entries(epicExpect)) {
   const before = failures;
   if (JSON.stringify(meds) !== JSON.stringify(want.meds)) fail(`epic ${file}: read ${JSON.stringify(meds)}, expected ${JSON.stringify(want.meds)}`);
   if (got.stopped.length !== want.stopped) fail(`epic ${file}: ${got.stopped.length} STOP items set aside, expected ${want.stopped}`);
+  if (want.check != null && (got.check || []).length !== want.check) fail(`epic ${file}: ${(got.check || []).length} lines marked to check, expected ${want.check}`);
   console.log(`${failures === before ? "ok  " : "FAIL"} Epic paste ${file} (${meds.length} medicines)`);
 }
 

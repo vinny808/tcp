@@ -463,7 +463,7 @@ const DRUGS = [
   D("dicyclomine", "Dicyclomine", ["bentyl"], ["anticholinergic", "beers"]),
   D("hyoscyamine", "Hyoscyamine", ["levsin"], ["anticholinergic", "beers"]),
   D("trihexyphenidyl", "Trihexyphenidyl", ["artane"], ["anticholinergic", "beers"]),
-  D("cyanocobalamin", "Cyanocobalamin", ["vitamin b12", "b12"], ["supplement"]),
+  D("cyanocobalamin", "Cyanocobalamin", ["vitamin b12", "b12", "vitamin b-12", "vitamin b 12"], ["supplement"]),
   D("magnesium-oxide", "Magnesium oxide", ["mag oxide"], ["supplement", "magnesium"]),
   D("magnesium-citrate", "Magnesium citrate", ["mag citrate"], ["supplement", "magnesium"]),
   D("magnesium-sulfate", "Magnesium sulfate", ["mag sulfate"], ["supplement", "magnesium"]),
@@ -1384,10 +1384,11 @@ function findStrength(line, drug) {
     out.strengthText = `${range[1]}–${range[2]} ${out.strengthUnit}`;
     return out;
   }
-  const simple = line.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|unit|meq|iu|%)\b/i);
+  // v103: "1%" and "1 %" are strengths too (a word boundary never follows "%", so it needs its own branch).
+  const simple = line.match(/(\d+(?:\.\d+)?)\s*(?:(mg|mcg|g|units?|unit|meq|iu)\b|(%))/i);
   if (simple) {
     out.strengthValue = Number(simple[1]);
-    out.strengthUnit = simple[2].toLowerCase().replace(/^unit$/, "units").replace(/^units$/, "units");
+    out.strengthUnit = (simple[2] || simple[3]).toLowerCase().replace(/^unit$/, "units").replace(/^units$/, "units");
     out.strengthText = `${simple[1]} ${out.strengthUnit}`;
     return out;
   }
@@ -9904,8 +9905,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "102";
-const APP_RELEASED = "2026-12-16T22:40:00-08:00";
+const APP_VERSION = "103";
+const APP_RELEASED = "2026-12-16T23:40:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11152,6 +11153,8 @@ function epicCutButtons(text) {
 function epicTrimLine(line) {
   let text = epicCutButtons(String(line || "").replace(/\s+/g, " ").replace(EPIC_TAIL_RE, "")).trim();
   for (let i = 0; i < 2; i += 1) text = text.replace(EPIC_ICON_RE, "");
+  // A piece of the START / CHANGE arrow read as letters in front of the directions ("SE Take half tablet ...").
+  text = text.replace(/^[A-Z0-9]{1,3}\s+(?=(?:Take|Inject|Inhale|Apply|Place|Use|Instill|Give|Dissolve|Chew|Insert|Unwrap)\b)/, "");
   // Stray marks left at the end of a row: "tablet |", "tablet , f".
   for (let i = 0; i < 3; i += 1) text = text.replace(/\s+[|¥€¢©®°*•·~^=_{}«»#!?;:,-]{1,3}$/, "").replace(/\s*[,;|]\s*[A-Za-z]?$/, "");
   // Stray short lowercase tokens after the dose form on a name row ("Tab v4", "Gel a f", "tablet ri"), but never a real suffix such as "er" or "dr".
@@ -11172,6 +11175,7 @@ function epicResolveName(nameLine) {
   return line;
 }
 const EPIC_GRID_CELL_RE = /^[✓✔√☑✗xX\s]*(?:(?:\d+(?:\.\d+)?|half|one|two|1\/2|½)\s*(?:mg|mcg|g|units?|tablets?|tabs?|capsules?|caps?|suppositor(?:y|ies)|drops?|puffs?|sprays?|patch(?:es)?|ml|applications?|packets?|inhalations?)?)?\s*$/i;
+const EPIC_STRAY_CELL_RE = /^(?:[\u2190-\u21ff\u27a1\u2794\u279c\u25b6\u25ba\u2713\u2714\u221a\u2611]+|tablets?|capsules?|suppositor(?:y|ies)|drops?|puffs?)$/i;
 const EPIC_PATIENT_LINE_RE = /^[A-Z][A-Za-z'\-]+,\s*[A-Z][A-Za-z'\-]+(?:\s+[A-Z]\.?)?(?:(?:\s+\d{6,})?$|\s+\d{6,}\b)/;
 // Page footers and headers end the medicine above them: whatever follows, up to the next medicine, is page furniture.
 const EPIC_PAGE_BREAK_RE = /^printed\b|^page \d+ of \d+$|transcribe|\bdraft\b|\bmrn\b|discharge instructions|after visit summary/i;
@@ -11215,24 +11219,77 @@ function epicDedupeSig(sigLines) {
     .trim();
 }
 
-/** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], dropped: number }} */
+/* v103: text recognition on a photo can return a page's blocks out of order, so a medicine's directions may sit
+   under a different medicine. Directions that clearly belong elsewhere are set aside and matched to the medicine
+   that was left without directions. Anything matched this way is listed in `check` so the page can ask for a look. */
+const EPIC_ROUTE_GROUPS = [
+  ["oral", /\b(?:by mouth|orally|under the tongue|on the tongue)\b|^(?:take|chew|dissolve|swallow|drink)\b/i],
+  ["inject", /\b(?:intramuscular\w*|subcutaneous\w*|under the skin|into the (?:vein|muscle)|intravenous\w*)\b|^(?:inject|infuse)\b/i],
+  ["rectal", /\b(?:rectal\w*|vaginal\w*)\b|^(?:unwrap|insert)\b/i],
+  ["inhale", /\b(?:inhal\w*|nebuliz\w*|into the lungs)\b/i],
+  ["topical", /\b(?:topical\w*|to (?:the )?(?:skin|affected area))\b|^apply\b/i],
+  ["eye-ear-nose", /\b(?:eyes?|ears?|nostrils?|nasal\w*)\b|^instill\b/i],
+];
+function epicRouteGroup(text) {
+  const hits = EPIC_ROUTE_GROUPS.filter(([, re]) => re.test(String(text || "").trim())).map(([id]) => id);
+  return hits.length === 1 ? hits[0] : "";
+}
+
+/** How well set-aside directions fit a medicine that has none: dose form, and the grid's dose cells ("12.5 mg" for half of a 25 mg tablet). */
+function epicFitScore(med, orphan) {
+  const name = String(med.name || "");
+  const sig = orphan.sig.join(" ");
+  const n = "(?:\\d[\\d.,/]*|half|one|two|three|½)\\s+(?:and a half\\s+)?";
+  const forms = [
+    [/\b(?:tab|tabs|tablet|tablets|tbec|odt)\b/i, new RegExp(`${n}tablets?\\b`, "i")],
+    [/\b(?:cap|caps|capsule|capsules|cpdr|cpep)\b/i, new RegExp(`${n}capsules?\\b`, "i")],
+    [/\b(?:supp|suppository)\b/i, new RegExp(`${n}suppositor(?:y|ies)\\b`, "i")],
+    [/\b(?:drop|drops)\b/i, new RegExp(`${n}drops?\\b`, "i")],
+    [/\b(?:soln|solution|inj|injection|syringe|pen|vial)\b|\/\s*ml\b/i, /^inject\b|\b\d[\d.,]*\s*ml\b/i],
+    [/\b(?:cream|ointment|oint|gel|lotion)\b/i, /^apply\b|\btopical/i],
+    [/\b(?:inhaler|hfa|nebul\w*|aerosol)\b/i, /\b(?:inhale|puffs?|nebuliz\w*)\b/i],
+  ];
+  let score = 0;
+  const nameForm = forms.findIndex(([n]) => n.test(name));
+  const sigForm = forms.findIndex(([, d]) => d.test(sig));
+  if (nameForm >= 0 && sigForm >= 0) score += nameForm === sigForm ? 2 : -5;
+  const parsed = parseLine(name) || {};
+  const count = findUnitCount(sig);
+  const each = parsed.unitStrength != null ? parsed.unitStrength : parsed.strengthValue;
+  if (count && each != null && parsed.strengthUnit) {
+    for (const cell of orphan.cells) {
+      const m = String(cell).match(/(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|meq)\b/i);
+      if (!m || m[2].toLowerCase().replace(/s$/, "") !== parsed.strengthUnit.replace(/s$/, "")) continue;
+      score += Math.abs(Number(m[1]) - count * each) < 1e-6 ? 3 : -2;
+      break;
+    }
+  }
+  return score;
+}
+
+/** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], check: string[], dropped: number }} */
 function readEpicPaste(text) {
   const raw = String(text || "").replace(/\r\n?/g, "\n");
-  const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], dropped: 0 };
+  const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0 };
   if (!out.epic) return out;
   let section = "";
   let label = "";
-  let current = null;
-  const flush = () => {
-    if (!current) return;
-    const sigText = epicDedupeSig(current.sig);
-    const entry = epicEntry(current.name, sigText ? [sigText] : [], current.extras);
-    if (current.section === "stop" || current.label === "stop") out.stopped.push(entry);
-    else {
-      out.lines.push(current.notTaking ? `${entry} [patient not taking]` : entry);
-      if (current.notTaking) out.notTaking.push(entry);
-    }
-    current = null;
+  let current = null;      // the medicine (or set-aside directions) that following lines attach to
+  let afterName = false;   // true while the last meaningful line was the current medicine's own name line
+  let hint = null;         // drug named by a stray "Commonly known as" line, for the directions that follow it
+  let under = null;        // the medicine that misfit directions were found under
+  const records = [];
+  const detach = () => { current = null; afterName = false; };
+  const addRecord = (fields, idx) => {
+    const parsed = fields.name ? parseLine(fields.name) || {} : {};
+    const record = { name: "", sig: [], extras: [], cells: [], section, label, notTaking: false, orphan: false, moved: false, reanchored: false, idx, drugId: parsed.drugId || null, complete: !!parsed.frequencyCode, ...fields };
+    records.push(record);
+    return record;
+  };
+  const attach = (line) => {
+    current.sig.push(line);
+    if (current.reanchored) current.moved = true;
+    afterName = false;
   };
   const sourceLines = epicSplitLines(raw);
   const lines = sourceLines.map((l) => (/\t/.test(l) ? l.replace(/\u00a0/g, " ").trim() : epicTrimLine(l.replace(/\u00a0/g, " "))));
@@ -11245,7 +11302,7 @@ function readEpicPaste(text) {
     // v102: a row the screen marks as a medicine (Reordered, Taking buttons) is kept even when its name cannot be read, so it shows up to be checked.
     if (EPIC_ROW_MARK_RE.test(sourceLines[idx] || "") && EPIC_FORM_RE.test(line) && /^[A-Za-z]/.test(line)) return true;
     // An unknown product counts as a medication when Epic's next line is its "Commonly known as", generic name, kit note, or sig.
-    const next = lines.slice(idx + 1).find((l) => l && !EPIC_GRID_CELL_RE.test(l));
+    const next = lines.slice(idx + 1).find((l) => l && !EPIC_GRID_CELL_RE.test(l) && !EPIC_STRAY_CELL_RE.test(l));
     return !!next && (/^(?:commonly known as|generic drug):/i.test(next) || EPIC_KIT_RE.test(next) || EPIC_SIG_START_RE.test(next));
   };
   for (let idx = 0; idx < lines.length; idx += 1) {
@@ -11255,18 +11312,18 @@ function readEpicPaste(text) {
       // Medication table row: name, sig, and other cells (last dose, taking status).
       const cells = line.split("\t").map((cell) => cell.trim());
       if (/^(?:medication|name|drug)$/i.test(cells[0]) || !cells[0]) { out.dropped += 1; continue; }
-      flush();
       const notTaking = cells.slice(2).some((cell) => /^not taking$/i.test(cell));
       const differently = cells.slice(2).some((cell) => /taking differently/i.test(cell));
-      current = { name: cells[0], sig: EPIC_SIG_START_RE.test(cells[1] || "") ? [cells[1]] : [], extras: differently ? ["[patient taking differently]"] : [], section, label, notTaking };
+      addRecord({ name: cells[0], sig: EPIC_SIG_START_RE.test(cells[1] || "") ? [cells[1]] : [], extras: differently ? ["[patient taking differently]"] : [], notTaking, complete: true }, idx);
       label = "";
-      flush();
+      detach();
       continue;
     }
     // A sig that wraps onto a second line ("... by mouth at" / "bedtime") stays with its sig.
-    if (current && current.sig.length && /^[a-z]/.test(line) && /[A-Za-z]{3}|\d|\b(?:hs|am|pm)\b/.test(line) && !/[.!?]$/.test(current.sig[current.sig.length - 1]) && !EPIC_SIG_START_RE.test(line) && !(parseLine(line) || {}).drugId) { current.sig.push(line); continue; }
-    if (EPIC_NOISE_RE.test(line) || EPIC_PTA_NOISE_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line) || EPIC_GRID_CELL_RE.test(line)) {
-      if (EPIC_PAGE_BREAK_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line)) flush();
+    if (current && current.sig.length && /^[a-z]/.test(line) && /[A-Za-z]{3}|\d|\b(?:hs|am|pm)\b/.test(line) && !/[.!?]$/.test(current.sig[current.sig.length - 1]) && !EPIC_SIG_START_RE.test(line) && !EPIC_STRAY_CELL_RE.test(line) && !(parseLine(line) || {}).drugId) { attach(line); continue; }
+    if (EPIC_NOISE_RE.test(line) || EPIC_PTA_NOISE_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line) || EPIC_GRID_CELL_RE.test(line) || EPIC_STRAY_CELL_RE.test(line)) {
+      if (EPIC_PAGE_BREAK_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line)) detach();
+      else if (current && EPIC_GRID_CELL_RE.test(line)) { current.cells.push(line); afterName = false; }
       out.dropped += 1;
       continue;
     }
@@ -11275,7 +11332,8 @@ function readEpicPaste(text) {
     const end = line.match(/^(?:stop|end) taking on:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
     if (end) { if (current) current.extras.push(`until ${end[1]}`); continue; }
     if (EPIC_SECTION_RE.test(line)) {
-      flush();
+      detach();
+      hint = null;
       section = /^stop|stopped/i.test(line) ? "stop" : /^start|new/i.test(line) ? "start" : /^change|changed/i.test(line) ? "change" : "continue";
       out.dropped += 1;
       continue;
@@ -11283,39 +11341,128 @@ function readEpicPaste(text) {
     // START / CHANGE / STOP labels, alone or in front of the drug name.
     const lab = line.match(EPIC_LABEL_RE);
     if (lab && (line.length === lab[0].length || looksLikeName(line.slice(lab[0].length), idx))) {
-      flush();
-      label = /^stop|discontinue/i.test(lab[1]) ? "stop" : /^change/i.test(lab[1]) ? "change" : /^start|new/i.test(lab[1]) ? "start" : "";
+      const kind = /^stop|discontinue/i.test(lab[1]) ? "stop" : /^change/i.test(lab[1]) ? "change" : /^start|new/i.test(lab[1]) ? "start" : "";
+      // The START or CHANGE arrow printed beside a medicine can be read after its name: it is that medicine's own label.
+      if (line.length === lab[0].length && kind !== "stop" && current && !current.orphan && !current.sig.length && !current.complete) { out.dropped += 1; continue; }
+      detach();
+      label = kind;
       line = line.slice(lab[0].length).trim();
       out.dropped += line ? 0 : 1;
       if (!line) continue;
     }
+    // A label the photo garbled ("STARI", "CHAI"): one short all-capitals word that is not a drug or a sig abbreviation.
+    if (/^(?=.*[A-Z])[A-Z0-9]{2,6}$/.test(line) && !/^(?:PRN|BID|TID|QID|QHS|QAM|QPM|QD|QOD|HS|AC|PC|PO|IV|IM|SL|PR|NPO)$/.test(line) && !(parseLine(line) || {}).drugId) { out.dropped += 1; continue; }
     if (EPIC_KIT_RE.test(line)) {
       if (current && !current.extras.includes("[hospice comfort kit]")) current.extras.push("[hospice comfort kit]");
       const restLine = line.replace(EPIC_KIT_RE, "").trim();
       if (!/[A-Za-z0-9]/.test(restLine)) continue;
       line = restLine;
     }
+    // "Commonly known as: BRAND". Straight after a name line it is that medicine's own. Anywhere else it tells whose lines come next.
+    const known = line.match(/^commonly known as:\s*(.+)$/i);
+    if (known) {
+      out.dropped += 1;
+      const brand = parseLine(known[1]) || {};
+      if (current && afterName) {
+        // A name the photo misread, with a readable brand: use the known drug's name and keep the strength.
+        if (!current.drugId && brand.drugId) {
+          const tail = current.name.match(/\s\d.*$/);
+          current.name = `${brand.label}${tail ? tail[0] : ""}`;
+          current.drugId = brand.drugId;
+        }
+        continue;
+      }
+      if (!brand.drugId || (current && current.drugId === brand.drugId)) continue;
+      const owner = [...records].reverse().find((record) => !record.orphan && record.drugId === brand.drugId);
+      if (owner) { current = owner; owner.reanchored = true; afterName = false; hint = null; }
+      else { detach(); hint = brand.drugId; }
+      continue;
+    }
     if (EPIC_DROP_RE.test(line) || /^[A-Z][A-Za-z.'-]+,? [A-Z][A-Za-z.'-]+,? (?:MD|DO|NP|PA|PA-C|RN|PharmD|CNP|APRN)\b/.test(line)) { out.dropped += 1; continue; }
-    if (current && EPIC_ORDER_LINE_RE.test(line)) {
+    if (current && !current.orphan && EPIC_ORDER_LINE_RE.test(line)) {
       // Inpatient order format: "25 mg, Oral, 2 times daily". Build the line from the drug name and this.
       const name = epicName(current.name);
       current.name = `${name} ${epicOrderLine(line, current.name)}`;
       current.sig = [];
+      current.complete = true;
+      afterName = false;
       continue;
     }
-    if (current && EPIC_SIG_START_RE.test(line)) { current.sig.push(line); continue; }
+    if (EPIC_SIG_START_RE.test(line)) {
+      if (current) {
+        const norm = (value) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        const repeat = current.sig.some((have) => norm(have).startsWith(norm(line)) || norm(line).startsWith(norm(have)));
+        const had = epicRouteGroup(current.sig.join(" "));
+        const now = epicRouteGroup(line);
+        // A tablet count under an injectable, or the like: these directions are another medicine's.
+        const misfit = !current.orphan && !current.sig.length && epicFitScore(current, { sig: [line], cells: [] }) < 0;
+        if (!misfit && (!current.sig.length || repeat || !had || !now || had === now)) { attach(line); continue; }
+        if (misfit) under = current;
+      }
+      // Directions with no medicine above them, or that do not fit the medicine above: set aside.
+      current = addRecord({ orphan: true, sig: [line], drugHint: hint, under }, idx);
+      under = null;
+      hint = null;
+      afterName = false;
+      continue;
+    }
     if (looksLikeName(line, idx)) {
-      flush();
-      current = { name: epicResolveName(line), sig: [], extras: [], section, label, notTaking: false };
+      current = addRecord({ name: epicResolveName(line) }, idx);
       label = "";
+      hint = null;
+      afterName = true;
       continue;
     }
-    if (current && current.sig.length && /[A-Za-z]{3}|\d/.test(line)) { current.sig.push(line); continue; }
+    if (current && current.sig.length && /[A-Za-z]{3}|\d/.test(line)) { attach(line); continue; }
     // Directions written without a leading verb ("½ tablet by mouth twice daily") still belong to the medicine above them.
-    if (current && /\b(?:by mouth|daily|every|times (?:a day|daily)|twice|nightly|bedtime|as needed|weekly|bid|tid|qid|q\d+h|prn)\b/i.test(line)) { current.sig.push(line); continue; }
+    if (current && /\b(?:by mouth|daily|every|times (?:a day|daily)|twice|nightly|bedtime|as needed|weekly|bid|tid|qid|q\d+h|prn)\b/i.test(line)) { attach(line); continue; }
     out.dropped += 1;
   }
-  flush();
+
+  // Match set-aside directions to medicines that ended up with none: best fit first.
+  const waiting = (record) => !record.orphan && !record.sig.length && !record.complete && !/\b(?:as directed|as needed|prn)\b/i.test(record.name);
+  const give = (orphan, record) => {
+    record.sig = orphan.sig;
+    for (const extra of orphan.extras) if (!record.extras.includes(extra)) record.extras.push(extra);
+    record.moved = true;
+    orphan.used = true;
+  };
+  const loose = () => records.filter((record) => record.orphan && !record.used);
+  for (;;) {
+    const pairs = [];
+    for (const orphan of loose()) {
+      for (const record of records.filter(waiting)) {
+        const score = orphan.drugHint && orphan.drugHint === record.drugId ? 10 : epicFitScore(record, orphan);
+        if (score > 0) pairs.push({ orphan, record, score, gap: Math.abs(record.idx - orphan.idx) });
+      }
+    }
+    if (!pairs.length) break;
+    pairs.sort((a, b) => b.score - a.score || a.gap - b.gap);
+    give(pairs[0].orphan, pairs[0].record);
+  }
+  // Directions that looked wrong for the medicine right above them, with nowhere better to go, stay with it (and are marked to check).
+  for (const orphan of loose()) if (orphan.under && waiting(orphan.under)) give(orphan, orphan.under);
+  // One medicine without directions and one set of directions without a medicine: they belong together.
+  if (loose().length === 1 && records.filter(waiting).length === 1 && epicFitScore(records.filter(waiting)[0], loose()[0]) === 0) give(loose()[0], records.filter(waiting)[0]);
+
+  for (const record of records.sort((a, b) => a.idx - b.idx)) {
+    if (record.orphan && record.used) continue;
+    const sigText = epicDedupeSig(record.sig);
+    if (record.orphan) {
+      // Directions that fit no medicine are shown on their own line to be sorted out by hand, unless they are only boilerplate.
+      if (!(parseLine(sigText) || {}).frequencyCode && !/\d|\bhalf\b/i.test(sigText)) { out.dropped += 1; continue; }
+      const loose = [sigText, ...record.extras].filter(Boolean).join(" ");
+      if (record.section === "stop" || record.label === "stop") out.stopped.push(loose);
+      else { out.lines.push(loose); out.check.push(loose); }
+      continue;
+    }
+    const entry = epicEntry(record.name, sigText ? [sigText] : [], record.extras);
+    if (record.section === "stop" || record.label === "stop") { out.stopped.push(entry); continue; }
+    const shown = record.notTaking ? `${entry} [patient not taking]` : entry;
+    out.lines.push(shown);
+    if (record.notTaking) out.notTaking.push(entry);
+    if (record.moved) out.check.push(shown);
+  }
   return out;
 }
 
