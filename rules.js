@@ -1596,7 +1596,7 @@ function parseLine(rawLine) {
   // v107: insulin given as different doses through the day ("16 units with breakfast AND 13 units with lunch AND
   // 13 units with dinner") is read as its total for the day, with the split shown: 42 units/day (16 + 13 + 13).
   let insulinSplit = null;
-  if (drug && (drug.classes || []).includes("insulin") && !/sliding scale|\bssi\b|correction|per scale/i.test(stripped)) {
+  if (drug && (drug.classes || []).includes("insulin") && !/sliding scale|\bssi\b|correction|per scale|\bif\b|\bextra\b|\bsugars?\b|\bglucose\b|\b(?:bg|bs|cbg|fsbs)\b|[<>≥≤]|\bover \d|\bincrease\b|\bdecrease\b|\bper \d/i.test(stripped)) {
     const doses = [...stripped.matchAll(/(?:^|[^\d/.-])(\d+(?:\.\d+)?)\s*units?\b(?!\s*\/\s*ml)/gi)].map((m) => Number(m[1]));
     const times = (stripped.match(/\b(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er|meals?|morning|noon|afternoon|evening|bedtime|night|am|pm|q\.?am|q\.?pm|q\.?hs|hs)\b/gi) || []).length;
     // A pen or vial line gives the concentration ("100 unit/mL") before the dose ("Inject 16 units"): the dose is the strength.
@@ -1605,7 +1605,8 @@ function parseLine(rawLine) {
       strength.strengthUnit = "units";
       strength.strengthText = `${doses[0]} units`;
     }
-    if (doses.length >= 2 && /\band\b|\+|,/i.test(stripped) && times >= doses.length) {
+    // A time or meal for each dose; one may be missing when the line was cut short ("… AND 13 units daily").
+    if (doses.length >= 2 && /\band\b|\+|,/i.test(stripped) && times >= Math.max(1, doses.length - 1)) {
       const total = Math.round(doses.reduce((sum, v) => sum + v, 0) * 100) / 100;
       insulinSplit = { total, doses };
       strength.strengthValue = total;
@@ -10094,8 +10095,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "108";
-const APP_RELEASED = "2026-12-17T10:15:00-08:00";
+const APP_VERSION = "109";
+const APP_RELEASED = "2026-12-17T10:25:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11493,11 +11494,15 @@ function epicBulletRows(rows) {
   });
   const bulletCount = rows.filter((l) => EPIC_COL_BULLET_RE.test(l)).length;
   // v108: one medicine wrapped over several lines with no bullets ("insulin lispro (HumaLOG" / "KwikPen…" / "Inject 16 units" / …).
-  const single = blocks.length === 1 && !bulletCount;
-  if (!single && (blocks.length < 3 || blocks.length - 1 < bulletCount)) return null;
-  if (single) {
-    const k = rows.findIndex((l) => EPIC_COL_SIG_RE.test(l));
-    if (k < 1 || rows.slice(k).some((l) => !EPIC_COL_SIG_RE.test(l) && (parseLine(l) || {}).drugId && !/^(?:and|then|with|or)\b/i.test(l))) return null;
+  // v109: any number of medicines, one included. The real safeguard is the check below: every block must be
+  // one medicine's name lines followed by its directions, with no second drug inside it.
+  const single = blocks.length === 1;
+  if (blocks.length - 1 < bulletCount - (EPIC_COL_BULLET_RE.test(rows[0]) ? 1 : 0)) return null;
+  // Each block holds one medicine: after its directions start, no line may name another drug (a different layout).
+  const anotherDrug = (l) => !EPIC_COL_SIG_RE.test(l) && !/^(?:and|then|with|or)\b/i.test(l) && (parseLine(l) || {}).drugId && /\d\s*(?:mg|mcg|g|units?|ml|%)|\b(?:tab|tablet|cap|capsule|caps|pen|soln|inj)\b/i.test(l);
+  for (const block of blocks) {
+    const k = block.findIndex((l) => EPIC_COL_SIG_RE.test(l));
+    if (k < 1 || block.slice(k).some(anotherDrug)) return null;
   }
   const quantities = [];
   const pairs = [];

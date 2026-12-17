@@ -185,5 +185,29 @@
    42
   ],
   "stopped": 0
+ },
+ {
+  "name": "v109 two bulleted insulin pens wrapped over lines; last meal cut off still totals",
+  "text": "insulin glargine vign\n(SEMGLEE PEN) 100 unit/mL (S\nmL) 3ube Insulin Pen\nInject 40 unis\n30 mL\nsubcutaneously daily\n\n\n• insulin lispro (HumaLOG\nKwikPen Insulin) 100 unitmL\nSubO Insulin Pen\nInject 16 units\n45 mL\nsubcutaneously dally with breakfast AND 13 units dally with lunen\nAND 13 units daily\n",
+  "active": [
+   "insulin-glargine|daily",
+   "insulin-lispro|daily"
+  ],
+  "strengths": [
+   40,
+   42
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "v109 one bulleted insulin pen wrapped over lines",
+  "text": "• insulin lispro (HumaLOG\nKwikPen Insulin) 100 unitmL\nSubO Insulin Pen\nInject 16 units\n45 mL\nsubcutaneously dally with breakfast AND 13 units dally with lunen\nAND 13 units daily",
+  "active": [
+   "insulin-lispro|daily"
+  ],
+  "strengths": [
+   42
+  ],
+  "stopped": 0
  }
 ]
