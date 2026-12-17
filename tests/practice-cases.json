@@ -1470,5 +1470,32 @@
    "allergy-side-chain"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N60 tablet counts: 2 x 5 mg oxycodone, half-tab metoprolol",
+  "source": "v99 paste report",
+  "patient": {
+   "age": 70,
+   "sex": "m",
+   "weightKg": 75,
+   "scr": 1.0,
+   "allergiesText": "NKDA",
+   "problems": "Hip fracture",
+   "disposition": "home",
+   "dischargeDate": "2026-12-17"
+  },
+  "pta": [
+   "oxycodone 5 mg 2 tablets q6h prn pain",
+   "metoprolol tartrate 25 mg PO BID"
+  ],
+  "dc": [
+   "oxyCODONE IR 5 mg Tab Take 2 tablets by mouth every 6 hours as needed for pain",
+   "metoprolol tartrate 25 mg Tab Take half tablet by mouth 2 times a day"
+  ],
+  "mustInclude": [
+   "naloxone-coprescribe",
+   "dose-change"
+  ],
+  "mustExclude": []
  }
 ]
