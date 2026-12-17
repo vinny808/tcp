@@ -3103,6 +3103,20 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
       add(renalClarify("renal-allopurinol", med, `Allopurinol at CrCl ${crcl}: confirm a reduced dose`,
         "Per labeling — allopurinol is reduced in renal impairment. The current table should be confirmed before a milligram change. This aid does not assign a new dose."));
     }
+    // v110: Beers 2023 says avoid baclofen at eGFR under 60 (encephalopathy).
+    if (med.drugId === "baclofen" && crcl != null && crcl >= 30 && crcl < 60) {
+      add({
+        ruleId: "renal-baclofen",
+        key: med.drugId,
+        category: "Dose adjustment",
+        severity: "moderate",
+        drug: lineLabel(med),
+        title: `Baclofen at CrCl ${crcl}: Beers says avoid under 60`,
+        why: `${lineLabel(med)} is cleared by the kidney and CrCl is ${crcl} mL/min. Baclofen builds up and can cause confusion, sedation, or encephalopathy.`,
+        recommendation: "CLARIFY whether baclofen is still needed. If it is, use the lowest dose and a longer interval, and tell the facility to watch for confusion or sleepiness.",
+        basis: "AGS Beers Criteria 2023 — avoid baclofen at eGFR under 60; if used, lowest effective dose and monitor for encephalopathy. Per labeling, reduce the dose in renal impairment.",
+      });
+    }
     if (med.drugId === "baclofen" && crcl < 30) {
       add({
         ruleId: "renal-baclofen",
@@ -8218,10 +8232,11 @@ function analyze(input = {}) {
       }
     }
 
-    if (med.drugId === "famotidine" && crcl != null && crcl < 50) {
+    // v110: current famotidine labeling caps the dose at 20 mg/day below CrCl 60 (10 mg/day below 30).
+    if (med.drugId === "famotidine" && crcl != null && crcl < 60) {
       const total = dailyAmount(med);
-      if (total == null || total > 20) {
-        const heavy = crcl < 30 && total != null && total >= 80;
+      if (total == null || total > (crcl < 30 ? 10 : 20)) {
+        const heavy = crcl < 30 && total != null && total >= 40;
         add({
           ruleId: "renal-famotidine",
           key: med.drugId,
@@ -8229,11 +8244,11 @@ function analyze(input = {}) {
           severity: heavy ? "high" : "moderate",
           drug: lineLabel(med),
           title: `Famotidine dose at CrCl ${crcl} mL/min`,
-          why: `CrCl is under 50 mL/min${total != null ? ` and the order is about ${Math.round(total)} mg/day` : ""}. Labeling says to give half the usual dose or extend the interval to every 36–48 hours.`,
+          why: `CrCl is ${crcl} mL/min${total != null ? ` and the order is about ${Math.round(total)} mg/day` : ""}. Labeling caps famotidine at 20 mg/day when CrCl is 30–59 and 10 mg/day under 30 (for most indications).`,
           recommendation: heavy
-            ? "CLARIFY half of this order, or an every-36-to-48-hour interval. Do not leave 40 mg twice daily unchanged at this clearance."
-            : "CLARIFY half the usual dose or an every-36-to-48-hour interval. Write one dose and one interval.",
-          basis: "Per labeling — when creatinine clearance is under 50 mL/min, reduce famotidine to half the dose or give it every 36–48 hours.",
+            ? "CLARIFY a lower dose: no more than 10 mg/day at this clearance for most indications. Do not leave 40 mg twice daily unchanged."
+            : `CLARIFY a dose within ${crcl < 30 ? "10" : "20"} mg/day, for example ${crcl < 30 ? "10 mg once daily" : "20 mg once daily"}, unless the indication's table allows more.`,
+          basis: "Per current famotidine labeling — CrCl 30–60 mL/min: maximum 20 mg/day; under 30 mL/min: maximum 10 mg/day for most indications (older labeling used a CrCl 50 cutoff).",
         });
       }
     }
@@ -9427,6 +9442,33 @@ function analyze(input = {}) {
   applyV88Allergy({ add, patient, dc: dcMeds, flags });
   applyV88MaxDose({ add, patient, dc: dcMeds, crcl, flags });
   applyV89Rules({ add, patient, dc: dcMeds, snf, flags });
+  // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
+  if (crcl != null && crcl < 60) {
+    const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
+    const seen = new Set();
+    const items = dcMeds.filter((med) => {
+      const note = RENAL_NOTES[med.drugId];
+      // Drugs with their own kidney dose check (rule: true) or a kidney dose table were already checked; list the rest.
+      const checked = note && (note.rule === true || (Array.isArray(note.renal) && note.renal.length) || (MAX_DOSE[med.drugId] && (MAX_DOSE[med.drugId].renal || []).length));
+      if (!note || checked || covered.has(med.drugId) || seen.has(med.drugId)) return false;
+      seen.add(med.drugId);
+      return true;
+    });
+    if (items.length) {
+      add({
+        ruleId: "renal-review-60",
+        key: items.map((med) => med.drugId).join("+"),
+        category: "Dose adjustment",
+        severity: "moderate",
+        drug: items.map((med) => med.label).join(", "),
+        title: `CrCl ${crcl}: confirm the dose of ${items.length} kidney-cleared medicine${items.length === 1 ? "" : "s"}`,
+        why: `CrCl is under 60 mL/min. These discharge medicines are cleared by the kidney and have no other flag yet: ${items.map((med) => `${lineLabel(med)} (${RENAL_NOTES[med.drugId].note})`).join(" · ")}`,
+        recommendation: "Check each dose against its kidney cutoff above. Nothing to change if the dose already fits the CrCl band.",
+        basis: "Renal dose check at CrCl under 60 mL/min. Cutoffs are each drug's labeling; the aid lists them here so none is missed.",
+        rank: 3,
+      });
+    }
+  }
   tidyV80Flags(flags, patient);
 
   sortFlags(flags);
@@ -9777,7 +9819,7 @@ const MAX_DOSE = {
   clonidine: { daily: 2.4 },
   terazosin: { daily: 20 },
   digoxin: { daily: 0.25, older: { age: 65, daily: 0.125 }, renal: [{ below: 30, daily: 0.125 }], note: "Beers: avoid more than 0.125 mg/day for AF or HF." },
-  famotidine: { daily: 80, renal: [{ below: 50, daily: 20 }] },
+  famotidine: { daily: 80, renal: [{ below: 60, daily: 20 }, { below: 30, daily: 10 }] },
   ondansetron: { daily: 24 },
   metoclopramide: { daily: 40, renal: [{ below: 61, daily: 20 }, { below: 15, daily: 10 }], note: "Older adults: start 5 mg four times daily. Do not use longer than 12 weeks (tardive dyskinesia). Beers: avoid unless gastroparesis." },
   diphenhydramine: { daily: 300 },
@@ -10095,8 +10137,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "109";
-const APP_RELEASED = "2026-12-17T10:25:00-08:00";
+const APP_VERSION = "110";
+const APP_RELEASED = "2026-12-17T15:10:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);

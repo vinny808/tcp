@@ -1497,5 +1497,57 @@
    "dose-change"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N61 CrCl 55: famotidine over 20 mg/day, baclofen (Beers), allopurinol listed for review",
+  "source": "v110",
+  "patient": {
+   "age": 82,
+   "sex": "m",
+   "weightKg": 75,
+   "scr": 1.1,
+   "allergiesText": "NKDA",
+   "problems": "Gout, muscle spasm",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-18"
+  },
+  "pta": [],
+  "dc": [
+   "famotidine 20 mg PO BID",
+   "baclofen 10 mg PO TID",
+   "allopurinol 300 mg PO daily"
+  ],
+  "mustInclude": [
+   "renal-famotidine",
+   "renal-baclofen",
+   "renal-review-60"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N62 CrCl above 60: no under-60 kidney flags",
+  "source": "v110",
+  "patient": {
+   "age": 60,
+   "sex": "m",
+   "weightKg": 90,
+   "scr": 0.8,
+   "allergiesText": "NKDA",
+   "problems": "Gout",
+   "disposition": "home",
+   "dischargeDate": "2026-12-18"
+  },
+  "pta": [],
+  "dc": [
+   "famotidine 20 mg PO BID",
+   "baclofen 10 mg PO TID",
+   "allopurinol 300 mg PO daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "renal-famotidine",
+   "renal-baclofen",
+   "renal-review-60"
+  ]
  }
 ]
