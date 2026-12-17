@@ -11452,10 +11452,11 @@ function epicColumns(raw) {
     if (i === 0 || EPIC_COL_BULLET_RE.test(l)) names.push(l.replace(EPIC_COL_BULLET_RE, ""));
     else names[names.length - 1] += ` ${l}`;
   });
+  const quantities = [];
   const gather = (split) => {
     const sigs = [];
     for (const row of sigRows) {
-      if (EPIC_COL_QTY_RE.test(row)) continue;
+      if (EPIC_COL_QTY_RE.test(row)) { if (split) quantities.push(row); continue; }
       const pieces = split ? row.split(/\s+(?=(?:Take|Inject|Inhale|Apply|Place|Use|Instill|Give|Dissolve|Chew|Insert|Unwrap)\s+(?:\d|by|and|one|two|half|as)\b)/) : [row];
       pieces.forEach((piece, k) => {
         if (EPIC_COL_SIG_RE.test(piece) && (k > 0 || !sigs.length || /^[A-Z]/.test(piece))) sigs.push(piece);
@@ -11472,7 +11473,7 @@ function epicColumns(raw) {
   // Sanity check: a dose form that contradicts its directions (a capsule given as "tablets") means the order slipped.
   const misfits = pairs.filter((pair) => epicFitScore({ name: pair.name }, { sig: [pair.sig], cells: [] }) < 0).map((pair) => `${pair.name} ${pair.sig}`);
   if (misfits.length > 1) return null;
-  return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: misfits };
+  return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: misfits, quantities };
 }
 
 /** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], check: string[], dropped: number }} */
@@ -11482,6 +11483,8 @@ function readEpicPaste(text) {
   const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0, leftOut: [] };
   // v104: remember each dropped line for the preview's "lines left out" row. Recording never changes what is read.
   const dropLine = (text) => { if (String(text || "").trim()) out.leftOut.push({ text: String(text).trim(), reason: leftOutReason(text, "epic") }); };
+  // v105: dispense quantities removed while pairing a column-by-column paste still show in "lines left out".
+  if (columns) for (const qty of columns.quantities) { out.leftOut.push({ text: qty, reason: "Rx detail" }); out.dropped += 1; }
   if (!out.epic) return out;
   let section = "";
   let label = "";
