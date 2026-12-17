@@ -176,5 +176,22 @@
     ],
     "stopped": 2,
     "check": 0
+  },
+  "columns-names-then-sigs.txt": {
+    "meds": [
+      "insulin-glargine|daily",
+      "insulin-lispro|daily",
+      "tacrolimus|qpm",
+      "mycophenolate|bid",
+      "amlodipine|bid",
+      "warfarin|",
+      "aspirin|daily",
+      "prednisone|qam",
+      "atorvastatin|qpm",
+      "tacrolimus|bid",
+      "acetaminophen|tid"
+    ],
+    "stopped": 0,
+    "check": 0
   }
 }
