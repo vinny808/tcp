@@ -1598,7 +1598,7 @@ function parseLine(rawLine) {
   let insulinSplit = null;
   if (drug && (drug.classes || []).includes("insulin") && !/sliding scale|\bssi\b|correction|per scale/i.test(stripped)) {
     const doses = [...stripped.matchAll(/(?:^|[^\d/.-])(\d+(?:\.\d+)?)\s*units?\b(?!\s*\/\s*ml)/gi)].map((m) => Number(m[1]));
-    const times = (stripped.match(/\b(?:breakfast|lunch|dinner|supper|meals?|morning|noon|afternoon|evening|bedtime|night|am|pm|q\.?am|q\.?pm|q\.?hs|hs)\b/gi) || []).length;
+    const times = (stripped.match(/\b(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er|meals?|morning|noon|afternoon|evening|bedtime|night|am|pm|q\.?am|q\.?pm|q\.?hs|hs)\b/gi) || []).length;
     // A pen or vial line gives the concentration ("100 unit/mL") before the dose ("Inject 16 units"): the dose is the strength.
     if (doses.length === 1 && new RegExp(`\\b${strength.strengthValue}\\s*units?\\s*\\/\\s*ml`, "i").test(stripped) && doses[0] !== strength.strengthValue) {
       strength.strengthValue = doses[0];
@@ -10094,8 +10094,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "107";
-const APP_RELEASED = "2026-12-17T10:00:00-08:00";
+const APP_VERSION = "108";
+const APP_RELEASED = "2026-12-17T10:15:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11491,7 +11491,14 @@ function epicBulletRows(rows) {
     if (i === 0 || EPIC_COL_BULLET_RE.test(l)) blocks.push([l.replace(EPIC_COL_BULLET_RE, "")]);
     else blocks[blocks.length - 1].push(l);
   });
-  if (blocks.length < 3 || blocks.length - 1 < rows.filter((l) => EPIC_COL_BULLET_RE.test(l)).length) return null;
+  const bulletCount = rows.filter((l) => EPIC_COL_BULLET_RE.test(l)).length;
+  // v108: one medicine wrapped over several lines with no bullets ("insulin lispro (HumaLOG" / "KwikPen…" / "Inject 16 units" / …).
+  const single = blocks.length === 1 && !bulletCount;
+  if (!single && (blocks.length < 3 || blocks.length - 1 < bulletCount)) return null;
+  if (single) {
+    const k = rows.findIndex((l) => EPIC_COL_SIG_RE.test(l));
+    if (k < 1 || rows.slice(k).some((l) => !EPIC_COL_SIG_RE.test(l) && (parseLine(l) || {}).drugId && !/^(?:and|then|with|or)\b/i.test(l))) return null;
+  }
   const quantities = [];
   const pairs = [];
   for (const block of blocks) {
@@ -11505,7 +11512,7 @@ function epicBulletRows(rows) {
     }
     pairs.push({ name: block.slice(0, k).join(" ").replace(/\s+/g, " ").trim(), sig: sig.join(" ").replace(/\s+/g, " ").trim() });
   }
-  if (pairs.filter((pair) => (parseLine(pair.name) || {}).drugId).length < pairs.length - 1) return null;
+  if (pairs.filter((pair) => (parseLine(pair.name) || {}).drugId).length < (single ? 1 : pairs.length - 1)) return null;
   return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: [], quantities };
 }
 
@@ -11553,7 +11560,7 @@ function epicColumns(raw) {
 function readEpicPaste(text) {
   const columns = epicColumns(String(text || "").replace(/\r\n?/g, "\n"));
   const raw = columns ? columns.text : String(text || "").replace(/\r\n?/g, "\n");
-  const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0, leftOut: [] };
+  const out = { epic: !!columns || epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0, leftOut: [] };
   // v104: remember each dropped line for the preview's "lines left out" row. Recording never changes what is read.
   const dropLine = (text) => { if (String(text || "").trim()) out.leftOut.push({ text: String(text).trim(), reason: leftOutReason(text, "epic") }); };
   // v105: dispense quantities removed while pairing a column-by-column paste still show in "lines left out".
