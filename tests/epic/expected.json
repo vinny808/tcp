@@ -210,5 +210,12 @@
     ],
     "stopped": 0,
     "check": 0
+  },
+  "single-wrapped-insulin.txt": {
+    "meds": [
+      "insulin-lispro|daily"
+    ],
+    "stopped": 0,
+    "check": 0
   }
 }

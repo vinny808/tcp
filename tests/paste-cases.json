@@ -174,5 +174,16 @@
    88
   ],
   "stopped": 0
+ },
+ {
+  "name": "v108 one insulin order wrapped over several lines totals the day",
+  "text": "insulin lispro (HumaLOG\nKwikPen Insulin) 100 unitmL\nSubO Insulin Pen\nInject 16 units\n45 mL\nsubcutaneously dally with breakfast AND 13 units dally with lunen\nAND 13 units daily with dinner.\n",
+  "active": [
+   "insulin-lispro|daily"
+  ],
+  "strengths": [
+   42
+  ],
+  "stopped": 0
  }
 ]
