@@ -1455,6 +1455,26 @@ function findFormRange(line) {
   return { min, max, unit };
 }
 
+/* v99: "5 mg tab, take 2 tablets" is a 10 mg dose. Returns how many tablets, capsules,
+   suppositories, or patches make one dose, or null when the line gives no single count. */
+const COUNT_WORDS = { one: 1, two: 2, three: 3, four: 4, half: 0.5, "one-half": 0.5, "1/2": 0.5, "½": 0.5, "one and a half": 1.5, "1 1/2": 1.5, "1.5": 1.5 };
+function findUnitCount(line) {
+  const text = String(line || "");
+  const n = "(1 1\\/2|one and a half|one-half|half|1\\/2|½|one|two|three|four|\\d+(?:\\.\\d+)?)";
+  const re = new RegExp(`(?:^|[^\\w./-])${n}\\s*(?:of\\s+an?\\s+|an?\\s+)?(tabs?|tablets?|caps?|capsules?|suppositor(?:y|ies)|patch(?:es)?)\\b`, "gi");
+  const counts = [];
+  let m;
+  while ((m = re.exec(text))) {
+    const before = text.slice(Math.max(0, m.index - 12), m.index + 1);
+    if (/(?:-|–|to|or)\s*$/i.test(before.replace(/\d+(?:\.\d+)?\s*$/, ""))) continue;
+    const word = m[1].toLowerCase();
+    const value = COUNT_WORDS[word] != null ? COUNT_WORDS[word] : Number(word);
+    if (value > 0 && value <= 10) counts.push(value);
+  }
+  const distinct = [...new Set(counts)];
+  return distinct.length === 1 ? distinct[0] : null;
+}
+
 function findDuration(line) {
   const out = { durationDays: null, durationDoses: null, durationText: "", untilText: "" };
   let timed = line.match(/\b(\d+)\s+more\s+(day|days|week|weeks)\b/i)
@@ -1572,6 +1592,27 @@ function parseLine(rawLine) {
   const frequency = findFrequency(stripped);
   const route = findRoute(stripped);
   const formRange = findFormRange(stripped);
+  // v99: scale a per-tablet strength by the number taken per dose.
+  if (!formRange && strength.strengthValue != null && !strength.strengthRange && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit)) {
+    const count = findUnitCount(stripped);
+    const unitRe = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${strength.strengthUnit === "units" ? "units?" : strength.strengthUnit}\\b`, "gi");
+    const amounts = new Set((stripped.match(unitRe) || []).map((t) => parseFloat(t)));
+    const stated = /\btotal\b/i.test(stripped) || amounts.size > (strength.pairText ? 2 : 1);
+    // When the line also states the dose ("take 10 mg (2 tabs)", "(10 mg total)"), use it only if it matches the count.
+    const product = count ? Math.round(strength.strengthValue * count * 1000) / 1000 : null;
+    if (count && count !== 1 && (!stated || amounts.has(product))) {
+      const r = (v) => Math.round(v * 1000) / 1000;
+      const each = strength.pairText || `${strength.strengthValue} ${strength.strengthUnit}`;
+      strength.unitStrength = strength.strengthValue;
+      strength.unitsPerDose = count;
+      strength.strengthValue = r(strength.strengthValue * count);
+      if (strength.strengthHigh != null) strength.strengthHigh = r(strength.strengthHigh * count);
+      if (strength.apapMg != null) strength.apapMg = r(strength.apapMg * count);
+      if (strength.pairText) strength.pairText = `${strength.strengthValue}/${strength.strengthHigh != null ? strength.strengthHigh : strength.apapMg}`;
+      const shown = strength.pairText ? `${strength.pairText} ${strength.strengthUnit}` : `${strength.strengthValue} ${strength.strengthUnit}`;
+      strength.strengthText = `${shown} (${count === 0.5 ? "½" : count} × ${strength.pairText ? each.replace(/ .*/, "") + " " + strength.strengthUnit : each})`;
+    }
+  }
   const duration = findDuration(stripped);
   const prn = findPrn(stripped);
   const calendar = findCalendar(stripped);
@@ -9943,8 +9984,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "98";
-const APP_RELEASED = "2026-12-16T18:30:00-08:00";
+const APP_VERSION = "99";
+const APP_RELEASED = "2026-12-16T17:55:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
