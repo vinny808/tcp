@@ -1317,6 +1317,8 @@ function cleanQuotes(s) {
 }
 
 function findFrequency(line) {
+  // v104: dictated notes write intervals with periods ("q.6h.", "q.4h. p.r.n.", "q.h.s.").
+  line = String(line || "").replace(/\bq\.\s*(\d+)\s*h(?:rs?|ours?)?\b\.?/gi, "q$1h").replace(/\bq\.h\.s\.?(?![a-z])/gi, "qhs").replace(/\bq\.a\.m\.?(?![a-z])/gi, "qam");
   for (const rule of FREQ_RULES) {
     const m = rule.re.exec(line);
     if (m) return rule.map(m);
@@ -1349,6 +1351,8 @@ function findRoute(line) {
 }
 
 function findStrength(line, drug) {
+  // v104: ".05 mg" is 0.05 mg, never 5 mg.
+  line = String(line || "").replace(/(^|[^\d.])\.(\d+)(?=\s*(?:mg|mcg|g|units?|unit|meq|iu|ml|%))/gi, (all, lead, digits) => lead + "0." + digits);
   const out = {
     strengthValue: null,
     strengthUnit: "",
@@ -1612,7 +1616,7 @@ function parseLine(rawLine) {
     dosesPerDay: dosePack && !frequency.code ? null : frequency.perDay,
     prn: prn.prn,
     indication: String(prn.indication || "").replace(/\[[^\]]*\]/g, "").replace(/["'\u201c\u201d]+/g, "").trim(),
-    notTaking: /\[patient not taking\]|\bpatient not taking\b/i.test(stripped),
+    notTaking: /\[patient not taking\]|\bpatient not taking\b|\b(?:pt|patient)\s+(?:stopped|quit|no longer tak\w*)\b|\bno longer taking\b|\bstopped taking\b/i.test(stripped),
     takingDifferently: /\[patient taking differently\]|\btaking differently\b/i.test(stripped),
     ...duration,
     ...calendar,
@@ -1658,8 +1662,125 @@ function looksLikeNewDrug(segment) {
   return /\d+(?:\.\d+)?\s*(?:mg|mcg|g|units?|ml|%)\b/i.test(text);
 }
 
+/* v104: a numbered list written on one line, as in a dictated discharge summary
+   ("DISCHARGE MEDICATIONS: 1. Metoprolol 25 mg p.o. b.i.d. 2. Simvastatin 20 mg p.o. daily.").
+   Splits at "2.", "3.", ... only when the numbers run in order (a new list may restart at 1),
+   drops a leading or trailing header that ends in a colon and names no medicine, and returns
+   the line unchanged when it holds fewer than two numbered items. */
+function splitNumberedInline(line) {
+  const text = String(line || "");
+  const found = [];
+  const re = /(^|[\s.;:,])(\d{1,2})[.)]\s+(?=[A-Za-z])/g;
+  let m;
+  while ((m = re.exec(text))) found.push({ num: Number(m[2]), at: m.index + m[1].length, end: m.index + m[0].length });
+  const marks = [];
+  found.forEach((mark, i) => {
+    const prev = marks.length ? marks[marks.length - 1].num : null;
+    const runsOn = found[i + 1] && found[i + 1].num === mark.num + 1;
+    if (prev === null ? mark.num <= 2 || mark.at === 0 || runsOn : mark.num === prev + 1 || (mark.num === 1 && runsOn)) marks.push(mark);
+  });
+  // Only numbers that start a medicine split the line, so a numbered taper or set of steps stays with its medicine.
+  const startsMed = (mark, i) => !!lookupInText(text.slice(mark.end, i + 1 < marks.length ? marks[i + 1].at : text.length));
+  const keep = marks.filter(startsMed);
+  marks.length = 0;
+  marks.push(...keep);
+  if (marks.length < 2) return [text];
+  const header = /[.;,]?\s*(?:[A-Za-z][A-Za-z ,/&-]{0,40}\s)?(?:medications?|medicines?|meds)\b[A-Za-z ,/&-]{0,30}:\s*$/i;
+  const pieces = [];
+  const prefix = text.slice(0, marks[0].at).trim();
+  if (prefix && (lookupInText(prefix) || !/:\s*$|\b(?:medications?|medicines?|meds)\b/i.test(prefix))) pieces.push(prefix);
+  marks.forEach((mark, i) => {
+    const piece = text.slice(mark.end, i + 1 < marks.length ? marks[i + 1].at : text.length).replace(header, "").trim();
+    if (piece) pieces.push(piece);
+  });
+  return pieces;
+}
+
+/* v104: lines in a pasted list that are not medicines: an allergy line, a column header row,
+   or a short heading ending in a colon ("Home meds:", "Current Medications"). */
+function isMedListHeading(line) {
+  const text = String(line || "").trim();
+  if (!text) return false;
+  if (/^(?:allerg(?:y|ies)|drug allerg(?:y|ies)|nkda\b|no known (?:drug )?allerg)/i.test(text)) return true;
+  if (/^(?:medications?|medicines?|drugs?)(?: name)?\b.*\b(?:dose|how much|how often|frequency|directions|instructions|sig|reason|indication)\b/i.test(text) && !lookupInText(text.replace(/^\S+/, ""))) return true;
+  if (lookupInText(text)) return false;
+  return /^(?:(?:current|home|outpatient|active|discharge|your|daily)\s+)*(?:medications?|meds|medicines?)(?:\s+list)?:?$/i.test(text)
+    || (/:$/.test(text) && text.split(/\s+/).length <= 6);
+}
+
+/* v104: fax and OCR misreads in a pasted line: "1O MG" -> "10 MG", "DAlLY" -> "DAILY" (an "l" between capitals; "KCl" stays), "TAKE l TAB" -> "TAKE 1 TAB", "P0" -> "PO". */
+function repairPasteOcr(line) {
+  return String(line || "")
+    .replace(/\b[\dO]*\d[\dO]*(?=\s*(?:mg|mcg|meq|units?|ml)\b)/gi, (num) => num.replace(/O/gi, "0"))
+    .replace(/(?<=[A-Z])l(?=[A-Z])/g, "I")
+    .replace(/\b(TAKE|GIVE|INHALE|APPLY|INSTILL)\s+l\s+(?=TAB|CAP|PUFF|PATCH|DROP|SPRAY)/gi, "$1 1 ")
+    .replace(/\bP0\b/g, "PO");
+}
+
+/* v104: several medicines run together on one line with no separators
+   ("lisinopril 10mg daily amlodipine 5mg daily", or a copied table whose columns collapsed).
+   Splits before a medicine name that has its own dose with a unit, and only once the text before it
+   already names a medicine and a dose. Never splits after "-", "/", "+", "and", "with". */
+function splitRunOnDrugs(line) {
+  const text = String(line || "");
+  const unitDose = /\d\s*(?:mg|mcg|g|units?|meq|ml|%)(?![A-Za-z])/i;
+  const startsWithDose = /^\S+(?:\s+\(?[A-Za-z][\w-]*\)?){0,3}?\s+\.?\d[\d.,]*\s*(?:mg|mcg|g|units?|meq|ml|%)(?![A-Za-z])/i;
+  const joiner = /(?:[-/+&]|\b(?:and|with|plus|w\/|or|of|on|for|in|then|after|before|via|per))$/i;
+  const cuts = [];
+  let from = 0;
+  const gap = /\s+(?=[A-Za-z])/g;
+  let m;
+  while ((m = gap.exec(text))) {
+    const at = m.index + m[0].length;
+    const before = text.slice(from, m.index);
+    const rest = text.slice(at);
+    if (!unitDose.test(before) || joiner.test(before) || !startsWithDose.test(rest)) continue;
+    if (!startsWithDrug(rest) || !lookupInText(before)) continue;
+    cuts.push(at);
+    from = at;
+  }
+  if (!cuts.length) return [text];
+  return [0, ...cuts].map((start, i) => text.slice(start, i + 1 < cuts.length + 1 ? cuts[i] : text.length).trim()).filter(Boolean);
+}
+
+/* v104: pasted lines that are not medicines. Clinical context is left out even when it names a drug
+   ("PMH: ... hx warfarin bleed", "Labs: INR 2.3"); prescription and pharmacy details only when no drug is named. */
+const PASTE_CONTEXT_RE = /^(?:allerg|pmh\b|past medical|problem list|problems?\s*:|dx\s*:|diagnos[ie]s\s*:|hx\s*:|history\s*:|labs?\s*:|vitals?\s*:|bp\s*\d{2,3}\/\d{2,3})/i;
+const PASTE_DETAIL_RE = /^(?:disp(?:ense)?\b|qty\b|quantity\b|refills?\b|rf\s*:|ndc\b|prescriber\b|prescribed by\b|ordered by\b|provider\s*:|pharmacy\s*:|phone\b|fax\b|npi\b|dea\b|page \d+|#{2,}|[-=_*]{3,}|end of (?:list|report)|reviewed by\b|last (?:filled|fill|dispensed)\b|printed\b)/i;
+// Rows that belong to the medicine above them: "Sig: ...", a sliding-scale row, a taper day.
+const PASTE_SIG_ROW_RE = /^(?:sig\s*:|(?:bg|bs|cbg|fsbs|glucose|blood sugar)\b|[<>≥≤]\s*\d|\d{2,3}\s*[-–]\s*\d{2,3}\s*:|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s|day\s*\d+\s*[-:]|\d{1,2}\/\d{1,2}\s*:)/i;
+const PASTE_SIG_WORD_RE = /^(?:by|po|p\.o\.|daily|twice|once|at|with|for|as|every|q\.?\d|take|then|tabs?|tablets?|caps?|capsules?|before|after|nightly|bedtime|prn|until|x\s*\d)\b|^\d+(?:\.\d+)?\s*(?:tabs?|tablets?|caps?|capsules?|puffs?|drops?|units?)\b/i;
+const PASTE_WHOLE_WORD_RE = /^(?:mg|mcg|g|ml|units?|meq|tabs?|tablets?|caps?|capsules?|daily|po|bid|tid|qid|prn|qhs|nightly|bedtime|day|week|hours?)$/i;
+
+/** v104: tidy the lines of a plain (non-Epic) paste: drop non-medicine lines, put broken lines back together. */
+function tidyPasteParts(parts) {
+  const out = [];
+  const score = (t) => { const m = parseLine(t) || {}; return (m.drugId ? 4 : 0) + (m.strengthValue != null ? 2 : 0) + (m.frequencyCode ? 2 : 0); };
+  for (const raw of parts) {
+    const part = repairPasteOcr(raw).replace(/\s+/g, " ").trim();
+    if (!part || PASTE_CONTEXT_RE.test(part)) continue;
+    const named = !!lookupInText(part);
+    if (!named && PASTE_DETAIL_RE.test(part)) continue;
+    const prev = out.length ? out[out.length - 1] : null;
+    if (!named && prev) {
+      const open = !(parseLine(prev) || {}).frequencyCode;
+      const lastWord = (prev.match(/(\S+)$/) || ["", ""])[1];
+      const midWord = (/[A-Za-z]$/.test(prev) && /^[a-z]/.test(part) && !PASTE_WHOLE_WORD_RE.test(lastWord)) || (/\d$/.test(prev) && /^\d/.test(part));
+      const joined = midWord ? prev + part : "";
+      if (open && joined && score(joined) > score(prev)) { out[out.length - 1] = joined; continue; }
+      if (PASTE_SIG_ROW_RE.test(part) || (open && PASTE_SIG_WORD_RE.test(part))) { out[out.length - 1] = prev + " " + part; continue; }
+    }
+    out.push(part);
+  }
+  return out;
+}
+
 /** Split a comma list of drugs without breaking 1,000 or 5,325. */
 function splitCommaDrugs(line) {
+  const numbered = splitNumberedInline(line);
+  if (numbered.length > 1) return numbered.flatMap((piece) => splitCommaDrugs(piece));
+  const runOn = splitRunOnDrugs(line);
+  if (runOn.length > 1) return runOn.flatMap((piece) => splitCommaDrugs(piece));
   const parts = [];
   let start = 0;
   const text = String(line || "");
@@ -9905,8 +10026,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "103";
-const APP_RELEASED = "2026-12-16T23:40:00-08:00";
+const APP_VERSION = "104";
+const APP_RELEASED = "2026-12-17T01:15:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11046,7 +11167,7 @@ function applyV85Rules({ add, patient, pta, dc, crcl, snf }) {
    - Uses the "(X mg total)" dose from the sig as the order dose.
    - Drops prescriber names, pharmacy blocks, headers, and last-dose timestamps. */
 const EPIC_NUMBER_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|twenty|twenty-four|thirty|forty-eight|seventy-two";
-const EPIC_SECTION_RE = /^(?:scheduled|prn|continuous|infusions?|as needed)\s*(?:medications?|infusions?)?$|^(start|change|continue|stop)\b.*\bmedications?\b|^(?:stop|start)\s+taking\b|^change how you take\b|^continue taking\b|^(?:your )?(?:current )?medications?(?: list| are)?:?$|^your medication list$|^your current medications are$|^prior to admission medications?$|^discharge medications?$|^home medications?$|^medications? (?:at|on) discharge$|^new medications?$|^changed medications?$|^stopped medications?$|^unchanged medications?$/i;
+const EPIC_SECTION_RE = /^(?:scheduled|prn|continuous|infusions?|as needed)\s*(?:medications?|infusions?)?$|^(start|change|continue|stop)\b.*\bmedications?\b|^(?:stop|start)\s+taking\b|^change how you take\b|^continue taking\b|^(?:your )?(?:current )?medications?(?: list| are)?:?$|^your medication list$|^your current medications are$|^prior to admission medications?$|^discharge medications?$|^home medications?$|^medications? (?:at|on) discharge$|^new medications?$|^changed medications?$|^stopped medications?$|^unchanged medications?$|^(?:discontinued|ceased) (?:medications?|medicines?):?$|^(?:medications?|medicines?) (?:to stop|discontinued|stopped):?$/i;
 const EPIC_DROP_RE = /^(?:commonly known as|started by|stopped by|changed by|prescribed by|ordered by|authorized by|what changed|last time this was given|last dose|next dose due|ask your doctor|where to get your medications|these medications were sent|hours:|phone:|fax:|address:|pharmacy:|refills?:|disp(?:ense)?:|quantity:|rfl:|qty:|end date:|patient (?:is )?not taking|taking\??|not taking|taking differently|medication\s*$|sig\s*$|instructions\s*$|details\s*$|reason for (?:change|stopping)|indications?:|notes? to patient|^\d{1,2}\/\d{1,2}\/\d{2,4}(?:\s+(?:at\s+)?\d{1,4}(?::\d{2})?\s*(?:am|pm)?)?$)/i;
 const EPIC_ORDER_LINE_RE = /^([\d.,]+(?:\s*-\s*[\d.,]+)?\s*(?:mg|mcg|g|units?|meq|ml(?:\/hr)?|puffs?|drops?|tablets?|capsules?|patch(?:es)?|sprays?|applications?))\s*,\s*([A-Za-z\- ]+?)\s*,\s*(.+)$/i;
 const EPIC_ROUTES = { oral: "PO", intravenous: "IV", subcutaneous: "subQ", intramuscular: "IM", inhalation: "inhaled", topical: "topical", rectal: "PR", sublingual: "SL", transdermal: "transdermal", "per g-tube": "per tube", "per ng tube": "per tube", "per tube": "per tube", "per j-tube": "per tube", ophthalmic: "ophthalmic", nasal: "nasal", "both eyes": "ophthalmic", "each nostril": "nasal" };
@@ -11064,12 +11185,18 @@ function epicOrderLine(line, nameLine) {
 }
 const EPIC_SIG_START_RE = /^(?:dosage:\s*)?(?:take|inject|inhale|apply|place|use|instill|give|dissolve|chew|insert|spray|administer|infuse|swish|unwrap|remove|put|mix|drink|nebulize|1 (?:tab|cap)|one (?:tab|cap))\b/i;
 
+// v104: directions on their own line without a leading verb ("1 tablet by mouth daily"), under a product line.
+const EPIC_BARE_SIG_RE = /^(?:\d+(?:\.\d+)?|½|¼|one|two|half(?: a)?)\s*(?:tablets?|tabs?|capsules?|caps?|puffs?|drops?|patch(?:es)?|units?|ml|sprays?)\b.*\b(?:by mouth|orally|daily|twice|times|every|at bedtime|nightly|as needed|weekly)\b/i;
+const EPIC_STOP_HEADING_RE = /^(?:discontinued|ceased|stopped) (?:medications?|medicines?):?$|^(?:medications?|medicines?) (?:to stop|discontinued|stopped):?$/i;
+
 function epicLooksLike(text) {
   const t = String(text || "");
   // v102: the Prior to Arrival screen, and any list where a product line is followed by its "Take ..." line.
   if (/last dose:\s|received from:|\bdisp-\s*\d|last dispensed?:|note written \d|refills?:\s*\d+ of \d+|prior to arrival/i.test(t)) return true;
   const rows = t.split("\n").map((l) => l.trim()).filter(Boolean);
-  if (rows.some((l, i) => i > 0 && EPIC_SIG_START_RE.test(l) && !EPIC_SIG_START_RE.test(rows[i - 1])
+  // v104: a "Discontinued medications" heading on its own line, so the medicines under it are kept out of the active list.
+  if (rows.some((l) => EPIC_STOP_HEADING_RE.test(l))) return true;
+  if (rows.some((l, i) => i > 0 && (EPIC_SIG_START_RE.test(l) || EPIC_BARE_SIG_RE.test(l)) && !EPIC_SIG_START_RE.test(rows[i - 1]) && !EPIC_BARE_SIG_RE.test(rows[i - 1])
     && /\d\s*(?:mg|mcg|g|units?|meq|ml|%)\b|\b(?:tablets?|capsules?|caps?|tabs?|solution|inhaler|cream|ointment|patch|suspension|injection)\b/i.test(rows[i - 1]))) return true;
   return EPIC_ORDER_LINE_RE.test(String(text || "").split("\n").map((l) => l.trim()).find((l) => EPIC_ORDER_LINE_RE.test(l)) || "") || /scheduled medications|prn medications|continuous infusions|commonly known as:|discharge instructions\/avs|morning\s+afternoon\s+evening|\bas needed\s*$|\b(?:start|stop|continue) taking these medications|change how you take|\d+\s*\((?:one|two|three|four|six|eight|twelve)\)|\(\d+(?:\.\d+)?\s*(?:mg|mcg|g|units?)\s+total\)|\t/i.test(t);
 }
@@ -11298,12 +11425,14 @@ function readEpicPaste(text) {
     if (!line || EPIC_SIG_START_RE.test(line) || EPIC_KIT_RE.test(line)) return false;
     // v100: a known drug starts a new medicine even when the whole order is on one line ("Lisinopril 10 mg daily").
     if ((parseLine(line) || {}).drugId) return true;
+    // v104: an unknown product written with its own dose ("Calcium 600 mg daily", "St. John's wort 300 mg daily") is its own medicine, not more directions for the one above.
+    if (/^[A-Z][A-Za-z'.-]+(?:\s+[A-Za-z'.-]+){0,3}\s+\d[\d,.]*\s*(?:mg|mcg|g|units?|meq|ml|%)(?![A-Za-z])/.test(line) && !/^(?:max|maximum|total|dose|do|then|start|stop|until|for|take|give|each|every|use|inject|apply|inhale|instill|place|dissolve|chew|hold|if|may|not|no|daily|patient|last|next|after|before|with|on|in|at|change|increase|decrease|reduce|resume|continue)\b/i.test(line)) return true;
     if (line.length > 70 || !/[A-Za-z]{3}/.test(line) || /[.:;]$/.test(line) || /\b(?:by mouth|every|daily|as needed|times a day)\b/i.test(line)) return false;
     // v102: a row the screen marks as a medicine (Reordered, Taking buttons) is kept even when its name cannot be read, so it shows up to be checked.
     if (EPIC_ROW_MARK_RE.test(sourceLines[idx] || "") && EPIC_FORM_RE.test(line) && /^[A-Za-z]/.test(line)) return true;
     // An unknown product counts as a medication when Epic's next line is its "Commonly known as", generic name, kit note, or sig.
     const next = lines.slice(idx + 1).find((l) => l && !EPIC_GRID_CELL_RE.test(l) && !EPIC_STRAY_CELL_RE.test(l));
-    return !!next && (/^(?:commonly known as|generic drug):/i.test(next) || EPIC_KIT_RE.test(next) || EPIC_SIG_START_RE.test(next));
+    return !!next && (/^(?:commonly known as|generic drug):/i.test(next) || EPIC_KIT_RE.test(next) || EPIC_SIG_START_RE.test(next) || EPIC_BARE_SIG_RE.test(next));
   };
   for (let idx = 0; idx < lines.length; idx += 1) {
     let line = lines[idx];
@@ -11312,9 +11441,11 @@ function readEpicPaste(text) {
       // Medication table row: name, sig, and other cells (last dose, taking status).
       const cells = line.split("\t").map((cell) => cell.trim());
       if (/^(?:medication|name|drug)$/i.test(cells[0]) || !cells[0]) { out.dropped += 1; continue; }
-      const notTaking = cells.slice(2).some((cell) => /^not taking$/i.test(cell));
+      // v104: "Patient not taking: reported 12/1" and "Not Taking: patient choice" count too; a Discontinued/Stopped status cell sets the row aside.
+      const notTaking = cells.slice(2).some((cell) => /^(?:patient\s+)?not taking\b/i.test(cell));
+      const discontinued = cells.slice(2).some((cell) => /^(?:discontinued|stopped)\b/i.test(cell));
       const differently = cells.slice(2).some((cell) => /taking differently/i.test(cell));
-      addRecord({ name: cells[0], sig: EPIC_SIG_START_RE.test(cells[1] || "") ? [cells[1]] : [], extras: differently ? ["[patient taking differently]"] : [], notTaking, complete: true }, idx);
+      addRecord({ name: cells[0], sig: EPIC_SIG_START_RE.test(cells[1] || "") ? [cells[1]] : [], extras: differently ? ["[patient taking differently]"] : [], notTaking, complete: true, ...(discontinued ? { label: "stop" } : {}) }, idx);
       label = "";
       detach();
       continue;
@@ -11334,7 +11465,7 @@ function readEpicPaste(text) {
     if (EPIC_SECTION_RE.test(line)) {
       detach();
       hint = null;
-      section = /^stop|stopped/i.test(line) ? "stop" : /^start|new/i.test(line) ? "start" : /^change|changed/i.test(line) ? "change" : "continue";
+      section = /^stop|stopped|^discontinued|^ceased|(?:to stop|discontinued|stopped):?$/i.test(line) ? "stop" : /^start|new/i.test(line) ? "start" : /^change|changed/i.test(line) ? "change" : "continue";
       out.dropped += 1;
       continue;
     }
@@ -15083,7 +15214,7 @@ function cleanOcrText(raw) {
   const cell = /^(.*\b(\d+(?:\.\d+)?\s*(?:tablets?|capsules?|suppositor(?:y|ies)|drops?|puffs?))\b.*?)\s+\2\s*$/i;
   const rows = String(raw || "").replace(/\r\n?/g, "\n").split("\n").map((row) => { let text = row; for (let i = 0; i < 4 && cell.test(text); i += 1) text = text.replace(cell, "$1"); return text; });
   const epic = readEpicPaste(rows.join("\n"));
-  if (epic.epic && epic.lines.length) {
+  if (epic.epic && (epic.lines.length || epic.stopped.length)) {
     const lines = epic.lines.map((text) => ({ text, unmatched: !(parseLine(text) || {}).drugId }));
     return { text: lines.map((line) => line.text).join("\n"), removed: epic.dropped, lines, epic: true, stopped: epic.stopped };
   }

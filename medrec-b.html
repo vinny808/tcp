@@ -1576,13 +1576,13 @@ function medEntryParts(text) {
   const rough = String(text || "")
     .split(/\r?\n|;+|\t+|\s*[•·]\s*/)
     .map((line) => line.trim().replace(/[ \t]+/g, " "))
-    .filter(Boolean);
+    .filter((line) => line && !isMedListHeading(line));
   const parts = [];
-  for (const line of rough) parts.push(...splitCommaDrugs(line));
+  for (const line of rough) parts.push(...splitCommaDrugs(line).filter((part) => !isMedListHeading(part)));
   const cleaned = parts.length ? parts : splitMedText(text);
-  return cleaned
+  return tidyPasteParts(cleaned
     .map((line) => line.trim().replace(/^[•·]\s*/, "").replace(/^[-*]\s+/, "").replace(/^\d+[.)]\s+/, "").replace(/[ \t]+/g, " ").trim())
-    .filter(Boolean);
+    .filter(Boolean));
 }
 
 /** Add one line to each selected list. An identical line already there is left as it is. */
@@ -5453,7 +5453,8 @@ function parsedChips(med) {
 /** v86: one entry per medicine from any paste; Epic copies are read by readEpicPaste. */
 function pasteParts(text) {
   const epic = readEpicPaste(text);
-  if (epic.epic && epic.lines.length) return { parts: epic.lines, stopped: epic.stopped, epic: true, dropped: epic.dropped, check: epic.check || [] };
+  // v104: a paste of only stopped medicines still goes through the Epic reader, so they are shown as stopped, not added.
+  if (epic.epic && (epic.lines.length || epic.stopped.length)) return { parts: epic.lines, stopped: epic.stopped, epic: true, dropped: epic.dropped, check: epic.check || [] };
   return { parts: medEntryParts(text), stopped: [], epic: false, dropped: 0, check: [] };
 }
 

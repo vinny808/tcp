@@ -61,6 +61,38 @@ for (const [file, want] of Object.entries(epicExpect)) {
   console.log(`${failures === before ? "ok  " : "FAIL"} Epic paste ${file} (${meds.length} medicines)`);
 }
 
+// v104: the medication paste box (medrec-b.html pasteParts and medEntryParts): what is added and what is set aside.
+{
+  const html = fs.readFileSync(path.join(root, "medrec-b.html"), "utf8");
+  const grab = (name) => {
+    const start = html.indexOf(`function ${name}(`);
+    let depth = 0;
+    for (let k = html.indexOf("{", start); k < html.length; k += 1) {
+      if (html[k] === "{") depth += 1;
+      else if (html[k] === "}" && --depth === 0) return html.slice(start, k + 1);
+    }
+    return "";
+  };
+  vm.runInContext(`${grab("medEntryParts")}\n${grab("pasteParts")}\n;globalThis.__paste = { pasteParts, parseLine };`, ctx);
+  const pasteCases = JSON.parse(fs.readFileSync(path.join(__dirname, "paste-cases.json"), "utf8"));
+  for (const c of pasteCases) {
+    const before = failures;
+    const got = ctx.__paste.pasteParts(c.text);
+    const meds = got.parts.map((line) => { const m = ctx.__paste.parseLine(line); return `${m && m.drugId}|${m && m.frequencyCode}`; });
+    if (JSON.stringify(meds) !== JSON.stringify(c.active)) fail(`paste ${c.name}: added ${JSON.stringify(meds)}, expected ${JSON.stringify(c.active)}`);
+    if (c.strengths) {
+      const strengths = got.parts.map((line) => (ctx.__paste.parseLine(line) || {}).strengthValue);
+      if (JSON.stringify(strengths) !== JSON.stringify(c.strengths)) fail(`paste ${c.name}: strengths ${JSON.stringify(strengths)}, expected ${JSON.stringify(c.strengths)}`);
+    }
+    if (c.notTaking != null) {
+      const notTaking = got.parts.filter((line) => (ctx.__paste.parseLine(line) || {}).notTaking).length;
+      if (notTaking !== c.notTaking) fail(`paste ${c.name}: ${notTaking} marked not taking, expected ${c.notTaking}`);
+    }
+    if (got.stopped.length !== c.stopped) fail(`paste ${c.name}: ${got.stopped.length} set aside as stopped, expected ${c.stopped}`);
+    console.log(`${failures === before ? "ok  " : "FAIL"} paste ${c.name} (${meds.length} added)`);
+  }
+}
+
 const snapPath = path.join(__dirname, "examples-snapshot.json");
 const snap = {};
 for (const id of Object.keys(EXAMPLES)) {
