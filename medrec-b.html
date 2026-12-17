@@ -5453,8 +5453,8 @@ function parsedChips(med) {
 /** v86: one entry per medicine from any paste; Epic copies are read by readEpicPaste. */
 function pasteParts(text) {
   const epic = readEpicPaste(text);
-  if (epic.epic && epic.lines.length) return { parts: epic.lines, stopped: epic.stopped, epic: true, dropped: epic.dropped };
-  return { parts: medEntryParts(text), stopped: [], epic: false, dropped: 0 };
+  if (epic.epic && epic.lines.length) return { parts: epic.lines, stopped: epic.stopped, epic: true, dropped: epic.dropped, check: epic.check || [] };
+  return { parts: medEntryParts(text), stopped: [], epic: false, dropped: 0, check: [] };
 }
 
 function renderPaste(listId) {
@@ -5477,12 +5477,15 @@ function renderPaste(listId) {
   for (const part of parts) {
     const med = parseLine(part);
     const parsed = parsedParts(med);
-    const fine = !!(med && !med.unparsed && med.drugId && !parsed.warn.length);
+    // v103: the paste had this medicine's lines out of order and they were pieced back together.
+    const moved = (read.check || []).includes(part);
+    const fine = !!(med && !med.unparsed && med.drugId && !parsed.warn.length) && !moved;
     if (!fine) toFix += 1;
     const li = el("li", { class: fine ? "ok" : "warn" });
     li.append(el("span", { class: "mark", "aria-hidden": "true" }, fine ? "✓" : "⚠"), el("span", { class: "raw" }, part));
     const chips = parsedChips(med);
     if (chips) li.append(chips);
+    if (moved) li.append(el("span", { class: "parsed" }, el("span", { class: "pc warn" }, "⚠ lines were out of order in the paste: check the directions")));
     preview.append(li);
   }
   for (const line of read.stopped) {
@@ -5516,6 +5519,7 @@ function pasteTestCase(listId) {
     "",
     `----- READ AS (${read.epic ? "Epic format" : "plain lines"}) -----`,
     ...(rows.length ? rows : ["(no medicines read)"]),
+    ...((read.check || []).length ? ["", "----- PIECED TOGETHER FROM OUT-OF-ORDER LINES (check) -----", ...read.check] : []),
     ...(read.stopped.length ? ["", "----- STOP SECTION (not added) -----", ...read.stopped] : []),
     ...(read.dropped ? ["", `${read.dropped} header, name, or date line(s) left out.`] : []),
   ].join("\n");
