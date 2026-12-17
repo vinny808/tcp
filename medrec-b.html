@@ -7429,6 +7429,27 @@ function mountHowto() {
 }
 
 let ocrWorker = null;
+/** v102: a small screenshot reads far better enlarged (at its own size an "81 mg" was read as "51 mg"). Large photos pass through. */
+async function scanSource(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const longSide = Math.max(bitmap.width, bitmap.height);
+    if (longSide >= 2200) return file;
+    const scale = Math.min(3, 2800 / longSide);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const g = canvas.getContext("2d");
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.filter = "grayscale(1) contrast(1.15)";
+    g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } catch (error) {
+    return file;
+  }
+}
+
 async function runScan(file) {
   $("ocr-panel").hidden = false;
   $("ocr-status").textContent = "Reading text on this device…";
@@ -7437,7 +7458,7 @@ async function runScan(file) {
       if (typeof Tesseract === "undefined") throw new Error("the OCR library is not in this copy");
       ocrWorker = await Tesseract.createWorker("eng", 1, { workerPath: "./vendor/tesseract/worker.min.js", corePath: "./vendor/tesseract/", langPath: "./vendor/tesseract", cacheMethod: "none" });
     }
-    const recognized = await ocrWorker.recognize(file);
+    const recognized = await ocrWorker.recognize(await scanSource(file));
     const cleaned = cleanOcrText((recognized.data && recognized.data.text) || "");
     $("ocr-text").value = cleaned.text;
     $("ocr-use").disabled = !cleaned.text.trim();
