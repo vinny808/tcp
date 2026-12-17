@@ -1152,6 +1152,11 @@ const FREQ_RULES = [
     map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: null }),
   },
   {
+    // v105: "every morning AND every evening" / "in the morning and at bedtime" is twice a day.
+    re: /\b(?:every|each|in the)\s+morning\b.{0,60}?\band\b.{0,40}?\b(?:every|each|in the|at)\s+(?:evening|night|bedtime)\b/i,
+    map: () => ({ code: "bid", range: false, text: "BID", perDay: 2 }),
+  },
+  {
     re: /\b(?:q\s*12\s*h(?:ou?rs?|rs?)?|q12h|every\s+12\s*hours?|bid|b\.i\.d\.?|twice\s+(?:a\s+)?(?:day|daily)|2\s*times\s+(?:a\s+|per\s+)?day|2\s*times\s+daily|two\s+times\s+(?:a\s+)?(?:day|daily))\b/i,
     map: () => ({ code: "bid", range: false, text: "BID", perDay: 2 }),
   },
@@ -10059,8 +10064,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "104";
-const APP_RELEASED = "2026-12-17T01:50:00-08:00";
+const APP_VERSION = "105";
+const APP_RELEASED = "2026-12-17T09:15:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11427,9 +11432,53 @@ function epicFitScore(med, orphan) {
   return score;
 }
 
+/* v105: a two-column medication table (name | directions | quantity | refills) copied from a phone photo or a PDF
+   often arrives one column at a time: every name first, then every set of directions, with the dispense quantities
+   mixed in. When the names are bulleted and the directions follow them as one block, pair them in order. */
+const EPIC_COL_SIG_RE = /^(?:take|inject|inhale|apply|place|use|instill|give|dissolve|chew|insert|spray|administer|infuse|swish|unwrap|nebulize)\b/i;
+const EPIC_COL_QTY_RE = /^\d[\d,]*(?:\.\d+)?\s*(?:ml|tablets?|tabs?|capsules?|caps?|each|pens?|units?|g|grams?|patch(?:es)?|suppositor(?:y|ies)|inhalers?|boxes?|vials?|kits?|packets?|bottles?|syringes?)?$/i;
+const EPIC_COL_BULLET_RE = /^[•·▪●◦*\-–]\s+/;
+function epicColumns(raw) {
+  const rows = String(raw || "").split("\n").map((l) => l.replace(/\u00a0/g, " ").trim()).filter(Boolean)
+    .map((l) => l.replace(/^[A-Z]ake\b(?=\s+\d|\s+by\b)/, "Take"));
+  const first = rows.findIndex((l) => EPIC_COL_SIG_RE.test(l.replace(EPIC_COL_BULLET_RE, "")));
+  if (first < 2) return null;
+  const nameRows = rows.slice(0, first);
+  const sigRows = rows.slice(first);
+  const bullets = nameRows.filter((l) => EPIC_COL_BULLET_RE.test(l)).length;
+  if (bullets < 2 || sigRows.some((l) => EPIC_COL_BULLET_RE.test(l))) return null;
+  const names = [];
+  nameRows.forEach((l, i) => {
+    if (i === 0 || EPIC_COL_BULLET_RE.test(l)) names.push(l.replace(EPIC_COL_BULLET_RE, ""));
+    else names[names.length - 1] += ` ${l}`;
+  });
+  const gather = (split) => {
+    const sigs = [];
+    for (const row of sigRows) {
+      if (EPIC_COL_QTY_RE.test(row)) continue;
+      const pieces = split ? row.split(/\s+(?=(?:Take|Inject|Inhale|Apply|Place|Use|Instill|Give|Dissolve|Chew|Insert|Unwrap)\s+(?:\d|by|and|one|two|half|as)\b)/) : [row];
+      pieces.forEach((piece, k) => {
+        if (EPIC_COL_SIG_RE.test(piece) && (k > 0 || !sigs.length || /^[A-Z]/.test(piece))) sigs.push(piece);
+        else if (sigs.length) sigs[sigs.length - 1] += ` ${piece}`;
+      });
+    }
+    return sigs;
+  };
+  let sigs = gather(true);
+  if (sigs.length !== names.length) sigs = gather(false);
+  if (sigs.length !== names.length) return null;
+  const tidy = (t) => t.replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").trim();
+  const pairs = names.map((name, i) => ({ name: tidy(name), sig: tidy(sigs[i]) }));
+  // Sanity check: a dose form that contradicts its directions (a capsule given as "tablets") means the order slipped.
+  const misfits = pairs.filter((pair) => epicFitScore({ name: pair.name }, { sig: [pair.sig], cells: [] }) < 0).map((pair) => `${pair.name} ${pair.sig}`);
+  if (misfits.length > 1) return null;
+  return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: misfits };
+}
+
 /** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], check: string[], dropped: number }} */
 function readEpicPaste(text) {
-  const raw = String(text || "").replace(/\r\n?/g, "\n");
+  const columns = epicColumns(String(text || "").replace(/\r\n?/g, "\n"));
+  const raw = columns ? columns.text : String(text || "").replace(/\r\n?/g, "\n");
   const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0, leftOut: [] };
   // v104: remember each dropped line for the preview's "lines left out" row. Recording never changes what is read.
   const dropLine = (text) => { if (String(text || "").trim()) out.leftOut.push({ text: String(text).trim(), reason: leftOutReason(text, "epic") }); };
