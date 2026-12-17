@@ -147,7 +147,7 @@ const DRUGS = [
   D("insulin-glargine", "Insulin glargine", ["lantus", "basaglar", "semglee", "toujeo"], ["insulin", "basal_insulin"], { switch: "basal_insulin" }),
   D("insulin-detemir", "Insulin detemir", ["levemir"], ["insulin", "basal_insulin"], { switch: "basal_insulin" }),
   D("insulin-degludec", "Insulin degludec", ["tresiba"], ["insulin", "basal_insulin"], { switch: "basal_insulin" }),
-  D("insulin-nph", "Insulin NPH", ["humulin n", "novolin n"], ["insulin", "basal_insulin"], { switch: "basal_insulin" }),
+  D("insulin-nph", "Insulin NPH", ["humulin n", "novolin n", "nph", "nph insulin"], ["insulin", "basal_insulin"], { switch: "basal_insulin" }),
   D("insulin-lispro", "Insulin lispro", ["humalog", "admelog"], ["insulin", "bolus_insulin"], { switch: "bolus_insulin" }),
   D("insulin-aspart", "Insulin aspart", ["novolog", "fiasp"], ["insulin", "bolus_insulin"], { switch: "bolus_insulin" }),
   D("insulin-glulisine", "Insulin glulisine", ["apidra"], ["insulin", "bolus_insulin"], { switch: "bolus_insulin" }),
@@ -1563,6 +1563,15 @@ function parseLine(rawLine) {
   const frequency = findFrequency(stripped);
   const route = findRoute(stripped);
   const formRange = findFormRange(stripped);
+  // v107: levothyroxine is written in mcg. "0.05 mg" is shown and compared as 50 mcg.
+  if (drug && drug.id === "levothyroxine" && strength.strengthUnit === "mg" && strength.strengthValue != null && strength.strengthValue < 1) {
+    const toMcg = (v) => (v == null ? v : Math.round(v * 1000 * 1000) / 1000);
+    strength.strengthValue = toMcg(strength.strengthValue);
+    if (strength.unitStrength != null) strength.unitStrength = toMcg(strength.unitStrength);
+    if (strength.strengthHigh != null) strength.strengthHigh = toMcg(strength.strengthHigh);
+    strength.strengthUnit = "mcg";
+    strength.strengthText = strength.strengthText.replace(/(\d*\.\d+|\d+)\s*mg\b/g, (all, n) => `${toMcg(Number(n))} mcg`);
+  }
   // v99: scale a per-tablet strength by the number taken per dose.
   if (!formRange && strength.strengthValue != null && !strength.strengthRange && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit)) {
     const count = findUnitCount(stripped);
@@ -1582,6 +1591,26 @@ function parseLine(rawLine) {
       if (strength.pairText) strength.pairText = `${strength.strengthValue}/${strength.strengthHigh != null ? strength.strengthHigh : strength.apapMg}`;
       const shown = strength.pairText ? `${strength.pairText} ${strength.strengthUnit}` : `${strength.strengthValue} ${strength.strengthUnit}`;
       strength.strengthText = `${shown} (${count === 0.5 ? "½" : count} × ${strength.pairText ? each.replace(/ .*/, "") + " " + strength.strengthUnit : each})`;
+    }
+  }
+  // v107: insulin given as different doses through the day ("16 units with breakfast AND 13 units with lunch AND
+  // 13 units with dinner") is read as its total for the day, with the split shown: 42 units/day (16 + 13 + 13).
+  let insulinSplit = null;
+  if (drug && (drug.classes || []).includes("insulin") && !/sliding scale|\bssi\b|correction|per scale/i.test(stripped)) {
+    const doses = [...stripped.matchAll(/(?:^|[^\d/.-])(\d+(?:\.\d+)?)\s*units?\b(?!\s*\/\s*ml)/gi)].map((m) => Number(m[1]));
+    const times = (stripped.match(/\b(?:breakfast|lunch|dinner|supper|meals?|morning|noon|afternoon|evening|bedtime|night|am|pm|q\.?am|q\.?pm|q\.?hs|hs)\b/gi) || []).length;
+    // A pen or vial line gives the concentration ("100 unit/mL") before the dose ("Inject 16 units"): the dose is the strength.
+    if (doses.length === 1 && new RegExp(`\\b${strength.strengthValue}\\s*units?\\s*\\/\\s*ml`, "i").test(stripped) && doses[0] !== strength.strengthValue) {
+      strength.strengthValue = doses[0];
+      strength.strengthUnit = "units";
+      strength.strengthText = `${doses[0]} units`;
+    }
+    if (doses.length >= 2 && /\band\b|\+|,/i.test(stripped) && times >= doses.length) {
+      const total = Math.round(doses.reduce((sum, v) => sum + v, 0) * 100) / 100;
+      insulinSplit = { total, doses };
+      strength.strengthValue = total;
+      strength.strengthUnit = "units";
+      strength.strengthText = `${total} units/day (${doses.join(" + ")})`;
     }
   }
   const duration = findDuration(stripped);
@@ -1615,10 +1644,11 @@ function parseLine(rawLine) {
     ...strength,
     formRange,
     route,
-    frequencyCode: dosePack && !frequency.code ? "pack" : frequency.code,
-    frequencyText: dosePack && !frequency.code ? "dose pack" : frequency.text,
+    frequencyCode: insulinSplit ? "daily" : dosePack && !frequency.code ? "pack" : frequency.code,
+    frequencyText: insulinSplit ? `${insulinSplit.doses.length} doses a day` : dosePack && !frequency.code ? "dose pack" : frequency.text,
     frequencyRange: !!frequency.range,
-    dosesPerDay: dosePack && !frequency.code ? null : frequency.perDay,
+    dosesPerDay: insulinSplit ? 1 : dosePack && !frequency.code ? null : frequency.perDay,
+    insulinDoses: insulinSplit ? insulinSplit.doses : null,
     prn: prn.prn,
     indication: String(prn.indication || "").replace(/\[[^\]]*\]/g, "").replace(/["'\u201c\u201d]+/g, "").trim(),
     notTaking: /\[patient not taking\]|\bpatient not taking\b|\b(?:pt|patient)\s+(?:stopped|quit|no longer tak\w*)\b|\bno longer taking\b|\bstopped taking\b/i.test(stripped),
@@ -10064,8 +10094,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "106";
-const APP_RELEASED = "2026-12-17T09:40:00-08:00";
+const APP_VERSION = "107";
+const APP_RELEASED = "2026-12-17T10:00:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);

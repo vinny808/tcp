@@ -55,7 +55,7 @@
    "warfarin|daily"
   ],
   "strengths": [
-   0.05,
+   50,
    0.125,
    0.4,
    5
@@ -156,6 +156,23 @@
    "isosorbide-mononitrate|daily"
   ],
   "notTaking": 1,
+  "stopped": 0
+ },
+ {
+  "name": "v107 split insulin doses add up per day; levothyroxine mg reads as mcg",
+  "text": "insulin lispro 100 unit/mL pen Inject 16 units subcutaneously daily with breakfast AND 13 units daily with lunch AND 13 units daily with dinner\ninsulin glargine 100 unit/mL pen Inject 40 units subcutaneously daily\nNPH 20 units qAM and 10 units qPM\nlevothyroxine 0.088 mg daily",
+  "active": [
+   "insulin-lispro|daily",
+   "insulin-glargine|daily",
+   "insulin-nph|daily",
+   "levothyroxine|daily"
+  ],
+  "strengths": [
+   42,
+   40,
+   30,
+   88
+  ],
   "stopped": 0
  }
 ]
