@@ -1743,6 +1743,37 @@ function splitRunOnDrugs(line) {
   return [0, ...cuts].map((start, i) => text.slice(start, i + 1 < cuts.length + 1 ? cuts[i] : text.length).trim()).filter(Boolean);
 }
 
+/* v104: the paste preview's "lines left out" row. Reasons come from the rule that dropped each line. */
+const LEFT_OUT_ORDER = ["Allergy", "Vitals", "History", "Lab", "Rx detail", "Pharmacy", "Header"];
+function leftOutReason(line, rule) {
+  const text = String(line || "").trim();
+  if (/\ballerg|\bnkda\b|\bnka\b/i.test(text)) return "Allergy";
+  if (/^(?:vitals?\b|bp\s*\d)/i.test(text)) return "Vitals";
+  if (/^(?:pmh\b|past medical|problem|dx\s*:|diagnos|hx\s*:|history\s*:)/i.test(text)) return "History";
+  if (/^labs?\b/i.test(text)) return "Lab";
+  if (/\bpharmacy\b|^(?:phone|fax)\b/i.test(text)) return "Pharmacy";
+  if (/^(?:disp(?:ense)?\b|qty\b|quantity\b|refills?\b|rf\s*:|ndc\b|prescri|ordered by|provider\s*:|npi\b|dea\b|last (?:filled|fill|dispensed|dose)|started by|stopped by|changed by|authorized by|rfl:)/i.test(text)) return "Rx detail";
+  return "Header";
+}
+// Put the left-out lines back in the order they were pasted.
+function orderLeftOut(text, leftOut) {
+  const hay = String(text || "").replace(/\s+/g, " ").toLowerCase();
+  let from = 0;
+  return leftOut.map((item, i) => {
+    const key = item.text.replace(/\s+/g, " ").toLowerCase();
+    let at = hay.indexOf(key, from);
+    if (at < 0) at = hay.indexOf(key);
+    if (at >= 0) from = at + key.length;
+    return { item, i, at: at < 0 ? Infinity : at };
+  }).sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.item);
+}
+
+function leftOutCategories(leftOut) {
+  const have = new Set((leftOut || []).map((item) => item.reason));
+  const plural = { Allergy: "allergies", Vitals: "vitals", History: "history", Lab: "labs", "Rx detail": "Rx details", Pharmacy: "pharmacy", Header: "headers" };
+  return LEFT_OUT_ORDER.filter((reason) => have.has(reason)).map((reason) => plural[reason]);
+}
+
 /* v104: pasted lines that are not medicines. Clinical context is left out even when it names a drug
    ("PMH: ... hx warfarin bleed", "Labs: INR 2.3"); prescription and pharmacy details only when no drug is named. */
 const PASTE_CONTEXT_RE = /^(?:allerg|pmh\b|past medical|problem list|problems?\s*:|dx\s*:|diagnos[ie]s\s*:|hx\s*:|history\s*:|labs?\s*:|vitals?\s*:|bp\s*\d{2,3}\/\d{2,3})/i;
@@ -1753,14 +1784,16 @@ const PASTE_SIG_WORD_RE = /^(?:by|po|p\.o\.|daily|twice|once|at|with|for|as|ever
 const PASTE_WHOLE_WORD_RE = /^(?:mg|mcg|g|ml|units?|meq|tabs?|tablets?|caps?|capsules?|daily|po|bid|tid|qid|prn|qhs|nightly|bedtime|day|week|hours?)$/i;
 
 /** v104: tidy the lines of a plain (non-Epic) paste: drop non-medicine lines, put broken lines back together. */
-function tidyPasteParts(parts) {
+function tidyPasteParts(parts, leftOut) {
   const out = [];
+  const drop = (text, rule) => { if (leftOut && String(text).trim()) leftOut.push({ text: String(text).trim(), reason: leftOutReason(text, rule) }); };
   const score = (t) => { const m = parseLine(t) || {}; return (m.drugId ? 4 : 0) + (m.strengthValue != null ? 2 : 0) + (m.frequencyCode ? 2 : 0); };
   for (const raw of parts) {
     const part = repairPasteOcr(raw).replace(/\s+/g, " ").trim();
-    if (!part || PASTE_CONTEXT_RE.test(part)) continue;
+    if (!part) continue;
+    if (PASTE_CONTEXT_RE.test(part)) { drop(raw, "context"); continue; }
     const named = !!lookupInText(part);
-    if (!named && PASTE_DETAIL_RE.test(part)) continue;
+    if (!named && PASTE_DETAIL_RE.test(part)) { drop(raw, "detail"); continue; }
     const prev = out.length ? out[out.length - 1] : null;
     if (!named && prev) {
       const open = !(parseLine(prev) || {}).frequencyCode;
@@ -10027,7 +10060,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
 const APP_VERSION = "104";
-const APP_RELEASED = "2026-12-17T01:15:00-08:00";
+const APP_RELEASED = "2026-12-17T01:50:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11397,7 +11430,9 @@ function epicFitScore(med, orphan) {
 /** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], check: string[], dropped: number }} */
 function readEpicPaste(text) {
   const raw = String(text || "").replace(/\r\n?/g, "\n");
-  const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0 };
+  const out = { epic: epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0, leftOut: [] };
+  // v104: remember each dropped line for the preview's "lines left out" row. Recording never changes what is read.
+  const dropLine = (text) => { if (String(text || "").trim()) out.leftOut.push({ text: String(text).trim(), reason: leftOutReason(text, "epic") }); };
   if (!out.epic) return out;
   let section = "";
   let label = "";
@@ -11440,7 +11475,7 @@ function readEpicPaste(text) {
     if (/\t/.test(line)) {
       // Medication table row: name, sig, and other cells (last dose, taking status).
       const cells = line.split("\t").map((cell) => cell.trim());
-      if (/^(?:medication|name|drug)$/i.test(cells[0]) || !cells[0]) { out.dropped += 1; continue; }
+      if (/^(?:medication|name|drug)$/i.test(cells[0]) || !cells[0]) { out.dropped += 1; if (cells[0]) dropLine(cells[0]); continue; }
       // v104: "Patient not taking: reported 12/1" and "Not Taking: patient choice" count too; a Discontinued/Stopped status cell sets the row aside.
       const notTaking = cells.slice(2).some((cell) => /^(?:patient\s+)?not taking\b/i.test(cell));
       const discontinued = cells.slice(2).some((cell) => /^(?:discontinued|stopped)\b/i.test(cell));
@@ -11455,6 +11490,7 @@ function readEpicPaste(text) {
     if (EPIC_NOISE_RE.test(line) || EPIC_PTA_NOISE_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line) || EPIC_GRID_CELL_RE.test(line) || EPIC_STRAY_CELL_RE.test(line)) {
       if (EPIC_PAGE_BREAK_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line)) detach();
       else if (current && EPIC_GRID_CELL_RE.test(line)) { current.cells.push(line); afterName = false; }
+      else dropLine(line);
       out.dropped += 1;
       continue;
     }
@@ -11467,6 +11503,7 @@ function readEpicPaste(text) {
       hint = null;
       section = /^stop|stopped|^discontinued|^ceased|(?:to stop|discontinued|stopped):?$/i.test(line) ? "stop" : /^start|new/i.test(line) ? "start" : /^change|changed/i.test(line) ? "change" : "continue";
       out.dropped += 1;
+      dropLine(line);
       continue;
     }
     // START / CHANGE / STOP labels, alone or in front of the drug name.
@@ -11474,15 +11511,15 @@ function readEpicPaste(text) {
     if (lab && (line.length === lab[0].length || looksLikeName(line.slice(lab[0].length), idx))) {
       const kind = /^stop|discontinue/i.test(lab[1]) ? "stop" : /^change/i.test(lab[1]) ? "change" : /^start|new/i.test(lab[1]) ? "start" : "";
       // The START or CHANGE arrow printed beside a medicine can be read after its name: it is that medicine's own label.
-      if (line.length === lab[0].length && kind !== "stop" && current && !current.orphan && !current.sig.length && !current.complete) { out.dropped += 1; continue; }
+      if (line.length === lab[0].length && kind !== "stop" && current && !current.orphan && !current.sig.length && !current.complete) { out.dropped += 1; dropLine(line); continue; }
       detach();
       label = kind;
       line = line.slice(lab[0].length).trim();
       out.dropped += line ? 0 : 1;
-      if (!line) continue;
+      if (!line) { dropLine(lines[idx]); continue; }
     }
     // A label the photo garbled ("STARI", "CHAI"): one short all-capitals word that is not a drug or a sig abbreviation.
-    if (/^(?=.*[A-Z])[A-Z0-9]{2,6}$/.test(line) && !/^(?:PRN|BID|TID|QID|QHS|QAM|QPM|QD|QOD|HS|AC|PC|PO|IV|IM|SL|PR|NPO)$/.test(line) && !(parseLine(line) || {}).drugId) { out.dropped += 1; continue; }
+    if (/^(?=.*[A-Z])[A-Z0-9]{2,6}$/.test(line) && !/^(?:PRN|BID|TID|QID|QHS|QAM|QPM|QD|QOD|HS|AC|PC|PO|IV|IM|SL|PR|NPO)$/.test(line) && !(parseLine(line) || {}).drugId) { out.dropped += 1; dropLine(line); continue; }
     if (EPIC_KIT_RE.test(line)) {
       if (current && !current.extras.includes("[hospice comfort kit]")) current.extras.push("[hospice comfort kit]");
       const restLine = line.replace(EPIC_KIT_RE, "").trim();
@@ -11509,7 +11546,7 @@ function readEpicPaste(text) {
       else { detach(); hint = brand.drugId; }
       continue;
     }
-    if (EPIC_DROP_RE.test(line) || /^[A-Z][A-Za-z.'-]+,? [A-Z][A-Za-z.'-]+,? (?:MD|DO|NP|PA|PA-C|RN|PharmD|CNP|APRN)\b/.test(line)) { out.dropped += 1; continue; }
+    if (EPIC_DROP_RE.test(line) || /^[A-Z][A-Za-z.'-]+,? [A-Z][A-Za-z.'-]+,? (?:MD|DO|NP|PA|PA-C|RN|PharmD|CNP|APRN)\b/.test(line)) { out.dropped += 1; if (!/^commonly known as/i.test(line)) dropLine(line); continue; }
     if (current && !current.orphan && EPIC_ORDER_LINE_RE.test(line)) {
       // Inpatient order format: "25 mg, Oral, 2 times daily". Build the line from the drug name and this.
       const name = epicName(current.name);
@@ -11548,6 +11585,7 @@ function readEpicPaste(text) {
     // Directions written without a leading verb ("½ tablet by mouth twice daily") still belong to the medicine above them.
     if (current && /\b(?:by mouth|daily|every|times (?:a day|daily)|twice|nightly|bedtime|as needed|weekly|bid|tid|qid|q\d+h|prn)\b/i.test(line)) { attach(line); continue; }
     out.dropped += 1;
+    dropLine(line);
   }
 
   // Match set-aside directions to medicines that ended up with none: best fit first.
@@ -11581,7 +11619,7 @@ function readEpicPaste(text) {
     const sigText = epicDedupeSig(record.sig);
     if (record.orphan) {
       // Directions that fit no medicine are shown on their own line to be sorted out by hand, unless they are only boilerplate.
-      if (!(parseLine(sigText) || {}).frequencyCode && !/\d|\bhalf\b/i.test(sigText)) { out.dropped += 1; continue; }
+      if (!(parseLine(sigText) || {}).frequencyCode && !/\d|\bhalf\b/i.test(sigText)) { out.dropped += 1; dropLine(sigText); continue; }
       const loose = [sigText, ...record.extras].filter(Boolean).join(" ");
       if (record.section === "stop" || record.label === "stop") out.stopped.push(loose);
       else { out.lines.push(loose); out.check.push(loose); }

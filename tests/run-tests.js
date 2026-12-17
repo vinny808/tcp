@@ -93,6 +93,105 @@ for (const [file, want] of Object.entries(epicExpect)) {
   }
 }
 
+// v104: the paste preview's "lines left out" row: which lines were left out, why, and "Add as med".
+{
+  const html = fs.readFileSync(path.join(root, "medrec-b.html"), "utf8");
+  const grab = (name) => {
+    const start = html.indexOf("function " + name + "(");
+    let depth = 0;
+    for (let k = html.indexOf("{", start); k < html.length; k += 1) {
+      if (html[k] === "{") depth += 1;
+      else if (html[k] === "}" && --depth === 0) return html.slice(start, k + 1);
+    }
+    return "";
+  };
+  vm.runInContext(["el", "parsedParts", "parsedSummary", "parsedChips", "medEntryParts", "pasteParts", "pasteAddedBack", "renderLeftOut", "renderPaste"].map(grab).join("\n") + "\n;globalThis.__leftout = { pasteParts, pasteAddedBack, renderLeftOut, renderPaste, orderLeftOut, leftOutCategories };", ctx);
+  const L = ctx.__leftout;
+  const check = (name, fn) => {
+    const before = failures;
+    fn();
+    console.log((failures === before ? "ok  " : "FAIL") + " left out: " + name);
+  };
+  const h09 = fs.readFileSync(path.join(__dirname, "leftout-h09.txt"), "utf8");
+  check("H09 paste lists each dropped line with the reason of the rule that dropped it", () => {
+    const read = L.pasteParts(h09);
+    const got = L.orderLeftOut(h09, read.leftOut || []).map((item) => item.reason + "|" + item.text);
+    const want = [
+      "Allergy|Allergies: Penicillin (hives), Sulfa, codeine - nausea",
+      "Vitals|BP 142/88 HR 76 T 98.6 SpO2 96% RA",
+      "History|PMH: HTN, DM2, CKD 3, hx warfarin-associated GI bleed",
+      "Lab|Labs: K 5.4, Cr 1.6, INR 2.3, A1c 8.1, Mg 1.8",
+      "Header|Meds:",
+      "Rx detail|Disp: #90 Refills: 3",
+      "Rx detail|NDC 12345-678-90",
+      "Rx detail|Prescriber: Dr. Pat Example MD",
+      "Pharmacy|Pharmacy: Example Drug #123 (555) 010-0199",
+      "Header|### PAGE 1 OF 2 ###",
+    ];
+    if (JSON.stringify(read.parts) !== JSON.stringify(["Lisinopril 20 mg daily", "Glipizide 5 mg bid", "Tylenol 500 mg q6h prn"])) fail("left out H09: kept " + JSON.stringify(read.parts));
+    if (JSON.stringify(got) !== JSON.stringify(want)) fail("left out H09: left out " + JSON.stringify(got));
+    const cats = L.leftOutCategories(read.leftOut);
+    if (JSON.stringify(cats) !== JSON.stringify(["allergies", "vitals", "history", "labs", "Rx details", "pharmacy", "headers"])) fail("left out H09: categories " + JSON.stringify(cats));
+  });
+  check("an Epic copy lists its dropped header and prescriber lines", () => {
+    const read = L.pasteParts(fs.readFileSync(path.join(__dirname, "epic", "avs-discharge.txt"), "utf8"));
+    const got = (read.leftOut || []).map((item) => item.reason + "|" + item.text);
+    for (const want of ["Header|START taking these medications", "Header|STOP taking these medications", "Rx detail|Started by: Jane Doe, MD"]) {
+      if (!got.includes(want)) fail("left out Epic: missing " + want + " in " + JSON.stringify(got));
+    }
+    if (got.some((item) => /^Header\|Commonly known as/i.test(item))) fail("left out Epic: a brand line that belongs to its medicine was listed");
+  });
+
+  // A small stand-in for the page: enough of the DOM for the left-out row and the Add button.
+  function node(tag) { return ({
+    tag, children: [], attrs: {}, hidden: false, open: false, disabled: false, textContent: "", className: "", listeners: {},
+    append(...kids) { for (const k of kids) this.children.push(typeof k === "string" ? { textContent: k, children: [], text() { return this.textContent; } } : k); },
+    replaceChildren() { this.children = []; },
+    setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
+    click() { for (const fn of this.listeners.click || []) fn(); },
+    text() { return [this.textContent, ...this.children.map((c) => c.text())].join(""); },
+  }); }
+  const nodes = {};
+  const ui = { pasteOpen: {} };
+  for (const id of ["paste-pta", "paste-preview-pta", "paste-add-pta", "paste-area-pta", "paste-toggle-pta", "paste-leftout-pta"]) nodes[id] = node(id);
+  ctx.document = { createElement: (tag) => node(tag) };
+  vm.runInContext("globalThis.__loEnv = (n, u) => { globalThis.$ = (id) => n[id] || null; globalThis.ui = u; globalThis.linesOf = () => []; };", ctx);
+  ctx.__loEnv(nodes, ui);
+  const summary = () => (nodes["paste-leftout-pta"].children[0] ? nodes["paste-leftout-pta"].children[0].text() : "");
+  const leftRows = () => (nodes["paste-leftout-pta"].children[1] ? nodes["paste-leftout-pta"].children[1].children : []);
+  check("the row is hidden when nothing was left out", () => {
+    nodes["paste-pta"].value = "Lisinopril 20 mg daily\nMetformin 500 mg BID";
+    L.renderPaste("pta");
+    if (!nodes["paste-leftout-pta"].hidden) fail("left out: row shown for a paste with nothing left out");
+    if (nodes["paste-add-pta"].textContent !== "Add 2 lines") fail("left out: button says " + nodes["paste-add-pta"].textContent);
+  });
+  check("the H09 paste shows 10 lines left out under the preview, collapsed", () => {
+    nodes["paste-pta"].value = h09;
+    L.renderPaste("pta");
+    if (nodes["paste-leftout-pta"].hidden) fail("left out: row hidden for the H09 paste");
+    if (nodes["paste-leftout-pta"].open) fail("left out: row is not collapsed by default");
+    if (summary() !== "10 lines left out (allergies, vitals, history, labs, Rx details, pharmacy, headers)") fail("left out: summary is " + JSON.stringify(summary()));
+    if (leftRows().length !== 10) fail("left out: " + leftRows().length + " rows listed");
+    if (nodes["paste-add-pta"].textContent !== "Add 3 lines (1 to check)") fail("left out: button says " + nodes["paste-add-pta"].textContent);
+  });
+  check("Add as med moves a line into the kept lines and updates both counts", () => {
+    const row = leftRows().find((li) => li.children[0].text().startsWith("Labs:"));
+    if (!row) { fail("left out: no Labs row"); return; }
+    row.children[2].click();
+    if (summary() !== "9 lines left out (allergies, vitals, history, Rx details, pharmacy, headers)") fail("left out: after Add as med summary is " + JSON.stringify(summary()));
+    if (leftRows().some((li) => li.children[0].text().startsWith("Labs:"))) fail("left out: Labs still listed after Add as med");
+    const kept = nodes["paste-preview-pta"].children.map((li) => (li.children[1] ? li.children[1].text() : ""));
+    if (kept[kept.length - 1] !== "Labs: K 5.4, Cr 1.6, INR 2.3, A1c 8.1, Mg 1.8") fail("left out: kept lines after Add as med " + JSON.stringify(kept));
+    if (nodes["paste-add-pta"].textContent !== "Add 4 lines (2 to check)") fail("left out: after Add as med button says " + nodes["paste-add-pta"].textContent);
+  });
+  check("changing the pasted text forgets lines moved back", () => {
+    nodes["paste-pta"].value = h09 + "\n";
+    L.renderPaste("pta");
+    if (!summary().startsWith("10 lines left out")) fail("left out: after editing, summary is " + JSON.stringify(summary()));
+  });
+}
+
 const snapPath = path.join(__dirname, "examples-snapshot.json");
 const snap = {};
 for (const id of Object.keys(EXAMPLES)) {

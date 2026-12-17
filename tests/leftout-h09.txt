@@ -1,0 +1,14 @@
+Allergies: Penicillin (hives), Sulfa, codeine - nausea
+BP 142/88 HR 76 T 98.6 SpO2 96% RA
+PMH: HTN, DM2, CKD 3, hx warfarin-associated GI bleed
+Labs: K 5.4, Cr 1.6, INR 2.3, A1c 8.1, Mg 1.8
+Meds:
+Lisinopril 20 mg daily
+Glipizide 5 mg bid
+Tylenol 500 mg q6h prn
+Disp: #90 Refills: 3
+NDC 12345-678-90
+Prescriber: Dr. Pat Example MD
+Pharmacy: Example Drug #123 (555) 010-0199
+### PAGE 1 OF 2 ###
+
