@@ -11494,9 +11494,10 @@ function epicBulletRows(rows) {
   });
   const bulletCount = rows.filter((l) => EPIC_COL_BULLET_RE.test(l)).length;
   // v108: one medicine wrapped over several lines with no bullets ("insulin lispro (HumaLOG" / "KwikPen…" / "Inject 16 units" / …).
-  const single = blocks.length === 1 && !bulletCount;
-  // v109: two bulleted medicines are enough (was three).
-  if (!single && (blocks.length < 2 || blocks.length - 1 < bulletCount)) return null;
+  // v109: any number of medicines, one included. The real safeguard is the check below: every block must be
+  // one medicine's name lines followed by its directions, with no second drug inside it.
+  const single = blocks.length === 1;
+  if (blocks.length - 1 < bulletCount - (EPIC_COL_BULLET_RE.test(rows[0]) ? 1 : 0)) return null;
   // Each block holds one medicine: after its directions start, no line may name another drug (a different layout).
   const anotherDrug = (l) => !EPIC_COL_SIG_RE.test(l) && !/^(?:and|then|with|or)\b/i.test(l) && (parseLine(l) || {}).drugId && /\d\s*(?:mg|mcg|g|units?|ml|%)|\b(?:tab|tablet|cap|capsule|caps|pen|soln|inj)\b/i.test(l);
   for (const block of blocks) {
