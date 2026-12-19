@@ -1549,5 +1549,88 @@
    "renal-baclofen",
    "renal-review-60"
   ]
+ },
+ {
+  "name": "N63 same drug at two strengths, unchanged: no dose-change flag",
+  "source": "v111",
+  "patient": {
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0,
+   "allergiesText": "NKDA",
+   "problems": "Kidney transplant",
+   "disposition": "home",
+   "dischargeDate": "2026-12-19"
+  },
+  "pta": [
+   "tacrolimus 1 mg 2 caps every morning and 2 caps every evening",
+   "tacrolimus 0.5 mg 1 cap every evening"
+  ],
+  "dc": [
+   "tacrolimus 0.5 mg 1 cap every evening",
+   "tacrolimus 1 mg 2 caps every morning and 2 caps every evening"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "freq-change",
+   "dose-change",
+   "dose-total-change"
+  ]
+ },
+ {
+  "name": "N64 one strength of a two-strength drug dropped: daily total change",
+  "source": "v111",
+  "patient": {
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0,
+   "allergiesText": "NKDA",
+   "problems": "Kidney transplant",
+   "disposition": "home",
+   "dischargeDate": "2026-12-19"
+  },
+  "pta": [
+   "tacrolimus 1 mg 2 caps bid",
+   "tacrolimus 0.5 mg 1 cap qpm"
+  ],
+  "dc": [
+   "tacrolimus 1 mg 2 caps bid"
+  ],
+  "mustInclude": [
+   "dose-total-change"
+  ],
+  "mustExclude": [
+   "freq-change"
+  ]
+ },
+ {
+  "name": "N65 warfarin split strengths are one anticoagulant",
+  "source": "v111",
+  "patient": {
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0,
+   "allergiesText": "NKDA",
+   "problems": "Kidney transplant",
+   "disposition": "home",
+   "dischargeDate": "2026-12-19"
+  },
+  "pta": [
+   "warfarin 5 mg mon wed fri",
+   "warfarin 2.5 mg other days"
+  ],
+  "dc": [
+   "warfarin 5 mg mon wed fri",
+   "warfarin 2.5 mg other days"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "duplicate-anticoagulant",
+   "freq-change",
+   "dose-change"
+  ]
  }
 ]
