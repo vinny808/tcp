@@ -868,7 +868,7 @@ const RENAL_NOTES = {
   fluconazole: { rule: false, note: "After the loading dose, give about half when CrCl is ≤ 50. Per labeling." },
   dofetilide: { rule: true, note: "Cockcroft-Gault uses actual body weight, not ideal or adjusted weight. Contraindicated under CrCl 20, and with verapamil, cimetidine, trimethoprim, ketoconazole, hydrochlorothiazide, megestrol, prochlorperazine, or dolutegravir. Per labeling." },
   lithium: { rule: false, note: "Cleared by the kidney. Hold and check a level if CrCl falls." },
-  lisinopril: { daily: 80, renal: [{ below: 31, daily: 40 }], note: "Heart failure max 40 mg/day. CrCl 30 or under: start 5 mg; under 10 or dialysis: start 2.5 mg." },
+  lisinopril: { rule: true, daily: 80, renal: [{ below: 31, daily: 40 }], note: "Heart failure max 40 mg/day. CrCl 30 or under: start 5 mg; under 10 or dialysis: start 2.5 mg." },
   enalapril: { rule: true, note: "Renally cleared. Start lower when CrCl is ≤ 30. Per labeling." },
   ramipril: { rule: true, note: "Renally cleared. Start 1.25 mg when CrCl is under 40. Per labeling." },
   benazepril: { rule: true, note: "Renally cleared. Lower the dose when CrCl is under 30. Per labeling." },
@@ -1367,7 +1367,10 @@ function findStrength(line, drug) {
     apapMg: null,
     pairText: "",
   };
-  const pair = line.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|meq)\b/i);
+  // v114: a combination product written "5-325 mg" is a pair, not a range.
+  const combo = drug && (drug.apapSecond || /-/.test(drug.id || ""));
+  const pair = line.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|meq)\b/i)
+    || (combo ? line.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|meq)\b/i) : null);
   if (pair) {
     const a = Number(pair[1]);
     const b = Number(pair[2]);
@@ -1432,7 +1435,8 @@ const COUNT_WORDS = { one: 1, two: 2, three: 3, four: 4, half: 0.5, "one-half": 
 function findUnitCount(line) {
   const text = String(line || "");
   const n = "(1 1\\/2|one and a half|one-half|half|1\\/2|½|one|two|three|four|\\d+(?:\\.\\d+)?)";
-  const re = new RegExp(`(?:^|[^\\w./-])${n}\\s*(?:of\\s+an?\\s+|an?\\s+)?(tabs?|tablets?|caps?|capsules?|suppositor(?:y|ies)|patch(?:es)?)\\b`, "gi");
+  // v114: also "1/2 of 0.05 mg tablet" / "half of a 25 mg tab".
+  const re = new RegExp(`(?:^|[^\\w./-])${n}\\s*(?:of\\s+(?:an?\\s+|the\\s+|one\\s+)?(?:\\d+(?:\\.\\d+)?\\s*(?:mg|mcg|g)\\s+)?|an?\\s+)?(tabs?|tablets?|caps?|capsules?|suppositor(?:y|ies)|patch(?:es)?)\\b`, "gi");
   const counts = [];
   let m;
   while ((m = re.exec(text))) {
@@ -1451,10 +1455,10 @@ function findSplitUnitCounts(line) {
   const text = String(line || "");
   if (/\b(?:if|hold|taper|then|for \d+ days|week|alternat|every other|mon|tue|wed|thu|fri|sat|sun)\b|[<>]/i.test(text)) return null;
   const counts = [];
-  const re = /(?:^|[^\w./-])(\d+(?:\.\d+)?|one|two|three|four|half)\s*(?:tabs?|tablets?|caps?|capsules?)\b/gi;
+  const re = /(?:^|[^\w./-])(1\/2|½|\d+(?:\.\d+)?|one|two|three|four|half)\s*(?:tabs?|tablets?|caps?|capsules?)\b/gi;
   let m;
   while ((m = re.exec(text))) counts.push(COUNT_WORDS[m[1].toLowerCase()] != null ? COUNT_WORDS[m[1].toLowerCase()] : Number(m[1]));
-  const times = (text.match(/\b(?:morning|noon|afternoon|evening|bedtime|night|breakfast|lunch|dinner|supper|q\.?am|q\.?pm|q\.?hs|am|pm)\b/gi) || []).length;
+  const times = (text.match(/\b(?:morning|noon|afternoon|evening|bedtime|night|breakfast|lunch|dinner|supper|q\.?am|q\.?pm|q\.?hs|hs|am|pm)\b/gi) || []).length;
   if (counts.length < 2 || new Set(counts).size < 2 || times < counts.length || !/\band\b|\+|,/i.test(text)) return null;
   return counts;
 }
@@ -1561,10 +1565,13 @@ function strengthKey(med) {
 }
 
 function parseLine(rawLine) {
-  const raw = cleanQuotes(String(rawLine || "")).replace(/\s+/g, " ").trim();
+  const raw = cleanQuotes(String(rawLine || "").slice(0, 600)).replace(/\s+/g, " ").trim();
   if (!raw) return null;
   // v98: "1,000 mcg" is one thousand, not 1 and 000.
-  const stripped = raw.replace(/^[\s>*•\-–—]+/, "").replace(/^\d+[.)]\s+/, "").replace(/(\d),(\d{3})(?!\d)/g, "$1$2").trim();
+  const stripped = raw.replace(/^[\s>*•\-–—]+/, "").replace(/^\d+[.)]\s+/, "").replace(/(\d),(\d{3})(?!\d)/g, "$1$2")
+    // v114: "x2 daily" / "2x a day" is twice a day, not once.
+    .replace(/\b(?:x\s*([234])|([234])\s*x)\s*(?:daily|a day|per day|\/day)\b/gi, (all, a, b) => ({ 2: "twice daily", 3: "three times daily", 4: "four times daily" })[a || b])
+    .trim();
   if (!stripped) return null;
 
   let drug = lookupInText(stripped);
@@ -1606,39 +1613,105 @@ function parseLine(rawLine) {
       strength.strengthText = `${shown} (${count === 0.5 ? "½" : count} × ${strength.pairText ? each.replace(/ .*/, "") + " " + strength.strengthUnit : each})`;
     }
   }
-  // v111: tablets or capsules in different numbers through the day add up to a daily total.
-  let unitSplit = null;
-  if (!formRange && strength.strengthValue != null && !strength.strengthRange && !strength.unitsPerDose && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit) && !(drug && (drug.classes || []).includes("insulin"))) {
-    const counts = findSplitUnitCounts(stripped);
-    if (counts) {
-      const each = strength.strengthValue;
-      const total = Math.round(counts.reduce((sum, c) => sum + c, 0) * each * 1000) / 1000;
-      unitSplit = { total, counts };
-      strength.unitStrength = each;
-      strength.strengthValue = total;
-      strength.strengthText = `${total} ${strength.strengthUnit}/day ((${counts.join(" + ")}) × ${each} ${strength.strengthUnit})`;
+  // v114: "Acetaminophen 500 mg tablet, take 1,000 mg": a single different amount after the verb is the dose.
+  if (!formRange && !strength.unitsPerDose && !strength.pairText && strength.strengthValue != null && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit) && !findUnitCount(stripped)) {
+    const verbAt = stripped.search(/\b(?:take|give|inject|administer)\b/i);
+    if (verbAt > 0) {
+      const unitWord = strength.strengthUnit === "units" ? "units?" : strength.strengthUnit;
+      const after = [...stripped.slice(verbAt).matchAll(new RegExp(`(?:^|[^\\d/.-])(\\d+(?:\\.\\d+)?)\\s*${unitWord}\\b(?!\\s*\\/)`, "gi"))].map((m) => Number(m[1]));
+      const distinct = [...new Set(after)];
+      if (distinct.length === 1 && distinct[0] !== strength.strengthValue && !/\b(?:max|maximum|not to exceed|up to)\b/i.test(stripped.slice(verbAt))) {
+        strength.unitStrength = strength.strengthValue;
+        strength.strengthValue = distinct[0];
+        strength.strengthText = `${distinct[0]} ${strength.strengthUnit}`;
+      }
     }
   }
-  // v107: insulin given as different doses through the day ("16 units with breakfast AND 13 units with lunch AND
-  // 13 units with dinner") is read as its total for the day, with the split shown: 42 units/day (16 + 13 + 13).
-  let insulinSplit = null;
-  if (drug && (drug.classes || []).includes("insulin") && !/sliding scale|\bssi\b|correction|per scale|\bif\b|\bextra\b|\bsugars?\b|\bglucose\b|\b(?:bg|bs|cbg|fsbs)\b|[<>≥≤]|\bover \d|\bincrease\b|\bdecrease\b|\bper \d/i.test(stripped)) {
-    const doses = [...stripped.matchAll(/(?:^|[^\d/.-])(\d+(?:\.\d+)?)\s*units?\b(?!\s*\/\s*ml)/gi)].map((m) => Number(m[1]));
-    const times = (stripped.match(/\b(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er|meals?|morning|noon|afternoon|evening|bedtime|night|am|pm|q\.?am|q\.?pm|q\.?hs|hs)\b/gi) || []).length;
+  // v114: a liquid measured in mL ("160 mg/5 mL, take 30 mL") is dosed by volume: 30 mL is 960 mg.
+  const conc = stripped.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|g|meq)\s*\/\s*(\d+(?:\.\d+)?)?\s*ml\b/i);
+  if (conc && !formRange && !strength.unitsPerDose && !(drug && (drug.classes || []).includes("insulin"))) {
+    const rest = stripped.slice(0, conc.index) + " ".repeat(conc[0].length) + stripped.slice(conc.index + conc[0].length);
+    const vol = rest.match(/(?:^|[^\d./-])(\d+(?:\.\d+)?)\s*ml\b(?!\s*\/)/i);
+    const rangeVol = /\d\s*(?:-|to)\s*\d+(?:\.\d+)?\s*ml\b/i.test(rest);
+    if (vol && !rangeVol && Number(conc[1]) === strength.strengthValue) {
+      const per = Number(conc[3] || 1);
+      const dose = Math.round((Number(conc[1]) * Number(vol[1]) / per) * 1000) / 1000;
+      strength.unitStrength = strength.strengthValue;
+      strength.strengthValue = dose;
+      strength.strengthUnit = conc[2].toLowerCase();
+      strength.strengthText = `${dose} ${strength.strengthUnit} (${vol[1]} mL of ${conc[1]} ${strength.strengthUnit}/${conc[3] || ""}${conc[3] ? " " : ""}mL)`;
+      strength.volumeMl = Number(vol[1]);
+    }
+  }
+  // Different amounts at different times of day add up to a daily total: tablet counts (v111: "2 caps every morning
+  // and 3 caps every evening"), insulin units (v107), or milligrams (v114: "40 mg every morning and 20 mg every evening").
+  // v114: the frequency is the number of doses (2 = BID, 3 = TID) and the per-dose value is the day's average,
+  // so a switch from a split BID regimen to one daily dose still shows as a change.
+  let daySplit = null;
+  const TIME_RE = /\b(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er|meals?|morning|noon|afternoon|evening|bedtime|night|am|pm|q\.?am|q\.?pm|q\.?hs|hs)\b/gi;
+  const insulin = !!(drug && (drug.classes || []).includes("insulin"));
+  const conditional = /sliding scale|\bssi\b|correction|per scale|\bif\b|\bextra\b|\bsugars?\b|\bglucose\b|\b(?:bg|bs|cbg|fsbs)\b|[<>≥≤]|\bover \d|\bincrease\b|\bdecrease\b|\bper \d|\btaper\b|\bthen\b|\bhold\b|\bweek|\balternat|\bevery other\b|\b(?:mon|tue|wed|thu|fri|sat|sun)\w*\b/i;
+  // v114: insulin dosed by weight, carbohydrate, or titration has no fixed dose to count.
+  const notFixed = insulin && /units?\s*\/\s*kg|\/\s*kg\b|per\s+kg|per\s+\d+\s*(?:g|grams?)\b|\bcarbs?\b|carbohydrate|\bratio\b|titrat|increase by|decrease by/i.test(stripped);
+  const weightOf = (segment) => {
+    if (/\b(?:with|before|after)\s+(?:each\s+)?meals\b|\bac\b|\bwith meals\b/i.test(segment)) return 3;
+    const words = new Set((segment.match(TIME_RE) || []).map((w) => w.toLowerCase().replace(/^q\.?/, "")));
+    return Math.max(1, words.size);
+  };
+  const splitBy = (re, unitOk) => {
+    const hits = [...stripped.matchAll(re)].filter(unitOk);
+    if (hits.length < 2) return null;
+    const parts = hits.map((m, k) => ({ amount: Number(m[1]), segment: stripped.slice(m.index, k + 1 < hits.length ? hits[k + 1].index : stripped.length) }));
+    const times = (stripped.match(TIME_RE) || []).length;
+    if (!/\band\b|\+|,/i.test(stripped) || times < Math.max(1, parts.length - 1)) return null;
+    const weights = parts.map((p) => weightOf(p.segment));
+    return { amounts: parts.map((p) => p.amount), weights, doses: weights.reduce((a, b) => a + b, 0), total: Math.round(parts.reduce((sum, p, k) => sum + p.amount * weights[k], 0) * 1000) / 1000 };
+  };
+  if (notFixed) {
+    strength.strengthValue = null;
+    strength.strengthText = "";
+  } else if (insulin && !conditional.test(stripped)) {
+    const unitHits = /(?:^|[^\d/.-])(\d+(?:\.\d+)?)\s*units?\b(?!\s*\/\s*ml)/gi;
+    const doses = [...stripped.matchAll(unitHits)].map((m) => Number(m[1]));
     // A pen or vial line gives the concentration ("100 unit/mL") before the dose ("Inject 16 units"): the dose is the strength.
-    if (doses.length === 1 && new RegExp(`\\b${strength.strengthValue}\\s*units?\\s*\\/\\s*ml`, "i").test(stripped) && doses[0] !== strength.strengthValue) {
+    const fromConcentration = strength.strengthValue != null && new RegExp(`\\b${strength.strengthValue}\\s*units?\\s*\\/\\s*ml`, "i").test(stripped);
+    if (fromConcentration && !doses.length) { strength.strengthValue = null; strength.strengthText = ""; }
+    else if (doses.length === 1 && fromConcentration) {
       strength.strengthValue = doses[0];
       strength.strengthUnit = "units";
       strength.strengthText = `${doses[0]} units`;
     }
-    // A time or meal for each dose; one may be missing when the line was cut short ("… AND 13 units daily").
-    if (doses.length >= 2 && /\band\b|\+|,/i.test(stripped) && times >= Math.max(1, doses.length - 1)) {
-      const total = Math.round(doses.reduce((sum, v) => sum + v, 0) * 100) / 100;
-      insulinSplit = { total, doses };
-      strength.strengthValue = total;
-      strength.strengthUnit = "units";
-      strength.strengthText = `${total} units/day (${doses.join(" + ")})`;
+    const split = doses.length >= 2 ? splitBy(unitHits, () => true) : null;
+    if (split) daySplit = { ...split, unit: "units", text: `${split.total} units/day (${split.amounts.map((a, k) => (split.weights[k] > 1 ? `${a}×${split.weights[k]}` : a)).join(" + ")})` };
+  } else if (!formRange && strength.strengthValue != null && !strength.strengthRange && !strength.unitsPerDose && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit)) {
+    const counts = findSplitUnitCounts(stripped);
+    if (counts) {
+      const each = strength.strengthValue;
+      const sum = counts.reduce((a, c) => a + c, 0);
+      const total = Math.round(sum * each * 1000) / 1000;
+      daySplit = { total, doses: counts.length, unit: strength.strengthUnit, text: `${total} ${strength.strengthUnit}/day ((${counts.map((c) => (c === 0.5 ? "½" : c)).join(" + ")}) × ${each} ${strength.strengthUnit})`, scale: sum };
+      strength.unitStrength = each;
+    } else if (!conditional.test(stripped)) {
+      // Milligram amounts given at named times, after the product's own strength.
+      const verb = stripped.search(/\b(?:take|give|inject|administer)\b/i);
+      const unitWord = strength.strengthUnit === "units" ? "units?" : strength.strengthUnit;
+      const re = new RegExp(`(?:^|[^\\d/.-])(\\d+(?:\\.\\d+)?)\\s*${unitWord}\\b(?!\\s*\\/)`, "gi");
+      const split = splitBy(re, (m) => verb < 0 || m.index >= verb);
+      if (split && new Set(split.amounts).size > 1) daySplit = { ...split, unit: strength.strengthUnit, text: `${split.total} ${strength.strengthUnit}/day (${split.amounts.join(" + ")} ${strength.strengthUnit})` };
     }
+  }
+  if (daySplit) {
+    const n = daySplit.doses;
+    // Combination tablets scale both parts by the day's tablet count.
+    if (daySplit.scale) {
+      if (strength.apapMg != null) strength.apapMg = Math.round((strength.apapMg * daySplit.scale / n) * 1000) / 1000;
+      if (strength.strengthHigh != null) strength.strengthHigh = Math.round((strength.strengthHigh * daySplit.scale / n) * 1000) / 1000;
+    }
+    strength.strengthValue = Math.round((daySplit.total / n) * 1000) / 1000;
+    strength.strengthUnit = daySplit.unit;
+    strength.strengthText = daySplit.text;
+    strength.dayTotal = daySplit.total;
+    if (strength.pairText) strength.pairText = `${strength.strengthValue}/${strength.strengthHigh != null ? strength.strengthHigh : strength.apapMg}`;
   }
   const duration = findDuration(stripped);
   const prn = findPrn(stripped);
@@ -1671,11 +1744,12 @@ function parseLine(rawLine) {
     ...strength,
     formRange,
     route,
-    frequencyCode: insulinSplit || unitSplit ? "daily" : dosePack && !frequency.code ? "pack" : frequency.code,
-    frequencyText: insulinSplit ? `${insulinSplit.doses.length} doses a day` : unitSplit ? `${unitSplit.counts.length} doses a day` : dosePack && !frequency.code ? "dose pack" : frequency.text,
+    frequencyCode: daySplit ? ({ 1: "daily", 2: "bid", 3: "tid", 4: "qid" })[daySplit.doses] || "daily" : dosePack && !frequency.code ? "pack" : frequency.code,
+    frequencyText: daySplit ? `${daySplit.doses} doses a day` : dosePack && !frequency.code ? "dose pack" : frequency.text,
     frequencyRange: !!frequency.range,
-    dosesPerDay: insulinSplit || unitSplit ? 1 : dosePack && !frequency.code ? null : frequency.perDay,
-    insulinDoses: insulinSplit ? insulinSplit.doses : null,
+    dosesPerDay: daySplit ? daySplit.doses : dosePack && !frequency.code ? null : frequency.perDay,
+    insulinDoses: daySplit && daySplit.unit === "units" ? daySplit.amounts : null,
+    dayTotal: daySplit ? daySplit.total : null,
     prn: prn.prn,
     indication: String(prn.indication || "").replace(/\[[^\]]*\]/g, "").replace(/["'\u201c\u201d]+/g, "").trim(),
     notTaking: /\[patient not taking\]|\bpatient not taking\b|\b(?:pt|patient)\s+(?:stopped|quit|no longer tak\w*)\b|\bno longer taking\b|\bstopped taking\b/i.test(stripped),
@@ -1954,7 +2028,8 @@ function listDailyTotal(meds, drugId) {
 
 function totalDailyAmount(med) {
   if (med.strengthValue == null || med.dosesPerDay == null) return null;
-  return med.strengthValue * med.dosesPerDay;
+  // v114: grams are counted in mg, so "0.3 g daily" meets the same mg limits as "300 mg daily".
+  return med.strengthValue * med.dosesPerDay * (med.strengthUnit === "g" ? 1000 : 1);
 }
 
 /**
@@ -3144,12 +3219,9 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
       add(renalClarify("renal-acyclovir", med, `Acyclovir at CrCl ${crcl} needs a longer interval`,
         "Per labeling — oral acyclovir for zoster (800 mg five times daily) becomes 800 mg every 8 hours at CrCl 10–25 and 800 mg every 12 hours below 10. Other indications use their own table. CLARIFY rather than assuming the zoster dose."));
     }
-    if (med.drugId === "allopurinol" && crcl < 30) {
-      add(renalClarify("renal-allopurinol", med, `Allopurinol at CrCl ${crcl}: confirm a reduced dose`,
-        "Per labeling — allopurinol is reduced in renal impairment. The current table should be confirmed before a milligram change. This aid does not assign a new dose."));
-    }
+    // v114: allopurinol is checked once, as a starting dose (applyV112Renal). A continued home dose is titrated to urate.
     // v110: Beers 2023 says avoid baclofen at eGFR under 60 (encephalopathy).
-    if (med.drugId === "baclofen" && crcl != null && crcl >= 30 && crcl < 60) {
+    if (med.drugId === "baclofen" && !med.held && crcl != null && crcl >= 30 && crcl < 60) {
       add({
         ruleId: "renal-baclofen",
         key: med.drugId,
@@ -3162,7 +3234,7 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
         basis: "AGS Beers Criteria 2023 — avoid baclofen at eGFR under 60; if used, lowest effective dose and monitor for encephalopathy. Per labeling, reduce the dose in renal impairment.",
       });
     }
-    if (med.drugId === "baclofen" && crcl < 30) {
+    if (med.drugId === "baclofen" && !med.held && crcl < 30) {
       add({
         ruleId: "renal-baclofen",
         key: med.drugId,
@@ -3628,7 +3700,8 @@ function highMme(opioids) {
       continue;
     }
     const factor = MME_FACTOR[med.drugId];
-    const daily = med.strengthValue != null && med.dosesPerDay ? med.strengthValue * med.dosesPerDay : null;
+    // v114: "1-2 tabs" counts at the top of the range.
+    const daily = med.strengthValue != null && med.dosesPerDay ? med.strengthValue * med.dosesPerDay * (med.formRange && med.formRange.max ? med.formRange.max : 1) : null;
     if (factor && daily != null) {
       total += daily * factor;
       any = true;
@@ -7518,6 +7591,8 @@ function analyze(input = {}) {
   const dc = parseMedList(input.dcText || "");
   const crclCalc = cockcroftGault(patient);
   let crcl = patient.crclOverride != null ? patient.crclOverride : (crclCalc ? crclCalc.rounded : null);
+  // v114: an SCr over 20 is a µmol/L value or a typo, so it is not used for kidney checks (the page already says so).
+  if (patient.scr != null && patient.scr > 20 && patient.crclOverride == null) crcl = null;
   const threeWay = hosp.some((m) => !m.unparsed);
   const splitRows = compareLists(pta, dc, threeWay ? hosp : []);
   const rows = legacyRows(splitRows, pta, threeWay ? hosp : [], dc);
@@ -7882,7 +7957,8 @@ function analyze(input = {}) {
   }
 
   // ----- Renal / dose adjustment -----
-  if (crcl == null && dcMeds.some((m) => /metformin|cephalexin|enoxaparin|gabapentin|levofloxacin|famotidine|nitrofurantoin|smx-tmp|rivaroxaban|dabigatran|apixaban|pregabalin|oseltamivir|sitagliptin/.test(m.drugId || ""))) {
+  // v114: any kidney-cleared drug (a kidney note or a kidney dose table) needs a CrCl.
+  if (crcl == null && dcMeds.some((m) => RENAL_NOTES[m.drugId] || (MAX_DOSE[m.drugId] && (MAX_DOSE[m.drugId].renal || []).length) || /metformin|cephalexin|enoxaparin|gabapentin|levofloxacin|famotidine|nitrofurantoin|smx-tmp|rivaroxaban|dabigatran|apixaban|pregabalin|oseltamivir|sitagliptin/.test(m.drugId || ""))) {
     add({
       ruleId: "crcl-missing",
       key: "crcl",
@@ -8150,7 +8226,7 @@ function analyze(input = {}) {
       }
     }
 
-    if (med.drugId === "gabapentin" && crcl != null) {
+    if (med.drugId === "gabapentin" && !med.held && crcl != null) {
       const limit = gabapentinLimit(crcl);
       const total = dailyAmount(med);
       if (limit && ((total != null && total > limit.max) || (med.dosesPerDay != null && med.dosesPerDay > limit.perDay))) {
@@ -8278,7 +8354,7 @@ function analyze(input = {}) {
     }
 
     // v110: current famotidine labeling caps the dose at 20 mg/day below CrCl 60 (10 mg/day below 30).
-    if (med.drugId === "famotidine" && crcl != null && crcl < 60) {
+    if (med.drugId === "famotidine" && !med.held && crcl != null && crcl <= 60) {
       const total = dailyAmount(med);
       if (total == null || total > (crcl < 30 ? 10 : 20)) {
         const heavy = crcl < 30 && total != null && total >= 40;
@@ -8289,9 +8365,9 @@ function analyze(input = {}) {
           severity: heavy ? "high" : "moderate",
           drug: lineLabel(med),
           title: `Famotidine dose at CrCl ${crcl} mL/min`,
-          why: `CrCl is ${crcl} mL/min${total != null ? ` and the order is about ${Math.round(total)} mg/day` : ""}. Labeling caps famotidine at 20 mg/day when CrCl is 30–59 and 10 mg/day under 30 (for most indications).`,
+          why: `CrCl is ${crcl} mL/min${total != null ? ` and the order is about ${Math.round(total)} mg/day` : ""}. Labeling caps famotidine at 20 mg/day when CrCl is 30–60 and 10 mg/day under 30 (for most indications).`,
           recommendation: heavy
-            ? "CLARIFY a lower dose: no more than 10 mg/day at this clearance for most indications. Do not leave 40 mg twice daily unchanged."
+            ? `CLARIFY a lower dose: no more than 10 mg/day at this clearance for most indications. Do not leave ${lineLabel(med)} unchanged.`
             : `CLARIFY a dose within ${crcl < 30 ? "10" : "20"} mg/day, for example ${crcl < 30 ? "10 mg once daily" : "20 mg once daily"}, unless the indication's table allows more.`,
           basis: "Per current famotidine labeling — CrCl 30–60 mL/min: maximum 20 mg/day; under 30 mL/min: maximum 10 mg/day for most indications (older labeling used a CrCl 50 cutoff).",
         });
@@ -9291,7 +9367,10 @@ function analyze(input = {}) {
     }
 
     // Acetaminophen ceiling
-    const apapPerDose = med.drugId === "acetaminophen" ? med.strengthValue : med.apapMg;
+    // v114: grams count as mg, and a tablet range ("1-2 tabs") counts at its top.
+    const apapUnits = med.formRange && med.formRange.max ? med.formRange.max : 1;
+    const apapBase = med.drugId === "acetaminophen" ? (med.strengthUnit === "g" && med.strengthValue != null ? med.strengthValue * 1000 : med.strengthValue) : med.apapMg;
+    const apapPerDose = apapBase != null ? apapBase * apapUnits : null;
     if (apapPerDose && med.dosesPerDay) {
       const max = apapPerDose * med.dosesPerDay;
       const cap = patient.age != null && patient.age >= 65 ? 3000 : 4000;
@@ -9498,7 +9577,8 @@ function analyze(input = {}) {
     const items = dcMeds.filter((med) => {
       const note = RENAL_NOTES[med.drugId];
       // Drugs with their own kidney dose check (rule: true) or a kidney dose table were already checked; list the rest.
-      const checked = note && (note.rule === true || (Array.isArray(note.renal) && note.renal.length) || (MAX_DOSE[med.drugId] && (MAX_DOSE[med.drugId].renal || []).length));
+      // v114: "checked" means a rule or a max-dose kidney band really runs (a kidney table in the note alone is not applied).
+      const checked = note && (note.rule === true || (MAX_DOSE[med.drugId] && (MAX_DOSE[med.drugId].renal || []).length));
       if (!note || checked || covered.has(med.drugId) || seen.has(med.drugId)) return false;
       seen.add(med.drugId);
       return true;
@@ -9517,6 +9597,14 @@ function analyze(input = {}) {
         rank: 3,
       });
     }
+  }
+  // v114: one card per problem. A CKD "avoid" row is dropped when a specific kidney flag already covers that drug,
+  // and an omission is dropped when the drug is still on the list at another strength (dose-total-change covers it).
+  for (let k = flags.length - 1; k >= 0; k -= 1) {
+    const f = flags[k];
+    const keys = String(f.key || "").split("+");
+    if (f.ruleId === "renal-ckd-avoid" && flags.some((g) => g !== f && /^renal-/.test(g.ruleId) && !/^renal-ckd|renal-review/.test(g.ruleId) && keys.includes(g.key))) flags.splice(k, 1);
+    else if (f.ruleId === "omission" && flags.some((g) => g.ruleId === "dose-total-change" && g.key === f.key)) flags.splice(k, 1);
   }
   tidyV80Flags(flags, patient);
 
@@ -9886,7 +9974,7 @@ const MAX_DOSE = {
   ciprofloxacin: { daily: 1500, renal: [{ below: 50, daily: 1000 }, { below: 30, daily: 750 }] },
   levofloxacin: { daily: 750, renal: [{ below: 50, daily: 375 }, { below: 20, daily: 250 }], note: "CrCl 20–49: 750 mg every 48 hours; under 20: 500 mg every 48 hours after the first dose." },
   acyclovir: { daily: 4000, renal: [{ below: 25, daily: 2400 }, { below: 10, daily: 1600 }] },
-  valacyclovir: { daily: 3000, renal: [{ below: 50, daily: 2000 }, { below: 30, daily: 1000 }, { below: 10, daily: 500 }] },
+  valacyclovir: { daily: 4000, renal: [{ below: 50, daily: 2000 }, { below: 30, daily: 1000 }, { below: 10, daily: 500 }] },
   levetiracetam: { daily: 3000, renal: [{ below: 80, daily: 2000 }, { below: 50, daily: 1500 }, { below: 30, daily: 1000 }] },
   donepezil: { daily: 23 },
   memantine: { daily: 20, renal: [{ below: 30, daily: 10 }] },
@@ -9898,11 +9986,11 @@ const MAX_DOSE = {
   tolvaptan: { daily: 60, note: "Hyponatremia use: up to 60 mg/day, 30 days maximum." },
   phenazopyridine: { daily: 600, renal: [{ below: 50, daily: 0 }], note: "2 days maximum with an antibiotic for UTI. Contraindicated in renal insufficiency." },
   terbinafine: { daily: 250, renal: [{ below: 51, daily: 0 }], note: "Not recommended at CrCl 50 or under, or in chronic or active liver disease." },
-  oseltamivir: { daily: 150, renal: [{ below: 60, daily: 60 }, { below: 30, daily: 30 }], note: "Treatment: 75 mg twice daily; CrCl 30–60: 30 mg twice daily; 10–30: 30 mg once daily." },
+  oseltamivir: { daily: 150, renal: [{ below: 61, daily: 60 }, { below: 31, daily: 30 }], note: "Treatment: 75 mg twice daily; CrCl 30–60: 30 mg twice daily; 10–30: 30 mg once daily." },
   cefdinir: { daily: 600, renal: [{ below: 30, daily: 300 }] },
   cefuroxime: { daily: 1000, renal: [{ below: 30, daily: 500 }] },
   cefpodoxime: { daily: 800, renal: [{ below: 30, daily: 400 }] },
-  amoxicillin: { daily: 3000, renal: [{ below: 30, daily: 1000 }] },
+  amoxicillin: { daily: 3000, renal: [{ below: 30, daily: 1000 }, { below: 10, daily: 500 }] },
   fluconazole: { daily: 800, renal: [{ below: 50, daily: 400 }] },
   ranolazine: { daily: 2000, note: "Max 500 mg twice daily with diltiazem, verapamil or erythromycin. Contraindicated with strong CYP3A inhibitors or inducers and in cirrhosis. At CrCl under 60, monitor kidney function; stop if acute renal failure." },
   rivaroxaban: { daily: 30 },
@@ -9929,11 +10017,14 @@ function applyV88MaxDose({ add, patient, dc, crcl, flags }) {
     const daily = med.dosesPerDay ? perDose * med.dosesPerDay : perDose;
     let ceiling = limit.daily;
     let why = "the usual adult maximum";
+    // v114: memantine ER is labeled to 28 mg once daily (14 mg when CrCl is under 30).
+    const memantineEr = med.drugId === "memantine" && /\b(?:er|xr|extended)\b/i.test(med.raw || "");
+    if (memantineEr) ceiling = 28;
     if (limit.older && patient.age != null && patient.age >= limit.older.age && limit.older.daily < ceiling) {
       ceiling = limit.older.daily;
       why = `the maximum at age ${patient.age}`;
     }
-    for (const band of limit.renal || []) {
+    for (const band of memantineEr ? [{ below: 30, daily: 14 }] : limit.renal || []) {
       if (crcl != null && crcl < band.below && band.daily < ceiling) {
         ceiling = band.daily;
         why = `the maximum at CrCl ${crcl} mL/min`;
@@ -10186,8 +10277,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "113";
-const APP_RELEASED = "2026-12-18T23:50:00-08:00";
+const APP_VERSION = "114";
+const APP_RELEASED = "2026-12-19T00:30:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10315,6 +10406,8 @@ function applyV112Renal({ add, pta, dc, crcl }) {
       else if (crcl > 95) flag(med, "moderate", `Edoxaban at CrCl ${crcl}: less effective for AFib above 95`, "For nonvalvular atrial fibrillation, labeling says not to use edoxaban when CrCl is above 95 (more strokes than warfarin).", "CONFIRM the indication. For atrial fibrillation, CLARIFY another anticoagulant.", "Per labeling (boxed warning) — edoxaban: reduced efficacy in NVAF when CrCl > 95 mL/min.");
     } else if (id === "allopurinol" && isNew && crcl < 60 && total != null && total > (crcl < 30 ? 50 : 100)) {
       flag(med, "moderate", `Allopurinol started at ${total} mg/day with CrCl ${crcl}`, `The usual starting dose is no more than 100 mg/day, and ${crcl < 30 ? "50 mg every other day to 50 mg daily" : "50 mg daily"} in this kidney band, then titrate to uric acid.`, `CLARIFY a starting dose of ${crcl < 30 ? "50 mg every other day or 50 mg daily" : "50–100 mg daily"} and a plan to titrate to a urate goal.`, "ACR 2020 gout guideline — start allopurinol at 100 mg/day or less, lower in CKD stage 3 or worse, then titrate.");
+    } else if (id === "terbinafine" && crcl <= 50) {
+      flag(med, "moderate", `Terbinafine at CrCl ${crcl}: not recommended`, "Labeling does not recommend terbinafine when CrCl is 50 or under (it has not been studied).", "CLARIFY another antifungal, or document why terbinafine is needed and how it will be monitored.", "Per labeling — terbinafine tablets: not recommended at CrCl ≤ 50 mL/min.");
     } else if (id === "nadolol" && crcl <= 50 && (med.dosesPerDay || 0) > 1) {
       flag(med, "moderate", `Nadolol more than once a day at CrCl ${crcl}`, "Labeling lengthens the nadolol interval to every 24–36 hours at CrCl 31–50 and every 24–48 hours at 10–30.", "CLARIFY once daily or a longer interval.", "Per labeling — nadolol dosing interval by creatinine clearance.");
     } else if (id === "bisoprolol" && isNew && crcl < 40 && total != null && total > 2.5) {
@@ -10329,9 +10422,10 @@ function applyV112Renal({ add, pta, dc, crcl }) {
       flag(med, "moderate", `Cefepime every ${Math.round(24 / med.dosesPerDay)} hours at CrCl ${crcl}`, `Labeling lengthens the cefepime interval: every 12–24 hours at CrCl 30–60 and every 24 hours at 11–29.`, `CLARIFY the interval for CrCl ${crcl} (${crcl < 30 ? "every 24 hours" : "every 12–24 hours"}) and the dose for the indication.`, "Per labeling — cefepime dose and interval by creatinine clearance.");
     } else if (id === "amoxicillin-clavulanate" && crcl < 30 && mg != null && mg >= 875) {
       flag(med, "high", `Amoxicillin-clavulanate ${mg} mg at CrCl ${crcl}`, "Labeling says not to use the 875 mg tablet or extended-release tablets when CrCl is under 30.", `CLARIFY 500 mg or 250 mg every ${crcl < 10 ? "24" : "12"} hours.`, "Per labeling — amoxicillin-clavulanate: avoid 875 mg and XR tablets at CrCl under 30 mL/min.");
-    } else if (["enalapril", "ramipril", "benazepril", "quinapril", "captopril"].includes(id) && isNew) {
-      const start = { enalapril: [30, 2.5], ramipril: [40, 1.25], benazepril: [30, 5], quinapril: [60, crcl < 30 ? 2.5 : 5], captopril: [30, 25] }[id];
-      if (crcl < start[0] && total != null && total > start[1] * (id === "captopril" ? 3 : 1)) flag(med, "moderate", `${med.label} started at ${total} mg/day with CrCl ${crcl}`, `Labeling starts ${med.label.toLowerCase()} lower when CrCl is under ${start[0]}: ${start[1]} mg${id === "captopril" ? " per dose" : " daily"}.`, `CLARIFY a lower starting dose (${start[1]} mg${id === "captopril" ? " per dose" : " daily"}) and a potassium and creatinine check in 1–2 weeks.`, "Per labeling — ACE inhibitor starting dose in renal impairment.");
+    } else if (["enalapril", "ramipril", "benazepril", "quinapril", "captopril", "lisinopril"].includes(id) && isNew) {
+      // [cutoff, starting dose, cutoff is inclusive]
+      const start = { enalapril: [30, 2.5, true], ramipril: [40, 1.25], benazepril: [30, 5], quinapril: [60, crcl < 30 ? 2.5 : 5], captopril: [30, 25], lisinopril: [30, crcl < 10 ? 2.5 : 5, true] }[id];
+      if ((start[2] ? crcl <= start[0] : crcl < start[0]) && total != null && total > start[1] * (id === "captopril" ? 3 : 1)) flag(med, "moderate", `${med.label} started at ${total} mg/day with CrCl ${crcl}`, `Labeling starts ${med.label.toLowerCase()} lower when CrCl is under ${start[0]}: ${start[1]} mg${id === "captopril" ? " per dose" : " daily"}.`, `CLARIFY a lower starting dose (${start[1]} mg${id === "captopril" ? " per dose" : " daily"}) and a potassium and creatinine check in 1–2 weeks.`, "Per labeling — ACE inhibitor starting dose in renal impairment.");
     } else if (id === "canagliflozin" && crcl < 60 && mg != null && mg > 100) {
       flag(med, "moderate", `Canagliflozin ${mg} mg at CrCl ${crcl}`, "Labeling limits canagliflozin to 100 mg daily when eGFR is 30–59.", "CLARIFY 100 mg daily. Note this aid's CrCl is not an eGFR; check the lab eGFR.", "Per labeling — canagliflozin: 100 mg daily maximum at eGFR 30–59.");
     } else if (["dapagliflozin", "empagliflozin", "canagliflozin"].includes(id) && isNew && crcl < (id === "dapagliflozin" ? 25 : id === "empagliflozin" ? 20 : 30)) {
@@ -11540,6 +11634,9 @@ function epicResolveName(nameLine) {
   const whole = parseLine(line);
   const plain = parseLine(bare);
   if (whole && whole.drugId && !(plain && plain.drugId)) return `${whole.label} ${line.slice(line.lastIndexOf(")") + 1).trim()}`.trim();
+  // v114: a combination product with one half misread ("Iosartan-hydrochlorothiazide (HYZAAR)") must not become the other half alone.
+  const brandOnly = parseLine((line.match(/\(([A-Za-z ,\-\/®™'.]+)\)/) || [])[1] || "");
+  if (brandOnly && brandOnly.drugId && plain && plain.drugId && brandOnly.drugId !== plain.drugId && /-/.test(brandOnly.drugId)) return `${brandOnly.label} ${line.slice(line.lastIndexOf(")") + 1).trim()}`.trim();
   return line;
 }
 const EPIC_GRID_CELL_RE = /^[✓✔√☑✗xX\s]*(?:(?:\d+(?:\.\d+)?|half|one|two|1\/2|½)\s*(?:mg|mcg|g|units?|tablets?|tabs?|capsules?|caps?|suppositor(?:y|ies)|drops?|puffs?|sprays?|patch(?:es)?|ml|applications?|packets?|inhalations?)?)?\s*$/i;
@@ -11639,7 +11736,7 @@ function epicFitScore(med, orphan) {
    often arrives one column at a time: every name first, then every set of directions, with the dispense quantities
    mixed in. When the names are bulleted and the directions follow them as one block, pair them in order. */
 const EPIC_COL_SIG_RE = /^(?:take|inject|inhale|apply|place|use|instill|give|dissolve|chew|insert|spray|administer|infuse|swish|unwrap|nebulize)\b/i;
-const EPIC_COL_QTY_RE = /^\d[\d,]*(?:\.\d+)?\s*(?:ml|tablets?|tabs?|capsules?|caps?|each|pens?|units?|g|grams?|patch(?:es)?|suppositor(?:y|ies)|inhalers?|boxes?|vials?|kits?|packets?|bottles?|syringes?)?$/i;
+const EPIC_COL_QTY_RE = /^\d[\d,]*(?:\.\d+)?\s*(?:ml|tablets?|tabs?|capsules?|caps?|each|pens?|g|grams?|patch(?:es)?|suppositor(?:y|ies)|inhalers?|boxes?|vials?|kits?|packets?|bottles?|syringes?)?$/i;
 const EPIC_COL_BULLET_RE = /^[•·▪●◦*\-–]\s+(?=[A-Za-z])/;
 /* v106: common misreads in photographed directions. */
 function epicFixSigOcr(line) {
@@ -11658,6 +11755,12 @@ function epicFixSigOcr(line) {
    arrive together but wrapped onto several lines ("• Tacrolimus (PROGRAF) 0.5 mg" / "Take 1 capsule by" /
    "100 capsule" / "mouth every evening"). Each bullet starts a medicine; lines before its first directions
    line are the name, the rest are directions, quantities and stray single marks are dropped. */
+/** v114: a section heading, also when text recognition misreads it ("ST0P taking these medications"). */
+function epicIsSection(line) {
+  const text = String(line || "").trim();
+  return EPIC_SECTION_RE.test(text) || EPIC_SECTION_RE.test(text.replace(/0/g, "O").replace(/[1|](?=[A-Za-z])/g, "I").replace(/5(?=[A-Z])/g, "S"));
+}
+
 function epicBulletRows(rows) {
   const blocks = [];
   rows.forEach((l, i) => {
@@ -11671,10 +11774,18 @@ function epicBulletRows(rows) {
   const single = blocks.length === 1;
   if (blocks.length - 1 < bulletCount - (EPIC_COL_BULLET_RE.test(rows[0]) ? 1 : 0)) return null;
   // Each block holds one medicine: after its directions start, no line may name another drug (a different layout).
-  const anotherDrug = (l) => !EPIC_COL_SIG_RE.test(l) && !/^(?:and|then|with|or)\b/i.test(l) && (parseLine(l) || {}).drugId && /\d\s*(?:mg|mcg|g|units?|ml|%)|\b(?:tab|tablet|cap|capsule|caps|pen|soln|inj)\b/i.test(l);
+  // v114: any drug name after the directions start means a second medicine ("… daily" / "Multivitamin" / "Take 1 tablet …").
+  const anotherDrug = (l) => !EPIC_COL_SIG_RE.test(l) && !/^(?:and|then|with|or|for|to|by|on|in|at|every|daily|mouth|under|as)\b/i.test(l) && (parseLine(l) || {}).drugId && /^[A-Z]|\d\s*(?:mg|mcg|g|units?|ml|%)|\b(?:tab|tablet|cap|capsule|caps|pen|soln|inj)\b/i.test(l);
+  // v114: and only one set of directions per block (a taper's "then" lines or an exact repeat excepted), with no
+  // section heading inside: "Warfarin / Take 5 mg… / Amiodarone / Take 200 mg…" is two medicines, not one.
+  const norm = (l) => l.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   for (const block of blocks) {
     const k = block.findIndex((l) => EPIC_COL_SIG_RE.test(l));
     if (k < 1 || block.slice(k).some(anotherDrug)) return null;
+    if (block.some((l) => epicIsSection(l))) return null;
+    const sigs = block.slice(k).filter((l) => EPIC_COL_SIG_RE.test(l));
+    const taper = sigs.every((l) => /\b(?:for \d+ days?|then|taper|days? \d|weeks?)\b/i.test(l));
+    if (sigs.length > 1 && !taper && new Set(sigs.map(norm)).size > 1 && !sigs.every((l) => sigs.some((o) => o !== l && (norm(o).startsWith(norm(l)) || norm(l).startsWith(norm(o)))))) return null;
   }
   const quantities = [];
   const pairs = [];
@@ -11683,11 +11794,17 @@ function epicBulletRows(rows) {
     if (k < 1) return null;
     const sig = [];
     for (const l of block.slice(k)) {
-      if (EPIC_COL_QTY_RE.test(l)) { quantities.push(l); continue; }
+      // v114: "Inject" / "20 units": a number right after a bare verb or "by" is the dose, not a dispense quantity.
+      if (EPIC_COL_QTY_RE.test(l) && !(sig.length && /\b(?:take|inject|give|inhale|apply|use|instill|by|of|place|insert)$/i.test(sig[sig.length - 1]))) { quantities.push(l); continue; }
       if (/^\S{1,2}$/.test(l)) continue;
       sig.push(l);
     }
-    pairs.push({ name: block.slice(0, k).join(" ").replace(/\s+/g, " ").trim(), sig: sig.join(" ").replace(/\s+/g, " ").trim() });
+    // v114: "Commonly known as: NORCO" inside a name block becomes the brand in parentheses, so a misread generic can be repaired.
+    const nameRows = block.slice(0, k).filter((l) => !EPIC_COL_QTY_RE.test(l));
+    const brandRow = nameRows.find((l) => /^commonly known as:/i.test(l));
+    let name = nameRows.filter((l) => l !== brandRow).join(" ").replace(/\s+/g, " ").trim();
+    if (brandRow && !/\(/.test(name)) name = name.replace(/\s(?=\d)/, ` (${brandRow.replace(/^commonly known as:\s*/i, "").trim()}) `);
+    pairs.push({ name, sig: sig.join(" ").replace(/\s+/g, " ").trim() });
   }
   if (pairs.filter((pair) => (parseLine(pair.name) || {}).drugId).length < (single ? 1 : pairs.length - 1)) return null;
   return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: [], quantities };
@@ -11705,7 +11822,7 @@ function epicColumns(raw) {
   const bullets = nameRows.filter((l) => EPIC_COL_BULLET_RE.test(l)).length;
   if (bullets < 2 || sigRows.some((l) => EPIC_COL_BULLET_RE.test(l))) return null;
   const names = [];
-  nameRows.forEach((l, i) => {
+  nameRows.filter((l) => !EPIC_COL_QTY_RE.test(l)).forEach((l, i) => {
     if (i === 0 || EPIC_COL_BULLET_RE.test(l)) names.push(l.replace(EPIC_COL_BULLET_RE, ""));
     else names[names.length - 1] += ` ${l}`;
   });
@@ -11730,13 +11847,16 @@ function epicColumns(raw) {
   // Sanity check: a dose form that contradicts its directions (a capsule given as "tablets") means the order slipped.
   const misfits = pairs.filter((pair) => epicFitScore({ name: pair.name }, { sig: [pair.sig], cells: [] }) < 0).map((pair) => `${pair.name} ${pair.sig}`);
   if (misfits.length > 1) return null;
-  return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: misfits, quantities };
+  // v114: pairing by order is a reconstruction, so every pair is marked for checking.
+  return { text: pairs.map((pair) => `${pair.name}\n${pair.sig}`).join("\n"), check: misfits, quantities, byOrder: true };
 }
 
 /** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], check: string[], dropped: number }} */
 function readEpicPaste(text) {
-  const columns = epicColumns(String(text || "").replace(/\r\n?/g, "\n"));
-  const raw = columns ? columns.text : String(text || "").replace(/\r\n?/g, "\n");
+  // v114: non-breaking spaces (common in copied web text) are plain spaces everywhere, including the Epic check.
+  const plain = String(text || "").replace(/\r\n?/g, "\n").replace(/[\u00a0\u2007\u202f]/g, " ");
+  const columns = epicColumns(plain);
+  const raw = columns ? columns.text : plain;
   const out = { epic: !!columns || epicLooksLike(raw), lines: [], stopped: [], notTaking: [], check: [], dropped: 0, leftOut: [] };
   // v104: remember each dropped line for the preview's "lines left out" row. Recording never changes what is read.
   const dropLine = (text) => { if (String(text || "").trim()) out.leftOut.push({ text: String(text).trim(), reason: leftOutReason(text, "epic") }); };
@@ -11757,13 +11877,19 @@ function readEpicPaste(text) {
     records.push(record);
     return record;
   };
+  let nameRun = [];       // v114: names listed one after another with no directions between them
   const attach = (line) => {
+    // Directions arriving after several bare names could belong to any of them. If set-aside directions are later
+    // matched into that run, the whole run is marked for checking (see give()).
+    if (nameRun.length > 1 && nameRun.includes(current)) { const run = nameRun.slice(); for (const record of run) record.run = run; }
+    nameRun = [];
     current.sig.push(line);
     if (current.reanchored) current.moved = true;
     afterName = false;
   };
   const sourceLines = epicSplitLines(raw);
-  const lines = sourceLines.map((l) => (/\t/.test(l) ? l.replace(/\u00a0/g, " ").trim() : epicTrimLine(l.replace(/\u00a0/g, " "))));
+  // v114: the same photo misread fixes ("1.000 mg", "dally") on every path, so one paste cannot read two ways.
+  const lines = sourceLines.map((l) => (/\t/.test(l) ? l.replace(/\u00a0/g, " ").trim() : epicFixSigOcr(epicTrimLine(l.replace(/\u00a0/g, " ")))));
   out.dropped += lines.filter((l, i) => !l && sourceLines[i].trim()).length;
   const looksLikeName = (line, idx) => {
     if (!line || EPIC_SIG_START_RE.test(line) || EPIC_KIT_RE.test(line)) return false;
@@ -11795,7 +11921,9 @@ function readEpicPaste(text) {
       continue;
     }
     // A sig that wraps onto a second line ("... by mouth at" / "bedtime") stays with its sig.
-    if (current && current.sig.length && /^[a-z]/.test(line) && /[A-Za-z]{3}|\d|\b(?:hs|am|pm)\b/.test(line) && !/[.!?]$/.test(current.sig[current.sig.length - 1]) && !EPIC_SIG_START_RE.test(line) && !EPIC_STRAY_CELL_RE.test(line) && !(parseLine(line) || {}).drugId) { attach(line); continue; }
+    // v114: a line with its own strength and form ("mavacamten (CAMZYOS) 5 mg capsule") is a new medicine, never wrapped directions.
+    const ownProduct = /\d\s*(?:mg|mcg|g|units?|meq)\b.*\b(?:tab|tabs|tablet|cap|caps|capsule|soln|solution|inj|injection|pen|patch|cream|drops?)\b|\([A-Z][A-Z -]{2,}\)/.test(line) && !EPIC_SIG_START_RE.test(line);
+    if (!ownProduct && current && current.sig.length && /^[a-z]/.test(line) && /[A-Za-z]{3}|\d|\b(?:hs|am|pm)\b/.test(line) && !/[.!?]$/.test(current.sig[current.sig.length - 1]) && !EPIC_SIG_START_RE.test(line) && !EPIC_STRAY_CELL_RE.test(line) && !(parseLine(line) || {}).drugId) { attach(line); continue; }
     if (EPIC_NOISE_RE.test(line) || EPIC_PTA_NOISE_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line) || EPIC_GRID_CELL_RE.test(line) || EPIC_STRAY_CELL_RE.test(line)) {
       if (EPIC_PAGE_BREAK_RE.test(line) || EPIC_PATIENT_LINE_RE.test(line)) detach();
       else if (current && EPIC_GRID_CELL_RE.test(line)) { current.cells.push(line); afterName = false; }
@@ -11807,7 +11935,8 @@ function readEpicPaste(text) {
     if (start) { if (current) current.extras.push(`start ${start[1]}`); continue; }
     const end = line.match(/^(?:stop|end) taking on:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
     if (end) { if (current) current.extras.push(`until ${end[1]}`); continue; }
-    if (EPIC_SECTION_RE.test(line)) {
+    if (epicIsSection(line)) {
+      line = line.replace(/0/g, "O");
       detach();
       hint = null;
       section = /^stop|stopped|^discontinued|^ceased|(?:to stop|discontinued|stopped):?$/i.test(line) ? "stop" : /^start|new/i.test(line) ? "start" : /^change|changed/i.test(line) ? "change" : "continue";
@@ -11842,7 +11971,7 @@ function readEpicPaste(text) {
       const brand = parseLine(known[1]) || {};
       if (current && afterName) {
         // A name the photo misread, with a readable brand: use the known drug's name and keep the strength.
-        if (!current.drugId && brand.drugId) {
+        if (brand.drugId && (!current.drugId || (brand.drugId !== current.drugId && /-/.test(brand.drugId) && brand.drugId.includes(current.drugId.split("-")[0])))) {
           const tail = current.name.match(/\s\d.*$/);
           current.name = `${brand.label}${tail ? tail[0] : ""}`;
           current.drugId = brand.drugId;
@@ -11873,8 +12002,11 @@ function readEpicPaste(text) {
         const now = epicRouteGroup(line);
         // A tablet count under an injectable, or the like: these directions are another medicine's.
         const misfit = !current.orphan && !current.sig.length && epicFitScore(current, { sig: [line], cells: [] }) < 0;
-        if (!misfit && (!current.sig.length || repeat || !had || !now || had === now)) { attach(line); continue; }
-        if (misfit) under = current;
+        // v114: a second, different set of directions with its own dose is another medicine's (unless it is a taper step).
+        const second = !current.orphan && current.sig.length && !repeat && /\d|\b(?:one|two|half)\b/i.test(line)
+          && !/\b(?:then|taper|for \d+ days?|days? \d|weeks?|after|until)\b/i.test(`${current.sig[current.sig.length - 1]} ${line}`);
+        if (!misfit && !second && (!current.sig.length || repeat || !had || !now || had === now)) { attach(line); continue; }
+        if (misfit || second) under = current;
       }
       // Directions with no medicine above them, or that do not fit the medicine above: set aside.
       current = addRecord({ orphan: true, sig: [line], drugHint: hint, under }, idx);
@@ -11884,6 +12016,15 @@ function readEpicPaste(text) {
       continue;
     }
     if (looksLikeName(line, idx)) {
+      const bare = current && !current.orphan && !current.sig.length && !current.complete && afterName;
+      current = addRecord({ name: epicResolveName(line) }, idx);
+      nameRun = bare ? [...(nameRun.length ? nameRun : [records[records.length - 2]]), current] : [current];
+      label = "";
+      hint = null;
+      afterName = true;
+      continue;
+    }
+    if (ownProduct) {
       current = addRecord({ name: epicResolveName(line) }, idx);
       label = "";
       hint = null;
@@ -11903,6 +12044,7 @@ function readEpicPaste(text) {
     record.sig = orphan.sig;
     for (const extra of orphan.extras) if (!record.extras.includes(extra)) record.extras.push(extra);
     record.moved = true;
+    if (record.run) for (const other of record.run) other.moved = true;
     orphan.used = true;
   };
   const loose = () => records.filter((record) => record.orphan && !record.used);
@@ -11939,7 +12081,7 @@ function readEpicPaste(text) {
     const shown = record.notTaking ? `${entry} [patient not taking]` : entry;
     out.lines.push(shown);
     if (record.notTaking) out.notTaking.push(entry);
-    if (record.moved) out.check.push(shown);
+    if (record.moved || (columns && columns.byOrder)) out.check.push(shown);
   }
   return out;
 }

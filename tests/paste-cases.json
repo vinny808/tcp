@@ -162,9 +162,9 @@
   "name": "v107 split insulin doses add up per day; levothyroxine mg reads as mcg",
   "text": "insulin lispro 100 unit/mL pen Inject 16 units subcutaneously daily with breakfast AND 13 units daily with lunch AND 13 units daily with dinner\ninsulin glargine 100 unit/mL pen Inject 40 units subcutaneously daily\nNPH 20 units qAM and 10 units qPM\nlevothyroxine 0.088 mg daily",
   "active": [
-   "insulin-lispro|daily",
+   "insulin-lispro|tid",
    "insulin-glargine|daily",
-   "insulin-nph|daily",
+   "insulin-nph|bid",
    "levothyroxine|daily"
   ],
   "strengths": [
@@ -179,7 +179,7 @@
   "name": "v108 one insulin order wrapped over several lines totals the day",
   "text": "insulin lispro (HumaLOG\nKwikPen Insulin) 100 unitmL\nSubO Insulin Pen\nInject 16 units\n45 mL\nsubcutaneously dally with breakfast AND 13 units dally with lunen\nAND 13 units daily with dinner.\n",
   "active": [
-   "insulin-lispro|daily"
+   "insulin-lispro|tid"
   ],
   "strengths": [
    42
@@ -191,7 +191,7 @@
   "text": "insulin glargine vign\n(SEMGLEE PEN) 100 unit/mL (S\nmL) 3ube Insulin Pen\nInject 40 unis\n30 mL\nsubcutaneously daily\n\n\n• insulin lispro (HumaLOG\nKwikPen Insulin) 100 unitmL\nSubO Insulin Pen\nInject 16 units\n45 mL\nsubcutaneously dally with breakfast AND 13 units dally with lunen\nAND 13 units daily\n",
   "active": [
    "insulin-glargine|daily",
-   "insulin-lispro|daily"
+   "insulin-lispro|tid"
   ],
   "strengths": [
    40,
@@ -203,7 +203,7 @@
   "name": "v109 one bulleted insulin pen wrapped over lines",
   "text": "• insulin lispro (HumaLOG\nKwikPen Insulin) 100 unitmL\nSubO Insulin Pen\nInject 16 units\n45 mL\nsubcutaneously dally with breakfast AND 13 units dally with lunen\nAND 13 units daily",
   "active": [
-   "insulin-lispro|daily"
+   "insulin-lispro|tid"
   ],
   "strengths": [
    42
