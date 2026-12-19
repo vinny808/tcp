@@ -820,9 +820,9 @@ const RENAL_NOTES = {
   metformin: { rule: true, note: "Contraindicated at eGFR under 30. Do not start at eGFR 30–45. This aid’s CrCl is not an eGFR. Per labeling." },
   enoxaparin: { rule: true, note: "CrCl under 30: treatment 1 mg/kg once daily; prophylaxis 30 mg once daily. Per labeling." },
   apixaban: { rule: true, note: "For nonvalvular AFib, 2.5 mg BID only when at least two of age ≥ 80, weight ≤ 60 kg, SCr ≥ 1.5 are true. Per labeling." },
-  rivaroxaban: { daily: 30, note: "30 mg/day only for the first 21 days of VTE treatment, then 20 mg. AF: 15 mg at CrCl 50 or under. VTE: avoid at CrCl under 15." },
+  rivaroxaban: { rule: true, daily: 30, note: "30 mg/day only for the first 21 days of VTE treatment, then 20 mg. AF: 15 mg at CrCl 50 or under. VTE: avoid at CrCl under 15." },
   dabigatran: { rule: true, note: "AFib: 75 mg BID when CrCl is 15–30; avoid under 15. VTE treatment: avoid at CrCl ≤ 30. Per labeling." },
-  edoxaban: { rule: false, note: "AFib dose depends on CrCl (usual 60 mg, 30 mg if CrCl 15–50). Confirm the labeled band." },
+  edoxaban: { rule: true, note: "AFib dose depends on CrCl (usual 60 mg, 30 mg if CrCl 15–50). Confirm the labeled band." },
   gabapentin: { rule: true, note: "CrCl 30–59: 200–700 mg BID. CrCl 15–29: 200–700 mg once daily. CrCl 15: 100–300 mg once daily. Per labeling." },
   pregabalin: { rule: true, note: "About half the daily dose at CrCl 30–60, about a quarter at CrCl 15–30, lower below that. Per labeling." },
   levofloxacin: { daily: 750, renal: [{ below: 50, daily: 375 }, { below: 20, daily: 250 }], note: "Figures shown are daily averages. CrCl 20–49: 750 mg every 48 hours (or 250 mg daily after a 500 mg load). Under 20: 500 mg every 48 hours after a 750 mg load." },
@@ -841,7 +841,7 @@ const RENAL_NOTES = {
   finerenone: { rule: true, note: "Do not start when K is above 5.0. Labeled eGFR floor is about 25. Per labeling." },
   dalteparin: { rule: false, note: "Anti-Xa exposure rises when CrCl is low." },
   fondaparinux: { rule: true, note: "Contraindicated at CrCl under 30 for every indication. Prophylaxis is contraindicated under 50 kg. Treatment: 5 mg under 50 kg, 7.5 mg at 50–100 kg, 10 mg above 100 kg. Per labeling." },
-  allopurinol: { daily: 800, note: "Start 100 mg daily or less; 50 mg daily at eGFR 30–60 and 50 mg every other day at eGFR 15–30, then titrate to urate (no fixed kidney maximum)." },
+  allopurinol: { rule: true, daily: 800, note: "Start 100 mg daily or less; 50 mg daily at eGFR 30–60 and 50 mg every other day at eGFR 15–30, then titrate to urate (no fixed kidney maximum)." },
   colchicine: { daily: 1.8, note: "Flare: 1.2 mg, then 0.6 mg 1 hour later (1.8 mg max). Prophylaxis: max 1.2 mg/day; CrCl under 30: start 0.3 mg/day and do not repeat a flare course within 14 days; dialysis: flare 0.6 mg once. Contraindicated with P-gp or strong CYP3A4 inhibitors in renal or hepatic impairment." },
   acyclovir: { rule: false, note: "Oral and IV doses are reduced when CrCl is low. Per labeling." },
   valacyclovir: { daily: 4000, renal: [{ below: 50, daily: 2000 }, { below: 30, daily: 1000 }, { below: 10, daily: 500 }], note: "Cold sores: 2 g twice in 1 day (4 g) is labeled. Kidney tiers shown are for zoster (1 g three times daily)." },
@@ -850,34 +850,34 @@ const RENAL_NOTES = {
   tobramycin: { rule: false, note: "Cleared by the kidney. Dose by level and extended interval when CrCl is low." },
   amikacin: { rule: false, note: "Cleared by the kidney. Dose by level and extended interval when CrCl is low." },
   sotalol: { rule: true, note: "No CrCl under 40 contraindication on the current Betapace label. Contraindicated when baseline QTc is over 450 ms for atrial fibrillation, potassium is under 4 mEq/L, or the patient has asthma. Intervals: above 60 every 12 hours, 30–59 every 24 hours, 10–29 every 36–48 hours, under 10 individualize." },
-  nadolol: { rule: false, note: "Interval lengthens as CrCl falls (often every 24–48 hours under 50). Per labeling." },
-  bisoprolol: { rule: false, note: "Start low when CrCl is under 40. Per labeling." },
+  nadolol: { rule: true, note: "Interval lengthens as CrCl falls (often every 24–48 hours under 50). Per labeling." },
+  bisoprolol: { rule: true, note: "Start low when CrCl is under 40. Per labeling." },
   memantine: { daily: 20, renal: [{ below: 30, daily: 10 }], note: "ER: max 28 mg once daily; 14 mg at CrCl under 30." },
-  topiramate: { rule: false, note: "Half the usual dose when CrCl is under 70. Per labeling." },
+  topiramate: { rule: true, note: "Half the usual dose when CrCl is under 70. Per labeling." },
   levetiracetam: { rule: false, note: "CrCl 50–80 about 500–1000 mg every 12 hours; lower bands are reduced further. Per labeling." },
   baclofen: { daily: 80, renal: [{ below: 60, daily: 0 }], note: "Beers 2023: avoid at eGFR under 60; if used, lowest dose and watch for confusion." },
   hydromorphone: { rule: false, note: "Start lower and watch sedation when CrCl is low." },
-  codeine: { rule: false, note: "Avoid when CrCl is under 30. Active metabolites accumulate." },
-  meperidine: { rule: false, note: "Avoid, especially when CrCl is low. Normeperidine accumulates." },
+  codeine: { rule: true, note: "Avoid when CrCl is under 30. Active metabolites accumulate." },
+  meperidine: { rule: true, note: "Avoid, especially when CrCl is low. Normeperidine accumulates." },
   cefdinir: { rule: false, note: "CrCl under 30: 300 mg once daily. Per labeling." },
   cefpodoxime: { rule: false, note: "CrCl under 30: give every 24 hours instead of every 12. Per labeling." },
   cefuroxime: { rule: false, note: "CrCl 10–30: usual dose every 24 hours. Per labeling." },
-  cefepime: { rule: false, note: "Interval lengthens as CrCl falls. Per labeling." },
+  cefepime: { rule: true, note: "Interval lengthens as CrCl falls. Per labeling." },
   amoxicillin: { daily: 3000, renal: [{ below: 30, daily: 1000 }, { below: 10, daily: 500 }], note: "No 875 mg tablets at CrCl under 30." },
-  "amoxicillin-clavulanate": { rule: false, note: "Follow the amoxicillin renal interval. Do not use 875 mg tablets when CrCl is under 30. Per labeling." },
+  "amoxicillin-clavulanate": { rule: true, note: "Follow the amoxicillin renal interval. Do not use 875 mg tablets when CrCl is under 30. Per labeling." },
   fluconazole: { rule: false, note: "After the loading dose, give about half when CrCl is ≤ 50. Per labeling." },
-  dofetilide: { rule: false, note: "Cockcroft-Gault uses actual body weight, not ideal or adjusted weight. Contraindicated under CrCl 20, and with verapamil, cimetidine, trimethoprim, ketoconazole, hydrochlorothiazide, megestrol, prochlorperazine, or dolutegravir. Per labeling." },
+  dofetilide: { rule: true, note: "Cockcroft-Gault uses actual body weight, not ideal or adjusted weight. Contraindicated under CrCl 20, and with verapamil, cimetidine, trimethoprim, ketoconazole, hydrochlorothiazide, megestrol, prochlorperazine, or dolutegravir. Per labeling." },
   lithium: { rule: false, note: "Cleared by the kidney. Hold and check a level if CrCl falls." },
   lisinopril: { daily: 80, renal: [{ below: 31, daily: 40 }], note: "Heart failure max 40 mg/day. CrCl 30 or under: start 5 mg; under 10 or dialysis: start 2.5 mg." },
-  enalapril: { rule: false, note: "Renally cleared. Start lower when CrCl is ≤ 30. Per labeling." },
-  ramipril: { rule: false, note: "Renally cleared. Start 1.25 mg when CrCl is under 40. Per labeling." },
-  benazepril: { rule: false, note: "Renally cleared. Lower the dose when CrCl is under 30. Per labeling." },
-  captopril: { rule: false, note: "Renally cleared. Lengthen the interval when CrCl is low. Per labeling." },
-  quinapril: { rule: false, note: "Renally cleared. Lower the dose when CrCl is under 30. Per labeling." },
-  dapagliflozin: { rule: false, note: "Glycemic use is limited under eGFR 45. Heart-failure initiation is not recommended under eGFR 25. Per labeling." },
-  empagliflozin: { rule: false, note: "Do not start for glucose control under eGFR 30. Heart-failure use has a lower labeled floor. Per labeling." },
-  canagliflozin: { rule: false, note: "Do not start under eGFR 30. 100 mg is the limit when eGFR is 30–59. Per labeling." },
-  saxagliptin: { rule: false, note: "2.5 mg daily when eGFR is under 45. Per labeling." },
+  enalapril: { rule: true, note: "Renally cleared. Start lower when CrCl is ≤ 30. Per labeling." },
+  ramipril: { rule: true, note: "Renally cleared. Start 1.25 mg when CrCl is under 40. Per labeling." },
+  benazepril: { rule: true, note: "Renally cleared. Lower the dose when CrCl is under 30. Per labeling." },
+  captopril: { rule: true, note: "Renally cleared. Lengthen the interval when CrCl is low. Per labeling." },
+  quinapril: { rule: true, note: "Renally cleared. Lower the dose when CrCl is under 30. Per labeling." },
+  dapagliflozin: { rule: true, note: "Glycemic use is limited under eGFR 45. Heart-failure initiation is not recommended under eGFR 25. Per labeling." },
+  empagliflozin: { rule: true, note: "Do not start for glucose control under eGFR 30. Heart-failure use has a lower labeled floor. Per labeling." },
+  canagliflozin: { rule: true, note: "Do not start under eGFR 30. 100 mg is the limit when eGFR is 30–59. Per labeling." },
+  saxagliptin: { rule: true, note: "2.5 mg daily when eGFR is under 45. Per labeling." },
 };
 
 for (const drug of DRUGS) {
@@ -9490,6 +9490,7 @@ function analyze(input = {}) {
   applyV88Allergy({ add, patient, dc: dcMeds, flags });
   applyV88MaxDose({ add, patient, dc: dcMeds, crcl, flags });
   applyV89Rules({ add, patient, dc: dcMeds, snf, flags });
+  applyV112Renal({ add, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -10185,8 +10186,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "111";
-const APP_RELEASED = "2026-12-18T22:40:00-08:00";
+const APP_VERSION = "112";
+const APP_RELEASED = "2026-12-18T23:20:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10286,6 +10287,59 @@ function cheatsheetLinkFor(card) {
   if (/^hf|heart|hfref|gdmt|problem-hf/.test(id) || cat === "Heart failure") return pick("hf", "");
   if (/renal|crcl|ckd/.test(id) || cat === "Dose adjustment") return pick("renal");
   return null;
+}
+
+
+/* v112: kidney dose checks for drugs that only had a reminder note. Each check uses the drug's labeled CrCl band.
+   "New" means the drug is not on the prior-to-admission list, for checks about starting doses. */
+function applyV112Renal({ add, pta, dc, crcl }) {
+  if (crcl == null) return;
+  const homeHas = (id) => pta.some((m) => m.drugId === id);
+  const day = (m) => totalDailyAmount(m);
+  const flag = (med, severity, title, why, recommendation, basis) => add({
+    ruleId: `renal-${med.drugId}`, key: med.drugId, category: "Dose adjustment", severity, drug: lineLabel(med),
+    title, why: `${lineLabel(med)}. CrCl is ${crcl} mL/min. ${why}`, recommendation, basis, rank: 2,
+  });
+  const seen = new Set();
+  for (const med of dc) {
+    if (!med.drugId || med.unparsed || med.held || seen.has(med.drugId)) continue;
+    seen.add(med.drugId);
+    const id = med.drugId;
+    const isNew = !homeHas(id);
+    const mg = med.strengthUnit === "mg" ? med.strengthValue : med.strengthUnit === "g" && med.strengthValue != null ? med.strengthValue * 1000 : null;
+    const total = day(med);
+    // Rivaroxaban and dofetilide already have their own kidney checks (renal-doac, renal-dofetilide).
+    if (id === "edoxaban") {
+      if (crcl < 15) flag(med, "high", `Edoxaban at CrCl ${crcl}: not recommended`, "Labeling does not recommend edoxaban under CrCl 15.", "CLARIFY another anticoagulant.", "Per labeling — edoxaban: not recommended at CrCl under 15 mL/min.");
+      else if (crcl <= 50 && mg != null && mg > 30) flag(med, "moderate", `Edoxaban ${mg} mg at CrCl ${crcl}: labeled dose is 30 mg`, "The labeled dose at CrCl 15–50 is 30 mg once daily.", "CLARIFY edoxaban 30 mg once daily.", "Per labeling — edoxaban: 30 mg daily when CrCl is 15–50 mL/min.");
+      else if (crcl > 95) flag(med, "moderate", `Edoxaban at CrCl ${crcl}: less effective for AFib above 95`, "For nonvalvular atrial fibrillation, labeling says not to use edoxaban when CrCl is above 95 (more strokes than warfarin).", "CONFIRM the indication. For atrial fibrillation, CLARIFY another anticoagulant.", "Per labeling (boxed warning) — edoxaban: reduced efficacy in NVAF when CrCl > 95 mL/min.");
+    } else if (id === "allopurinol" && isNew && crcl < 60 && total != null && total > (crcl < 30 ? 50 : 100)) {
+      flag(med, "moderate", `Allopurinol started at ${total} mg/day with CrCl ${crcl}`, `The usual starting dose is no more than 100 mg/day, and ${crcl < 30 ? "50 mg every other day to 50 mg daily" : "50 mg daily"} in this kidney band, then titrate to uric acid.`, `CLARIFY a starting dose of ${crcl < 30 ? "50 mg every other day or 50 mg daily" : "50–100 mg daily"} and a plan to titrate to a urate goal.`, "ACR 2020 gout guideline — start allopurinol at 100 mg/day or less, lower in CKD stage 3 or worse, then titrate.");
+    } else if (id === "nadolol" && crcl <= 50 && (med.dosesPerDay || 0) > 1) {
+      flag(med, "moderate", `Nadolol more than once a day at CrCl ${crcl}`, "Labeling lengthens the nadolol interval to every 24–36 hours at CrCl 31–50 and every 24–48 hours at 10–30.", "CLARIFY once daily or a longer interval.", "Per labeling — nadolol dosing interval by creatinine clearance.");
+    } else if (id === "bisoprolol" && isNew && crcl < 40 && total != null && total > 2.5) {
+      flag(med, "moderate", `Bisoprolol started at ${total} mg/day with CrCl ${crcl}`, "Labeling starts bisoprolol at 2.5 mg daily when CrCl is under 40.", "CLARIFY 2.5 mg daily to start, then titrate.", "Per labeling — bisoprolol: initial 2.5 mg when CrCl is under 40 mL/min.");
+    } else if (id === "topiramate" && crcl < 70 && total != null && total > 200) {
+      flag(med, "moderate", `Topiramate ${total} mg/day at CrCl ${crcl}`, "Labeling uses half the usual adult dose when CrCl is under 70 (usual maximum 400 mg/day).", "CLARIFY a total of no more than about half the usual dose, or document why the full dose is needed.", "Per labeling — topiramate: half the usual dose when CrCl is under 70 mL/min.");
+    } else if (id === "codeine" && crcl < 30) {
+      flag(med, "high", `Codeine at CrCl ${crcl}: avoid`, "Codeine's active metabolites build up when CrCl is under 30.", "CLARIFY another analgesic.", "AGS Beers Criteria and labeling — avoid codeine when CrCl is under 30 mL/min.");
+    } else if (id === "meperidine" && crcl < 60) {
+      flag(med, "high", `Meperidine at CrCl ${crcl}: avoid`, "Normeperidine builds up with low kidney function and can cause seizures.", "CLARIFY another opioid.", "AGS Beers Criteria — avoid meperidine; especially avoid in reduced kidney function.");
+    } else if (id === "cefepime" && crcl <= 60 && (med.dosesPerDay || 0) > (crcl < 30 ? 1 : 2)) {
+      flag(med, "moderate", `Cefepime every ${Math.round(24 / med.dosesPerDay)} hours at CrCl ${crcl}`, `Labeling lengthens the cefepime interval: every 12–24 hours at CrCl 30–60 and every 24 hours at 11–29.`, `CLARIFY the interval for CrCl ${crcl} (${crcl < 30 ? "every 24 hours" : "every 12–24 hours"}) and the dose for the indication.`, "Per labeling — cefepime dose and interval by creatinine clearance.");
+    } else if (id === "amoxicillin-clavulanate" && crcl < 30 && mg != null && mg >= 875) {
+      flag(med, "high", `Amoxicillin-clavulanate ${mg} mg at CrCl ${crcl}`, "Labeling says not to use the 875 mg tablet or extended-release tablets when CrCl is under 30.", `CLARIFY 500 mg or 250 mg every ${crcl < 10 ? "24" : "12"} hours.`, "Per labeling — amoxicillin-clavulanate: avoid 875 mg and XR tablets at CrCl under 30 mL/min.");
+    } else if (["enalapril", "ramipril", "benazepril", "quinapril", "captopril"].includes(id) && isNew) {
+      const start = { enalapril: [30, 2.5], ramipril: [40, 1.25], benazepril: [30, 5], quinapril: [60, crcl < 30 ? 2.5 : 5], captopril: [30, 25] }[id];
+      if (crcl < start[0] && total != null && total > start[1] * (id === "captopril" ? 3 : 1)) flag(med, "moderate", `${med.label} started at ${total} mg/day with CrCl ${crcl}`, `Labeling starts ${med.label.toLowerCase()} lower when CrCl is under ${start[0]}: ${start[1]} mg${id === "captopril" ? " per dose" : " daily"}.`, `CLARIFY a lower starting dose (${start[1]} mg${id === "captopril" ? " per dose" : " daily"}) and a potassium and creatinine check in 1–2 weeks.`, "Per labeling — ACE inhibitor starting dose in renal impairment.");
+    } else if (id === "canagliflozin" && crcl < 60 && mg != null && mg > 100) {
+      flag(med, "moderate", `Canagliflozin ${mg} mg at CrCl ${crcl}`, "Labeling limits canagliflozin to 100 mg daily when eGFR is 30–59.", "CLARIFY 100 mg daily. Note this aid's CrCl is not an eGFR; check the lab eGFR.", "Per labeling — canagliflozin: 100 mg daily maximum at eGFR 30–59.");
+    } else if (["dapagliflozin", "empagliflozin", "canagliflozin"].includes(id) && isNew && crcl < (id === "dapagliflozin" ? 25 : id === "empagliflozin" ? 20 : 30)) {
+      flag(med, "moderate", `${med.label} started at CrCl ${crcl}`, `Labeling does not recommend starting ${med.label.toLowerCase()} below eGFR ${id === "dapagliflozin" ? 25 : id === "empagliflozin" ? 20 : 30}. Glucose lowering is small at low kidney function.`, "CONFIRM the lab eGFR and the indication (heart failure or CKD vs glucose). This aid's CrCl is not an eGFR.", "Per labeling — SGLT2 inhibitor initiation thresholds by eGFR.");
+    } else if (id === "saxagliptin" && crcl <= 45 && mg != null && mg > 2.5) {
+      flag(med, "moderate", `Saxagliptin ${mg} mg at CrCl ${crcl}`, "Labeling uses 2.5 mg daily when eGFR is 45 or under.", "CLARIFY 2.5 mg daily.", "Per labeling — saxagliptin 2.5 mg daily at eGFR ≤ 45.");
+    }
+  }
 }
 
 /* ----- v80 rules: gaps found by running the TCP 4.0 practice cases ----- */
