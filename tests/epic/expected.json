@@ -180,7 +180,7 @@
   "columns-names-then-sigs.txt": {
     "meds": [
       "insulin-glargine|daily",
-      "insulin-lispro|daily",
+      "insulin-lispro|tid",
       "tacrolimus|qpm",
       "mycophenolate|bid",
       "amlodipine|bid",
@@ -192,12 +192,12 @@
       "acetaminophen|tid"
     ],
     "stopped": 0,
-    "check": 0
+    "check": 11
   },
   "bulleted-rows-wrapped.txt": {
     "meds": [
       "insulin-glargine|daily",
-      "insulin-lispro|daily",
+      "insulin-lispro|tid",
       "tacrolimus|qpm",
       "mycophenolate|bid",
       "amlodipine|bid",
@@ -213,7 +213,103 @@
   },
   "single-wrapped-insulin.txt": {
     "meds": [
-      "insulin-lispro|daily"
+      "insulin-lispro|tid"
+    ],
+    "stopped": 0,
+    "check": 0
+  },
+  "audit-c1b.txt": {
+    "meds": [
+      "lisinopril|",
+      "amlodipine|nightly",
+      "atorvastatin|daily"
+    ],
+    "stopped": 0,
+    "check": 3
+  },
+  "audit-c1c.txt": {
+    "meds": [
+      "lisinopril|daily"
+    ],
+    "stopped": 1,
+    "check": 0
+  },
+  "audit-c1d.txt": {
+    "meds": [
+      "oxycodone|q4h",
+      "ondansetron|tid"
+    ],
+    "stopped": 0,
+    "check": 0
+  },
+  "audit-c1e.txt": {
+    "meds": [
+      "lisinopril|daily",
+      "multivitamin|daily"
+    ],
+    "stopped": 0,
+    "check": 0
+  },
+  "audit-c2.txt": {
+    "meds": [
+      "metformin|daily",
+      "prednisone|daily",
+      "lisinopril|daily"
+    ],
+    "stopped": 0,
+    "check": 3
+  },
+  "audit-c3.txt": {
+    "meds": [
+      "lisinopril|daily"
+    ],
+    "stopped": 2,
+    "check": 0
+  },
+  "audit-c4.txt": {
+    "meds": [
+      "lisinopril|daily",
+      "metoprolol-tartrate|bid",
+      "atorvastatin|nightly"
+    ],
+    "stopped": 0,
+    "check": 2
+  },
+  "audit-c5.txt": {
+    "meds": [
+      "apixaban|bid",
+      "null|daily",
+      "atorvastatin|nightly"
+    ],
+    "stopped": 0,
+    "check": 0
+  },
+  "audit-c6.txt": {
+    "meds": [
+      "insulin-glargine|nightly",
+      "lisinopril|daily"
+    ],
+    "stopped": 0,
+    "check": 0
+  },
+  "audit-c7a.txt": {
+    "meds": [
+      "losartan-hctz|daily"
+    ],
+    "stopped": 0,
+    "check": 0
+  },
+  "audit-c7b.txt": {
+    "meds": [
+      "hydrocodone-apap|q6h"
+    ],
+    "stopped": 0,
+    "check": 0
+  },
+  "audit-c8.txt": {
+    "meds": [
+      "acetaminophen|tid",
+      "lisinopril|daily"
     ],
     "stopped": 0,
     "check": 0

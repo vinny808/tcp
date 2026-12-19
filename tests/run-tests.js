@@ -81,7 +81,8 @@ for (const [file, want] of Object.entries(epicExpect)) {
     const meds = got.parts.map((line) => { const m = ctx.__paste.parseLine(line); return `${m && m.drugId}|${m && m.frequencyCode}`; });
     if (JSON.stringify(meds) !== JSON.stringify(c.active)) fail(`paste ${c.name}: added ${JSON.stringify(meds)}, expected ${JSON.stringify(c.active)}`);
     if (c.strengths) {
-      const strengths = got.parts.map((line) => (ctx.__paste.parseLine(line) || {}).strengthValue);
+      // v114: a dose split through the day is checked by its daily total.
+      const strengths = got.parts.map((line) => { const m = ctx.__paste.parseLine(line) || {}; return m.dayTotal != null ? m.dayTotal : m.strengthValue; });
       if (JSON.stringify(strengths) !== JSON.stringify(c.strengths)) fail(`paste ${c.name}: strengths ${JSON.stringify(strengths)}, expected ${JSON.stringify(c.strengths)}`);
     }
     if (c.notTaking != null) {

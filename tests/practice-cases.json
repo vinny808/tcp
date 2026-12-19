@@ -1694,5 +1694,287 @@
    "renal-allopurinol",
    "renal-ramipril"
   ]
+ },
+ {
+  "name": "N68 SCr in µmol/L is not used for kidney checks",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-19",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 150
+  },
+  "pta": [],
+  "dc": [
+   "Dofetilide 250 mcg BID"
+  ],
+  "mustInclude": [
+   "crcl-missing"
+  ],
+  "mustExclude": [
+   "renal-dofetilide"
+  ]
+ },
+ {
+  "name": "N69 gram doses meet mg kidney limits",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-19",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.6
+  },
+  "pta": [],
+  "dc": [
+   "gabapentin 0.9 g BID",
+   "famotidine 0.04 g BID"
+  ],
+  "mustInclude": [
+   "renal-gabapentin",
+   "renal-famotidine"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N70 new lisinopril 20 mg at CrCl under 30",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-19",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 1.9
+  },
+  "pta": [],
+  "dc": [
+   "Lisinopril 20 mg daily"
+  ],
+  "mustInclude": [
+   "renal-lisinopril"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N71 terbinafine at CrCl under 50",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-19",
+   "age": 75,
+   "sex": "m",
+   "weightKg": 60,
+   "scr": 1.5
+  },
+  "pta": [],
+  "dc": [
+   "Terbinafine 250 mg daily x 6 weeks"
+  ],
+  "mustInclude": [
+   "renal-terbinafine"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N72 continued home allopurinol at low CrCl is not flagged",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-19",
+   "age": 85,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 1.6
+  },
+  "pta": [
+   "allopurinol 100 mg daily"
+  ],
+  "dc": [
+   "allopurinol 100 mg daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "renal-allopurinol"
+  ]
+ },
+ {
+  "name": "N73 held lines get no kidney dose flag",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-19",
+   "age": 85,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 1.6
+  },
+  "pta": [],
+  "dc": [
+   "Famotidine 20 mg PO BID - hold",
+   "Gabapentin 300 mg PO TID - hold"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "renal-famotidine",
+   "renal-gabapentin"
+  ]
+ },
+ {
+  "name": "N74 memantine ER 28 mg and valacyclovir 2 g BID x1 day are labeled doses",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-19",
+   "age": 60,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 0.9
+  },
+  "pta": [],
+  "dc": [
+   "memantine ER 28 mg daily",
+   "valacyclovir 2 g BID x 1 day"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "max-dose"
+  ]
+ },
+ {
+  "name": "N75 Norco 5-325 two tablets every 3 hours exceeds acetaminophen max",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-19",
+   "age": 50,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "HYDROcodone-acetaminophen (NORCO) 5-325 mg per tablet Take 2 tablets by mouth every 3 hours as needed for pain"
+  ],
+  "mustInclude": [
+   "apap-max"
+  ],
+  "mustExclude": [
+   "range-order"
+  ]
+ },
+ {
+  "name": "N76 oxycodone liquid 10 mL of 5 mg/5 mL every 4 hours needs naloxone",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-19",
+   "age": 50,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "oxycodone 5 mg/5 mL solution take 10 mL every 4 hours prn pain"
+  ],
+  "mustInclude": [
+   "naloxone-coprescribe"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N77 split BID tacrolimus to once daily is a change",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-19",
+   "age": 50,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "tacrolimus 1 mg 2 caps every morning and 3 caps every evening"
+  ],
+  "dc": [
+   "tacrolimus 5 mg daily"
+  ],
+  "mustInclude": [
+   "dose-change"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N78 warfarin two lines to one: total change, no false omission",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-19",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "warfarin 5 mg Mon Wed Fri",
+   "warfarin 2.5 mg all other days"
+  ],
+  "dc": [
+   "warfarin 5 mg daily"
+  ],
+  "mustInclude": [
+   "dose-total-change"
+  ],
+  "mustExclude": [
+   "omission"
+  ]
+ },
+ {
+  "name": "N79 acetaminophen 1 g every 4 hours exceeds max",
+  "source": "v114 audit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-19",
+   "age": 50,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "acetaminophen 1 g every 4 hours"
+  ],
+  "mustInclude": [
+   "apap-max"
+  ],
+  "mustExclude": []
  }
 ]
