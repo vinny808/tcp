@@ -1446,6 +1446,19 @@ function findUnitCount(line) {
   return distinct.length === 1 ? distinct[0] : null;
 }
 
+/** v111: "2 capsules every morning and 3 capsules every evening": the tablet counts of each dose, or null. */
+function findSplitUnitCounts(line) {
+  const text = String(line || "");
+  if (/\b(?:if|hold|taper|then|for \d+ days|week|alternat|every other|mon|tue|wed|thu|fri|sat|sun)\b|[<>]/i.test(text)) return null;
+  const counts = [];
+  const re = /(?:^|[^\w./-])(\d+(?:\.\d+)?|one|two|three|four|half)\s*(?:tabs?|tablets?|caps?|capsules?)\b/gi;
+  let m;
+  while ((m = re.exec(text))) counts.push(COUNT_WORDS[m[1].toLowerCase()] != null ? COUNT_WORDS[m[1].toLowerCase()] : Number(m[1]));
+  const times = (text.match(/\b(?:morning|noon|afternoon|evening|bedtime|night|breakfast|lunch|dinner|supper|q\.?am|q\.?pm|q\.?hs|am|pm)\b/gi) || []).length;
+  if (counts.length < 2 || new Set(counts).size < 2 || times < counts.length || !/\band\b|\+|,/i.test(text)) return null;
+  return counts;
+}
+
 function findDuration(line) {
   const out = { durationDays: null, durationDoses: null, durationText: "", untilText: "" };
   let timed = line.match(/\b(\d+)\s+more\s+(day|days|week|weeks)\b/i)
@@ -1593,6 +1606,19 @@ function parseLine(rawLine) {
       strength.strengthText = `${shown} (${count === 0.5 ? "½" : count} × ${strength.pairText ? each.replace(/ .*/, "") + " " + strength.strengthUnit : each})`;
     }
   }
+  // v111: tablets or capsules in different numbers through the day add up to a daily total.
+  let unitSplit = null;
+  if (!formRange && strength.strengthValue != null && !strength.strengthRange && !strength.unitsPerDose && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit) && !(drug && (drug.classes || []).includes("insulin"))) {
+    const counts = findSplitUnitCounts(stripped);
+    if (counts) {
+      const each = strength.strengthValue;
+      const total = Math.round(counts.reduce((sum, c) => sum + c, 0) * each * 1000) / 1000;
+      unitSplit = { total, counts };
+      strength.unitStrength = each;
+      strength.strengthValue = total;
+      strength.strengthText = `${total} ${strength.strengthUnit}/day ((${counts.join(" + ")}) × ${each} ${strength.strengthUnit})`;
+    }
+  }
   // v107: insulin given as different doses through the day ("16 units with breakfast AND 13 units with lunch AND
   // 13 units with dinner") is read as its total for the day, with the split shown: 42 units/day (16 + 13 + 13).
   let insulinSplit = null;
@@ -1645,10 +1671,10 @@ function parseLine(rawLine) {
     ...strength,
     formRange,
     route,
-    frequencyCode: insulinSplit ? "daily" : dosePack && !frequency.code ? "pack" : frequency.code,
-    frequencyText: insulinSplit ? `${insulinSplit.doses.length} doses a day` : dosePack && !frequency.code ? "dose pack" : frequency.text,
+    frequencyCode: insulinSplit || unitSplit ? "daily" : dosePack && !frequency.code ? "pack" : frequency.code,
+    frequencyText: insulinSplit ? `${insulinSplit.doses.length} doses a day` : unitSplit ? `${unitSplit.counts.length} doses a day` : dosePack && !frequency.code ? "dose pack" : frequency.text,
     frequencyRange: !!frequency.range,
-    dosesPerDay: insulinSplit ? 1 : dosePack && !frequency.code ? null : frequency.perDay,
+    dosesPerDay: insulinSplit || unitSplit ? 1 : dosePack && !frequency.code ? null : frequency.perDay,
     insulinDoses: insulinSplit ? insulinSplit.doses : null,
     prn: prn.prn,
     indication: String(prn.indication || "").replace(/\[[^\]]*\]/g, "").replace(/["'\u201c\u201d]+/g, "").trim(),
@@ -1911,6 +1937,21 @@ function explicitInsulinScale(med) {
   return false;
 }
 
+/** v111: the same drug on one list more than once. Sum the day; null when any line cannot be summed or units differ. */
+function listDailyTotal(meds, drugId) {
+  const lines = (meds || []).filter((m) => m && !m.unparsed && !m.held && !m.prn && m.drugId === drugId);
+  if (!lines.length) return null;
+  const units = new Set(lines.map((m) => m.strengthUnit || ""));
+  if (units.size !== 1) return null;
+  let sum = 0;
+  for (const m of lines) {
+    const amount = totalDailyAmount(m);
+    if (amount == null) return null;
+    sum += amount;
+  }
+  return { total: Math.round(sum * 1000) / 1000, unit: [...units][0], count: lines.length };
+}
+
 function totalDailyAmount(med) {
   if (med.strengthValue == null || med.dosesPerDay == null) return null;
   return med.strengthValue * med.dosesPerDay;
@@ -1964,7 +2005,11 @@ function compareTwo(pta, dc) {
 
   for (const p of ptaLeft) {
     if (!p.m.drugId || p.m.unparsed) continue;
-    const d = dcLeft.find((x) => !x.used && x.m.drugId === p.m.drugId);
+    // v111: one drug can be on a list more than once (tacrolimus 1 mg + 0.5 mg). Pair each line with its own strength first.
+    const open = dcLeft.filter((x) => !x.used && x.m.drugId === p.m.drugId);
+    const d = open.find((x) => strengthKey(x.m) === strengthKey(p.m) && (x.m.frequencyCode || "") === (p.m.frequencyCode || ""))
+      || open.find((x) => strengthKey(x.m) === strengthKey(p.m))
+      || open[0];
     if (!d) continue;
     p.used = true;
     d.used = true;
@@ -8441,6 +8486,8 @@ function analyze(input = {}) {
     if (med.formRange || med.frequencyRange || med.strengthRange || med.asDirected) continue;
     const highRisk = ["acei", "arb", "arni", "beta_blocker", "loop", "diuretic", "anticoagulant", "insulin", "opioid", "immunosuppressant", "anticonvulsant"].some((c) => hasClass(med, c));
     if (!highRisk) continue;
+    // v111: a drug split over several lines is judged by its total for the day, not line by line.
+    if (med.drugId && (pta.filter((m) => m.drugId === med.drugId).length > 1 || dc.filter((m) => m.drugId === med.drugId).length > 1)) continue;
     if (!row.diffs.includes("dose") && !row.diffs.includes("frequency")) continue;
     const hospMed = (row.hospList || []).find((m) => !m.held && !m.unparsed);
     const hospDiffers = hospMed && diffMeds(before, hospMed).length > 0;
@@ -8552,7 +8599,8 @@ function analyze(input = {}) {
 
   const orals = dcMeds.filter((m) => hasClass(m, "anticoagulant") && !hasClass(m, "parenteral_anticoagulant"));
   const parentals = dcMeds.filter((m) => hasClass(m, "parenteral_anticoagulant"));
-  if (orals.length >= 2) {
+  // v111: one anticoagulant written as two strengths (warfarin 5 mg MWF + 2.5 mg other days) is not two anticoagulants.
+  if (new Set(orals.map((m) => m.drugId || m.label)).size >= 2) {
     add({
       ruleId: "duplicate-anticoagulant",
       key: orals.map((m) => m.drugId).sort().join("+"),
@@ -10137,8 +10185,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "110";
-const APP_RELEASED = "2026-12-17T15:10:00-08:00";
+const APP_VERSION = "111";
+const APP_RELEASED = "2026-12-18T22:40:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10252,8 +10300,36 @@ function applyV80Rules({ add, patient, pta, dc, rows, crcl, snf, flags }) {
   const aki = problemOn(patient, "aki");
   const homeFor = (med) => pta.find((item) => item.drugId && item.drugId === med.drugId);
 
+  // v111: a drug on either list more than once is compared by its total for the day.
+  const multi = new Set();
   for (const med of dc) {
-    const home = homeFor(med);
+    if (!med.drugId || multi.has(med.drugId)) continue;
+    const homeLines = pta.filter((m) => m.drugId === med.drugId);
+    const dcLines = dc.filter((m) => m.drugId === med.drugId);
+    if (!homeLines.length || (homeLines.length < 2 && dcLines.length < 2)) continue;
+    multi.add(med.drugId);
+    const before = listDailyTotal(pta, med.drugId);
+    const after = listDailyTotal(dc, med.drugId);
+    const same = before && after && before.unit === after.unit && Math.abs(before.total - after.total) < 1e-6;
+    const lineSet = (lines) => lines.map((m) => `${strengthKey(m)}~${m.frequencyCode || ""}~${m.prn ? "prn" : ""}`).sort().join("|");
+    if (same || lineSet(homeLines) === lineSet(dcLines)) continue;
+    const show = (t, lines) => (t ? `${t.total} ${t.unit}/day` : lines.map((m) => lineLabel(m)).join(" + "));
+    add({
+      ruleId: "dose-total-change",
+      key: med.drugId,
+      category: "Dose adjustment",
+      severity: ["anticoagulant", "insulin", "opioid", "immunosuppressant", "anticonvulsant"].some((c) => hasClass(med, c)) ? "high" : "moderate",
+      drug: med.label,
+      title: `${med.label} total daily dose changed${before && after ? `: ${before.total} → ${after.total} ${after.unit}/day` : ""}`,
+      why: `Prior to admission (${homeLines.length} line${homeLines.length === 1 ? "" : "s"}): ${homeLines.map((m) => lineLabel(m)).join(" + ")} = ${show(before, homeLines)}. Discharge (${dcLines.length} line${dcLines.length === 1 ? "" : "s"}): ${dcLines.map((m) => lineLabel(m)).join(" + ")} = ${show(after, dcLines)}.`,
+      recommendation: `Confirm the new total was intended and every strength is on the discharge list. If a line was dropped by mistake, restore it.`,
+      basis: "TCP discrepancy checklist: compare dose, strength, and frequency between the prior list and discharge. A drug given as two strengths is compared by its daily total.",
+      rank: 3,
+    });
+  }
+
+  for (const med of dc) {
+    const home = multi.has(med.drugId) || pta.filter((m) => m.drugId === med.drugId).length > 1 || dc.filter((m) => m.drugId === med.drugId).length > 1 ? null : homeFor(med);
 
     // Same drug, different frequency or dose, outside the high-risk classes already covered by dose-change.
     if (home && !has("dose-change", med.drugId) && !med.held && !home.held
