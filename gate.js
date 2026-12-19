@@ -2,7 +2,7 @@
    The passphrase itself is not stored here, only its SHA-256 hash. Once unlocked, a device stays unlocked.
    To change the passphrase: put the SHA-256 of "tcp-medrec:" + new passphrase (lower case) in GATE_HASH. */
 (function () {
-  var GATE_HASH = "c3cd765d6eabe2776c29d0dc55de3f1e2c4a6318d41f591c5afd6096511ea145";
+  var GATE_HASH = "5b0a82c7fd14ba0bf9dd008febba7e6fca29e04c040bb5c8184fd5aef5057192";
   var KEY = "tcp-gate";
   var ok = false;
   try { ok = localStorage.getItem(KEY) === GATE_HASH; } catch (e) { ok = false; }
