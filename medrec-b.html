@@ -535,8 +535,13 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 }
 #qw-sidebar[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
 @media (max-width: 1099px) {
-  #qw-sidebar { display: none !important; }
+  #qw-sidebar, #review-sidebar { display: none !important; }
 }
+/* v115: Sidebar and Patient panel toggles in the Review toolbar */
+.review-toggle[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); border-color: var(--blue); }
+@media (max-width: 1199px) { #review-patient { display: none !important; } }
+body.pp-off .patient-pane { display: none !important; }
+@media (min-width: 1200px) { body.pp-off #review .review-layout { grid-template-columns: minmax(0, 1fr); } }
 .themes-wrap { position: relative; display: inline-flex; align-items: center; gap: 4px; }
 #themes-cycle { font-weight: 700; }
 #themes-menu { position: absolute; top: calc(100% + 4px); z-index: 60; background: var(--paper); color: var(--ink); border: 1px solid var(--line); min-width: 200px; display: flex; flex-direction: column; padding: 4px; }
@@ -1299,6 +1304,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
             <button type="button" class="btn secondary" id="open-filters" aria-haspopup="dialog" aria-controls="filters-sheet" aria-expanded="false">Filters</button>
             <div class="filter-chips" id="filter-chips"></div>
             <button type="button" class="btn ghost" id="open-legend">Legend</button>
+            <button type="button" class="btn ghost review-toggle" id="review-sidebar" aria-pressed="true" title="Show or hide the medicine list">Sidebar</button>
+            <button type="button" class="btn ghost review-toggle" id="review-patient" aria-pressed="true" title="Show or hide the patient panel">Patient panel</button>
             <p class="keys" id="keys-hint"><span class="keys-full">Keys: J/K move, R resolved, N recommend, D dismiss, U next undecided, Z undo, / prior-to-admission list</span><button type="button" class="keys-short" id="keys-help" aria-expanded="false" aria-controls="keys-pop">? Keys</button></p>
             <div id="keys-pop" class="keys-pop" hidden role="dialog" aria-label="Keyboard shortcuts">
               <p>J/K move</p>
@@ -4516,7 +4523,8 @@ function renderRound3Review(result, cards) {
     line.addEventListener("click", () => { box.hidden = !box.hidden; });
     for (const item of continued) box.append(el("p", { text: medText(item.row.dcList) || item.row.summary }));
     const queue = design === "sg" ? host.querySelector("#med-list") : null;
-    if (queue && queue.parentElement) {
+    // v115: with the sidebar hidden, the "continued, no flags" row hides with it.
+    if (queue && queue.hidden) { /* sidebar off */ } else if (queue && queue.parentElement) {
       const column = el("div", { class: "q-col" });
       queue.parentElement.insertBefore(column, queue);
       column.append(queue, line, box);
@@ -4626,10 +4634,19 @@ function toggleSidebar() {
   setSidebar(!sidebarWanted());
 }
 
+function patientPaneOn() {
+  try { return localStorage.getItem("tcp-medrec-patient-pane") !== "off"; } catch (error) { return true; }
+}
+
 function syncQwSidebarButton() {
   const button = $("qw-sidebar");
-  if (!button) return;
   const on = sidebarOn();
+  const twin = $("review-sidebar");
+  if (twin) { twin.setAttribute("aria-pressed", on ? "true" : "false"); twin.setAttribute("aria-controls", sidebarTargetId()); }
+  const pp = patientPaneOn();
+  document.body.classList.toggle("pp-off", !pp);
+  if ($("review-patient")) $("review-patient").setAttribute("aria-pressed", pp ? "true" : "false");
+  if (!button) return;
   button.setAttribute("aria-pressed", on ? "true" : "false");
   button.setAttribute("aria-expanded", on ? "true" : "false");
   button.setAttribute("aria-controls", sidebarTargetId());
@@ -4869,8 +4886,29 @@ function el(tag, attrs, ...kids) {
   return node;
 }
 
+/** v115: text left in a paste box is added to its list when Review or the note opens, so nothing pasted is skipped. */
+function addLeftoverPastes() {
+  const moved = [];
+  for (const id of ["pta", "hosp", "dc"]) {
+    const box = $("paste-" + id);
+    if (!box || !box.value.trim()) continue;
+    const before = linesOf(id).length;
+    const parts = [...pasteParts(box.value).parts, ...pasteAddedBack(id, box.value).map((item) => item.text)];
+    if (!parts.length) continue;
+    let lists = { pta: linesOf("pta"), hosp: linesOf("hosp"), dc: linesOf("dc") };
+    for (const part of parts) lists = addLineToLists(lists, part, [id]);
+    setLines(id, lists[id]);
+    box.value = "";
+    if (ui.pasteOpen) ui.pasteOpen[id] = false;
+    moved.push(`${lists[id].length - before} to ${LIST_LABELS[id]}`);
+  }
+  return moved;
+}
+
 function showStep(name) {
   clearActionToast();
+  const leftovers = (name === "review" || name === "note") ? addLeftoverPastes() : [];
+  if (leftovers.length) setTimeout(() => { paint(); showActionToast(`Added pasted lines you had not added yet: ${leftovers.join(", ")}`); }, 0);
   if ((name === "review" || name === "note") && allergyLocked(allergyState())) {
     ui.step = "patient";
   } else ui.step = name;
@@ -7752,6 +7790,12 @@ function init() {
   if ($("qw-sidebar")) $("qw-sidebar").addEventListener("click", (event) => {
     toggleSidebar();
     if (event.currentTarget && event.currentTarget.focus) event.currentTarget.focus();
+  });
+  if ($("review-sidebar")) $("review-sidebar").addEventListener("click", () => { toggleSidebar(); $("review-sidebar").focus(); });
+  if ($("review-patient")) $("review-patient").addEventListener("click", () => {
+    try { localStorage.setItem("tcp-medrec-patient-pane", patientPaneOn() ? "off" : "on"); } catch (error) { /* storage blocked */ }
+    syncQwSidebarButton();
+    $("review-patient").focus();
   });
   const themes = [["sg", "Signal", "medrec-b.html"], ["ob", "Original B", "medrec-d.html"]];
   const current = document.documentElement.dataset.design || "sg";
