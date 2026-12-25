@@ -2254,5 +2254,102 @@
    "trough-plan",
    "renal-review-60"
   ]
+ },
+ {
+  "name": "N90 v120 Paxlovid full dose at CrCl ~30 needs the renal pack",
+  "source": "v120",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 1.2
+  },
+  "pta": [],
+  "dc": [
+   "Paxlovid 300/100 mg BID x 5 days"
+  ],
+  "mustInclude": [
+   "renal-nirmatrelvir-ritonavir"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N91 v120 Paxlovid renal pack passes at CrCl ~30",
+  "source": "v120",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 1.2
+  },
+  "pta": [],
+  "dc": [
+   "nirmatrelvir 150 mg / ritonavir 100 mg BID x 5 days"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "renal-nirmatrelvir-ritonavir"
+  ]
+ },
+ {
+  "name": "N92 v120 Avycaz full dose at CrCl ~18 is above the band; ganciclovir and pyrazinamide",
+  "source": "v120",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 2.0
+  },
+  "pta": [],
+  "dc": [
+   "Avycaz 2.5 g IV q8h x 7 days",
+   "ganciclovir 5 mg/kg IV q12h x 14 days",
+   "pyrazinamide 1000 mg daily"
+  ],
+  "mustInclude": [
+   "max-dose",
+   "renal-ganciclovir",
+   "renal-pyrazinamide"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N93 v120 reduced antibiotic doses pass at CrCl ~18",
+  "source": "v120",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 2.0
+  },
+  "pta": [],
+  "dc": [
+   "ceftazidime-avibactam 0.94 g IV q12h x 7 days",
+   "ceftaroline 300 mg IV q12h x 7 days",
+   "cefprozil 250 mg BID x 7 days",
+   "voriconazole 200 mg PO BID"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "max-dose",
+   "renal-voriconazole",
+   "renal-review-60"
+  ]
  }
 ]

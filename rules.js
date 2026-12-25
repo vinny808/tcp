@@ -653,7 +653,29 @@ const DRUGS = [
   D("brimonidine", "Brimonidine", ["alphagan", "alphagan p"], ["ophthalmic"]),
   D("dorzolamide", "Dorzolamide", ["trusopt", "cosopt", "dorzolamide timolol"], ["ophthalmic"]),
   D("pyridoxine", "Pyridoxine (vitamin B6)", ["vitamin b6", "b6"], ["supplement"]),
-  D("ceftazidime", "Ceftazidime", ["fortaz", "tazicef", "avycaz", "ceftazidime avibactam"], ["antibiotic", "cephalosporin"]),
+  D("ceftazidime", "Ceftazidime", ["fortaz", "tazicef"], ["antibiotic", "cephalosporin"]),
+  // v120: combination products are dosed differently from their parent drug.
+  D("ceftazidime-avibactam", "Ceftazidime/avibactam", ["avycaz", "ceftazidime avibactam", "ceftazidime and avibactam"], ["antibiotic", "cephalosporin"]),
+  D("ceftolozane-tazobactam", "Ceftolozane/tazobactam", ["zerbaxa", "ceftolozane tazobactam", "ceftolozane"], ["antibiotic", "cephalosporin"]),
+  D("meropenem-vaborbactam", "Meropenem/vaborbactam", ["vabomere", "meropenem vaborbactam"], ["antibiotic", "carbapenem"]),
+  D("imipenem-relebactam", "Imipenem/relebactam", ["recarbrio", "imipenem cilastatin relebactam", "imipenem relebactam"], ["antibiotic", "carbapenem"]),
+  D("nirmatrelvir-ritonavir", "Nirmatrelvir/ritonavir (Paxlovid)", ["paxlovid", "nirmatrelvir", "nirmatrelvir ritonavir", "nirmatrelvir and ritonavir"], ["antiviral"]),
+  D("ceftaroline", "Ceftaroline", ["teflaro"], ["antibiotic", "cephalosporin"]),
+  D("cefoxitin", "Cefoxitin", ["mefoxin"], ["antibiotic", "cephalosporin"]),
+  D("cefotaxime", "Cefotaxime", ["claforan"], ["antibiotic", "cephalosporin"]),
+  D("cefprozil", "Cefprozil", ["cefzil"], ["antibiotic", "cephalosporin"]),
+  D("cefixime", "Cefixime", ["suprax"], ["antibiotic", "cephalosporin"]),
+  D("cefaclor", "Cefaclor", ["ceclor"], ["antibiotic", "cephalosporin"]),
+  D("ganciclovir", "Ganciclovir", ["cytovene"], ["antiviral"]),
+  D("pyrazinamide", "Pyrazinamide", ["pza"], ["antibiotic"]),
+  D("dalbavancin", "Dalbavancin", ["dalvance"], ["antibiotic"]),
+  D("telavancin", "Telavancin", ["vibativ"], ["antibiotic"]),
+  D("flucytosine", "Flucytosine", ["ancobon", "5-fc", "5fc"], ["antifungal"]),
+  D("foscarnet", "Foscarnet", ["foscavir"], ["antiviral"]),
+  D("cidofovir", "Cidofovir", ["vistide"], ["antiviral"]),
+  D("colistimethate", "Colistimethate (colistin)", ["colistin", "coly-mycin m", "colymycin"], ["antibiotic"]),
+  D("ofloxacin", "Ofloxacin", ["floxin"], ["antibiotic", "quinolone", "qt"]),
+  D("methenamine", "Methenamine", ["hiprex", "urex", "methenamine hippurate", "methenamine mandelate"], ["antibiotic"]),
   D("aztreonam", "Aztreonam", ["azactam"], ["antibiotic"]),
   D("primidone", "Primidone", ["mysoline"], ["anticonvulsant"], { cms: "cns" }),
   D("oxymorphone", "Oxymorphone", ["opana"], ["opioid", "analgesic"]),
@@ -9598,6 +9620,7 @@ function analyze(input = {}) {
   applyV89Rules({ add, patient, dc: dcMeds, snf, flags });
   applyV112Renal({ add, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl });
   applyV119Abx({ add, patient, dc: dcMeds, crcl });
+  applyV120Abx({ add, patient, dc: dcMeds, crcl });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -10306,8 +10329,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "119";
-const APP_RELEASED = "2026-12-25T04:30:00Z";
+const APP_VERSION = "120";
+const APP_RELEASED = "2026-12-25T05:00:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10639,6 +10662,88 @@ function applyV119Abx({ add, patient, dc, crcl }) {
 
     if (id === "penicillin" && (med.route === "iv" || /penicillin\s*g|units/i.test(med.raw || "")) && crcl != null && crcl < 50 && once("pen-g")) {
       add({ ruleId: "renal-penicillin", key: id, category: "Dose adjustment", severity: "moderate", drug: label, title: `IV penicillin G at CrCl ${crcl}`, why: `${label}. CrCl is ${crcl} mL/min. ${crcl < 10 ? "Under CrCl 10: a full first dose, then 25–50% of the usual dose" : "CrCl 10–50: a full first dose, then about 75% of the usual dose"} at the usual interval. High doses cause seizures in kidney impairment.`, recommendation: "CONFIRM the dose is reduced for kidney function.", basis: "Per labeling — penicillin G potassium; Sanford Guide.", rank: 2 });
+    }
+  }
+}
+
+/* v120: more antibiotic and antiviral kidney bands (per labeling). Daily totals in mg. */
+const V120_RENAL = {
+  imipenem: { daily: 4000, renal: [{ below: 90, daily: 3000 }, { below: 60, daily: 2000 }, { below: 30, daily: 1000 }], note: "For 500 mg q6h: CrCl 60–89 400 mg q6h; 30–59 300 mg q6h; 15–29 200 mg q6h; under 15 only with dialysis. Seizure risk rises with doses too high for kidney function. Per labeling." },
+  trimethoprim: { daily: 200, renal: [{ below: 31, daily: 100 }], note: "CrCl 15–30: half the usual dose; under 15: not recommended. Per labeling." },
+  cefiderocol: { daily: 8000, renal: [{ below: 120, daily: 6000 }, { below: 60, daily: 4500 }, { below: 30, daily: 3000 }, { below: 15, daily: 1500 }], note: "CrCl 120+: 2 g q6h; 60–119: 2 g q8h; 30–59: 1.5 g q8h; 15–29: 1 g q8h; under 15: 0.75 g q12h. Per labeling." },
+  ceftaroline: { daily: 1800, renal: [{ below: 51, daily: 800 }, { below: 31, daily: 600 }, { below: 15, daily: 400 }], note: "For 600 mg q12h: CrCl 31–50 400 mg q12h; 15–30 300 mg q12h; under 15 200 mg q12h. Per labeling." },
+  cefoxitin: { daily: 12000, renal: [{ below: 51, daily: 6000 }, { below: 30, daily: 4000 }, { below: 10, daily: 2000 }], note: "CrCl 30–50: 1–2 g q8–12h; 10–29: 1–2 g q12–24h; 5–9: 0.5–1 g q12–24h. Per labeling." },
+  cefotaxime: { daily: 12000, renal: [{ below: 20, daily: 6000 }], note: "CrCl under 20: half the usual dose. Per labeling." },
+  cefprozil: { daily: 1000, renal: [{ below: 30, daily: 500 }], note: "CrCl under 30: half the usual dose at the usual interval. Per labeling." },
+  cefixime: { daily: 400, renal: [{ below: 61, daily: 300 }, { below: 21, daily: 200 }], note: "CrCl 21–60 or hemodialysis: 75% of the dose (300 mg/day); 20 or under or CAPD: 50% (200 mg/day). Per labeling." },
+  "ceftazidime-avibactam": { daily: 7500, renal: [{ below: 51, daily: 3750 }, { below: 31, daily: 1880 }, { below: 16, daily: 940 }, { below: 6, daily: 470 }], note: "2.5 g q8h usual. CrCl 31–50: 1.25 g q8h; 16–30: 0.94 g q12h; 6–15: 0.94 g q24h; 5 or under: 0.94 g q48h. Per labeling." },
+  "ceftolozane-tazobactam": { daily: 9000, renal: [{ below: 51, daily: 4500 }, { below: 30, daily: 2250 }, { below: 15, daily: 1125 }], note: "Usual 1.5 g q8h (3 g q8h for pneumonia). CrCl 30–50: 750 mg q8h (1.5 g q8h pneumonia); 15–29: 375 mg q8h (750 mg q8h pneumonia); dialysis: a loading dose then 150 mg q8h (450 mg pneumonia). Per labeling." },
+  "meropenem-vaborbactam": { daily: 12000, renal: [{ below: 50, daily: 6000 }, { below: 30, daily: 4000 }, { below: 15, daily: 2000 }], note: "4 g q8h usual. CrCl 30–49: 2 g q8h; 15–29: 2 g q12h; under 15: 1 g q12h. Per labeling." },
+  "imipenem-relebactam": { daily: 5000, renal: [{ below: 90, daily: 4000 }, { below: 60, daily: 3000 }, { below: 30, daily: 2000 }], note: "1.25 g q6h usual. CrCl 60–89: 1 g q6h; 30–59: 0.75 g q6h; 15–29: 0.5 g q6h; under 15: only with dialysis. Per labeling." },
+  ofloxacin: { daily: 800, renal: [{ below: 51, daily: 400 }, { below: 20, daily: 200 }], note: "CrCl 20–50: the usual dose every 24 hours; under 20: half the dose every 24 hours. Per labeling." },
+};
+for (const [id, v] of Object.entries(V120_RENAL)) {
+  MAX_DOSE[id] = Object.assign({}, MAX_DOSE[id] || {}, { daily: MAX_DOSE[id] && MAX_DOSE[id].daily ? MAX_DOSE[id].daily : v.daily, renal: v.renal });
+  RENAL_NOTES[id] = Object.assign({}, RENAL_NOTES[id] || {}, { note: v.note });
+}
+Object.assign(RENAL_NOTES, {
+  "nirmatrelvir-ritonavir": { rule: true, note: "eGFR 30–59: 150 mg nirmatrelvir with 100 mg ritonavir BID (the renal dose pack). Under 30: check current labeling; a reduced once-daily regimen has been added for severe impairment and dialysis. Many drug interactions (ritonavir)." },
+  ganciclovir: { rule: true, note: "IV induction 5 mg/kg q12h: CrCl 50–69 2.5 mg/kg q12h; 25–49 2.5 mg/kg q24h; 10–24 1.25 mg/kg q24h; under 10 1.25 mg/kg three times weekly after dialysis. Per labeling." },
+  pyrazinamide: { rule: true, note: "CrCl under 30: 25–35 mg/kg three times weekly (after dialysis). ATS/CDC/IDSA." },
+  dalbavancin: { rule: true, note: "CrCl under 30, not on dialysis: 1,125 mg once (or 750 mg then 375 mg a week later). Per labeling." },
+  telavancin: { rule: true, note: "CrCl 30–50: 7.5 mg/kg q24h; 10–29: 10 mg/kg q48h. Less effective for pneumonia at CrCl 50 or under. Nephrotoxic. Per labeling." },
+  flucytosine: { rule: true, note: "25 mg/kg q6h usual. CrCl 20–40: q12h; 10–20: q24h; under 10: by level. Keep peak 30–80 mcg/mL. Per labeling." },
+  foscarnet: { note: "Dosed by the labeled CrCl-per-kg table at every dose; nephrotoxic. Hydrate and check SCr, Mg, K, Ca and phosphate. Per labeling." },
+  cidofovir: { rule: true, note: "Contraindicated with SCr over 1.5, CrCl 55 or under, or urine protein 100 mg/dL or more. Give with probenecid and hydration. Per labeling." },
+  colistimethate: { note: "Dose by the CrCl table (labeling or the 2019 international polymyxin guideline). Nephrotoxic. Polymyxin B needs no kidney adjustment." },
+  methenamine: { rule: true, note: "Labeling contraindicates methenamine in renal insufficiency; many avoid it under CrCl 30. Needs acidic urine." },
+  // Voriconazole has no note: only the IV form is affected, and applyV120Abx checks it.
+});
+
+/** v120: kidney rules for the antimicrobials above that are dosed by weight, by interval, or not at all. */
+function applyV120Abx({ add, patient, dc, crcl }) {
+  if (crcl == null) return;
+  const kg = Number(patient && patient.weightKg) > 0 ? Number(patient.weightKg) : null;
+  const mgOf = (m) => (m.strengthUnit === "mg" ? m.strengthValue : m.strengthUnit === "g" && m.strengthValue != null ? m.strengthValue * 1000 : null);
+  const perKg = (m) => { const x = /(\d+(?:\.\d+)?)\s*mg\s*\/\s*kg/i.exec(m.raw || ""); if (x) return Number(x[1]); const mg = mgOf(m); return mg != null && kg ? Math.round((mg / kg) * 100) / 100 : null; };
+  const seen = new Set();
+  const flag = (med, severity, title, why, recommendation, basis) => add({ ruleId: `renal-${med.drugId}`, key: med.drugId, category: "Dose adjustment", severity, drug: lineLabel(med), title, why: `${lineLabel(med)}. CrCl is ${crcl} mL/min. ${why}`, recommendation, basis, rank: 2 });
+  for (const med of dc) {
+    if (!med.drugId || med.unparsed || med.held || seen.has(med.drugId)) continue;
+    seen.add(med.drugId);
+    const id = med.drugId;
+    const n = med.dosesPerDay || null;
+    const mg = mgOf(med);
+    const raw = med.raw || "";
+    if (id === "nirmatrelvir-ritonavir") {
+      const full = /\b300\b/.test(raw) || mg === 300 || /\b(?:2|two)\s*(?:pink\s*)?(?:nirmatrelvir\s*)?tab/i.test(raw);
+      const reduced = /\b150\b/.test(raw) || /renal|reduced/i.test(raw);
+      if (crcl < 30) flag(med, "moderate", `Paxlovid at CrCl ${crcl}: check the severe-impairment dosing`, "Original labeling did not recommend Paxlovid under eGFR 30; current labeling adds a reduced once-daily regimen for severe impairment and dialysis.", "CONFIRM the regimen against current labeling, and check interactions with ritonavir.", "Per labeling — nirmatrelvir/ritonavir.");
+      else if (crcl < 60 && full && !reduced) flag(med, "high", `Paxlovid full dose at CrCl ${crcl}`, "At eGFR 30–59 the dose is 150 mg nirmatrelvir (one tablet) with 100 mg ritonavir twice daily, the renal dose pack.", "CLARIFY to the renal dose pack: nirmatrelvir 150 mg + ritonavir 100 mg BID for 5 days.", "Per labeling — nirmatrelvir/ritonavir.");
+    } else if (id === "trimethoprim" && crcl < 15) {
+      flag(med, "moderate", `Trimethoprim at CrCl ${crcl}: not recommended`, "Labeling does not recommend trimethoprim under CrCl 15. It also raises potassium.", "CLARIFY an alternative or confirm with the prescriber.", "Per labeling — trimethoprim.");
+    } else if (id === "imipenem" && crcl < 15 && !/dialysis|\bhd\b/i.test(`${raw} ${patient.problems || ""}`)) {
+      flag(med, "moderate", `Imipenem at CrCl ${crcl}`, "Under CrCl 15, imipenem is used only if dialysis starts within 48 hours; seizure risk rises.", "CLARIFY an alternative or confirm dialysis.", "Per labeling — imipenem/cilastatin.");
+    } else if (id === "ganciclovir") {
+      const dose = perKg(med);
+      const allowed = crcl >= 70 ? 10 : crcl >= 50 ? 5 : crcl >= 25 ? 2.5 : crcl >= 10 ? 1.25 : 0.54;
+      if (dose != null && n != null && dose * n > allowed * 1.1) flag(med, "high", `Ganciclovir ${Math.round(dose * n * 100) / 100} mg/kg/day at CrCl ${crcl}`, `The labeled induction maximum at this CrCl is ${allowed} mg/kg/day. Ganciclovir causes marrow suppression when it builds up.`, "CLARIFY the dose from the labeled CrCl table. Check CBC at least weekly.", "Per labeling — ganciclovir.");
+    } else if (id === "pyrazinamide" && crcl < 30 && n != null && n >= 1) {
+      flag(med, "moderate", `Pyrazinamide daily at CrCl ${crcl}`, "Under CrCl 30, pyrazinamide is given three times weekly (25–35 mg/kg), after dialysis.", "CLARIFY to three times weekly.", "ATS/CDC/IDSA tuberculosis treatment guideline.");
+    } else if (id === "dalbavancin" && crcl < 30 && !/dialysis|\bhd\b/i.test(raw) && mg != null && (mg === 1500 || mg === 1000)) {
+      flag(med, "moderate", `Dalbavancin ${mg} mg at CrCl ${crcl}`, `Under CrCl 30 (not on dialysis) the dose is ${mg === 1500 ? "1,125 mg once" : "750 mg, then 375 mg one week later"}.`, "CLARIFY the reduced dose.", "Per labeling — dalbavancin.");
+    } else if (id === "telavancin" && crcl <= 50) {
+      const dose = perKg(med);
+      const ok = crcl >= 30 ? dose == null || dose <= 7.6 : n == null || n <= 0.5;
+      if (!ok) flag(med, "moderate", `Telavancin at CrCl ${crcl}`, `${crcl >= 30 ? "CrCl 30–50: 7.5 mg/kg every 24 hours." : "CrCl 10–29: 10 mg/kg every 48 hours."} It is less effective for pneumonia at CrCl 50 or under and is nephrotoxic.`, "CLARIFY the dose and consider an alternative.", "Per labeling — telavancin.");
+    } else if (id === "flucytosine" && n != null && ((crcl < 40 && n > 2) || (crcl < 20 && n > 1))) {
+      flag(med, "moderate", `Flucytosine ${n} times daily at CrCl ${crcl}`, "Usual 25 mg/kg q6h; CrCl 20–40 every 12 hours, 10–20 every 24 hours, under 10 by level.", "CLARIFY the interval and order a flucytosine level (peak 30–80 mcg/mL).", "Per labeling — flucytosine.");
+    } else if (id === "cidofovir" && crcl <= 55) {
+      flag(med, "high", `Cidofovir at CrCl ${crcl}: contraindicated`, "Labeling contraindicates cidofovir at CrCl 55 or under, SCr over 1.5, or significant proteinuria.", "CLARIFY an alternative with the prescriber.", "Per labeling — cidofovir.");
+    } else if (id === "methenamine" && crcl < 30) {
+      flag(med, "moderate", `Methenamine at CrCl ${crcl}`, "Labeling contraindicates methenamine in renal insufficiency.", "CONSIDER stopping or confirm the benefit with the prescriber.", "Per labeling — methenamine.");
+    } else if (id === "voriconazole" && crcl < 50 && (med.route === "iv" || /\b(?:infus\w*|ivpb)\b/i.test(raw))) {
+      flag(med, "moderate", `IV voriconazole at CrCl ${crcl}`, "The IV vehicle (cyclodextrin) accumulates under CrCl 50.", "CONSIDER oral voriconazole (no kidney adjustment), or confirm the IV benefit and monitor SCr.", "Per labeling — voriconazole.");
     }
   }
 }
