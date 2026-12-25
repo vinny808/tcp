@@ -228,5 +228,29 @@ console.log(failures ? `\n${failures} failure(s). If a change was intended, run 
   else console.log(`ok   offline worker sw.js present, cache v${cache}`);
 }
 
+// v117: start/stop date calculator (date-calc.js on top of computeCourse)
+{
+  const vm = require("vm");
+  const sandbox = { module: { exports: {} }, console };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "rules.js"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "..", "date-calc.js"), "utf8").replace(/^if \(typeof module[^\n]*\n/m, "") + "\n;globalThis.__dc = dateCalcCourse;", sandbox);
+  const calc = sandbox.__dc;
+  const cases = [
+    [{ start: "2026-12-08", durationDays: 5 }, "2026-12-12", null],
+    [{ start: "2026-12-08", durationDays: 5, discharge: "2026-12-10" }, "2026-12-12", 3],
+    [{ start: "2026-12-20", doses: 10, dosesPerDay: 2, discharge: "2026-12-24" }, "2026-12-24", 1],
+    [{ start: "2026-12-20", doses: 3, dosesPerDay: 0.5 }, "2026-12-24", null],
+    [{ start: "2026-12-20", doses: 4, dosesPerDay: 0.142857 }, "2027-01-10", null],
+    [{ start: "2026-12-29", durationDays: 7 }, "2027-01-04", null],
+  ];
+  for (const [input, end, left] of cases) {
+    const got = calc(input);
+    if (!got.ok || got.end !== end || got.remaining !== left) fail(`date calculator ${JSON.stringify(input)}: got ${got.end} / ${got.remaining}, expected ${end} / ${left}`);
+  }
+  const q48 = calc({ start: "2026-12-20", doses: 3, dosesPerDay: 0.5, discharge: "2026-12-22" });
+  if (q48.dosesLeft !== 2) fail(`date calculator: 3 doses every 48 h from Dec 20, discharge Dec 22 should leave 2 doses, got ${q48.dosesLeft}`);
+  console.log("ok   date calculator (7 cases)");
+}
+
 process.exit(failures ? 1 : 0);
 
