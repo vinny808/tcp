@@ -228,5 +228,22 @@
    200
   ],
   "stopped": 0
+ },
+ {
+  "name": "v120 combination antibiotics read as their own drugs",
+  "text": "Avycaz 2.5 g IV every 8 hours\nceftolozane-tazobactam 1.5 g IV every 8 hours\nPaxlovid 300 mg-100 mg tablet twice daily for 5 days\nceftaroline 600 mg IV every 12 hours",
+  "active": [
+   "ceftazidime-avibactam|tid",
+   "ceftolozane-tazobactam|tid",
+   "nirmatrelvir-ritonavir|bid",
+   "ceftaroline|bid"
+  ],
+  "strengths": [
+   2.5,
+   1.5,
+   300,
+   600
+  ],
+  "stopped": 0
  }
 ]
