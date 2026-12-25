@@ -1499,7 +1499,7 @@
   "mustExclude": []
  },
  {
-  "name": "N61 CrCl 55: famotidine over 20 mg/day, baclofen (Beers), new allopurinol 300 mg, hydromorphone listed for review",
+  "name": "N61 CrCl 55: famotidine over 20 mg/day, baclofen (Beers), new allopurinol 300 mg, new hydromorphone start flagged, oxycodone listed for review",
   "source": "v110",
   "patient": {
    "age": 82,
@@ -1516,12 +1516,14 @@
    "famotidine 20 mg PO BID",
    "baclofen 10 mg PO TID",
    "allopurinol 300 mg PO daily",
-   "hydromorphone 2 mg PO q4h PRN pain"
+   "hydromorphone 2 mg PO q4h PRN pain",
+   "oxycodone 5 mg PO q6h PRN pain"
   ],
   "mustInclude": [
    "renal-famotidine",
    "renal-baclofen",
    "renal-allopurinol",
+   "renal-hydromorphone",
    "renal-review-60"
   ],
   "mustExclude": []
@@ -1976,5 +1978,122 @@
    "apap-max"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N80 v118 kidney bands at CrCl ~18: clarithromycin, ertapenem, meropenem, pip-tazo, ceftazidime, cefadroxil, famciclovir",
+  "source": "v118",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 2.0
+  },
+  "pta": [],
+  "dc": [
+   "clarithromycin 500 mg BID",
+   "ertapenem 1 g IV daily",
+   "meropenem 1 g IV q8h",
+   "piperacillin-tazobactam 4.5 g IV q6h",
+   "ceftazidime 1 g IV q8h",
+   "cefadroxil 500 mg BID",
+   "famciclovir 500 mg TID"
+  ],
+  "mustInclude": [
+   "max-dose"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N81 v118 kidney bands at CrCl ~18: entecavir, emtricitabine, lamivudine, tenofovir DF, alogliptin, desvenlafaxine, lacosamide",
+  "source": "v118",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 2.0
+  },
+  "pta": [],
+  "dc": [
+   "entecavir 0.5 mg daily",
+   "emtricitabine 200 mg daily",
+   "lamivudine 300 mg daily",
+   "tenofovir disoproxil 300 mg daily",
+   "alogliptin 25 mg daily",
+   "desvenlafaxine 100 mg daily",
+   "lacosamide 200 mg BID"
+  ],
+  "mustInclude": [
+   "max-dose"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N82 v118 kidney rules at CrCl ~18: tizanidine, methotrexate, ethambutol, tapentadol, gemfibrozil, new risperidone and oxcarbazepine",
+  "source": "v118",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 2.0
+  },
+  "pta": [],
+  "dc": [
+   "tizanidine 4 mg TID",
+   "methotrexate 15 mg weekly",
+   "ethambutol 800 mg daily",
+   "tapentadol 50 mg q6h prn pain",
+   "gemfibrozil 600 mg BID",
+   "risperidone 2 mg BID",
+   "oxcarbazepine 600 mg BID"
+  ],
+  "mustInclude": [
+   "renal-tizanidine",
+   "renal-methotrexate",
+   "renal-ethambutol",
+   "renal-tapentadol",
+   "renal-gemfibrozil",
+   "renal-risperidone",
+   "renal-oxcarbazepine"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N83 v118 labeled kidney doses pass at CrCl ~18",
+  "source": "v118",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 80,
+   "sex": "f",
+   "weightKg": 50,
+   "scr": 2.0
+  },
+  "pta": [],
+  "dc": [
+   "clarithromycin 250 mg BID",
+   "ertapenem 500 mg IV daily",
+   "solifenacin 5 mg daily",
+   "cetirizine 5 mg daily",
+   "alogliptin 6.25 mg daily",
+   "lacosamide 150 mg BID"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "max-dose"
+  ]
  }
 ]

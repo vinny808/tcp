@@ -299,6 +299,14 @@ const DRUGS = [
 
   // Anti-infectives
   D("cephalexin", "Cephalexin", ["keflex"], ["antibiotic", "cephalosporin"]),
+  // v118: drugs added for kidney dosing
+  D("cefadroxil", "Cefadroxil", ["duricef"], ["antibiotic", "cephalosporin"]),
+  D("famciclovir", "Famciclovir", ["famvir"], ["antiviral"]),
+  D("ethambutol", "Ethambutol", ["myambutol"], ["antibiotic", "antituberculosis"]),
+  D("tapentadol", "Tapentadol", ["nucynta", "nucynta er"], ["opioid", "analgesic"]),
+  D("fesoterodine", "Fesoterodine", ["toviaz"], ["anticholinergic"]),
+  D("gemfibrozil", "Gemfibrozil", ["lopid"], ["lipid"]),
+  D("levocetirizine", "Levocetirizine", ["xyzal"], ["antihistamine"]),
   D("cefuroxime", "Cefuroxime", ["ceftin"], ["antibiotic", "cephalosporin"]),
   D("cefdinir", "Cefdinir", ["omnicef"], ["antibiotic", "cephalosporin"]),
   D("cefpodoxime", "Cefpodoxime", ["vantin"], ["antibiotic", "cephalosporin"]),
@@ -10044,7 +10052,8 @@ function applyV88MaxDose({ add, patient, dc, crcl, flags }) {
       severity: overAbsolute ? "high" : "moderate",
       drug: lineLabel(med),
       title: `${med.label} ${round(daily)} mg/day is above ${why} (${round(ceiling)} mg/day)`,
-      why: `${lineLabel(med)}: ${shown}${med.prn ? " if every PRN dose is taken" : ""}.${limit.note ? ` ${limit.note}` : ""}`,
+      // v118: when a kidney band set the ceiling, show that drug's kidney dosing note too.
+      why: `${lineLabel(med)}: ${shown}${med.prn ? " if every PRN dose is taken" : ""}.${limit.note ? ` ${limit.note}` : ""}${/CrCl/.test(why) && RENAL_NOTES[med.drugId] && RENAL_NOTES[med.drugId].note && RENAL_NOTES[med.drugId].note !== limit.note ? ` ${RENAL_NOTES[med.drugId].note}` : ""}`,
       recommendation: `Confirm the dose with the prescriber, or reduce to ${round(ceiling)} mg/day or less.${med.formRange ? " For a 1–2 tablet range, the maximum counts the larger number." : ""}`,
       basis: `Maximum daily dose: product labeling${limit.older ? "; age-based ceiling from labeling or the 2023 AGS Beers Criteria" : ""}${limit.renal ? "; renal ceilings from labeling" : ""}.`,
       rank: overAbsolute ? 1 : 2,
@@ -10277,8 +10286,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "117";
-const APP_RELEASED = "2026-12-24T16:30:00-08:00";
+const APP_VERSION = "118";
+const APP_RELEASED = "2026-12-24T20:30:00-08:00";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10381,6 +10390,59 @@ function cheatsheetLinkFor(card) {
 }
 
 
+/* v118: more kidney dose bands. Each band is the labeled daily maximum below that CrCl (mL/min); doses in mg.
+   They run through the same max-dose check as the table above, so a dose over the band is flagged with the band.
+   Where the label gives a range by indication, the band uses the highest labeled regimen to avoid false flags. */
+const V118_RENAL = {
+  clarithromycin: { daily: 1000, renal: [{ below: 30, daily: 500 }], note: "CrCl under 30: half the dose (for example 250 mg BID or 500 mg daily). Per labeling." },
+  ertapenem: { daily: 1000, renal: [{ below: 31, daily: 500 }], note: "CrCl 30 or under: 500 mg once daily. Per labeling." },
+  meropenem: { daily: 6000, renal: [{ below: 51, daily: 4000 }, { below: 26, daily: 2000 }, { below: 10, daily: 1000 }], note: "For 1 g q8h: CrCl 26–50 1 g q12h; 10–25 500 mg q12h; under 10 500 mg q24h (meningitis doses scale up). Per labeling." },
+  "piperacillin-tazobactam": { daily: 18000, renal: [{ below: 41, daily: 13500 }, { below: 20, daily: 9000 }], note: "CrCl 20–40: 2.25 g q6h (3.375 g q6h for nosocomial pneumonia); under 20: 2.25 g q8h (q6h for nosocomial pneumonia). Per labeling." },
+  ceftazidime: { daily: 6000, renal: [{ below: 51, daily: 2000 }, { below: 31, daily: 1000 }, { below: 16, daily: 500 }], note: "CrCl 31–50: 1 g q12h; 16–30: 1 g q24h; 6–15: 500 mg q24h; 5 or under: 500 mg q48h. Per labeling." },
+  cefadroxil: { daily: 2000, renal: [{ below: 51, daily: 1000 }, { below: 26, daily: 500 }, { below: 11, daily: 334 }], note: "1 g first dose, then CrCl 25–50: 500 mg q12h; 10–25: 500 mg q24h; under 10: 500 mg q36h. Per labeling." },
+  famciclovir: { daily: 2000, renal: [{ below: 60, daily: 1000 }, { below: 40, daily: 500 }, { below: 20, daily: 250 }], note: "Zoster 500 mg q8h: CrCl 40–59 500 mg q12h; 20–39 500 mg q24h; under 20 250 mg q24h. Other indications differ. Per labeling." },
+  entecavir: { daily: 1, renal: [{ below: 50, daily: 0.5 }, { below: 30, daily: 0.3 }, { below: 10, daily: 0.1 }], note: "0.5 mg daily usual (1 mg if lamivudine-refractory). CrCl 30–49: 0.25 mg daily (0.5); 10–29: 0.15 mg (0.3); under 10: 0.05 mg (0.1), or a longer interval. Per labeling." },
+  emtricitabine: { daily: 200, renal: [{ below: 50, daily: 100 }, { below: 30, daily: 67 }, { below: 15, daily: 50 }], note: "Capsule 200 mg: CrCl 30–49 q48h; 15–29 q72h; under 15 q96h. Combination tablets have their own limits. Per labeling." },
+  lamivudine: { daily: 300, renal: [{ below: 50, daily: 150 }, { below: 30, daily: 100 }, { below: 15, daily: 50 }, { below: 5, daily: 25 }], note: "HIV 300 mg/day: CrCl 30–49 150 mg daily; 15–29 150 mg then 100 mg daily; 5–14 150 mg then 50 mg daily; under 5 50 mg then 25 mg daily. HBV dosing is lower. Per labeling." },
+  "tenofovir-df": { daily: 300, renal: [{ below: 50, daily: 150 }, { below: 30, daily: 86 }], note: "Tenofovir disoproxil 300 mg: CrCl 30–49 every 48 hours; 10–29 every 72–96 hours. Avoid in new kidney injury. Per labeling." },
+  alogliptin: { daily: 25, renal: [{ below: 60, daily: 12.5 }, { below: 30, daily: 6.25 }], note: "CrCl 30–59: 12.5 mg daily; under 30: 6.25 mg daily. Per labeling." },
+  desvenlafaxine: { daily: 400, renal: [{ below: 51, daily: 50 }, { below: 30, daily: 25 }], note: "CrCl 30–50: maximum 50 mg/day; under 30: 25 mg daily or 50 mg every other day. Per labeling." },
+  venlafaxine: { daily: 375, renal: [{ below: 90, daily: 281 }, { below: 30, daily: 187.5 }], note: "Mild or moderate impairment: reduce the total daily dose by 25%; CrCl under 30 or dialysis: by 50% or more. Per labeling." },
+  lacosamide: { daily: 400, renal: [{ below: 31, daily: 300 }], note: "CrCl 30 or under: maximum 300 mg/day. Per labeling." },
+  solifenacin: { daily: 10, renal: [{ below: 30, daily: 5 }], note: "CrCl under 30: maximum 5 mg daily. Per labeling." },
+  trospium: { daily: 40, renal: [{ below: 30, daily: 20 }], note: "CrCl under 30: 20 mg once daily at bedtime; avoid the ER capsule. Per labeling." },
+  fesoterodine: { daily: 8, renal: [{ below: 30, daily: 4 }], note: "CrCl under 30: maximum 4 mg daily. Per labeling." },
+  pramipexole: { daily: 4.5, renal: [{ below: 60, daily: 3 }, { below: 35, daily: 1.5 }], note: "IR: CrCl 35–59 twice daily, max 1.5 mg BID; 15–34 once daily, max 1.5 mg/day; under 15 not studied. Per labeling." },
+  amantadine: { daily: 400, renal: [{ below: 51, daily: 100 }, { below: 30, daily: 50 }, { below: 15, daily: 29 }], note: "CrCl 30–50: 200 mg day 1 then 100 mg daily; 15–29: 200 mg then 100 mg every other day; under 15: 200 mg weekly. Per labeling." },
+  cetirizine: { daily: 10, renal: [{ below: 31, daily: 5 }], note: "CrCl 11–31: 5 mg once daily. Per labeling." },
+  levocetirizine: { daily: 5, renal: [{ below: 81, daily: 2.5 }, { below: 51, daily: 1.25 }, { below: 31, daily: 0.72 }], note: "CrCl 50–80: 2.5 mg daily; 30–50: 2.5 mg every other day; 10–30: 2.5 mg twice weekly; under 10: contraindicated. Per labeling." },
+  paliperidone: { daily: 12, renal: [{ below: 80, daily: 6 }, { below: 50, daily: 3 }], note: "CrCl 50–79: start 3 mg, max 6 mg/day; 10–49: start 1.5 mg, max 3 mg/day; under 10: not recommended. Per labeling." },
+  mycophenolate: { daily: 3000, renal: [{ below: 25, daily: 2000 }], note: "Kidney transplant with GFR under 25 after the early period: avoid more than 1 g BID. Per labeling." },
+};
+for (const [id, v] of Object.entries(V118_RENAL)) {
+  MAX_DOSE[id] = Object.assign({}, MAX_DOSE[id] || {}, { daily: MAX_DOSE[id] && MAX_DOSE[id].daily ? MAX_DOSE[id].daily : v.daily, renal: v.renal });
+  RENAL_NOTES[id] = Object.assign({}, RENAL_NOTES[id] || {}, { note: v.note });
+}
+// v118: notes for the drugs that have their own kidney rule in applyV112Renal (rule: true keeps them out of the review list).
+Object.assign(RENAL_NOTES, {
+  tizanidine: { rule: true, note: "CrCl under 25: lower individual doses, start 2 mg, titrate slowly. Per labeling." },
+  methotrexate: { rule: true, note: "Avoid low-dose methotrexate at CrCl under 30; reduce about 50% at 30–59. ACR and labeling." },
+  ethambutol: { rule: true, note: "CrCl under 30: 15–25 mg/kg three times weekly. ATS/CDC/IDSA." },
+  tapentadol: { rule: true, note: "CrCl under 30: not recommended. Per labeling." },
+  gemfibrozil: { rule: true, note: "Severe kidney impairment: contraindicated. Per labeling." },
+  hydromorphone: { rule: true, note: "Start at 50% of the usual dose (moderate impairment) or 25% (severe). Per labeling." },
+  risperidone: { rule: true, note: "CrCl under 30: start 0.5 mg BID, titrate by 0.5 mg BID or less. Per labeling." },
+  oxcarbazepine: { rule: true, note: "CrCl under 30: start 300 mg/day, titrate slowly. Per labeling." },
+});
+// v118: kidney notes without a fixed band. These show in the CrCl-under-60 review list.
+Object.assign(RENAL_NOTES, {
+  oxycodone: Object.assign({ note: "Kidney impairment raises levels: start at the low end and titrate. Per labeling." }, RENAL_NOTES.oxycodone || {}),
+  hydrocodone: Object.assign({ note: "Start at the low end in kidney impairment and titrate. Per labeling." }, RENAL_NOTES.hydrocodone || {}),
+  mirtazapine: Object.assign({ note: "Clearance falls about 30% at CrCl 11–39 and 50% under 10: use with caution, lower doses. Per labeling." }, RENAL_NOTES.mirtazapine || {}),
+  bupropion: Object.assign({ note: "Kidney impairment: consider a lower dose or less frequent dosing. Per labeling." }, RENAL_NOTES.bupropion || {}),
+  cyclosporine: Object.assign({ note: "Nephrotoxic: dose by levels and monitor SCr. Per labeling." }, RENAL_NOTES.cyclosporine || {}),
+});
+
 /* v112: kidney dose checks for drugs that only had a reminder note. Each check uses the drug's labeled CrCl band.
    "New" means the drug is not on the prior-to-admission list, for checks about starting doses. */
 function applyV112Renal({ add, pta, dc, crcl }) {
@@ -10406,6 +10468,22 @@ function applyV112Renal({ add, pta, dc, crcl }) {
       else if (crcl > 95) flag(med, "moderate", `Edoxaban at CrCl ${crcl}: less effective for AFib above 95`, "For nonvalvular atrial fibrillation, labeling says not to use edoxaban when CrCl is above 95 (more strokes than warfarin).", "CONFIRM the indication. For atrial fibrillation, CLARIFY another anticoagulant.", "Per labeling (boxed warning) — edoxaban: reduced efficacy in NVAF when CrCl > 95 mL/min.");
     } else if (id === "allopurinol" && isNew && crcl < 60 && total != null && total > (crcl < 30 ? 50 : 100)) {
       flag(med, "moderate", `Allopurinol started at ${total} mg/day with CrCl ${crcl}`, `The usual starting dose is no more than 100 mg/day, and ${crcl < 30 ? "50 mg every other day to 50 mg daily" : "50 mg daily"} in this kidney band, then titrate to uric acid.`, `CLARIFY a starting dose of ${crcl < 30 ? "50 mg every other day or 50 mg daily" : "50–100 mg daily"} and a plan to titrate to a urate goal.`, "ACR 2020 gout guideline — start allopurinol at 100 mg/day or less, lower in CKD stage 3 or worse, then titrate.");
+    } else if (id === "tizanidine" && crcl < 25) {
+      flag(med, "moderate", `Tizanidine at CrCl ${crcl}`, "Clearance falls by more than half when CrCl is under 25.", "CLARIFY a low dose (start 2 mg) and slow titration; raise the dose before the frequency.", "Per labeling — tizanidine: reduce individual doses when CrCl is under 25 mL/min.");
+    } else if (id === "methotrexate" && crcl < 60) {
+      flag(med, crcl < 30 ? "high" : "moderate", `Methotrexate at CrCl ${crcl}`, crcl < 30 ? "Methotrexate is cleared by the kidney and builds up quickly at this clearance." : "Methotrexate is cleared by the kidney; toxicity rises as CrCl falls.", crcl < 30 ? "CLARIFY stopping methotrexate or a prescriber-documented reduced dose with close CBC and liver monitoring." : "CLARIFY a reduced weekly dose (about 50% at CrCl 30–59) and CBC, SCr, and liver tests.", "ACR guidance and labeling — avoid low-dose methotrexate at CrCl under 30; reduce the dose at CrCl 30–59.");
+    } else if (id === "ethambutol" && crcl < 30 && (med.dosesPerDay || 0) >= 1) {
+      flag(med, "moderate", `Ethambutol daily at CrCl ${crcl}`, "At CrCl under 30, ethambutol is given three times a week, not daily.", "CLARIFY 15–25 mg/kg three times weekly (after dialysis if on dialysis).", "ATS/CDC/IDSA TB guidelines — ethambutol three times weekly at CrCl under 30.");
+    } else if (id === "tapentadol" && crcl < 30) {
+      flag(med, "high", `Tapentadol at CrCl ${crcl}: not recommended`, "Tapentadol has not been studied and is not recommended when CrCl is under 30.", "CLARIFY another analgesic.", "Per labeling — tapentadol: not recommended in severe renal impairment.");
+    } else if (id === "gemfibrozil" && crcl < 30) {
+      flag(med, "high", `Gemfibrozil at CrCl ${crcl}: avoid`, "Labeling contraindicates gemfibrozil in severe kidney impairment.", "CLARIFY stopping gemfibrozil or another lipid therapy.", "Per labeling — gemfibrozil: contraindicated in severe renal dysfunction.");
+    } else if (id === "hydromorphone" && isNew && crcl < 60) {
+      flag(med, "moderate", `Hydromorphone started at CrCl ${crcl}`, `Labeling starts hydromorphone at ${crcl < 30 ? "one quarter" : "half"} the usual dose in ${crcl < 30 ? "severe" : "moderate"} kidney impairment.`, `CONFIRM the dose was reduced (${crcl < 30 ? "about 25%" : "about 50%"} of usual to start) and the patient is monitored for sedation.`, "Per labeling — hydromorphone: start at 50% (moderate) or 25% (severe) of the usual dose in renal impairment.");
+    } else if (id === "risperidone" && isNew && crcl < 30 && total != null && total > 1) {
+      flag(med, "moderate", `Risperidone started at ${total} mg/day with CrCl ${crcl}`, "Labeling starts risperidone at 0.5 mg twice daily in severe kidney impairment and titrates slowly.", "CLARIFY 0.5 mg twice daily to start, increasing by no more than 0.5 mg twice daily.", "Per labeling — risperidone: severe renal impairment, start 0.5 mg BID.");
+    } else if (id === "oxcarbazepine" && isNew && crcl < 30 && total != null && total > 300) {
+      flag(med, "moderate", `Oxcarbazepine started at ${total} mg/day with CrCl ${crcl}`, "Labeling starts at half the usual dose (300 mg/day) when CrCl is under 30 and titrates slowly.", "CLARIFY 300 mg/day to start.", "Per labeling — oxcarbazepine: CrCl under 30, start 300 mg/day.");
     } else if (id === "terbinafine" && crcl <= 50) {
       flag(med, "moderate", `Terbinafine at CrCl ${crcl}: not recommended`, "Labeling does not recommend terbinafine when CrCl is 50 or under (it has not been studied).", "CLARIFY another antifungal, or document why terbinafine is needed and how it will be monitored.", "Per labeling — terbinafine tablets: not recommended at CrCl ≤ 50 mL/min.");
     } else if (id === "nadolol" && crcl <= 50 && (med.dosesPerDay || 0) > 1) {
