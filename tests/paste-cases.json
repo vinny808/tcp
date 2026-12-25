@@ -209,5 +209,24 @@
    42
   ],
   "stopped": 0
+ },
+ {
+  "name": "v119 oral vancomycin forms and Unasyn read as their own drugs",
+  "text": "vancomycin 125 mg capsule, take 1 capsule by mouth 4 times daily for 10 days\nFirvanq 50 mg/mL oral solution, 125 mg by mouth four times daily\nvancomycin 1,250 mg IV every 12 hours\nUnasyn 3 g IV every 6 hours\nDificid 200 mg tablet twice daily",
+  "active": [
+   "vancomycin-oral|qid",
+   "vancomycin-oral|qid",
+   "vancomycin|bid",
+   "ampicillin-sulbactam|q6h",
+   "fidaxomicin|bid"
+  ],
+  "strengths": [
+   125,
+   125,
+   1250,
+   3,
+   200
+  ],
+  "stopped": 0
  }
 ]

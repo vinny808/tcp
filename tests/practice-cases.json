@@ -2095,5 +2095,164 @@
   "mustExclude": [
    "max-dose"
   ]
+ },
+ {
+  "name": "N84 v119 oral vancomycin: no level or kidney flags",
+  "source": "v119",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.8
+  },
+  "pta": [],
+  "dc": [
+   "vancomycin 125 mg PO QID x 10 days"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "trough-plan",
+   "renal-review-60",
+   "crcl-missing",
+   "vanco-route",
+   "vanco-oral-dose"
+  ]
+ },
+ {
+  "name": "N85 v119 vancomycin with no route asks PO or IV",
+  "source": "v119",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.8
+  },
+  "pta": [],
+  "dc": [
+   "vancomycin 125 mg QID x 10 days"
+  ],
+  "mustInclude": [
+   "vanco-route"
+  ],
+  "mustExclude": [
+   "trough-plan"
+  ]
+ },
+ {
+  "name": "N86 v119 IV vancomycin q8h at CrCl ~43 and with pip-tazo",
+  "source": "v119",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.8
+  },
+  "pta": [],
+  "dc": [
+   "vancomycin 1 g IV q8h x 14 days",
+   "piperacillin-tazobactam 3.375 g IV q8h x 14 days"
+  ],
+  "mustInclude": [
+   "renal-vancomycin",
+   "vanco-piptazo",
+   "trough-plan"
+  ],
+  "mustExclude": [
+   "vanco-route"
+  ]
+ },
+ {
+  "name": "N87 v119 vancomycin 2.5 g is above 20 mg/kg; gentamicin daily at CrCl ~43",
+  "source": "v119",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.8
+  },
+  "pta": [],
+  "dc": [
+   "vancomycin 2500 mg IV q12h x 7 days",
+   "gentamicin 400 mg IV q24h x 7 days"
+  ],
+  "mustInclude": [
+   "vanco-dose",
+   "vanco-daily-4g",
+   "renal-gentamicin"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N88 v119 daptomycin daily and aztreonam q8h at CrCl ~22; inhaled tobramycin needs no level",
+  "source": "v119",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 3.5
+  },
+  "pta": [],
+  "dc": [
+   "daptomycin 500 mg IV daily x 14 days",
+   "aztreonam 2 g IV q8h x 7 days",
+   "tobramycin 300 mg inhaled BID"
+  ],
+  "mustInclude": [
+   "renal-daptomycin",
+   "max-dose",
+   "dapto-cpk"
+  ],
+  "mustExclude": [
+   "trough-plan",
+   "renal-tobramycin"
+  ]
+ },
+ {
+  "name": "N89 v119 usual antibiotic doses pass at CrCl ~43",
+  "source": "v119",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-26",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.8
+  },
+  "pta": [],
+  "dc": [
+   "cefazolin 2 g IV q8h x 14 days",
+   "ampicillin-sulbactam 3 g IV q6h x 7 days",
+   "vancomycin 1250 mg IV q12h x 14 days, AUC goal 400-600, next level Tuesday, BMP and CBC weekly"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "max-dose",
+   "renal-vancomycin",
+   "vanco-dose",
+   "trough-plan",
+   "renal-review-60"
+  ]
  }
 ]
