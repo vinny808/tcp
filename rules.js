@@ -336,6 +336,10 @@ const DRUGS = [
   D("tetracycline", "Tetracycline", ["sumycin"], ["antibiotic", "tetracycline"]),
   D("metronidazole", "Metronidazole", ["flagyl"], ["antibiotic"]),
   D("vancomycin", "Vancomycin", ["vancocin"], ["antibiotic", "vanco"]),
+  // v119: oral vancomycin is not absorbed: no levels and no kidney dosing. parseLine switches to this entry for oral orders.
+  D("vancomycin-oral", "Vancomycin (oral)", ["firvanq", "vancomycin oral", "oral vancomycin"], ["antibiotic"]),
+  D("fidaxomicin", "Fidaxomicin", ["dificid"], ["antibiotic"]),
+  D("ampicillin-sulbactam", "Ampicillin/sulbactam", ["unasyn", "ampicillin sulbactam", "ampicillin and sulbactam"], ["antibiotic", "penicillin"]),
   D("gentamicin", "Gentamicin", ["garamycin"], ["antibiotic", "aminoglycoside"]),
   D("tobramycin", "Tobramycin", [], ["antibiotic", "aminoglycoside"]),
   D("amikacin", "Amikacin", [], ["antibiotic", "aminoglycoside"]),
@@ -1623,7 +1627,12 @@ function parseLine(rawLine) {
   }
   // v114: "Acetaminophen 500 mg tablet, take 1,000 mg": a single different amount after the verb is the dose.
   if (!formRange && !strength.unitsPerDose && !strength.pairText && strength.strengthValue != null && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit) && !findUnitCount(stripped)) {
-    const verbAt = stripped.search(/\b(?:take|give|inject|administer)\b/i);
+    let verbAt = stripped.search(/\b(?:take|give|inject|administer)\b/i);
+    // v119: "50 mg/mL oral solution, 125 mg by mouth": with no verb, a dose followed by a route reads the same way.
+    if (verbAt <= 0 && /\d\s*(?:mg|mcg|g)\s*\/\s*\d*\s*ml\b/i.test(stripped)) {
+      const routed = /(?:^|[\s,;(])(\d+(?:\.\d+)?\s*(?:mg|mcg|g)\b(?!\s*\/)\s*,?\s*(?:by mouth|orally|po|per tube|via))/i.exec(stripped);
+      if (routed) verbAt = routed.index + routed[0].indexOf(routed[1]);
+    }
     if (verbAt > 0) {
       const unitWord = strength.strengthUnit === "units" ? "units?" : strength.strengthUnit;
       const after = [...stripped.slice(verbAt).matchAll(new RegExp(`(?:^|[^\\d/.-])(\\d+(?:\\.\\d+)?)\\s*${unitWord}\\b(?!\\s*\\/)`, "gi"))].map((m) => Number(m[1]));
@@ -1733,6 +1742,11 @@ function parseLine(rawLine) {
   const slidingScale = /\b(sliding scale|ssi|correctional insulin|per scale)\b/i.test(stripped);
   const topical = route === "topical" || /\b(cream|ointment|lotion|gel|topical)\b/i.test(stripped);
   const hasSite = /\b(arm|leg|face|foot|feet|back|abdomen|chest|wound|rash|scalp|hand|hands|neck|groin|buttock|sacrum|heel|ulcer|ear|eye|nares|nostril|skin|thigh|knee|hip|shoulder|axilla)\b/i.test(stripped);
+  // v119: vancomycin by mouth (capsule, oral solution, Firvanq) is the C. difficile drug, not the IV drug.
+  if (drug && drug.id === "vancomycin" && route !== "iv" && !/\b(?:infus\w*|ivpb|piggyback|mg\s*\/\s*kg)\b/i.test(stripped)
+    && (route === "po" || route === "enteral" || /\b(?:caps?(?:ules?)?|oral|solution|suspension|firvanq)\b/i.test(stripped))) {
+    drug = DRUGS.find((d) => d.id === "vancomycin-oral") || drug;
+  }
   const name = drug ? drug.label : guessName(stripped);
   const hasContent = !!(drug || strength.strengthText || frequency.code || prn.prn || asDirected || name);
   if (!hasContent) return null;
@@ -9307,11 +9321,16 @@ function analyze(input = {}) {
       }
     }
 
-    if (hasClass(med, "vanco") || hasClass(med, "aminoglycoside")) {
+    // v119: inhaled or eye aminoglycosides need no levels; vancomycin with no route gets the route question first.
+    if ((hasClass(med, "vanco") && vancoLooksIv(med)) || (hasClass(med, "aminoglycoside") && !["inh", "ophth", "otic", "topical"].includes(med.route))) {
       const text = blob(patient, med);
       const hasTarget = /trough|auc|goal\s*\d|15\s*-\s*20|10\s*-\s*15|target\s*(?:level|trough)/i.test(text);
       const hasNext = /next\s*(?:level|trough|draw)|draw\s+on|repeat\s+(?:level|trough)|level\s+on\s+(?:mon|tue|wed|thu|fri)/i.test(text);
-      if (!hasTarget || !hasNext || weekendWords(text)) {
+      // v119: weekly kidney function and CBC for patients leaving on IV vancomycin or an aminoglycoside (SNF or home infusion).
+      const offsite = snf || /\b(?:opat|home infusion|home iv|picc)\b/i.test(text);
+      const hasLabs = /\b(?:scr|creatinine|bmp|cmp|chem\s*7|renal (?:function|panel)|cbc)\b/i.test(text);
+      const needLabs = offsite && !hasLabs;
+      if (!hasTarget || !hasNext || weekendWords(text) || needLabs) {
         add({
           ruleId: "trough-plan",
           key: med.drugId,
@@ -9321,9 +9340,9 @@ function analyze(input = {}) {
           severity: snf ? "high" : "moderate",
           drug: lineLabel(med),
           title: "Trough target or next level is missing",
-          why: `${med.label} is managed to a level. ${!hasTarget ? "No target trough or AUC is written. " : ""}${!hasNext ? "No next draw time is written. " : ""}${weekendWords(text) ? "The draw mentions a weekend. " : ""}SNF labs are more reliable Monday through Friday.`,
-          recommendation: "Write the target (trough or AUC), the next draw date and time on a weekday, and an instruction to call the SNF physician if the result is outside the range.",
-          basis: "SNF reference: vancomycin and aminoglycosides need a target trough and the time of the next draw. Avoid weekend levels when possible.",
+          why: `${med.label} is managed to a level. ${!hasTarget ? "No target trough or AUC is written. " : ""}${!hasNext ? "No next draw time is written. " : ""}${needLabs ? "No weekly SCr/BMP and CBC order is written. " : ""}${weekendWords(text) ? "The draw mentions a weekend. " : ""}SNF labs are more reliable Monday through Friday.`,
+          recommendation: "Write the target (AUC 400–600 or trough), the next draw date and time on a weekday, weekly SCr/BMP and CBC, and an instruction to call the SNF physician if a result is outside the range.",
+          basis: "SNF reference: vancomycin and aminoglycosides need a target and the time of the next draw. Avoid weekend levels when possible. IDSA OPAT guideline: weekly CBC and BMP during IV vancomycin or aminoglycosides.",
         });
       }
     }
@@ -9578,6 +9597,7 @@ function analyze(input = {}) {
   applyV88MaxDose({ add, patient, dc: dcMeds, crcl, flags });
   applyV89Rules({ add, patient, dc: dcMeds, snf, flags });
   applyV112Renal({ add, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl });
+  applyV119Abx({ add, patient, dc: dcMeds, crcl });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -9831,7 +9851,7 @@ function applyV88DrugRules({ add, patient, pta, dc, crcl }) {
     }
     if (id === "loperamide") {
       const cdiff = problemOn(patient, "cdiff") || /c\.?\s*diff|clostridi/i.test(`${patient.problems || ""} ${patient.monitoringNotes || ""}`);
-      const cdTreated = dc.some((item) => ["vancomycin", "fidaxomicin", "metronidazole"].includes(item.drugId));
+      const cdTreated = dc.some((item) => ["vancomycin", "vancomycin-oral", "fidaxomicin", "metronidazole"].includes(item.drugId));
       const daily = med.strengthValue != null ? med.strengthValue * (med.dosesPerDay || 1) : null;
       if (cdiff || (daily != null && daily > 16)) {
         add({
@@ -10286,8 +10306,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "118";
-const APP_RELEASED = "2026-12-24T20:30:00-08:00";
+const APP_VERSION = "119";
+const APP_RELEASED = "2026-12-25T04:30:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10445,6 +10465,184 @@ Object.assign(RENAL_NOTES, {
 
 /* v112: kidney dose checks for drugs that only had a reminder note. Each check uses the drug's labeled CrCl band.
    "New" means the drug is not on the prior-to-admission list, for checks about starting doses. */
+/* v119: antibiotic kidney bands (per labeling), using the same max-dose check as v118. */
+const V119_RENAL = {
+  cefazolin: { daily: 12000, renal: [{ below: 35, daily: 4000 }, { below: 11, daily: 2000 }], note: "CrCl 35–54: full dose, every 8 hours or longer; 11–34: half the usual dose every 12 hours; 10 or under: half the usual dose every 18–24 hours. Per labeling." },
+  ampicillin: { daily: 14000, renal: [{ below: 51, daily: 8000 }, { below: 10, daily: 4000 }], note: "IV ampicillin: CrCl 10–50 every 6–12 hours; under 10 every 12–24 hours. Per labeling and Sanford." },
+  "ampicillin-sulbactam": { daily: 12000, renal: [{ below: 30, daily: 6000 }, { below: 15, daily: 3000 }], note: "CrCl 30 or more: every 6–8 hours; 15–29: every 12 hours; 5–14: every 24 hours. Per labeling." },
+  aztreonam: { daily: 8000, renal: [{ below: 31, daily: 4000 }, { below: 10, daily: 2000 }], note: "After a normal first dose: CrCl 10–30 half the dose; under 10 a quarter of the dose, same interval. Per labeling." },
+};
+for (const [id, v] of Object.entries(V119_RENAL)) {
+  MAX_DOSE[id] = Object.assign({}, MAX_DOSE[id] || {}, { daily: MAX_DOSE[id] && MAX_DOSE[id].daily ? MAX_DOSE[id].daily : v.daily, renal: v.renal });
+  RENAL_NOTES[id] = Object.assign({}, RENAL_NOTES[id] || {}, { note: v.note });
+}
+Object.assign(RENAL_NOTES, {
+  vancomycin: { rule: true, note: "IV: dose by AUC (400–600) or level. Usual start 15–20 mg/kg; interval about q8–12h at CrCl 50+, q24h at 30–49, q24–48h at 15–29, by level under 15. Oral vancomycin needs no adjustment." },
+  gentamicin: { rule: true, note: "Extended interval 5–7 mg/kg: q24h at CrCl 60+, q36h at 40–59, q48h at 20–39, by level under 20 (Hartford). Traditional dosing: lengthen the interval and dose by levels." },
+  tobramycin: { rule: true, note: "Same as gentamicin: extended interval q24h at CrCl 60+, q36h at 40–59, q48h at 20–39 (Hartford). Inhaled tobramycin is not adjusted." },
+  amikacin: { rule: true, note: "15 mg/kg extended interval: q24h at CrCl 60+, q36h at 40–59, q48h at 20–39, by level under 20." },
+  daptomycin: { rule: true, note: "CrCl under 30 (including dialysis): the same mg/kg dose every 48 hours. Per labeling." },
+});
+
+/** v119: an IV vancomycin order (route IV, an infusion word, or a mg/kg dose). */
+function vancoLooksIv(m) {
+  return m.route === "iv" || /\b(?:infus\w*|ivpb|piggyback|picc)\b|mg\s*\/\s*kg/i.test(m.raw || "");
+}
+
+/** v119: antibiotic checks. IV vancomycin dose and interval, oral vancomycin for C. difficile, aminoglycosides, daptomycin, penicillin G. */
+function applyV119Abx({ add, patient, dc, crcl }) {
+  const meds = dc.filter((m) => m.drugId && !m.unparsed && !m.held);
+  const kg = Number(patient && patient.weightKg) > 0 ? Number(patient.weightKg) : null;
+  const built = kg ? bodyWeights(patient.heightCm, kg, patient.sex) : null;
+  const mgOf = (m) => (m.strengthUnit === "mg" ? m.strengthValue : m.strengthUnit === "g" && m.strengthValue != null ? m.strengthValue * 1000 : null);
+  const perKgWritten = (m) => { const x = /(\d+(?:\.\d+)?)\s*mg\s*\/\s*kg/i.exec(m.raw || ""); return x ? Number(x[1]) : null; };
+  const round1 = (v) => Math.round(v * 10) / 10;
+  const per = (m) => m.dosesPerDay || null;
+  const intervalText = (m) => ({ daily: "every 24 hours", bid: "every 12 hours", tid: "every 8 hours", qid: "every 6 hours", q4h: "every 4 hours", q6h: "every 6 hours", q8h: "every 8 hours", q12h: "every 12 hours", q48h: "every 48 hours" }[m.frequencyCode] || (m.frequencyCode ? String(m.frequencyCode) : "this interval"));
+  const onLevel = (m) => /\b(?:per|by)\s+(?:level|trough|auc|pharmacy|protocol)\b|\bpharmacy to dose\b|\bper pharmacy\b/i.test(m.raw || "");
+  const done = new Set();
+  const once = (k) => (done.has(k) ? false : (done.add(k), true));
+  const vancoIv = vancoLooksIv;
+
+  for (const med of meds) {
+    const id = med.drugId;
+    const label = lineLabel(med);
+    const mg = mgOf(med);
+    const daily = totalDailyAmount(med);
+
+    if (id === "vancomycin") {
+      const iv = vancoIv(med);
+      // v119: each vancomycin order without a route gets its own question; IV checks run once.
+      if (!iv) {
+        if (!once(`vanco-route:${med.raw}`)) continue;
+        const cdLike = mg != null && (mg === 125 || mg === 500) && med.dosesPerDay === 4;
+        add({
+          ruleId: "vanco-route", key: id, category: "Unclear sig", severity: "high", drug: label,
+          title: "Vancomycin with no route: oral or IV?",
+          why: `${label} has no route. Oral vancomycin (C. difficile) and IV vancomycin are different treatments.${cdLike ? ` ${mg} mg four times daily looks like oral C. difficile dosing.` : ""}`,
+          recommendation: "CLARIFY the route. Write PO (capsule or oral solution) for C. difficile, or IV with the dose, interval, and level plan.",
+          basis: "ISMP: route omissions are a common cause of wrong-route errors. Oral vancomycin is not absorbed.",
+          rank: 0,
+        });
+        continue;
+      }
+      if (!once("vanco")) continue;
+      const written = perKgWritten(med);
+      const loading = /\bload\w*/i.test(med.raw || "");
+      const doseKg = written != null ? written : mg != null && kg ? round1(mg / kg) : null;
+      if (doseKg != null) {
+        const hi = loading ? 35 : 22.5;
+        if (doseKg > hi || (!loading && doseKg < 10)) {
+          add({
+            ruleId: "vanco-dose", key: id, category: "Dose adjustment", severity: doseKg > hi ? "moderate" : "low", drug: label,
+            title: `Vancomycin ${doseKg} mg/kg per dose${loading ? " (loading)" : ""} is ${doseKg > hi ? "above" : "below"} the usual range`,
+            why: `${label}${written == null ? ` at ${kg} kg actual weight` : ""}. Usual ${loading ? "loading dose is 20–35 mg/kg (maximum about 3 g)" : "maintenance dose is 15–20 mg/kg actual body weight per dose"}.`,
+            recommendation: "CONFIRM the dose with the pharmacy vancomycin protocol and the AUC or level plan.",
+            basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline.",
+            rank: 2,
+          });
+        }
+      }
+      if (mg != null && mg > 3000) {
+        add({ ruleId: "vanco-dose-max", key: id, category: "Dose adjustment", severity: "high", drug: label, title: `Vancomycin ${mg} mg in one dose`, why: `${label}. Single doses above about 3 g are not recommended, even for loading.`, recommendation: "CLARIFY the dose.", basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline.", rank: 1 });
+      } else if (!loading && daily != null && daily > 4000) {
+        add({ ruleId: "vanco-daily-4g", key: id, category: "Monitor", severity: "moderate", drug: label, title: `Vancomycin ${daily} mg/day: kidney injury risk`, why: `${label}. Kidney injury is more common above 4 g/day and with AUC above 600.`, recommendation: "CONFIRM an AUC-guided plan and SCr at least twice weekly at first.", basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline.", rank: 2 });
+      }
+      const n = per(med);
+      if (crcl != null && n != null && !loading && !onLevel(med)) {
+        let msg = "";
+        if (crcl < 15 && n >= 1) msg = `At CrCl under 15, vancomycin is usually dosed by level rather than on a fixed schedule.`;
+        else if (crcl < 30 && n >= 2) msg = `At CrCl 15–29, the usual interval is every 24–48 hours.`;
+        else if (crcl < 50 && n >= 3) msg = `At CrCl 30–49, the usual interval is every 24 hours (sometimes every 12 hours with lower doses).`;
+        if (msg) {
+          add({
+            ruleId: "renal-vancomycin", key: id, category: "Dose adjustment", severity: "moderate", drug: label,
+            title: `Vancomycin ${intervalText(med)} at CrCl ${crcl}: interval may be too short`,
+            why: `${label}. CrCl is ${crcl} mL/min. ${msg}`,
+            recommendation: "CONFIRM the interval with the pharmacy protocol, AUC or trough, and the current SCr trend.",
+            basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline; typical empiric nomograms.",
+            rank: 2,
+          });
+        }
+      }
+      const pt = meds.find((m) => m.drugId === "piperacillin-tazobactam");
+      if (pt && once("vanco-pt")) {
+        add({
+          ruleId: "vanco-piptazo", key: "vancomycin+piperacillin-tazobactam", category: "DDI", severity: "moderate", drug: `${label}; ${lineLabel(pt)}`,
+          title: "Vancomycin with piperacillin/tazobactam: more kidney injury",
+          why: "This pair has higher rates of acute kidney injury than vancomycin with cefepime or meropenem.",
+          recommendation: "CONSIDER whether both are still needed or an alternative to piperacillin/tazobactam fits. If continued, check SCr at least twice weekly.",
+          basis: "Multiple cohort studies and meta-analyses (for example Luther 2018, Crit Care Med).",
+          rank: 2,
+        });
+      }
+    }
+
+    if (id === "vancomycin-oral" && once("vanco-oral")) {
+      const text = `${med.raw || ""} ${med.indication || ""}`;
+      const taper = /\b(?:taper\w*|pulse\w*|prophyla\w*|recurr\w*|then|every other day|every (?:2|3|two|three) days|q(?:48|72)h?)\b/i.test(text);
+      const n = per(med);
+      let problem = "";
+      if (mg != null && ![125, 250, 500].includes(mg)) problem = `${mg} mg is not a usual oral vancomycin dose.`;
+      else if (mg === 250 && n === 4) problem = "250 mg four times daily is above the 125 mg standard dose for a first or recurrent episode.";
+      else if (!taper && n != null && n !== 4) problem = `Treatment is four times daily; ${intervalText(med)} fits a taper or prophylaxis only.`;
+      if (problem) {
+        add({
+          ruleId: "vanco-oral-dose", key: id, category: "Dose adjustment", severity: "moderate", drug: label,
+          title: "Oral vancomycin dose or schedule is unusual",
+          why: `${label}. ${problem}`,
+          recommendation: "CONFIRM against C. difficile dosing: 125 mg PO four times daily for 10 days (500 mg four times daily for fulminant disease); for recurrence, a tapered and pulsed course or fidaxomicin. Oral vancomycin needs no levels or kidney adjustment.",
+          basis: "IDSA/SHEA 2021 C. difficile focused update.",
+          rank: 2,
+        });
+      }
+    }
+
+    if (["gentamicin", "tobramycin", "amikacin"].includes(id) && !["inh", "ophth", "otic", "topical"].includes(med.route) && once(`ag-${id}`)) {
+      const ibw = built ? built.ibw : null;
+      const dosingKg = kg == null ? null : ibw == null ? kg : kg < ibw ? kg : built.obese ? built.adj : ibw;
+      const written = perKgWritten(med);
+      const doseKg = written != null ? written : mg != null && dosingKg ? round1(mg / dosingKg) : null;
+      const ceiling = id === "amikacin" ? 25 : 7.5;
+      const extended = doseKg != null ? doseKg >= (id === "amikacin" ? 12 : 4) : per(med) === 1;
+      if (doseKg != null && doseKg > ceiling) {
+        add({ ruleId: `ag-dose-${id}`, key: id, category: "Dose adjustment", severity: "high", drug: label, title: `${med.label} ${doseKg} mg/kg per dose is above the usual maximum`, why: `${label}${written == null ? ` at a dosing weight of ${round1(dosingKg)} kg${ibw ? " (IBW, or adjusted weight if obese)" : " (no height, so actual weight)"}` : ""}. Usual extended-interval dose is ${id === "amikacin" ? "15–20" : "5–7"} mg/kg.`, recommendation: "CLARIFY the dose and the dosing weight.", basis: "Hartford extended-interval aminoglycoside protocol; Sanford Guide.", rank: 1 });
+      }
+      const n = per(med);
+      if (crcl != null && n != null && !onLevel(med)) {
+        let msg = "";
+        if (crcl < 20) msg = "Under CrCl 20, extended-interval dosing is not recommended; use traditional dosing guided by levels.";
+        else if (extended && n >= 1 && crcl < 60) msg = `Extended-interval dosing at CrCl ${crcl} is usually every ${crcl < 40 ? "48" : "36"} hours (Hartford).`;
+        else if (!extended && n >= 2 && crcl < 60) msg = "Traditional dosing every 8–12 hours accumulates at CrCl under 60; lengthen the interval and dose by levels.";
+        if (msg) {
+          add({ ruleId: `renal-${id}`, key: id, category: "Dose adjustment", severity: "moderate", drug: label, title: `${med.label} ${intervalText(med)} at CrCl ${crcl}: interval may be too short`, why: `${label}. CrCl is ${crcl} mL/min. ${msg}`, recommendation: "CONFIRM the interval with the pharmacy protocol and a level (random level for extended interval, peak and trough for traditional).", basis: "Hartford extended-interval aminoglycoside nomogram; Sanford Guide.", rank: 2 });
+        }
+      }
+    }
+
+    if (id === "daptomycin" && once("dapto")) {
+      const written = perKgWritten(med);
+      const doseKg = written != null ? written : mg != null && kg ? round1(mg / kg) : null;
+      if (doseKg != null && (doseKg > 12 || doseKg < 4)) {
+        add({ ruleId: "dapto-dose", key: id, category: "Dose adjustment", severity: "moderate", drug: label, title: `Daptomycin ${doseKg} mg/kg is outside the usual 4–12 mg/kg`, why: `${label}${written == null ? ` at ${kg} kg actual weight` : ""}. Labeled doses are 4 mg/kg (skin infection) and 6 mg/kg (bacteremia); 8–12 mg/kg is used for severe infections.`, recommendation: "CONFIRM the dose and the weight used.", basis: "Per labeling; IDSA MRSA guideline.", rank: 2 });
+      }
+      if (crcl != null && crcl < 30 && per(med) != null && per(med) >= 1) {
+        add({ ruleId: "renal-daptomycin", key: id, category: "Dose adjustment", severity: "moderate", drug: label, title: `Daptomycin ${intervalText(med)} at CrCl ${crcl}: labeled interval is every 48 hours`, why: `${label}. CrCl is ${crcl} mL/min. Under CrCl 30, including dialysis, the same mg/kg dose is given every 48 hours.`, recommendation: "CLARIFY to every 48 hours (after dialysis on dialysis days).", basis: "Per labeling — daptomycin.", rank: 2 });
+      }
+      const statin = meds.find((m) => hasClass(m, "statin"));
+      if (statin) {
+        // The existing daptomycin-statin interaction flag covers this pair.
+      } else if (!/\bcpk\b|\bck\b|creatine kinase/i.test(`${med.raw || ""} ${patient.monitoringNotes || ""}`)) {
+        add({ ruleId: "dapto-cpk", key: id, category: "Monitor", severity: "low", drug: label, title: "Daptomycin: weekly CPK not ordered", why: `${label}. Daptomycin can cause myopathy.`, recommendation: "Add weekly CPK and ask the patient to report muscle pain or weakness.", basis: "Per labeling — daptomycin.", rank: 3 });
+      }
+    }
+
+    if (id === "penicillin" && (med.route === "iv" || /penicillin\s*g|units/i.test(med.raw || "")) && crcl != null && crcl < 50 && once("pen-g")) {
+      add({ ruleId: "renal-penicillin", key: id, category: "Dose adjustment", severity: "moderate", drug: label, title: `IV penicillin G at CrCl ${crcl}`, why: `${label}. CrCl is ${crcl} mL/min. ${crcl < 10 ? "Under CrCl 10: a full first dose, then 25–50% of the usual dose" : "CrCl 10–50: a full first dose, then about 75% of the usual dose"} at the usual interval. High doses cause seizures in kidney impairment.`, recommendation: "CONFIRM the dose is reduced for kidney function.", basis: "Per labeling — penicillin G potassium; Sanford Guide.", rank: 2 });
+    }
+  }
+}
+
 function applyV112Renal({ add, pta, dc, crcl }) {
   if (crcl == null) return;
   const homeHas = (id) => pta.some((m) => m.drugId === id);
