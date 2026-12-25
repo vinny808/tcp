@@ -8,7 +8,7 @@
    Caches the app files only. Does not cache medication lists, form posts, or patient text.
    Cross-origin pages, including the MDCalc CrCl link, are not intercepted or cached.
    Old layout-B caches (tcp-medrec-b-*) and older tcp-medrec-v* caches are deleted on activate. */
-const CACHE = "tcp-medrec-v115";
+const CACHE = "tcp-medrec-v116";
 const ASSETS = [
   "./",
   "./index.html",
@@ -19,6 +19,7 @@ const ASSETS = [
   "./medrec-d.html",
   "./rules.js",
   "./gate.js",
+  "./date-calc.js",
   "./cheatsheets.html",
   "./manifest.webmanifest",
   "./manifest-b.webmanifest",
