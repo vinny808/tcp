@@ -535,8 +535,14 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 }
 #qw-sidebar[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
 @media (max-width: 1099px) {
-  #qw-sidebar, #review-sidebar { display: none !important; }
+  /* v121: the Review toolbar's Sidebar button stays on phones and tablets, where it opens the medicine list as a sheet. */
+  #qw-sidebar { display: none !important; }
 }
+/* v121: medicine list sheet (phones and tablets): Close at the top, full-width rows */
+#med-sheet { max-height: 85vh; padding: 0 16px 16px; }
+#med-sheet .med-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--paper); padding: 12px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+#med-sheet .med-sheet-head p { margin: 0; font-weight: 700; }
+#med-sheet-list > * { display: block; width: 100%; text-align: left; box-sizing: border-box; }
 /* v115: Sidebar and Patient panel toggles in the Review toolbar */
 .review-toggle[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); border-color: var(--blue); }
 @media (max-width: 1199px) { #review-patient { display: none !important; } }
@@ -888,6 +894,9 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] .phone-card .decs3 button { min-height: 52px; height: 52px; max-height: none; font-size: 15px; font-weight: 700; }
   [data-design="sg"] #phone-review > .actions.phone-nav { position: sticky; bottom: calc(var(--bottom-nav-h, 45px) + env(safe-area-inset-bottom, 0px)); z-index: 24; background: var(--paper); margin: 8px -12px 0; padding: 8px 12px; border-top: 2px solid var(--ink); display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
   [data-design="sg"] #phone-review > .actions.phone-nav .btn { min-height: 52px; font-size: 15px; }
+  #phone-review > .actions.phone-nav > .phone-confirm-bottom { grid-column: 1 / -1; padding: 0 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  #phone-review > .actions.phone-nav > .phone-confirm-bottom .confirm-line { display: flex; justify-content: space-between; font-weight: 700; }
+  #phone-review > .actions.phone-nav > .phone-confirm-bottom .confirm-line .btn { min-height: 40px; }
 }
 
 /* v116 date calculator */
@@ -1413,9 +1422,8 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
     <button type="button" class="btn" id="legend-close">Close</button>
   </dialog>
   <dialog id="med-sheet" aria-label="Medications">
-    <p id="med-sheet-count"></p>
+    <div class="med-sheet-head"><p id="med-sheet-count"></p><button type="button" class="btn" id="med-sheet-close">Close</button></div>
     <div id="med-sheet-list"></div>
-    <button type="button" class="btn" id="med-sheet-close">Close</button>
   </dialog>
   <dialog id="filters-sheet" aria-label="Filters">
     <p>Risk first puts STOP, then HOLD, then dose changes, then CLARIFY, then MONITOR.</p>
@@ -5316,7 +5324,16 @@ function renderProblems() {
   }
 }
 
+const lineStatsMemo = new Map();
 function lineStats(text) {
+  // v121: the same list text gives the same counts; parsing every line on every tap was slow on phones.
+  if (lineStatsMemo.has(text)) return lineStatsMemo.get(text);
+  if (lineStatsMemo.size > 30) lineStatsMemo.clear();
+  const stats = lineStatsUncached(text);
+  lineStatsMemo.set(text, stats);
+  return { ...stats };
+}
+function lineStatsUncached(text) {
   const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
   const bad = lines.filter((line) => {
     const med = parseLine(line);
@@ -6139,6 +6156,9 @@ function renderTodoPanel(result) {
 function renderLines(listId) {
   const ul = $("lines-" + listId);
   const lines = linesOf(listId);
+  const paintKey = JSON.stringify([$(listId).value, analyzeMemo.key, ui.builder[listId] || null]);
+  if (linesPainted[listId] === paintKey && ul.childElementCount === lines.length) return;
+  linesPainted[listId] = paintKey;
   const stats = lineStats($(listId).value);
   $("count-" + listId).textContent = `${stats.read} read, ${stats.bad} need rewriting`;
   ul.replaceChildren();
@@ -6510,6 +6530,21 @@ function armNextFocus(cardId) {
   }
 }
 
+/* v121: on a phone, after a decision the next card is shown. Scroll to its title so the reader sees which
+   flag they are on, instead of landing on the next card's buttons with its name off screen. */
+function showPhoneCardTop() {
+  if (!window.matchMedia("(max-width: 800px)").matches) return;
+  const run = () => {
+    const card = $("phone-guide");
+    if (!card || !shownControl(card)) return;
+    const sticky = [...document.querySelectorAll(".chrome, .phone-sticky, #phone-review .phone-progress")]
+      .map((node) => node.getBoundingClientRect()).filter((box) => box.height && box.top <= 1).reduce((max, box) => Math.max(max, box.bottom), 0);
+    const top = card.getBoundingClientRect().top + window.scrollY - sticky - 8;
+    if (Math.abs(card.getBoundingClientRect().top - sticky - 8) > 4) window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+  };
+  requestAnimationFrame(() => setTimeout(run, 30));
+}
+
 function focusAfterDecision(cardId, choice) {
   const safe = window.CSS && CSS.escape ? CSS.escape(cardId) : cardId;
   const place = () => {
@@ -6621,6 +6656,16 @@ function pinPhoneConfirm() {
     const existing = bar.querySelector(":scope > .confirm-line");
     if (existing) existing.replaceWith(line);
     else bar.prepend(line);
+  } else if (phone.querySelector(":scope > .actions.phone-nav")) {
+    // v121: the "Resolved · Undo" line sits on the bottom bar, above Previous / Next, so it never covers the
+    // progress row, View all, or the list button at the top.
+    const navBar = phone.querySelector(":scope > .actions.phone-nav");
+    let pin = navBar.querySelector(":scope > .phone-confirm-bottom");
+    if (!pin) {
+      pin = el("div", { class: "phone-confirm-bottom" });
+      navBar.prepend(pin);
+    }
+    pin.replaceChildren(line);
   } else {
     const host = phone.querySelector(".phone-card") || phone;
     let pin = host.querySelector(":scope > .phone-confirm");
@@ -6791,6 +6836,7 @@ function decisionButtons(card) {
       paint();
       focusAfterDecision(card.id, choice);
       attachCardUndo(card, previous, choice);
+      showPhoneCardTop();
     });
     wrap.append(button);
   }
@@ -7197,6 +7243,19 @@ function focusSelectedRow(key) {
   target.focus({ preventScroll: true });
 }
 
+/* v121: a decision (Resolved, Recommend, Dismiss, Undo) repaints the page but does not change the lists or the patient.
+   Reuse the last analysis when the inputs are the same, and skip rebuilding a list whose text and flags are unchanged.
+   Before this, every tap re-ran the whole engine and rebuilt all three lists (about 1.5 s on a phone). */
+let analyzeMemo = { key: null, result: null };
+function cachedAnalyze(input) {
+  const key = JSON.stringify([input, new Date().toDateString()]);
+  if (analyzeMemo.key === key && analyzeMemo.result) return analyzeMemo.result;
+  const result = analyze(input);
+  analyzeMemo = { key, result };
+  return result;
+}
+const linesPainted = {};
+
 function paint() {
   syncHfStage();
   const saved = captureListScroll();
@@ -7216,9 +7275,6 @@ function paint() {
   if ($("howto-snf")) $("howto-snf").classList.toggle("is-current", snf);
   if ($("howto-snf-now")) $("howto-snf-now").hidden = !snf;
   renderLabs(patient);
-  renderLines("pta");
-  renderLines("hosp");
-  renderLines("dc");
   const stats = ["pta", "hosp", "dc"].map((id) => lineStats($(id).value));
   const bad = stats.reduce((sum, item) => sum + item.bad, 0);
   $("unparsed-note").textContent = bad ? `${bad} lines need rewriting before Review.` : "";
@@ -7226,13 +7282,18 @@ function paint() {
   $("continue-anyway").hidden = bad === 0;
   let result;
   try {
-    result = analyze({ patient, ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value, design: currentDesign() });
+    result = cachedAnalyze({ patient, ptaText: $("pta").value, hospText: $("hosp").value, dcText: $("dc").value, design: currentDesign() });
   } catch (error) {
+    renderLines("pta");
+    renderLines("hosp");
+    renderLines("dc");
     $("compare").textContent = error.message;
     return;
   }
   ui.result = result;
-  ui.cards = applyCardState(buildSuggestions(result), ui.decisions, ui.includeLow);
+  // v121: the suggestion cards depend only on the analysis; rebuild them only when it changes.
+  if (analyzeMemo.cardsFor !== analyzeMemo.key || !analyzeMemo.cards) { analyzeMemo.cards = buildSuggestions(result); analyzeMemo.cardsFor = analyzeMemo.key; }
+  ui.cards = applyCardState(analyzeMemo.cards, ui.decisions, ui.includeLow);
   renderLines("pta");
   renderLines("hosp");
   renderLines("dc");
