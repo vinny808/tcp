@@ -8,7 +8,7 @@
    Caches the app files only. Does not cache medication lists, form posts, or patient text.
    Cross-origin pages, including the MDCalc CrCl link, are not intercepted or cached.
    Old layout-B caches (tcp-medrec-b-*) and older tcp-medrec-v* caches are deleted on activate. */
-const CACHE = "tcp-medrec-v121";
+const CACHE = "tcp-medrec-v123";
 const ASSETS = [
   "./",
   "./index.html",
@@ -33,7 +33,7 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: "reload" }))) /* v123: skip the HTTP cache so a new release never stores the old files */).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {

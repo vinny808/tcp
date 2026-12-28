@@ -25,7 +25,7 @@ const matches = (flag, m) => {
 
 const cases = JSON.parse(fs.readFileSync(path.join(__dirname, "practice-cases.json"), "utf8"));
 for (const c of cases) {
-  const { flags } = analyze({ patient: c.patient, ptaText: c.pta.join("\n"), dcText: c.dc.join("\n") });
+  const { flags } = analyze({ patient: c.patient, ptaText: c.pta.join("\n"), hospText: (c.hosp || []).join("\n"), dcText: c.dc.join("\n") });
   const before = failures;
   for (const m of c.mustInclude || []) if (!flags.some((f) => matches(f, m))) fail(`${c.name}: missing ${m}`);
   for (const m of c.mustExclude || []) if (flags.some((f) => matches(f, m))) fail(`${c.name}: should not raise ${m}`);

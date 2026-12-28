@@ -245,5 +245,30 @@
    600
   ],
   "stopped": 0
+ },
+ {
+  "name": "v123 combination products, insulin units, premixes, bare strengths",
+  "text": "Norco 5/325 1 tab q6h prn pain\nTylenol #3 1 tab q6h prn\nLantus 40 u qhs\nNovolog 70/30 20 units BID\nlasix 40 bid\nKCl 20 daily\nfentanyl 25 q72h\nacyclovir 800 mg five times daily",
+  "active": [
+   "hydrocodone-apap|q6h",
+   "acetaminophen-codeine|q6h",
+   "insulin-glargine|nightly",
+   "insulin-aspart-mix|bid",
+   "furosemide|bid",
+   "potassium-chloride|daily",
+   "fentanyl|q72h",
+   "acyclovir|times"
+  ],
+  "strengths": [
+   5,
+   30,
+   40,
+   20,
+   40,
+   20,
+   25,
+   800
+  ],
+  "stopped": 0
  }
 ]

@@ -538,6 +538,7 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
   /* v121: the Review toolbar's Sidebar button stays on phones and tablets, where it opens the medicine list as a sheet. */
   #qw-sidebar { display: none !important; }
 }
+.reason-label { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--muted); }
 /* v121: medicine list sheet (phones and tablets): Close at the top, full-width rows */
 #med-sheet { max-height: 85vh; padding: 0 16px 16px; }
 #med-sheet .med-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--paper); padding: 12px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
@@ -894,8 +895,18 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
   [data-design="sg"] .phone-card .decs3 button { min-height: 52px; height: 52px; max-height: none; font-size: 15px; font-weight: 700; }
   [data-design="sg"] #phone-review > .actions.phone-nav { position: sticky; bottom: calc(var(--bottom-nav-h, 45px) + env(safe-area-inset-bottom, 0px)); z-index: 24; background: var(--paper); margin: 8px -12px 0; padding: 8px 12px; border-top: 2px solid var(--ink); display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
   [data-design="sg"] #phone-review > .actions.phone-nav .btn { min-height: 52px; font-size: 15px; }
+  /* v123: the card's Resolved / Recommend / Dismiss bar pins just above Previous / Next, in one row. */
+  [data-design="sg"] .phone-card .decs3 { position: sticky !important; bottom: calc(var(--bottom-nav-h, 45px) + var(--phone-nav-h, 76px) + env(safe-area-inset-bottom, 0px)) !important; z-index: 23 !important; flex-direction: row !important; flex-wrap: wrap; gap: 6px !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+  [data-design="sg"] .phone-card .decs3 > .dec { display: flex; flex-direction: row; gap: 6px; width: 100%; }
+  [data-design="sg"] .phone-card .decs3 > .dec > button { flex: 1 1 0; min-width: 0; height: 48px !important; min-height: 48px !important; font-size: 14px !important; padding: 0 4px; }
+  /* v123: with the Sidebar button on phones, the Dismissed list sits in the row instead of over the buttons. */
+  [data-design="sg"] #dismissed-wrap { position: static; align-self: center; }
+  [data-design="sg"] .phone-card .decs3 button[aria-pressed="true"] { background: var(--ink) !important; color: var(--paper) !important; border-color: var(--ink) !important; }
+  [data-design="sg"] .phone-card .decs3 button[aria-pressed="true"] svg { color: var(--paper); stroke: currentColor; }
+  #phone-review .reason-label, .confirm-line .reason-label { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--muted); }
+  #phone-review > .actions.phone-nav > .phone-confirm-bottom .checks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   #phone-review > .actions.phone-nav > .phone-confirm-bottom { grid-column: 1 / -1; padding: 0 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
-  #phone-review > .actions.phone-nav > .phone-confirm-bottom .confirm-line { display: flex; justify-content: space-between; font-weight: 700; }
+  #phone-review > .actions.phone-nav > .phone-confirm-bottom .confirm-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-weight: 700; }
   #phone-review > .actions.phone-nav > .phone-confirm-bottom .confirm-line .btn { min-height: 40px; }
 }
 
@@ -989,7 +1000,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
           <label class="field">SCr (mg/dL) <input id="scr" inputmode="decimal" autocomplete="off"></label>
           <label class="field">Height (cm, optional) <input id="height-cm" inputmode="decimal" autocomplete="off" placeholder="cm"></label>
           <label class="field">Weight for CrCl
-            <select id="weight-basis"><option value="actual">Actual</option><option value="ibw">IBW</option><option value="adj">AdjBW</option></select>
+            <select id="weight-basis"><option value="auto" selected>Auto</option><option value="actual">Actual</option><option value="ibw">IBW</option><option value="adj">AdjBW</option></select>
           </label>
           <div class="field">Disposition
             <div class="seg" role="radiogroup" aria-label="Discharge disposition">
@@ -4356,7 +4367,11 @@ function paintSignal(entries, selected, hosp) {
     } else if (activeSignal) decisions.append(decisionButtons(activeSignal));
     const confirmCard = (ui.cards || []).find((item) => ui.cardConfirm && item.id === ui.cardConfirm.id);
     const reasons = confirmCard && dismissReasonRow(confirmCard);
-    if (reasons) decisions.append(reasons);
+    if (reasons) {
+      // v123: name the medicine, because the view may already show the next card.
+      reasons.prepend(el("span", { class: "reason-label", text: `Why dismiss ${String(confirmCard.drug || "this medicine").split(/\s+\d/)[0].trim()}? (optional)` }));
+      decisions.append(reasons);
+    }
     body.append(el("p", { class: "hint" }, "J/K move · R resolved · N recommend · D dismiss · U next · Z undo"));
     focus.append(body, decisions);
   }
@@ -4394,7 +4409,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
       const sheet = cheatSheetLinkNode(card);
       if (sheet) block.append(sheet);
       block.append(decisionButtons(card));
-      const reasons = dismissReasonRow(card);
+      const reasons = window.matchMedia("(max-width: 800px)").matches ? null : dismissReasonRow(card);
       if (reasons) block.append(reasons);
       open.append(block);
     }
@@ -4452,9 +4467,7 @@ function paintPhoneCard(entries, selected, hosp, total) {
     nextButtons.classList.add("next-issue");
     decisions.append(nextButtons);
   } else if (activePhone) decisions.append(decisionButtons(activePhone));
-  const confirmCard = (ui.cards || []).find((item) => ui.cardConfirm && item.id === ui.cardConfirm.id);
-  const reasons = confirmCard && dismissReasonRow(confirmCard);
-  if (reasons) decisions.append(reasons);
+  // v123: the bottom bar shows the dismiss reasons on phones (with the drug's name); none in the card itself.
   card.append(decisions);
   const nav = el("div", { class: "actions phone-nav" });
   const undecidedMeds = entries.filter((entry) => entry.kind !== "gaps" && entry.issues.some((card) => !card.chosen && card.decision !== "dismissed")).length;
@@ -5057,6 +5070,7 @@ function readPatient() {
     heightCm: $("height-cm") ? $("height-cm").value : "",
     weightUsed: choice.used,
     underIbw: choice.underIbw,
+    underIbwBasis: choice.basis || "",
     scr: $("scr").value,
     crclOverride: crcl,
     k: $("k").value,
@@ -5105,7 +5119,10 @@ function weightChoice(actual, sex) {
   const basis = $("weight-basis") ? $("weight-basis").value : "actual";
   const built = bodyWeights($("height-cm") && $("height-cm").value, actual, sex);
   if (!built || basis === "actual" || actual === "" || actual == null) return { kg: actual, used: "actual", underIbw: false };
-  if (basis === "ibw" && Number(actual) < built.ibw) return { kg: actual, used: "actual", underIbw: true };
+  // v123: Auto uses actual weight, or AdjBW when actual weight is over 120% of IBW (obesity overestimates CrCl).
+  if (basis === "auto") return built.obese ? { kg: built.adj, used: "AdjBW", underIbw: false } : { kg: actual, used: "actual", underIbw: false };
+  // v122: for IBW or AdjBW, a patient under IBW uses actual weight. AdjBW would be above actual weight and overestimate CrCl.
+  if ((basis === "ibw" || basis === "adj") && Number(actual) < built.ibw) return { kg: actual, used: "actual", underIbw: true, basis };
   if (basis === "ibw") return { kg: built.ibw, used: "IBW", underIbw: false };
   return { kg: built.adj, used: "AdjBW", underIbw: false };
 }
@@ -5130,6 +5147,7 @@ function syncCrclNote(patient) {
     weightKg: patient.weightKg,
     weightLabel: patient.weightUsed,
     underIbw: patient.underIbw,
+    underIbwBasis: patient.underIbwBasis,
     heightCm: $("height-cm") && $("height-cm").value,
     age: patient.age,
     scr,
@@ -6535,14 +6553,20 @@ function armNextFocus(cardId) {
 function showPhoneCardTop() {
   if (!window.matchMedia("(max-width: 800px)").matches) return;
   const run = () => {
-    const card = $("phone-guide");
-    if (!card || !shownControl(card)) return;
-    const sticky = [...document.querySelectorAll(".chrome, .phone-sticky, #phone-review .phone-progress")]
-      .map((node) => node.getBoundingClientRect()).filter((box) => box.height && box.top <= 1).reduce((max, box) => Math.max(max, box.bottom), 0);
-    const top = card.getBoundingClientRect().top + window.scrollY - sticky - 8;
-    if (Math.abs(card.getBoundingClientRect().top - sticky - 8) > 4) window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+    const card = [...document.querySelectorAll("#phone-review .phone-card")].find((node) => node.getClientRects().length);
+    if (!card) return;
+    // How much of the top of the screen is covered by pinned headers: scan down until the page itself shows.
+    const pinned = (el) => { for (let x = el; x && x !== document.body; x = x.parentElement) { const pos = getComputedStyle(x).position; if (pos === "sticky" || pos === "fixed") return true; } return false; };
+    let covered = 0;
+    for (let y = 2; y < window.innerHeight / 2; y += 6) {
+      const hit = document.elementFromPoint(window.innerWidth / 2, y);
+      if (!hit || !pinned(hit) || card.contains(hit)) break;
+      covered = y;
+    }
+    const top = card.getBoundingClientRect().top + window.scrollY - covered - 8;
+    window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
   };
-  requestAnimationFrame(() => setTimeout(run, 30));
+  requestAnimationFrame(() => setTimeout(run, 60));
 }
 
 function focusAfterDecision(cardId, choice) {
@@ -6626,6 +6650,8 @@ function padForActionBar() {
   if (!scroller || !shownControl(scroller)) return;
   scroller.style.paddingBottom = `${Math.ceil(bar.getBoundingClientRect().height) + 12}px`;
   scroller.querySelectorAll(".bar-spacer").forEach((node) => node.remove());
+  // v123: on phones the decision bar is pinned above the bottom bar, so no spacer is needed (it left a blank card).
+  if (bar.closest("#phone-review")) return;
   const barTop = bar.getBoundingClientRect().top;
   const limit = window.innerHeight + 56;
   const covered = [...scroller.querySelectorAll("a.source-link, button")]
@@ -6644,6 +6670,22 @@ function padForActionBar() {
   block.before(spacer);
 }
 
+/* v123: keep --phone-nav-h equal to the bottom bar's height so the decision bar sits right above it. */
+let phoneNavObserver = null;
+function syncPhoneNavHeight() {
+  const nav = document.querySelector("#phone-review > .actions.phone-nav");
+  if (!nav || !nav.getClientRects().length) return;
+  // Follow the bar when the Undo line or the dismiss reasons change its height.
+  if (window.ResizeObserver && (!phoneNavObserver || phoneNavObserver.target !== nav)) {
+    if (phoneNavObserver) phoneNavObserver.observer.disconnect();
+    const observer = new ResizeObserver(() => syncPhoneNavHeight());
+    observer.observe(nav);
+    phoneNavObserver = { observer, target: nav };
+  }
+  const h = Math.ceil(nav.getBoundingClientRect().height);
+  if (h > 0) document.documentElement.style.setProperty("--phone-nav-h", `${h}px`);
+}
+
 function pinPhoneConfirm() {
   if (!window.matchMedia("(max-width: 800px)").matches || !ui.cardConfirm) return false;
   const phone = $("phone-review");
@@ -6651,8 +6693,16 @@ function pinPhoneConfirm() {
   const card = (ui.cards || []).find((item) => item.id === ui.cardConfirm.id);
   if (!card) return false;
   const line = cardConfirmLine(card);
+  // v123: the dismiss reasons go with the confirm line and name the drug, so they are never read as the next card's.
+  const reasons = dismissReasonRow(card);
+  if (reasons) {
+    const drugName = String(card.drug || "this medicine").split(/\s+\d/)[0].trim();
+    reasons.prepend(el("span", { class: "reason-label", text: `Why dismiss ${drugName}? (optional)` }));
+    line.append(reasons);
+  }
   const bar = [...phone.querySelectorAll(".phone-card .decs3")].find((node) => shownControl(node));
-  if (bar) {
+  // v123: always use the bottom bar on phones. The card's own button bar sits under the bottom bar.
+  if (bar && !phone.querySelector(":scope > .actions.phone-nav")) {
     const existing = bar.querySelector(":scope > .confirm-line");
     if (existing) existing.replaceWith(line);
     else bar.prepend(line);
@@ -6666,6 +6716,9 @@ function pinPhoneConfirm() {
       navBar.prepend(pin);
     }
     pin.replaceChildren(line);
+    syncPhoneNavHeight();
+    // One confirm line on the phone: the bottom bar's.
+    phone.querySelectorAll(".phone-card .confirm-line").forEach((node) => node.remove());
   } else {
     const host = phone.querySelector(".phone-card") || phone;
     let pin = host.querySelector(":scope > .phone-confirm");
@@ -6793,6 +6846,7 @@ function dismissReasonRow(card) {
       if (event.target.closest && event.target.closest("#phone-review")) ui.phoneHold = true;
       paint();
       focusAfterDecision(card.id, "dismiss");
+      showPhoneCardTop();
     });
     reasons.append(button);
   }
@@ -6800,11 +6854,15 @@ function dismissReasonRow(card) {
 }
 
 function decisionButtons(card) {
-  if (ui.cardConfirm && ui.cardConfirm.id === card.id) {
+  // v123: on phones the confirm line lives in the bottom bar, so the card keeps its buttons (to change the decision).
+  if (ui.cardConfirm && ui.cardConfirm.id === card.id && !window.matchMedia("(max-width: 800px)").matches) {
     const line = cardConfirmLine(card);
-    if (currentDesign() !== "sg") {
-      const reasons = dismissReasonRow(card);
-      if (reasons) line.append(reasons);
+    const reasons = !window.matchMedia("(max-width: 800px)").matches && currentDesign() !== "sg" ? dismissReasonRow(card) : null;
+    if (reasons) {
+      // v123: the reasons say which medicine they are for.
+      const drugName = String(card.drug || "this medicine").split(/\s+\d/)[0].trim();
+      reasons.prepend(el("span", { class: "reason-label", text: `Why dismiss ${drugName}? (optional)` }));
+      line.append(reasons);
     }
     return line;
   }
@@ -6840,7 +6898,9 @@ function decisionButtons(card) {
     });
     wrap.append(button);
   }
-  if (current === "dismiss" && dismissNeedsReason(card)) {
+  // v123: on phones the bottom bar already shows the reasons for the card just dismissed.
+  const phoneConfirming = window.matchMedia("(max-width: 800px)").matches && ui.cardConfirm && ui.cardConfirm.id === card.id;
+  if (current === "dismiss" && dismissNeedsReason(card) && !phoneConfirming) {
     const reasons = el("div", { class: "checks" });
     for (const reason of ["Duplicate", "Intentional", "Other"]) {
       const button = el("button", { type: "button", class: "btn secondary" }, reason);
@@ -7168,6 +7228,7 @@ function renderReview(result, cards) {
   }
   ui.justDecided = "";
   ensureCardConfirm();
+  syncPhoneNavHeight();
   padForActionBar();
   if (ui.focusGapToggle) {
     ui.focusGapToggle = false;
@@ -7483,7 +7544,7 @@ function finishNewPatient() {
     if ($(id)) $(id).value = "";
   }
   if ($("childpugh")) $("childpugh").value = "";
-  if ($("weight-basis")) $("weight-basis").value = "actual";
+  if ($("weight-basis")) $("weight-basis").value = "auto";
   if ($("load-example")) $("load-example").value = "";
   if ($("allergy-other")) $("allergy-other").value = "";
   if ($("scan-file")) $("scan-file").value = "";
