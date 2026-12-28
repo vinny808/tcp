@@ -2228,7 +2228,7 @@
   ]
  },
  {
-  "name": "N89 v119 usual antibiotic doses pass at CrCl ~43",
+  "name": "N89 v119/v124 usual antibiotic doses pass at CrCl ~43 (vancomycin 1 g q24h, estimated AUC about 500)",
   "source": "v119",
   "patient": {
    "allergiesText": "NKDA",
@@ -2244,7 +2244,7 @@
   "dc": [
    "cefazolin 2 g IV q8h x 14 days",
    "ampicillin-sulbactam 3 g IV q6h x 7 days",
-   "vancomycin 1250 mg IV q12h x 14 days, AUC goal 400-600, next level Tuesday, BMP and CBC weekly"
+   "vancomycin 1000 mg IV q24h x 14 days, AUC goal 400-600, next level Tuesday, BMP and CBC weekly"
   ],
   "mustInclude": [],
   "mustExclude": [
@@ -2621,6 +2621,97 @@
   ],
   "mustInclude": [
    "release-change"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N105 v124 vancomycin 1250 mg q12h at CrCl ~43: estimated AUC well above 600",
+  "source": "v124 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.8
+  },
+  "pta": [],
+  "dc": [
+   "vancomycin 1250 mg IV q12h x 14 days, AUC goal 400-600, next level Tuesday, BMP and CBC weekly"
+  ],
+  "mustInclude": [
+   "renal-vancomycin"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N106 v124 Paxlovid twice daily at CrCl ~20",
+  "source": "v124 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 85,
+   "sex": "m",
+   "weightKg": 50,
+   "scr": 2.4
+  },
+  "pta": [],
+  "dc": [
+   "Paxlovid 150/100 BID x 5 days"
+  ],
+  "mustInclude": [
+   "renal-nirmatrelvir-ritonavir"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N107 v124 Paxlovid with clopidogrel is avoid",
+  "source": "v124 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "Paxlovid 300/100 mg BID x 5 days",
+   "clopidogrel 75 mg daily"
+  ],
+  "mustInclude": [
+   "paxlovid-ddi-avoid"
+  ],
+  "mustExclude": [
+   "paxlovid-ddi-adjust"
+  ]
+ },
+ {
+  "name": "N108 v124 rivaroxaban 15 mg for AF at CrCl ~10 is a caution, not avoid",
+  "source": "v124 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "atrial fibrillation",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 85,
+   "sex": "m",
+   "weightKg": 50,
+   "scr": 4.5
+  },
+  "pta": [],
+  "dc": [
+   "rivaroxaban 15 mg daily with evening meal"
+  ],
+  "mustInclude": [
+   "renal-doac"
   ],
   "mustExclude": []
  }
