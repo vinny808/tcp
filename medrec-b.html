@@ -6553,14 +6553,20 @@ function armNextFocus(cardId) {
 function showPhoneCardTop() {
   if (!window.matchMedia("(max-width: 800px)").matches) return;
   const run = () => {
-    const card = $("phone-guide");
-    if (!card || !shownControl(card)) return;
-    const sticky = [...document.querySelectorAll(".chrome, .phone-sticky, #phone-review .phone-progress")]
-      .map((node) => node.getBoundingClientRect()).filter((box) => box.height && box.top <= 1).reduce((max, box) => Math.max(max, box.bottom), 0);
-    const top = card.getBoundingClientRect().top + window.scrollY - sticky - 8;
-    if (Math.abs(card.getBoundingClientRect().top - sticky - 8) > 4) window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+    const card = [...document.querySelectorAll("#phone-review .phone-card")].find((node) => node.getClientRects().length);
+    if (!card) return;
+    // How much of the top of the screen is covered by pinned headers: scan down until the page itself shows.
+    const pinned = (el) => { for (let x = el; x && x !== document.body; x = x.parentElement) { const pos = getComputedStyle(x).position; if (pos === "sticky" || pos === "fixed") return true; } return false; };
+    let covered = 0;
+    for (let y = 2; y < window.innerHeight / 2; y += 6) {
+      const hit = document.elementFromPoint(window.innerWidth / 2, y);
+      if (!hit || !pinned(hit) || card.contains(hit)) break;
+      covered = y;
+    }
+    const top = card.getBoundingClientRect().top + window.scrollY - covered - 8;
+    window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
   };
-  requestAnimationFrame(() => setTimeout(run, 30));
+  requestAnimationFrame(() => setTimeout(run, 60));
 }
 
 function focusAfterDecision(cardId, choice) {
@@ -6644,6 +6650,8 @@ function padForActionBar() {
   if (!scroller || !shownControl(scroller)) return;
   scroller.style.paddingBottom = `${Math.ceil(bar.getBoundingClientRect().height) + 12}px`;
   scroller.querySelectorAll(".bar-spacer").forEach((node) => node.remove());
+  // v123: on phones the decision bar is pinned above the bottom bar, so no spacer is needed (it left a blank card).
+  if (bar.closest("#phone-review")) return;
   const barTop = bar.getBoundingClientRect().top;
   const limit = window.innerHeight + 56;
   const covered = [...scroller.querySelectorAll("a.source-link, button")]
@@ -6663,9 +6671,17 @@ function padForActionBar() {
 }
 
 /* v123: keep --phone-nav-h equal to the bottom bar's height so the decision bar sits right above it. */
+let phoneNavObserver = null;
 function syncPhoneNavHeight() {
   const nav = document.querySelector("#phone-review > .actions.phone-nav");
   if (!nav || !nav.getClientRects().length) return;
+  // Follow the bar when the Undo line or the dismiss reasons change its height.
+  if (window.ResizeObserver && (!phoneNavObserver || phoneNavObserver.target !== nav)) {
+    if (phoneNavObserver) phoneNavObserver.observer.disconnect();
+    const observer = new ResizeObserver(() => syncPhoneNavHeight());
+    observer.observe(nav);
+    phoneNavObserver = { observer, target: nav };
+  }
   const h = Math.ceil(nav.getBoundingClientRect().height);
   if (h > 0) document.documentElement.style.setProperty("--phone-nav-h", `${h}px`);
 }
@@ -6700,6 +6716,7 @@ function pinPhoneConfirm() {
       navBar.prepend(pin);
     }
     pin.replaceChildren(line);
+    syncPhoneNavHeight();
     // One confirm line on the phone: the bottom bar's.
     phone.querySelectorAll(".phone-card .confirm-line").forEach((node) => node.remove());
   } else {
@@ -6829,6 +6846,7 @@ function dismissReasonRow(card) {
       if (event.target.closest && event.target.closest("#phone-review")) ui.phoneHold = true;
       paint();
       focusAfterDecision(card.id, "dismiss");
+      showPhoneCardTop();
     });
     reasons.append(button);
   }

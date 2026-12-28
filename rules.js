@@ -425,6 +425,8 @@ const DRUGS = [
   D("tramadol-apap", "Tramadol/acetaminophen", ["ultracet", "tramadol acetaminophen", "tramadol apap", "tramadol and acetaminophen"], ["opioid", "analgesic", "serotonin"], { apapSecond: true, ingredients: ["tramadol", "acetaminophen"] }),
   D("diphenhydramine-apap", "Acetaminophen/diphenhydramine (Tylenol PM)", ["tylenol pm", "tylenol p.m.", "acetaminophen pm", "acetaminophen diphenhydramine", "acetaminophen and diphenhydramine", "excedrin pm"], ["antihistamine", "beers", "sleep_capable", "analgesic"], { cms: "cns", apapFirst: true, ingredients: ["acetaminophen", "diphenhydramine"] }),
   D("butalbital-apap", "Butalbital/acetaminophen/caffeine", ["fioricet", "esgic", "butalbital acetaminophen caffeine", "butalbital apap caffeine", "butalbital acetaminophen", "butalbital"], ["analgesic", "barbiturate", "beers"], { cms: "cns", apapSecond: true, ingredients: ["butalbital", "acetaminophen", "caffeine"] }),
+  D("hydrocodone-ibuprofen", "Hydrocodone/ibuprofen", ["vicoprofen", "hydrocodone ibuprofen", "hydrocodone and ibuprofen"], ["opioid", "analgesic", "nsaid"], { ingredients: ["hydrocodone", "ibuprofen"] }),
+  D("ibuprofen-diphenhydramine", "Ibuprofen/diphenhydramine (Advil PM)", ["advil pm", "motrin pm", "ibuprofen pm", "ibuprofen diphenhydramine"], ["nsaid", "analgesic", "antihistamine", "beers", "sleep_capable"], { cms: "cns", ingredients: ["ibuprofen", "diphenhydramine"] }),
   D("aspirin-apap-caffeine", "Aspirin/acetaminophen/caffeine (Excedrin)", ["excedrin", "excedrin migraine", "aspirin acetaminophen caffeine"], ["analgesic", "antiplatelet"], { apapSecond: true, ingredients: ["aspirin", "acetaminophen", "caffeine"] }),
   D("morphine", "Morphine", ["ms contin", "roxanol"], ["opioid", "analgesic"]),
   D("hydromorphone", "Hydromorphone", ["dilaudid"], ["opioid", "analgesic"]),
@@ -1582,6 +1584,8 @@ function findDuration(line) {
   }
   const until = line.match(/\buntil\s+([^.;\n]{3,80})/i);
   if (until) out.untilText = until[1].replace(/["']+$/g, "").trim();
+  // v123: "150 mg once, repeat in 72 hours" is two doses.
+  if (/\brepeat\w*\s+(?:dose\s+)?(?:in|after|on day)\s+\d+/i.test(line)) { out.durationDoses = 2; out.durationText = "2 doses"; return out; }
   if (!out.durationDays && (/\bx\s*1\b(?!\s*d)/i.test(line) || /\bsingle dose\b/i.test(line) || /\bonce\b(?!\s+(?:daily|a\s+day|a\s+week|per\s+(?:day|week)|weekly|every|each|monthly|a\s+month|nightly|in the))/i.test(line))) {
     out.durationDoses = 1;
     out.durationText = out.durationText || "1 dose";
@@ -1668,6 +1672,8 @@ function parseLine(rawLine) {
   let drug = lookupInText(stripped);
   if (!drug && /\b(?:dose\s*packs?|dosepaks?)\b/i.test(stripped)) drug = lookupInText("methylprednisolone");
   if (!drug && /\b(?:iohexol|omnipaque|iodinated contrast|contrast dye|contrast)\b/i.test(stripped)) drug = lookupInText("iohexol");
+  // v123: caplets and gelcaps are counted like tablets and capsules.
+  stripped = stripped.replace(/\bcaplets?\b/gi, (w) => (/s$/i.test(w) ? "tablets" : "tablet")).replace(/\b(?:gel\s?caps?|soft\s?gels?|liqui-?gels?)\b/gi, "capsules");
   // v123: insulin and heparin "U", "u", "IU" mean units; a premix ratio (70/30, 75/25) is not a strength.
   if (drug && (drug.classes.includes("insulin") || /heparin/.test(drug.id))) {
     stripped = stripped
@@ -1687,10 +1693,17 @@ function parseLine(rawLine) {
   }
   // v123: shorthand with no unit ("lasix 40 bid", "norvasc 5", "synthroid 125 qam", "ASA 81").
   if (drug && strength.strengthValue == null && !perKgDose && !drug.ingredients && !drug.classes.some((c) => /inhaler|topical/.test(c)) && !drug.premix) {
-    const bare = /^\D*?[a-z)\]]\s+(\d+(?:\.\d+)?)(?=\s*(?:$|,|;|\b(?:qd|qday|daily|bid|tid|qid|qhs|qam|qpm|hs|q\s*\d+\s*h?|po|prn|nightly|weekly|every|once|twice|at bedtime|in the|x\s*\d+\s*(?:days?|d)\b)))/i.exec(stripped);
+    // The number follows the name (which may end in a digit, as in "B12" or "D3") and comes before a schedule, route or tablet count.
+    const bare = /^(?:\D*?[a-z)\]]|\D*?\b[a-z]+\d{1,2})\s+(\d+(?:\.\d+)?)(?=\s*(?:$|,|;|\b(?:qd|qday|daily|bid|tid|qid|qhs|qam|qpm|hs|q\s*\d+\s*h?|po|iv|im|sc|subq|sq|sl|pr|ivp|ivpb|prn|nightly|weekly|every|once|twice|at bedtime|in the|x\s*\d+\s*(?:days?|d)\b|\d+(?:\.\d+)?\s*(?:tabs?|tablets?|caps?|capsules?)\b)))/i.exec(stripped);
     if (bare) {
       const value = Number(bare[1]);
-      const unit = drug.classes.includes("insulin") ? "units" : drug.id === "levothyroxine" ? (value >= 12.5 ? "mcg" : "mg") : "mg";
+      // v123: each drug's usual unit (mEq for potassium, units for heparin, insulin and vitamin D, mcg for digoxin and B12).
+      const unit = drug.classes.includes("insulin") || /heparin/.test(drug.id) || drug.id === "vitamin-d" ? "units"
+        : drug.classes.includes("potassium") ? "meq"
+          : drug.id === "levothyroxine" ? (value >= 12.5 ? "mcg" : "mg")
+            : drug.id === "digoxin" ? (value >= 10 ? "mcg" : "mg")
+              : /b12|cyanocobalamin/.test(drug.id) ? "mcg"
+                : "mg";
       strength.strengthValue = value;
       strength.strengthUnit = unit;
       strength.strengthText = `${value} ${unit} (unit not written)`;
@@ -1866,13 +1879,16 @@ function parseLine(rawLine) {
     const dayCount = (text) => {
       const t = String(text || "").toLowerCase();
       const names = t.match(/\b(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/g) || [];
-      const letters = /\b(?:m|tu|w|th|f|sa|su)(?:\s*\/\s*(?:m|tu|w|th|f|sa|su))+\b/.exec(t);
-      return names.length || (letters ? letters[0].split(/\s*\/\s*/).length : 0);
+      const letters = /\b(?:m|tu|w|th|f|sa|su)(?:\s*[\/,-]\s*(?:m|tu|w|th|f|sa|su))+\b/.exec(t);
+      return names.length || (letters ? letters[0].split(/\s*[\/,-]\s*/).length : 0);
     };
     const num = "(\\d+(?:\\.\\d+)?)\\s*mg";
     const except = new RegExp(`${num}[^.;]*?\\b(?:daily|every day|each day)\\b[^.;]*?\\bexcept\\b[^.;]*?${num}\\s*(?:on\\s+)?([^.;]+)`, "i").exec(stripped);
     const others = new RegExp(`${num}\\s*(?:on\\s+)?([^.;]+?)\\s*(?:and|,|;)\\s*${num}\\s*(?:on\\s+)?(?:all\\s+)?(?:other|remaining|rest of the)\\s*(?:days|week)`, "i").exec(stripped);
-    if (except) {
+    const alternating = new RegExp(`${num}[^.;]*?\\b(?:alternating|alternate|every other day)\\b[^.;]*?${num}`, "i").exec(stripped);
+    if (alternating && /altern|every other day/i.test(stripped)) {
+      weeklyTotal = Math.round(((Number(alternating[1]) + Number(alternating[2])) / 2) * 7 * 1000) / 1000;
+    } else if (except) {
       const n = dayCount(except[3]);
       if (n > 0 && n < 7) weeklyTotal = Number(except[1]) * (7 - n) + Number(except[2]) * n;
     } else if (others) {
@@ -1893,7 +1909,7 @@ function parseLine(rawLine) {
   const asDirected = /\b(as directed|use as directed|per (?:md|physician|provider)|u\.?d\.?)\b/i.test(stripped);
   // v123: "hold for HR < 60", "hold if NPO", "hold for loose stools" are parameters, not a hold.
   const holdParam = /\bhold\s+(?:if|for(?!\s*(?:\d|the next|next|a few|several|one|two|three))|when|while|unless|with|parameters?|params?|per)\b|\bhold\s*(?:for\s*)?(?:sbp|dbp|hr|bp|glucose|bg|cbg|blood sugar|k\b|potassium|inr|rr|sedation|loose)|\bhold\s*[<>≤≥]/i;
-  const heldWords = /\b(?:on hold|held|hold(?:ing)?\s+(?:until|x\s*\d|for\s+\d+\s*(?:days?|doses?|hours?|hrs?|weeks?)|this|today|tonight|all|at discharge|on discharge)|do not (?:take|give|resume) until|resume (?:on|after|when))\b/i;
+  const heldWords = /\(holding\)|\b(?:on hold|held|currently holding|hold(?:ing)?\s+(?:until|x\s*\d|for\s+\d+\s*(?:days?|doses?|hours?|hrs?|weeks?)|this|today|tonight|all|at discharge|on discharge)|do not (?:take|give|resume) until|resume (?:on|after|when))\b/i;
   const bareHold = /\bhold\b/i.test(stripped) && !holdParam.test(stripped);
   const held = heldWords.test(stripped.replace(holdParam, " ")) || bareHold;
   const stepTaper = (stripped.match(/\d+(?:\.\d+)?\s*mg\s*x\s*\d+\s*d\b/gi) || []).length >= 2;
@@ -3328,7 +3344,7 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
   }
 
   const mtx = dcMeds.filter((med) => med.drugId === "methotrexate");
-  const tmp = dcMeds.filter((med) => med.drugId === "smx-tmp");
+  const tmp = dcMeds.filter((med) => med.drugId === "smx-tmp" || med.drugId === "trimethoprim");
   if (mtx.length && tmp.length) {
     add({
       ruleId: "ddi-mtx-tmp",
@@ -3402,7 +3418,9 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
           "Per labeling — cefazolin when creatinine clearance is 11–34 mL/min: half the usual dose every 12 hours. CrCl 35–54 uses the usual dose no more often than every 8 hours."));
       }
     }
-    if (med.drugId === "valacyclovir" && crcl < 50 && !med.prn) {
+    // v123: 500 mg once daily or less fits every labeled band down to CrCl 10 (suppression and the reduced zoster doses).
+    const valDaily = med.drugId === "valacyclovir" ? totalDailyAmount(med) : null;
+    if (med.drugId === "valacyclovir" && crcl < 50 && !med.prn && !(valDaily != null && valDaily <= 500 && crcl >= 10)) {
       add(renalClarify("renal-valacyclovir", med, `Valacyclovir at CrCl ${crcl} needs the indication-specific table`,
         "Per labeling — valacyclovir renal dosing depends on the indication (zoster, recurrent genital herpes, or labialis) and the CrCl band. No single discharge dose is encoded. Confirm the labeled row before changing the sig."));
     }
@@ -9714,7 +9732,7 @@ function analyze(input = {}) {
         ruleId: "beers",
         key: med.drugId || med.label,
         category: "Optimization",
-        severity: (patient.age >= 75 || fallContext(patient)) && (hasClass(med, "benzo") || hasClass(med, "zdrug") || hasClass(med, "muscle_relaxant") || med.drugId === "diphenhydramine") ? "high" : "moderate",
+        severity: (patient.age >= 75 || fallContext(patient)) && (hasClass(med, "benzo") || hasClass(med, "zdrug") || hasClass(med, "muscle_relaxant") || med.drugId === "diphenhydramine" || med.drugId === "diphenhydramine-apap" || med.drugId === "ibuprofen-diphenhydramine") ? "high" : "moderate",
         drug: lineLabel(med),
         title: `${med.label} is high-risk at age ${patient.age}`,
         why: detail + (fallContext(patient) ? " The problem list also mentions delirium, falls, or dementia." : ""),
@@ -9830,6 +9848,13 @@ function analyze(input = {}) {
     else if (f.ruleId === "omission" && flags.some((g) => g.ruleId === "dose-total-change" && g.key === f.key)) flags.splice(k, 1);
   }
   tidyV80Flags(flags, patient);
+  // v123: one card per problem. An insulin product change covers the omission of the old product,
+  // and the combined acetaminophen total covers each order's own "can exceed" card.
+  for (let k = flags.length - 1; k >= 0; k -= 1) {
+    const f = flags[k];
+    if (f.ruleId === "omission" && flags.some((g) => g.ruleId === "insulin-product-change" && String(g.key || "").split("+")[0] === f.key)) flags.splice(k, 1);
+    else if (f.ruleId === "apap-max" && flags.some((g) => g.ruleId === "apap-total")) flags.splice(k, 1);
+  }
   // v123: a home medicine the patient was not taking that is left off discharge is covered by the not-taking card.
   for (let k = flags.length - 1; k >= 0; k -= 1) {
     const f = flags[k];
@@ -10288,8 +10313,15 @@ function applyV88MaxDose({ add, patient, dc, crcl, flags }) {
     const same = flags.filter((flag) => String(flag.key || "").split("+").includes(med.drugId));
     const specificRenal = (flag) => (/^renal-/.test(flag.ruleId) && !/^renal-(?:ckd|review|ckd-dose)/.test(flag.ruleId) && /CrCl|eGFR/.test(`${flag.why || ""} ${flag.title || ""}`))
       || (flag.category === "Dose adjustment" && !/^(?:dose-change|freq-change|dose-total-change|renal-ckd|renal-review)/.test(flag.ruleId));
-    const covered = same.some((flag) => (flag.ruleId === "max-dose" || /\b(?:max(?:imum)?|ceiling|above)\b/i.test(flag.title || "") || specificRenal(flag)) && (rank[flag.severity] || 0) >= rank[mine]);
-    if (covered) continue;
+    const coverer = same.find((flag) => (flag.ruleId === "max-dose" || /\b(?:max(?:imum)?|ceiling|above)\b/i.test(flag.title || "") || specificRenal(flag)) && (rank[flag.severity] || 0) >= rank[mine]);
+    if (coverer) {
+      // v123: twice the ceiling or more raises the covering kidney card to high and states the numbers.
+      if (daily >= ceiling * 2 && coverer.severity !== "high" && coverer.ruleId !== "max-dose") {
+        coverer.severity = "high";
+        coverer.why = `${coverer.why} ${med.label} ${round(daily)} mg/day is at least twice ${why} (${round(ceiling)} mg/day).`;
+      }
+      continue;
+    }
     const shown = med.dosesPerDay ? `${round(perDose)} mg × ${round(med.dosesPerDay)} doses = ${round(daily)} mg/day` : `${round(perDose)} mg per dose`;
     add({
       ruleId: "max-dose",
@@ -10919,6 +10951,11 @@ const V123_DDI = [
     why: "Azoles and macrolides raise tacrolimus, cyclosporine, sirolimus and everolimus levels (toxicity); rifampin and anticonvulsant inducers lower them (rejection).",
     rec: "CLARIFY with the transplant team: a dose change and a trough level within 3–5 days.",
     basis: "Per labeling — tacrolimus, cyclosporine, sirolimus; AST infectious diseases guidance." },
+  { id: "ddi-ticagrelor-cyp3a", a: (m) => m.drugId === "ticagrelor", b: (m) => V123_STRONG_3A4.has(m.drugId) || V123_INDUCERS.has(m.drugId), sev: "high",
+    title: "Ticagrelor with a strong CYP3A4 inhibitor or inducer: avoid",
+    why: "Strong inhibitors raise ticagrelor (bleeding); strong inducers lower it (stent thrombosis).",
+    rec: "CLARIFY: choose another antibiotic or antifungal, or switch to prasugrel or clopidogrel with the cardiologist.",
+    basis: "Per labeling — ticagrelor." },
   { id: "ddi-tamoxifen-cyp2d6", a: (m) => m.drugId === "tamoxifen", b: (m) => ["fluoxetine", "paroxetine", "bupropion"].includes(m.drugId), sev: "moderate",
     title: "Tamoxifen with a strong CYP2D6 inhibitor",
     why: "Fluoxetine, paroxetine and bupropion lower endoxifen, tamoxifen's active form.",
@@ -10951,6 +10988,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
         if (a === b || a.drugId === b.drugId) continue;
         const key = `${a.drugId}+${b.drugId}`;
         if (done.has(key) || pairFlagged(a, b) || (rule.when && !rule.when(a, b))) continue;
+        if (rule.id === "ddi-simva-ccb" && flags.some((f) => f.ruleId === "ddi-statin-antiarrhythmic" && String(f.key || "").split("+").includes(a.drugId))) continue;
         done.add(key);
         add({ ruleId: rule.id, key, category: "DDI", severity: typeof rule.sev === "function" ? rule.sev(a, b) : rule.sev, drug: `${lineLabel(a)}; ${lineLabel(b)}`, title: rule.title, why: `${a.label} with ${b.label}. ${rule.why}`, recommendation: rule.rec, basis: rule.basis, rank: 1 });
       }
@@ -10960,7 +10998,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   const tmp = meds.filter((m) => m.drugId === "smx-tmp" || m.drugId === "trimethoprim");
   const kUp = meds.filter(V123_K_RAISERS);
   if (tmp.length && kUp.length && !has("ddi-tmp-hyperk")) {
-    add({ ruleId: "ddi-tmp-hyperk", key: [tmp[0].drugId, ...kUp.map((m) => m.drugId)].join("+"), category: "DDI", severity: kUp.length >= 2 || (patient.age >= 65) ? "high" : "moderate", drug: [tmp[0], ...kUp].map(lineLabel).join("; "), title: "Trimethoprim with potassium-raising drugs: hyperkalemia", why: `${tmp[0].label} acts like amiloride on the kidney. With ${kUp.map((m) => m.label).join(", ")}, potassium can rise quickly (sudden death reported in older adults on an ACE inhibitor or spironolactone).`, recommendation: "CONSIDER another antibiotic. If continued, check potassium and SCr within 3–5 days.", basis: "Per labeling — trimethoprim; Antoniou et al., BMJ 2014 and CMAJ 2015.", rank: 1 });
+    add({ ruleId: "ddi-tmp-hyperk", key: [tmp[0].drugId, ...kUp.map((m) => m.drugId)].join("+"), category: "DDI", severity: kUp.length >= 2 || (patient.k != null && patient.k > 5) || (crcl != null && crcl < 30) ? "high" : "moderate", drug: [tmp[0], ...kUp].map(lineLabel).join("; "), title: "Trimethoprim with potassium-raising drugs: hyperkalemia", why: `${tmp[0].label} acts like amiloride on the kidney. With ${kUp.map((m) => m.label).join(", ")}, potassium can rise quickly (sudden death reported in older adults on an ACE inhibitor or spironolactone).`, recommendation: "CONSIDER another antibiotic. If continued, check potassium and SCr within 3–5 days.", basis: "Per labeling — trimethoprim; Antoniou et al., BMJ 2014 and CMAJ 2015.", rank: 1 });
   }
 
   // 2. Unit slips and impossible amounts the max table cannot see.
@@ -11026,7 +11064,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
 
   // 5. Beers additions (age 65+): scheduled NSAIDs, doxepin over 6 mg, new aspirin for primary prevention.
   if (patient.age != null && patient.age >= 65) {
-    for (const med of meds.filter((m) => hasClass(m, "nsaid") && !hasClass(m, "beers") && m.drugId !== "celecoxib" && !m.prn && !(m.durationDays && m.durationDays <= 7) && m.route !== "topical")) {
+    for (const med of meds.filter((m) => hasClass(m, "nsaid") && !hasClass(m, "beers") && !/aspirin|celecoxib/.test(m.drugId) && !m.prn && !(m.durationDays && m.durationDays <= 7) && m.route !== "topical")) {
       if (flags.some((f) => f.ruleId === "beers" && f.key === med.drugId)) continue;
       add({ ruleId: "beers", key: med.drugId, category: "Optimization", severity: "moderate", drug: lineLabel(med), title: `${med.label} scheduled at age ${patient.age}`, why: "Beers 2023: avoid chronic NSAID use unless alternatives fail and the patient can take a gastroprotective agent. Raises GI bleeding, kidney injury and heart failure risk.", recommendation: "CONSIDER acetaminophen or a topical NSAID. If continued, add a PPI, set a stop date, and check SCr.", basis: "2023 AGS Beers Criteria.", rank: 2 });
     }
@@ -11035,7 +11073,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
       add({ ruleId: "beers", key: med.drugId, category: "Optimization", severity: "moderate", drug: lineLabel(med), title: `Doxepin ${med.strengthValue} mg at age ${patient.age}`, why: "Beers 2023: avoid doxepin above 6 mg/day (strongly anticholinergic, sedating, orthostasis).", recommendation: "CONSIDER tapering, or 3–6 mg for sleep.", basis: "2023 AGS Beers Criteria.", rank: 2 });
     }
     const asa = meds.find((m) => m.drugId === "aspirin" && !m.prn);
-    const vascular = /\b(?:cad|coronary|mi\b|myocardial|stent|pci|cabg|stroke|cva|tia|pad\b|peripheral arter|carotid|acs|angina|af\b|afib|atrial fib)/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${(patient.problemIds || []).join(" ")} ${asa ? asa.indication || "" : ""}`);
+    const vascular = /\b(?:cad|coronary|mi\b|myocardial|stent|pci|cabg|stroke|cva|tia|pad\b|peripheral arter|carotid|acs|angina|af\b|afib|atrial fib|ascvd|secondary prevention|nstemi|stemi)/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${(patient.problemIds || []).join(" ")} ${asa ? `${asa.indication || ""} ${asa.raw || ""}` : ""}`);
     if (asa && !pta.some((m) => m.drugId === "aspirin") && !vascular && patient.age >= 70) {
       add({ ruleId: "beers-aspirin-primary", key: "aspirin", category: "Optimization", severity: "info", drug: lineLabel(asa), title: "New aspirin with no vascular indication listed", why: "Beers 2023: avoid starting aspirin for primary prevention in older adults (bleeding risk outweighs benefit).", recommendation: "CONFIRM the indication (CAD, stent, stroke) or stop it.", basis: "2023 AGS Beers Criteria; USPSTF 2022.", rank: 3 });
     }
@@ -11065,8 +11103,11 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   // 7b. Course dates that do not make sense: a stop before the start, or a course that ended before discharge.
   for (const med of meds) {
     if (!med.calendarEnd) continue;
-    const end = toIsoDate(med.calendarEnd, patient.dischargeDate);
-    const start = med.calendarStart ? toIsoDate(med.calendarStart, patient.dischargeDate) : "";
+    // A date without a year takes the discharge year (or this year).
+    const year = (String(patient.dischargeDate || "").match(/^(\d{4})/) || [])[1] || String(new Date().getFullYear());
+    const full = (d) => (/^\d{1,2}\/\d{1,2}$/.test(String(d || "").trim()) ? `${String(d).trim()}/${year}` : d);
+    const end = toIsoDate(full(med.calendarEnd));
+    const start = med.calendarStart ? toIsoDate(full(med.calendarStart)) : "";
     if (start && end && end < start) {
       add({ ruleId: "dates-out-of-order", key: med.drugId, category: "Unclear sig", severity: "moderate", drug: lineLabel(med), title: `${med.label}: the stop date is before the start date`, why: `${lineLabel(med)}. Start ${med.calendarStart}, stop ${med.calendarEnd}.`, recommendation: "CLARIFY the dates.", basis: "TCP checklist: a clear start and stop date for time-limited therapy.", rank: 1 });
     } else if (end && patient.dischargeDate && end < toIsoDate(patient.dischargeDate) && (hasClass(med, "antibiotic") || med.durationDays || hasClass(med, "antifungal") || hasClass(med, "antiviral"))) {
