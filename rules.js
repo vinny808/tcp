@@ -177,6 +177,7 @@ const DRUGS = [
   D("ezetimibe-simvastatin", "Ezetimibe/simvastatin", ["vytorin"], ["statin", "lipid"], { switch: "statin" }),
 
   D("amlodipine", "Amlodipine", ["norvasc"], ["ccb", "dihydropyridine"]),
+  D("felodipine", "Felodipine", ["plendil"], ["ccb", "dihydropyridine"]),
   D("nifedipine", "Nifedipine", ["procardia", "adalat"], ["ccb", "dihydropyridine"]),
   D("diltiazem", "Diltiazem", ["cardizem", "tiazac"], ["ccb", "nondhp_ccb"]),
   D("verapamil", "Verapamil", ["calan", "verelan", "verelan pm"], ["ccb", "nondhp_ccb"]),
@@ -239,6 +240,8 @@ const DRUGS = [
   D("doxylamine", "Doxylamine", ["unisom"], ["antihistamine", "beers", "sleep_capable"], { cms: "cns" }),
   D("hydroxyzine", "Hydroxyzine", ["atarax", "vistaril"], ["antihistamine", "beers", "sleep_capable", "anxiolytic"], { cms: "hypnotic" }),
   D("lorazepam", "Lorazepam", ["ativan"], ["anxiolytic", "benzo", "beers"], { cms: "anti-anxiety" }),
+  D("midazolam", "Midazolam", ["versed", "nayzilam"], ["anxiolytic", "benzo", "beers"], { cms: "anti-anxiety" }),
+  D("triazolam", "Triazolam", ["halcion"], ["hypnotic", "benzo", "beers"], { cms: "hypnotic" }),
   D("diazepam", "Diazepam", ["valium"], ["anxiolytic", "benzo", "beers"], { cms: "anti-anxiety" }),
   D("alprazolam", "Alprazolam", ["xanax"], ["anxiolytic", "benzo", "beers"], { cms: "anti-anxiety" }),
   D("clonazepam", "Clonazepam", ["klonopin"], ["anxiolytic", "benzo", "beers"], { cms: "anti-anxiety" }),
@@ -453,6 +456,9 @@ const DRUGS = [
   D("montelukast", "Montelukast", ["singulair"], ["respiratory"]),
 
   D("tamsulosin", "Tamsulosin", ["flomax"], ["bph"]),
+  // v122: drugs that matter mainly for ritonavir (Paxlovid) and other strong CYP3A interactions.
+  D("alfuzosin", "Alfuzosin", ["uroxatral"], ["bph"]),
+  D("silodosin", "Silodosin", ["rapaflo"], ["bph"]),
   D("finasteride", "Finasteride", ["proscar", "propecia"], ["bph"]),
   D("levothyroxine", "Levothyroxine", ["synthroid", "levoxyl"], ["thyroid"]),
   D("allopurinol", "Allopurinol", ["zyloprim"], ["gout"]),
@@ -582,6 +588,8 @@ const DRUGS = [
   D("carbidopa-levodopa", "Carbidopa/levodopa", ["sinemet", "carbidopa levodopa"], ["antiparkinson"]),
   D("rifaximin", "Rifaximin", ["xifaxan"], ["antibiotic"]),
   D("rifampin", "Rifampin", ["rifadin"], ["antibiotic", "rifamycin"]),
+  D("rifabutin", "Rifabutin", ["mycobutin"], ["antibiotic", "rifamycin"]),
+  D("st-johns-wort", "St. John's wort", ["st john's wort", "st johns wort", "st. john's wort", "hypericum"], ["supplement"]),
   D("isotretinoin", "Isotretinoin", ["accutane"], ["retinoid"]),
   D("meropenem", "Meropenem", ["merrem"], ["antibiotic", "carbapenem"]),
   D("ertapenem", "Ertapenem", ["invanz"], ["antibiotic", "carbapenem"]),
@@ -592,6 +600,9 @@ const DRUGS = [
   D("azathioprine", "Azathioprine", ["imuran"], ["immunosuppressant"]),
   D("fenofibrate", "Fenofibrate", ["tricor", "lipofen"], ["lipid"]),
   D("sumatriptan", "Sumatriptan", ["imitrex"], ["migraine"]),
+  D("eletriptan", "Eletriptan", ["relpax"], ["migraine"]),
+  D("ergotamine", "Ergotamine", ["cafergot", "ergomar", "dihydroergotamine", "migranal"], ["migraine"]),
+  D("ubrogepant", "Ubrogepant", ["ubrelvy"], ["migraine"]),
   D("rizatriptan", "Rizatriptan", ["maxalt"], ["migraine"]),
   // v73 (Signal only). qt_high_risk = CredibleMeds "Known Risk of TdP" exactly: the Dec 12, 2023 list
   // ("Drugs to be avoided by congenital long QT patients"), plus the Apr 2024 (ivabradine, quizartinib) and
@@ -1051,7 +1062,7 @@ function cockcroftGault(patient) {
 }
 
 /** Note under the CrCl box. A creatinine over 20 is not reported as a clearance. */
-function crclNoteParts({ calc, sex, typed, manual, weightKg, heightCm, age, scr, weightLabel, underIbw } = {}) {
+function crclNoteParts({ calc, sex, typed, manual, weightKg, heightCm, age, scr, weightLabel, underIbw, underIbwBasis } = {}) {
   const scrHigh = Number(scr) > 20;
   const bits = [];
   if (scrHigh) bits.push("SCr over 20 looks like µmol/L, not mg/dL. It was not used for the renal checks.");
@@ -1062,7 +1073,7 @@ function crclNoteParts({ calc, sex, typed, manual, weightKg, heightCm, age, scr,
   else if (!scrHigh && typed && calc) bits.push("Checks use that calculated value until you edit the box.");
   if (Number(weightKg) > 140) bits.push("If the weight is in pounds, convert it (pounds ÷ 2.2).");
   const weightUsed = weightLabel || "actual";
-  if (underIbw) bits.push("This is not an eGFR. IBW was chosen, but actual weight is under IBW, so checks use actual weight.");
+  if (underIbw) bits.push(`This is not an eGFR. ${underIbwBasis === "adj" ? "AdjBW" : "IBW"} was chosen, but actual weight is under IBW, so checks use actual weight.`);
   else bits.push(`This is not an eGFR. Checks use ${weightUsed} weight.`);
   if (weightUsed === "actual" && !underIbw) bits.push("The weight is used as you typed it.");
   const cm = Number(heightCm);
@@ -8002,15 +8013,17 @@ function analyze(input = {}) {
 
   // ----- Renal / dose adjustment -----
   // v114: any kidney-cleared drug (a kidney note or a kidney dose table) needs a CrCl.
-  if (crcl == null && dcMeds.some((m) => RENAL_NOTES[m.drugId] || (MAX_DOSE[m.drugId] && (MAX_DOSE[m.drugId].renal || []).length) || /metformin|cephalexin|enoxaparin|gabapentin|levofloxacin|famotidine|nitrofurantoin|smx-tmp|rivaroxaban|dabigatran|apixaban|pregabalin|oseltamivir|sitagliptin/.test(m.drugId || ""))) {
+  // v122: name the kidney-cleared drugs that were not checked.
+  const crclNeeded = crcl == null ? dcMeds.filter((m) => RENAL_NOTES[m.drugId] || (MAX_DOSE[m.drugId] && (MAX_DOSE[m.drugId].renal || []).length) || /metformin|cephalexin|enoxaparin|gabapentin|levofloxacin|famotidine|nitrofurantoin|smx-tmp|rivaroxaban|dabigatran|apixaban|pregabalin|oseltamivir|sitagliptin/.test(m.drugId || "")) : [];
+  if (crclNeeded.length) {
     add({
       ruleId: "crcl-missing",
       key: "crcl",
       category: "Dose adjustment",
       severity: "moderate",
       drug: "Renal dosing",
-      title: "CrCl is blank, so renal doses were not fully checked",
-      why: "A renally cleared medicine is on the discharge list and Cockcroft-Gault could not be calculated (age, sex, weight, or SCr is missing) and no CrCl was typed in.",
+      title: `CrCl is blank, so ${crclNeeded.length === 1 ? "1 kidney-dosed medicine was" : `${crclNeeded.length} kidney-dosed medicines were`} not checked`,
+      why: `Not checked: ${[...new Set(crclNeeded.map((m) => lineLabel(m)))].slice(0, 12).join("; ")}${crclNeeded.length > 12 ? "; and more" : ""}. Cockcroft-Gault could not be calculated (age, sex, weight, or SCr is missing) and no CrCl was typed in.`,
       recommendation: "Enter age, sex, weight in kilograms, and SCr, or type the CrCl you are using. Then re-check the renal doses. Cockcroft-Gault is not an eGFR.",
       basis: "TCP guide: dose adjustment when renal function was not considered. Per labeling, several of these drugs use creatinine clearance or eGFR cutoffs.",
       rank: 0,
@@ -9612,6 +9625,7 @@ function analyze(input = {}) {
   applyV80Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, rows, crcl, snf, flags });
   applyWorkflowRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds });
   applyV83Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, hosp: hosp.filter((med) => !med.unparsed), rows, crcl, snf, flags });
+  applyHospAbxGap({ add, patient, dc: dcMeds, hosp: hosp.filter((med) => !med.unparsed) });
   applyV84Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl, snf });
   applyV85Rules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl, snf });
   applyV88DrugRules({ add, patient, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl });
@@ -9621,6 +9635,7 @@ function analyze(input = {}) {
   applyV112Renal({ add, pta: pta.filter((med) => !med.unparsed), dc: dcMeds, crcl });
   applyV119Abx({ add, patient, dc: dcMeds, crcl });
   applyV120Abx({ add, patient, dc: dcMeds, crcl });
+  applyPaxlovidDdi({ add, dc: dcMeds });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -10329,8 +10344,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "121";
-const APP_RELEASED = "2026-12-26T04:00:00Z";
+const APP_VERSION = "122";
+const APP_RELEASED = "2026-12-28T16:30:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10506,6 +10521,133 @@ Object.assign(RENAL_NOTES, {
   amikacin: { rule: true, note: "15 mg/kg extended interval: q24h at CrCl 60+, q36h at 40–59, q48h at 20–39, by level under 20." },
   daptomycin: { rule: true, note: "CrCl under 30 (including dialysis): the same mg/kg dose every 48 hours. Per labeling." },
 });
+
+/* v122: ritonavir-boosted nirmatrelvir (Paxlovid) interactions, from the Paxlovid label and the FDA prescriber
+   checklist. Ritonavir inhibits CYP3A for the 5-day course and about 3 days after it.
+   avoid: do not give together (or the interacting drug cannot be held safely). hold: stop during the course.
+   adjust: lower the dose or monitor closely. */
+const PAXLOVID_DDI = {
+  avoid: {
+    amiodarone: "Serious arrhythmia risk; it cannot be held because of its long half-life.",
+    dronedarone: "Serious arrhythmia risk.",
+    flecainide: "Serious arrhythmia risk.",
+    propafenone: "Serious arrhythmia risk.",
+    quinidine: "Serious arrhythmia risk.",
+    ranolazine: "Raised ranolazine levels and QT prolongation.",
+    ivabradine: "Raised ivabradine levels and bradycardia.",
+    eplerenone: "High potassium.",
+    finerenone: "High potassium.",
+    tolvaptan: "Rapid sodium correction and dehydration.",
+    alfuzosin: "Severe low blood pressure.",
+    silodosin: "Severe low blood pressure.",
+    pimozide: "QT prolongation and arrhythmia.",
+    lurasidone: "Raised lurasidone levels.",
+    clozapine: "Raised clozapine levels.",
+    triazolam: "Prolonged sedation and breathing depression.",
+    midazolam: "Prolonged sedation and breathing depression (oral midazolam).",
+    eletriptan: "Raised eletriptan levels.",
+    ergotamine: "Ergot toxicity (vasospasm, limb ischemia).",
+    ubrogepant: "Raised ubrogepant levels.",
+    naloxegol: "Opioid withdrawal symptoms.",
+    carbamazepine: "A strong inducer: Paxlovid levels fall and it may not work; the effect lasts after carbamazepine is stopped.",
+    phenytoin: "A strong inducer: Paxlovid levels fall and it may not work.",
+    phenobarbital: "A strong inducer: Paxlovid levels fall and it may not work.",
+    primidone: "A strong inducer: Paxlovid levels fall and it may not work.",
+    rifampin: "A strong inducer: Paxlovid levels fall and it may not work.",
+    "st-johns-wort": "A strong inducer: Paxlovid levels fall and it may not work.",
+    rivaroxaban: "Raised rivaroxaban levels and bleeding.",
+    salmeterol: "QT prolongation, palpitations, and fast heart rate.",
+    "fluticasone-salmeterol": "Salmeterol: QT prolongation, palpitations, and fast heart rate.",
+    tacrolimus: "Tacrolimus levels can rise many-fold. Use only with the transplant team and close level monitoring.",
+    cyclosporine: "Cyclosporine levels can rise sharply. Use only with the transplant team and close level monitoring.",
+    sirolimus: "Sirolimus levels can rise sharply. Use only with the transplant team.",
+    everolimus: "Everolimus levels can rise sharply. Use only with the transplant team.",
+  },
+  hold: {
+    simvastatin: "Hold during the course and for 5 days after (start holding at least 12 hours before the first dose).",
+    lovastatin: "Hold during the course and for 5 days after (start holding at least 12 hours before the first dose).",
+    atorvastatin: "Hold during the course and resume 3 days after (or use the lowest dose).",
+    rosuvastatin: "Hold during the course and resume 3 days after (or use the lowest dose).",
+    colchicine: "Hold during the course. In kidney or liver impairment the combination is contraindicated.",
+    suvorexant: "Hold during the course (not recommended with strong CYP3A inhibitors).",
+    tamsulosin: "Hold during the course, or watch for dizziness and low blood pressure.",
+  },
+  adjust: {
+    apixaban: "5 or 10 mg BID: reduce by 50% during the course. Already on 2.5 mg BID: avoid the combination.",
+    ticagrelor: "Raised ticagrelor levels and bleeding; consider an alternative COVID treatment.",
+    clopidogrel: "Less antiplatelet effect. Avoid if a stent or ACS is recent; consider an alternative COVID treatment.",
+    dabigatran: "Raised dabigatran levels (P-gp); watch for bleeding, especially with low CrCl.",
+    edoxaban: "Raised edoxaban levels (P-gp); watch for bleeding.",
+    warfarin: "INR can change. Check INR within 3–5 days.",
+    rifabutin: "Reduce rifabutin to 150 mg daily during the course.",
+    quetiapine: "Reduce quetiapine to one-sixth of the dose during the course.",
+    trazodone: "Use a lower trazodone dose; watch for sedation and low blood pressure.",
+    buspirone: "Use a lower buspirone dose.",
+    alprazolam: "Use a lower dose; watch for sedation.",
+    clonazepam: "Use a lower dose; watch for sedation.",
+    diazepam: "Use a lower dose; watch for sedation.",
+    zolpidem: "Use the lowest dose; watch for sedation.",
+    aripiprazole: "Reduce aripiprazole to half the dose during the course.",
+    risperidone: "Watch for raised levels and side effects.",
+    haloperidol: "Watch for QT prolongation and sedation.",
+    oxycodone: "Raised opioid levels: watch for sedation and slow breathing; consider a lower dose.",
+    hydrocodone: "Raised opioid levels: watch for sedation and slow breathing; consider a lower dose.",
+    fentanyl: "Raised fentanyl levels: watch for sedation and slow breathing.",
+    methadone: "Levels can change; watch for sedation or withdrawal and QT.",
+    tramadol: "Watch for sedation; tramadol may work less well.",
+    amlodipine: "Watch for low blood pressure and swelling; consider a lower dose.",
+    felodipine: "Watch for low blood pressure; consider a lower dose.",
+    nifedipine: "Watch for low blood pressure; consider a lower dose.",
+    diltiazem: "Watch heart rate and blood pressure; consider a lower dose.",
+    verapamil: "Watch heart rate and blood pressure; consider a lower dose.",
+    digoxin: "Raised digoxin levels (P-gp); check a level or watch for toxicity.",
+    cilostazol: "Reduce cilostazol to 50 mg BID.",
+    sildenafil: "For erectile dysfunction: sildenafil 25 mg no more than every 48 hours. Sildenafil for pulmonary hypertension is contraindicated.",
+    tadalafil: "For erectile dysfunction: tadalafil 5 mg, no more than 10 mg every 72 hours. For pulmonary hypertension or BPH, see labeling.",
+    solifenacin: "Limit solifenacin to 5 mg daily.",
+    darifenacin: "Limit darifenacin to 7.5 mg daily.",
+    tolterodine: "Limit tolterodine to 1 mg BID (2 mg ER daily).",
+    fesoterodine: "Limit fesoterodine to 4 mg daily.",
+    oxybutynin: "Watch for anticholinergic side effects.",
+  },
+};
+
+/** v122: Paxlovid interaction checks against the discharge list. */
+function applyPaxlovidDdi({ add, dc }) {
+  const meds = dc.filter((m) => m.drugId && !m.unparsed && !m.held);
+  const pax = meds.find((m) => m.drugId === "nirmatrelvir-ritonavir");
+  if (!pax) return;
+  const seen = new Set();
+  const found = [];
+  for (const med of meds) {
+    if (med === pax || seen.has(med.drugId)) continue;
+    const tier = ["avoid", "hold", "adjust"].find((t) => PAXLOVID_DDI[t][med.drugId]);
+    if (!tier) continue;
+    seen.add(med.drugId);
+    found.push({ med, tier, text: PAXLOVID_DDI[tier][med.drugId] });
+  }
+  for (const { med, tier, text } of found) {
+    if (med.drugId === "midazolam" && med.route === "iv") continue;
+    const pah = med.drugId === "sildenafil" && /revatio|pulmonary|\bpah\b|\b20\s*mg\b.*\btid\b/i.test(`${med.raw || ""} ${med.indication || ""}`);
+    const sev = tier === "avoid" || pah ? "high" : "moderate";
+    add({
+      ruleId: `paxlovid-ddi-${pah ? "avoid" : tier}`,
+      key: `nirmatrelvir-ritonavir+${med.drugId}`,
+      category: "DDI",
+      severity: sev,
+      drug: `${lineLabel(pax)}; ${lineLabel(med)}`,
+      title: tier === "avoid" || pah ? `Paxlovid with ${med.label}: avoid together` : tier === "hold" ? `Paxlovid with ${med.label}: hold it during the course` : `Paxlovid with ${med.label}: adjust or monitor`,
+      why: `Ritonavir strongly inhibits CYP3A (and P-gp) during the 5-day course and for about 3 days after. ${pah ? "Sildenafil for pulmonary hypertension is contraindicated with Paxlovid." : text}`,
+      recommendation: tier === "avoid" || pah
+        ? `CLARIFY: choose another COVID-19 treatment (for example remdesivir or molnupiravir), or confirm a specialist plan for ${med.label}.`
+        : tier === "hold"
+          ? `CLARIFY: write the hold and the restart date on the discharge list. ${text}`
+          : `CONFIRM the plan for ${med.label} during the course. ${text}`,
+      basis: "Per labeling — Paxlovid (nirmatrelvir/ritonavir); FDA Paxlovid patient eligibility screening checklist; Liverpool COVID-19 drug interaction checker.",
+      rank: tier === "avoid" ? 0 : 1,
+    });
+  }
+}
 
 /** v119: an IV vancomycin order (route IV, an infusion word, or a mg/kg dose). */
 function vancoLooksIv(m) {
@@ -11050,6 +11192,39 @@ function infectionType(med, patient) {
   const own = `${med.indication || ""} ${med.raw || ""}`;
   const pick = (t) => (/\b(pneumonia|cap)\b/i.test(t) ? "cap" : /pyelo|complicated uti|\bcuti\b|urosepsis|febrile uti/i.test(t) ? "cuti" : /cellulitis|\bssti\b/i.test(t) ? "cellulitis" : "");
   return pick(own) || pick(patient.problems || "") || (problemOn(patient, "uti") && /pyelo|complicated|febrile|urosepsis|cauti/i.test(patient.problems || "") ? "cuti" : problemOn(patient, "cellulitis") ? "cellulitis" : "");
+}
+
+/** v122: an antibiotic given in the hospital that is not on the discharge list, with nothing saying the course is done.
+    A missed step-down (for example IV ceftriaxone with no oral follow-on) is a common discharge error. */
+function applyHospAbxGap({ add, patient, dc, hosp }) {
+  const topical = ["topical", "ophth", "otic", "inh", "vaginal"];
+  const isAbx = (m) => m.drugId && !m.held && (hasClass(m, "antibiotic") || hasClass(m, "antifungal") || hasClass(m, "antiviral")) && !topical.includes(m.route);
+  const dcAbx = dc.filter(isAbx);
+  const context = `${patient.problems || ""} ${patient.monitoringNotes || ""} ${patient.abxPlan || ""}`;
+  const doneWords = /\b(?:complete[ds]?|completion|finish(?:ed)?|last dose|course (?:done|over|ended)|stop(?:ped)?|d\/?c(?:'?d)?|discontinue[ds]?|prophyla\w*|pre-?op\w*|peri-?op\w*|x\s*1\b|once\b|one dose|single dose|surgical)\b/i;
+  if (doneWords.test(context) && /antibiotic|abx|course/i.test(context)) return;
+  const seen = new Set();
+  for (const med of hosp.filter(isAbx)) {
+    if (seen.has(med.drugId)) continue;
+    seen.add(med.drugId);
+    if (doneWords.test(med.raw || "")) continue;
+    // Continued as the same drug, the same family, or any antibiotic (a step-down counts as a plan).
+    if (dcAbx.some((d) => d.drugId === med.drugId || d.drugId.split("-")[0] === med.drugId.split("-")[0])) continue;
+    const stepDown = dcAbx.length > 0;
+    if (stepDown) continue;
+    add({
+      ruleId: "hosp-abx-not-continued",
+      key: med.drugId,
+      category: "Omission",
+      severity: "moderate",
+      drug: lineLabel(med),
+      title: `${med.label} was given in the hospital but is not on the discharge list`,
+      why: `${lineLabel(med)} is on the hospital orders. No antibiotic is on the discharge list, and nothing says the course is complete.`,
+      recommendation: "CONFIRM the course is complete (total days and the last dose date), or add the oral step-down or the remaining IV doses with a stop date.",
+      basis: "TCP guide: reconcile hospital-started medicines at discharge; an unplanned antibiotic stop is a common transition error.",
+      rank: 2,
+    });
+  }
 }
 
 function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) {

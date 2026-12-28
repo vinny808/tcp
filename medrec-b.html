@@ -5057,6 +5057,7 @@ function readPatient() {
     heightCm: $("height-cm") ? $("height-cm").value : "",
     weightUsed: choice.used,
     underIbw: choice.underIbw,
+    underIbwBasis: choice.basis || "",
     scr: $("scr").value,
     crclOverride: crcl,
     k: $("k").value,
@@ -5105,7 +5106,8 @@ function weightChoice(actual, sex) {
   const basis = $("weight-basis") ? $("weight-basis").value : "actual";
   const built = bodyWeights($("height-cm") && $("height-cm").value, actual, sex);
   if (!built || basis === "actual" || actual === "" || actual == null) return { kg: actual, used: "actual", underIbw: false };
-  if (basis === "ibw" && Number(actual) < built.ibw) return { kg: actual, used: "actual", underIbw: true };
+  // v122: for IBW or AdjBW, a patient under IBW uses actual weight. AdjBW would be above actual weight and overestimate CrCl.
+  if ((basis === "ibw" || basis === "adj") && Number(actual) < built.ibw) return { kg: actual, used: "actual", underIbw: true, basis };
   if (basis === "ibw") return { kg: built.ibw, used: "IBW", underIbw: false };
   return { kg: built.adj, used: "AdjBW", underIbw: false };
 }
@@ -5130,6 +5132,7 @@ function syncCrclNote(patient) {
     weightKg: patient.weightKg,
     weightLabel: patient.weightUsed,
     underIbw: patient.underIbw,
+    underIbwBasis: patient.underIbwBasis,
     heightCm: $("height-cm") && $("height-cm").value,
     age: patient.age,
     scr,

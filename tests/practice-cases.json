@@ -2351,5 +2351,130 @@
    "renal-voriconazole",
    "renal-review-60"
   ]
+ },
+ {
+  "name": "N94 v122 Paxlovid with amiodarone, simvastatin and apixaban",
+  "source": "v122",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "Paxlovid 300/100 mg BID x 5 days",
+   "amiodarone 200 mg daily",
+   "simvastatin 20 mg qhs",
+   "apixaban 5 mg BID"
+  ],
+  "mustInclude": [
+   "paxlovid-ddi-avoid",
+   "paxlovid-ddi-hold",
+   "paxlovid-ddi-adjust"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N95 v122 Paxlovid with metoprolol only: no interaction flag",
+  "source": "v122",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "Paxlovid 300/100 mg BID x 5 days",
+   "metoprolol tartrate 25 mg BID"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "paxlovid-ddi-avoid",
+   "paxlovid-ddi-hold",
+   "paxlovid-ddi-adjust"
+  ]
+ },
+ {
+  "name": "N96 v122 CrCl blank names the drugs",
+  "source": "v122",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": null
+  },
+  "pta": [],
+  "dc": [
+   "metformin 500 mg BID",
+   "levofloxacin 750 mg daily x 5 days"
+  ],
+  "mustInclude": [
+   "crcl-missing"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N97 v122 hospital ceftriaxone with no discharge antibiotic",
+  "source": "v122",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "hosp": [
+   "ceftriaxone 1 g IV daily"
+  ],
+  "dc": [
+   "metoprolol tartrate 25 mg BID"
+  ],
+  "mustInclude": [
+   "hosp-abx-not-continued"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N98 v122 hospital ceftriaxone stepped down to cefpodoxime",
+  "source": "v122",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "hosp": [
+   "ceftriaxone 1 g IV daily"
+  ],
+  "dc": [
+   "cefpodoxime 200 mg BID x 3 days"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "hosp-abx-not-continued"
+  ]
  }
 ]
