@@ -192,6 +192,10 @@ const DRUGS = [
   D("ranolazine", "Ranolazine", ["ranexa"], ["antianginal"]),
   D("sevelamer", "Sevelamer", ["renagel", "renvela"], ["phosphate_binder"]),
   D("calcitriol", "Calcitriol", ["rocaltrol"], ["vitamin_d"]),
+  D("paricalcitol", "Paricalcitol", ["zemplar"], ["vitamin_d"]),
+  D("doxercalciferol", "Doxercalciferol", ["hectorol"], ["vitamin_d"]),
+  D("liothyronine", "Liothyronine", ["cytomel", "t3"], ["thyroid"]),
+  D("phytonadione", "Phytonadione (vitamin K)", ["vitamin k", "mephyton", "vitamin k1"], ["supplement"]),
   D("digoxin", "Digoxin", ["lanoxin"], ["antiarrhythmic"]),
   D("amiodarone", "Amiodarone", ["pacerone", "cordarone", "nexterone"], ["antiarrhythmic", "qt", "qt_high_risk"]),
   D("dofetilide", "Dofetilide", ["tikosyn"], ["antiarrhythmic", "qt", "qt_high_risk"]),
@@ -1694,20 +1698,28 @@ function parseLine(rawLine) {
   // v123: shorthand with no unit ("lasix 40 bid", "norvasc 5", "synthroid 125 qam", "ASA 81").
   if (drug && strength.strengthValue == null && !perKgDose && !drug.ingredients && !drug.classes.some((c) => /inhaler|topical/.test(c)) && !drug.premix) {
     // The number follows the name (which may end in a digit, as in "B12" or "D3") and comes before a schedule, route or tablet count.
-    const bare = /^(?:\D*?[a-z)\]]|\D*?\b[a-z]+\d{1,2})\s+(\d+(?:\.\d+)?)(?=\s*(?:$|,|;|\b(?:qd|qday|daily|bid|tid|qid|qhs|qam|qpm|hs|q\s*\d+\s*h?|po|iv|im|sc|subq|sq|sl|pr|ivp|ivpb|prn|nightly|weekly|every|once|twice|at bedtime|in the|x\s*\d+\s*(?:days?|d)\b|\d+(?:\.\d+)?\s*(?:tabs?|tablets?|caps?|capsules?)\b)))/i.exec(stripped);
+    const bare = /^(?:\D*?[a-z)\]]|\D*?\b[a-z]+\d{1,2})\s+(\d+(?:\.\d+)?)(?=\s*(?:$|,|;|\b(?:qd|qday|daily|bid|tid|qid|qhs|qam|qpm|hs|q\s*\d+\s*h?|po|iv|im|sc|subq|sq|sl|pr|ivp|ivpb|prn|nightly|weekly|every|once|twice|at bedtime|in the|x\s*\d+\s*(?:days?|d)\b|patch(?:es)?|er|xr|sr|neb|\d+(?:\.\d+)?\s*(?:tabs?|tablets?|caps?|capsules?)\b)))/i.exec(stripped);
     if (bare) {
       const value = Number(bare[1]);
+      // A drug whose unit cannot be told from a bare number keeps no strength (see "unit" below).
       // v123: each drug's usual unit (mEq for potassium, units for heparin, insulin and vitamin D, mcg for digoxin and B12).
-      const unit = drug.classes.includes("insulin") || /heparin/.test(drug.id) || drug.id === "vitamin-d" ? "units"
+      const unit = drug.id === "fentanyl" || (drug.id === "buprenorphine" && /patch|weekly|butrans|q\s*7\s*d/i.test(stripped)) ? "mcg/hr"
+        : drug.id === "buprenorphine" ? null
+          : /calcitriol|paricalcitol|doxercalciferol|liothyronine|darbepoetin/.test(drug.id) ? "mcg"
+            : drug.id === "folic-acid" ? (value >= 100 ? "mcg" : "mg")
+              : /epoetin/.test(drug.id) ? "units"
+                : drug.classes.includes("insulin") || /heparin/.test(drug.id) || drug.id === "vitamin-d" ? "units"
         : drug.classes.includes("potassium") ? "meq"
           : drug.id === "levothyroxine" ? (value >= 12.5 ? "mcg" : "mg")
             : drug.id === "digoxin" ? (value >= 10 ? "mcg" : "mg")
               : /b12|cyanocobalamin/.test(drug.id) ? "mcg"
                 : "mg";
-      strength.strengthValue = value;
-      strength.strengthUnit = unit;
-      strength.strengthText = `${value} ${unit} (unit not written)`;
-      strength.assumedUnit = true;
+      if (unit) {
+        strength.strengthValue = value;
+        strength.strengthUnit = unit;
+        strength.strengthText = `${value} ${unit} (unit not written)`;
+        strength.assumedUnit = true;
+      }
     }
   }
   // v123: brand combinations often come with no strength. Use the usual tablet so acetaminophen totals still count.
@@ -1752,7 +1764,9 @@ function parseLine(rawLine) {
     const stated = /\btotal\b/i.test(stripped) || amounts.size > (strength.pairText ? 2 : 1);
     // When the line also states the dose ("take 10 mg (2 tabs)", "(10 mg total)"), use it only if it matches the count.
     const product = count ? Math.round(strength.strengthValue * count * 1000) / 1000 : null;
-    if (count && count !== 1 && (!stated || amounts.has(product))) {
+    // v123: in "clonidine 0.1 patch" the bare number is the strength, not a count of patches.
+    const bareIsCount = strength.assumedUnit && count === strength.strengthValue;
+    if (count && count !== 1 && !bareIsCount && (!stated || amounts.has(product))) {
       const r = (v) => Math.round(v * 1000) / 1000;
       const each = strength.pairText || `${strength.strengthValue} ${strength.strengthUnit}`;
       strength.unitStrength = strength.strengthValue;
@@ -10894,7 +10908,7 @@ const V123_STRONG_3A4 = new Set(["clarithromycin", "itraconazole", "ketoconazole
 const V123_MOD_3A4 = new Set(["diltiazem", "verapamil", "fluconazole", "erythromycin", "dronedarone"]);
 const V123_INDUCERS = new Set(["rifampin", "carbamazepine", "phenytoin", "phenobarbital", "primidone", "st-johns-wort"]);
 const V123_CNI = new Set(["tacrolimus", "cyclosporine", "sirolimus", "everolimus"]);
-const V123_K_RAISERS = (m) => hasClass(m, "ras") || hasClass(m, "mra") || hasClass(m, "potassium") || hasClass(m, "potassium_sparing") || hasClass(m, "arni");
+const V123_K_RAISERS = (m) => hasClass(m, "ras") || hasClass(m, "mra") || hasClass(m, "potassium") || hasClass(m, "potassium_sparing") || hasClass(m, "arni") || m.drugId === "tacrolimus" || m.drugId === "cyclosporine";
 
 const V123_DDI = [
   { id: "ddi-pde5-nitrate", a: (m) => hasClass(m, "pde5"), b: (m) => hasClass(m, "nitrate"), sev: "high",
@@ -10998,7 +11012,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   const tmp = meds.filter((m) => m.drugId === "smx-tmp" || m.drugId === "trimethoprim");
   const kUp = meds.filter(V123_K_RAISERS);
   if (tmp.length && kUp.length && !has("ddi-tmp-hyperk")) {
-    add({ ruleId: "ddi-tmp-hyperk", key: [tmp[0].drugId, ...kUp.map((m) => m.drugId)].join("+"), category: "DDI", severity: kUp.length >= 2 || (patient.k != null && patient.k > 5) || (crcl != null && crcl < 30) ? "high" : "moderate", drug: [tmp[0], ...kUp].map(lineLabel).join("; "), title: "Trimethoprim with potassium-raising drugs: hyperkalemia", why: `${tmp[0].label} acts like amiloride on the kidney. With ${kUp.map((m) => m.label).join(", ")}, potassium can rise quickly (sudden death reported in older adults on an ACE inhibitor or spironolactone).`, recommendation: "CONSIDER another antibiotic. If continued, check potassium and SCr within 3–5 days.", basis: "Per labeling — trimethoprim; Antoniou et al., BMJ 2014 and CMAJ 2015.", rank: 1 });
+    add({ ruleId: "ddi-tmp-hyperk", key: [tmp[0].drugId, ...kUp.map((m) => m.drugId)].join("+"), category: "DDI", severity: kUp.length >= 2 || (patient.k != null && patient.k > 5) || (crcl != null && crcl < 30) ? "high" : "moderate", drug: [tmp[0], ...kUp].map(lineLabel).join("; "), title: "Trimethoprim with potassium-raising drugs: hyperkalemia", why: `${tmp[0].label} acts like amiloride on the kidney. With ${kUp.map((m) => m.label).join(", ")}, potassium can rise quickly (sudden death reported in older adults on an ACE inhibitor or spironolactone).${patient.k != null && patient.k > 5 ? ` Potassium is already ${patient.k}.` : ""}${crcl != null && crcl < 30 ? ` CrCl is ${crcl}.` : ""}`, recommendation: "CONSIDER another antibiotic. If continued, check potassium and SCr within 3–5 days.", basis: "Per labeling — trimethoprim; Antoniou et al., BMJ 2014 and CMAJ 2015.", rank: 1 });
   }
 
   // 2. Unit slips and impossible amounts the max table cannot see.
@@ -11016,7 +11030,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   const parts = [];
   for (const med of opioids) {
     let day = null;
-    if (med.drugId === "fentanyl" && /\bpatch\b|mcg\s*\/\s*h/i.test(med.raw || "") && med.strengthValue != null) day = med.strengthValue * 2.4;
+    if (med.drugId === "fentanyl" && (/\bpatch\b|mcg\s*\/\s*h|q\s*72/i.test(med.raw || "") || med.strengthUnit === "mcg/hr") && med.strengthValue != null) day = med.strengthValue * 2.4;
     else {
       const factor = MME_FACTOR[med.drugId] || ({ "oxycodone-apap": 1.5, "hydrocodone-apap": 1 })[med.drugId];
       const per = med.strengthUnit === "mg" ? med.strengthValue : null;
@@ -11035,7 +11049,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   } else if (!homeOpioid && newOpioids.length && mme >= 50) {
     add({ ruleId: "opioid-naive-high", key: newOpioids.map((m) => m.drugId).join("+"), category: "Dose adjustment", severity: mmeSev(50), drug: newOpioids.map(lineLabel).join("; "), title: `New opioid at about ${mme} MME/day in an opioid-naive patient`, why: `${parts.join("; ")}. No opioid is on the home list.`, recommendation: "CONSIDER a lower starting dose and a short supply; prescribe naloxone.", basis: "CDC 2022 Clinical Practice Guideline for Prescribing Opioids for Pain.", rank: 1 });
   }
-  for (const med of newOpioids.filter((m) => m.drugId === "methadone" || (m.drugId === "fentanyl" && /\bpatch\b|mcg\s*\/\s*h/i.test(m.raw || "")))) {
+  for (const med of newOpioids.filter((m) => m.drugId === "methadone" || (m.drugId === "fentanyl" && (/\bpatch\b|mcg\s*\/\s*h|q\s*72/i.test(m.raw || "") || m.strengthUnit === "mcg/hr")))) {
     if (!homeOpioid) add({ ruleId: "opioid-naive-la", key: med.drugId, category: "Dose adjustment", severity: "high", drug: lineLabel(med), title: `${med.label} started in an opioid-naive patient`, why: `${lineLabel(med)}. ${med.drugId === "methadone" ? "Methadone accumulates over days; most overdose deaths occur in the first 2 weeks." : "Fentanyl patches are only for opioid-tolerant patients (labeling)."}`, recommendation: "CLARIFY: confirm opioid tolerance or use a short-acting opioid.", basis: "Per labeling; CDC 2022 opioid guideline.", rank: 0 });
   }
 
@@ -11071,6 +11085,12 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
     for (const med of meds.filter((m) => m.drugId === "doxepin" && m.strengthValue > 6)) {
       if (flags.some((f) => f.ruleId === "beers" && f.key === med.drugId)) continue;
       add({ ruleId: "beers", key: med.drugId, category: "Optimization", severity: "moderate", drug: lineLabel(med), title: `Doxepin ${med.strengthValue} mg at age ${patient.age}`, why: "Beers 2023: avoid doxepin above 6 mg/day (strongly anticholinergic, sedating, orthostasis).", recommendation: "CONSIDER tapering, or 3–6 mg for sleep.", basis: "2023 AGS Beers Criteria.", rank: 2 });
+    }
+    for (const med of meds.filter((m) => m.drugId === "aspirin" && !m.prn)) {
+      const day = totalDailyAmount(med);
+      if (day != null && day > 325 && !flags.some((f) => f.ruleId === "beers" && f.key === "aspirin")) {
+        add({ ruleId: "beers", key: "aspirin", category: "Optimization", severity: "moderate", drug: lineLabel(med), title: `Aspirin ${day} mg/day at age ${patient.age}`, why: "Beers 2023: avoid chronic use of aspirin above 325 mg/day (GI bleeding, kidney injury) unless alternatives fail and a gastroprotective agent is used.", recommendation: "CONSIDER acetaminophen for pain, or 81 mg if the aspirin is for vascular protection.", basis: "2023 AGS Beers Criteria.", rank: 2 });
+      }
     }
     const asa = meds.find((m) => m.drugId === "aspirin" && !m.prn);
     const vascular = /\b(?:cad|coronary|mi\b|myocardial|stent|pci|cabg|stroke|cva|tia|pad\b|peripheral arter|carotid|acs|angina|af\b|afib|atrial fib|ascvd|secondary prevention|nstemi|stemi)/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${(patient.problemIds || []).join(" ")} ${asa ? `${asa.indication || ""} ${asa.raw || ""}` : ""}`);

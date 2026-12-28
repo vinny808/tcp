@@ -2476,5 +2476,152 @@
   "mustExclude": [
    "hosp-abx-not-continued"
   ]
+ },
+ {
+  "name": "N99 v123 Percocet plus Tylenol counts acetaminophen",
+  "source": "v123",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "Percocet 5/325 2 tabs q4h prn pain",
+   "Tylenol 650 mg q6h"
+  ],
+  "mustInclude": [
+   "apap-total"
+  ],
+  "mustExclude": [
+   "apap-max"
+  ]
+ },
+ {
+  "name": "N100 v123 home-to-discharge overdose shows max-dose",
+  "source": "v123",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "lisinopril 10 mg daily"
+  ],
+  "dc": [
+   "lisinopril 100 mg daily"
+  ],
+  "mustInclude": [
+   "max-dose"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N101 v123 hold parameter is not a hold",
+  "source": "v123",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "metoprolol tartrate 250 mg BID, hold for HR<60 or SBP<100"
+  ],
+  "mustInclude": [
+   "max-dose"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N102 v123 sildenafil with a nitrate; cipro with tizanidine",
+  "source": "v123",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "sildenafil 20 mg TID",
+   "isosorbide mononitrate 30 mg daily",
+   "ciprofloxacin 500 mg BID x 7 days",
+   "tizanidine 4 mg TID"
+  ],
+  "mustInclude": [
+   "ddi-pde5-nitrate",
+   "ddi-tizanidine-cyp1a2"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N103 v123 premixed insulin changed to rapid-acting",
+  "source": "v123",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "Novolog 70/30 20 units BID"
+  ],
+  "dc": [
+   "insulin aspart 20 units BID"
+  ],
+  "mustInclude": [
+   "insulin-product-change"
+  ],
+  "mustExclude": [
+   "omission"
+  ]
+ },
+ {
+  "name": "N104 v123 OxyContin changed to immediate-release",
+  "source": "v123",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "OxyContin 20 mg q12h"
+  ],
+  "dc": [
+   "oxycodone 20 mg q12h"
+  ],
+  "mustInclude": [
+   "release-change"
+  ],
+  "mustExclude": []
  }
 ]
