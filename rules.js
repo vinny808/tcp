@@ -7560,6 +7560,7 @@ function normPatient(p = {}) {
     workflow: normWorkflow(p.workflow),
     na: num(p.na),
     glucoseLow: num(p.glucoseLow),
+    qtc: num(p.qtc),
     abxStart: String(p.abxStart || ""),
     nkda: realAllergyListed(p) ? false : !!p.nkda,
   };
@@ -9856,6 +9857,7 @@ function analyze(input = {}) {
   applyV126({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, crcl, flags });
   applyV128({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, crcl, flags });
   applyV129({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, hosp: hosp.filter((m) => !m.unparsed), crcl, flags });
+  applyV130({ add, patient, dc: dcMeds, flags });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -10612,8 +10614,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "129";
-const APP_RELEASED = "2026-12-29T05:00:00Z";
+const APP_VERSION = "130";
+const APP_RELEASED = "2026-12-29T17:00:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11482,6 +11484,51 @@ function applyV129({ add, patient, pta, dc, hosp, crcl, flags }) {
       recommendation: "Recommend a ready-to-use glucagon (nasal 3 mg or injectable 1 mg) and teach a family member or caregiver.",
       basis: "ADA Standards of Care 2027, recommendation 9.28: prescribe glucagon for everyone taking insulin.",
       hideMd: true,
+    });
+  }
+}
+
+/** v130: Tisdale QT-prolongation risk score, shown on the QT cards whenever a QT-prolonging drug is on the discharge list. */
+function tisdaleScore(patient, dc) {
+  const text = `${patient.problems || ""} ${patient.monitoringNotes || ""}`;
+  const noted = /\bqtc?\b[^0-9\n]{0,12}(\d{3})\b/i.exec(text);
+  const qtc = patient.qtc != null ? patient.qtc : noted ? Number(noted[1]) : null;
+  const qtDrugs = [...new Map(dc.filter((m) => !m.held && (hasClass(m, "qt") || hasClass(m, "qt_high_risk"))).map((m) => [m.drugId, m])).values()];
+  const items = [
+    [patient.age != null && patient.age >= 68, 1, "age 68 or older"],
+    [String(patient.sex || "").toLowerCase().startsWith("f"), 1, "female"],
+    [dc.some((m) => !m.held && hasClass(m, "loop")), 1, "loop diuretic"],
+    [patient.k != null && patient.k <= 3.5, 2, `potassium ${patient.k}`],
+    [qtc != null && qtc >= 450, 2, `QTc ${qtc}`],
+    [/\bn?stemi\b|myocardial infarction|acute mi\b|heart attack/i.test(text), 2, "acute MI"],
+    [/sepsis|septic|urosepsis/i.test(text) && !/sepsis,? resolved|history of sepsis/i.test(text), 3, "sepsis"],
+    [problemOn(patient, "hf") || !!patient.chf, 3, "heart failure"],
+    [qtDrugs.length >= 1, 3, "one QT drug"],
+    [qtDrugs.length >= 2, 3, "a second QT drug"],
+  ].filter((row) => row[0]);
+  const score = items.reduce((sum, row) => sum + row[1], 0);
+  return { score, risk: score >= 11 ? "high" : score >= 7 ? "moderate" : "low", qtc, qtDrugs, parts: items.map((row) => `${row[2]} +${row[1]}`) };
+}
+
+function applyV130({ add, patient, dc, flags }) {
+  const t = tisdaleScore(patient, dc);
+  if (!t.qtDrugs.length) return;
+  const line = `Tisdale QT risk score ${t.score} of 21 (${t.risk} risk): ${t.parts.join(", ")}.${t.qtc == null ? " No QTc was entered; a QTc of 450 or more adds 2." : ""}`;
+  const cards = flags.filter((f) => /^(?:ddi-qt|methadone-qt|qt-)/.test(f.ruleId) || /^dose-citalopram/.test(f.ruleId));
+  for (const f of cards) {
+    f.why = `${f.why} ${line}`;
+    f.tisdale = t.score;
+    if (t.score >= 11 && f.severity !== "high") f.severity = "high";
+    if (!/Tisdale/.test(f.basis || "")) f.basis = `${f.basis || ""} Tisdale risk score (Circ Cardiovasc Qual Outcomes 2013): 7–10 moderate, 11 or more high; validated in hospitalized patients.`.trim();
+  }
+  if (!cards.length && t.score >= 7) {
+    add({
+      ruleId: "qt-tisdale", key: t.qtDrugs.map((m) => m.drugId).sort().join("+"), category: "Monitoring", severity: t.score >= 11 ? "high" : "moderate",
+      drug: t.qtDrugs.map((m) => m.label).join(", "), tisdale: t.score,
+      title: `QT risk score ${t.score}: ${t.risk} risk with ${t.qtDrugs.map((m) => m.label).join(" and ")}`,
+      why: line,
+      recommendation: `${t.qtc == null ? "CONFIRM a recent ECG (QTc). " : ""}Correct potassium (4.0 or more) and magnesium (2.0 or more), and ask whether ${t.qtDrugs.length > 1 ? "one of the QT drugs" : "the QT drug"} can be changed or shortened. Recheck the ECG after any QT drug is added or raised.`,
+      basis: "Tisdale risk score for QT prolongation (Circ Cardiovasc Qual Outcomes 2013): under 7 low, 7–10 moderate, 11 or more high; validated in hospitalized patients. AHA/ACC 2010 statement on torsades prevention in hospital.",
     });
   }
 }
@@ -18808,5 +18855,5 @@ function formatSuggestionNote(result, cards) {
 
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { APP_VERSION, APP_RELEASED, versionLabel, cheatsheetData, cheatsheetLink, readEpicPaste, analyze, buildSuggestions, formatNote, formatMdMessage, formatSummary, parseMedList, parseLine, EXAMPLES, exampleInput };
+  module.exports = { tisdaleScore, APP_VERSION, APP_RELEASED, versionLabel, cheatsheetData, cheatsheetLink, readEpicPaste, analyze, buildSuggestions, formatNote, formatMdMessage, formatSummary, parseMedList, parseLine, EXAMPLES, exampleInput };
 }

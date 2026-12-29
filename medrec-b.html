@@ -1084,6 +1084,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
           <label class="field">ALT <input id="alt" inputmode="decimal" autocomplete="off" placeholder="U/L"></label>
           <label class="field">AST <input id="ast" inputmode="decimal" autocomplete="off" placeholder="U/L"></label>
           <label class="field">Lowest glucose this stay <input id="glucose-low" inputmode="decimal" autocomplete="off" placeholder="mg/dL"></label>
+          <label class="field">QTc <input id="qtc" inputmode="numeric" autocomplete="off" placeholder="ms"></label>
           <label class="field">Antibiotic day 1 <input id="abx-start" type="date" autocomplete="off"></label>
           <label class="field">EF (%) <input id="ef" inputmode="decimal" autocomplete="off"></label>
           <label class="field">Child-Pugh
@@ -4775,6 +4776,7 @@ function patientFromExample(example) {
     alt: p.alt ?? "",
     ast: p.ast ?? "",
     glucoseLow: p.glucoseLow ?? "",
+    qtc: p.qtc ?? "",
     abxStart: p.abxStart || "",
     workflow: p.workflow || {},
     intentionalStops: [],
@@ -5082,6 +5084,7 @@ function readPatient() {
     alt: $("alt") ? $("alt").value : "",
     ast: $("ast") ? $("ast").value : "",
     glucoseLow: $("glucose-low") ? $("glucose-low").value : "",
+    qtc: $("qtc") ? $("qtc").value : "",
     abxStart: $("abx-start") ? $("abx-start").value : "",
     ef: $("ef").value,
     sbp: bp.sbp,
@@ -7411,7 +7414,7 @@ function capture() {
     age: $("age").value, sex: checkedSex(), weight: $("weight").value, weightUnit: ui.weightUnit,
     scr: $("scr").value, crcl: $("crcl").value, crclManual: ui.crclManual, bp: $("bp").value,
     k: $("k").value, mg: $("mg").value, egfr: $("egfr").value, inr: $("inr").value, ef: $("ef").value,
-    na: $("na") ? $("na").value : "", a1c: $("a1c") ? $("a1c").value : "", alt: $("alt") ? $("alt").value : "", ast: $("ast") ? $("ast").value : "", glucoseLow: $("glucose-low") ? $("glucose-low").value : "", abxStart: $("abx-start") ? $("abx-start").value : "",
+    na: $("na") ? $("na").value : "", a1c: $("a1c") ? $("a1c").value : "", alt: $("alt") ? $("alt").value : "", ast: $("ast") ? $("ast").value : "", glucoseLow: $("glucose-low") ? $("glucose-low").value : "", qtc: $("qtc") ? $("qtc").value : "", abxStart: $("abx-start") ? $("abx-start").value : "",
     childpugh: $("childpugh").value, lfts: $("lfts").value, discharge: $("discharge").value,
     disposition: disposition(), nkda: $("allergy-nkda").checked, classes: allergyState().classes,
     allergies: $("allergies").value, problemIds: problemIds(), hfStage: hfStageValue(), hfType: hfTypeValue(), problems: $("problems").value,
@@ -7438,6 +7441,7 @@ function applyCapture(data) {
   if ($("na")) $("na").value = data.na || "";
   for (const id of ["a1c", "alt", "ast"]) if ($(id)) $(id).value = data[id] || "";
   if ($("glucose-low")) $("glucose-low").value = data.glucoseLow || "";
+  if ($("qtc")) $("qtc").value = data.qtc || "";
   if ($("abx-start")) $("abx-start").value = data.abxStart || "";
   $("childpugh").value = data.childpugh || "";
   $("lfts").value = data.lfts || "";
@@ -7476,7 +7480,7 @@ function loadExample(id) {
   const sbp = patient.sbp === "" || patient.sbp == null ? "" : patient.sbp;
   const dbp = patient.dbp === "" || patient.dbp == null ? "" : patient.dbp;
   $("bp").value = sbp ? `${sbp}${dbp ? ` / ${dbp}` : ""}` : "";
-  for (const [field, key] of [["k", "k"], ["mg", "mg"], ["egfr", "egfr"], ["inr", "inr"], ["ef", "ef"], ["na", "na"], ["a1c", "a1c"], ["alt", "alt"], ["ast", "ast"], ["glucose-low", "glucoseLow"], ["abx-start", "abxStart"]]) if ($(field)) $(field).value = patient[key] ?? "";
+  for (const [field, key] of [["k", "k"], ["mg", "mg"], ["egfr", "egfr"], ["inr", "inr"], ["ef", "ef"], ["na", "na"], ["a1c", "a1c"], ["alt", "alt"], ["ast", "ast"], ["glucose-low", "glucoseLow"], ["qtc", "qtc"], ["abx-start", "abxStart"]]) if ($(field)) $(field).value = patient[key] ?? "";
   $("childpugh").value = patient.childPugh || "";
   $("lfts").value = patient.lfts || "";
   $("discharge").value = patient.dischargeDate || "";
@@ -7545,7 +7549,7 @@ function dropExampleUrl() {
 }
 
 function finishNewPatient() {
-  for (const id of ["age", "weight", "height-cm", "scr", "crcl", "bp", "k", "mg", "egfr", "inr", "na", "a1c", "alt", "ast", "glucose-low", "abx-start", "ef", "allergies", "problems", "notes", "pta", "hosp", "dc", "discharge", "lfts", "ocr-text"]) {
+  for (const id of ["age", "weight", "height-cm", "scr", "crcl", "bp", "k", "mg", "egfr", "inr", "na", "a1c", "alt", "ast", "glucose-low", "qtc", "abx-start", "ef", "allergies", "problems", "notes", "pta", "hosp", "dc", "discharge", "lfts", "ocr-text"]) {
     if ($(id)) $(id).value = "";
   }
   if ($("childpugh")) $("childpugh").value = "";
@@ -7848,7 +7852,7 @@ function init() {
   });
   $("problem-find").addEventListener("input", () => { $("problem-groups").replaceChildren(); renderProblems(); });
   document.querySelectorAll(".wf-field").forEach((node) => node.addEventListener(node.tagName === "INPUT" && (node.type === "checkbox" || node.type === "radio") ? "change" : "input", paint));
-  for (const id of ["age", "weight", "scr", "bp", "k", "mg", "egfr", "inr", "na", "a1c", "alt", "ast", "glucose-low", "abx-start", "ef", "problems", "notes", "discharge"]) {
+  for (const id of ["age", "weight", "scr", "bp", "k", "mg", "egfr", "inr", "na", "a1c", "alt", "ast", "glucose-low", "qtc", "abx-start", "ef", "problems", "notes", "discharge"]) {
     $(id).addEventListener("input", () => {
       if (id === "weight") ui.weightKgExact = kgExact($("weight").value, ui.weightUnit);
       paint();

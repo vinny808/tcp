@@ -3483,5 +3483,50 @@
    "glucagon-missing"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N142 v130 one QT drug with sepsis, MI and QTc 482 gets a Tisdale card",
+  "source": "v130 Tisdale",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "Sepsis due to pneumonia\nNSTEMI",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 75,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0,
+   "qtc": 482
+  },
+  "pta": [],
+  "dc": [
+   "amiodarone 200 mg daily"
+  ],
+  "mustInclude": [
+   "qt-tisdale"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N143 v130 one QT drug in a low-risk patient gets no Tisdale card",
+  "source": "v130 Tisdale",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 50,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "ondansetron 4 mg q8h prn nausea"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "qt-tisdale"
+  ]
  }
 ]
