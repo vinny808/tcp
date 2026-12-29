@@ -5119,8 +5119,13 @@ function weightChoice(actual, sex) {
   const basis = $("weight-basis") ? $("weight-basis").value : "actual";
   const built = bodyWeights($("height-cm") && $("height-cm").value, actual, sex);
   if (!built || basis === "actual" || actual === "" || actual == null) return { kg: actual, used: "actual", underIbw: false };
-  // v123: Auto uses actual weight, or AdjBW when actual weight is over 120% of IBW (obesity overestimates CrCl).
-  if (basis === "auto") return built.obese ? { kg: built.adj, used: "AdjBW", underIbw: false } : { kg: actual, used: "actual", underIbw: false };
+  // v125 (Winter 2012, via OpenEvidence): Auto uses actual weight if under IBW, IBW if up to 120% of IBW,
+  // and AdjBW if over 120% of IBW. DOAC checks still use actual weight (the engine does that).
+  if (basis === "auto") {
+    if (built.obese) return { kg: built.adj, used: "AdjBW", underIbw: false };
+    if (Number(actual) < built.ibw) return { kg: actual, used: "actual", underIbw: false };
+    return { kg: built.ibw, used: "IBW", underIbw: false };
+  }
   // v122: for IBW or AdjBW, a patient under IBW uses actual weight. AdjBW would be above actual weight and overestimate CrCl.
   if ((basis === "ibw" || basis === "adj") && Number(actual) < built.ibw) return { kg: actual, used: "actual", underIbw: true, basis };
   if (basis === "ibw") return { kg: built.ibw, used: "IBW", underIbw: false };

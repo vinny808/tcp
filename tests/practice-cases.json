@@ -2714,5 +2714,118 @@
    "renal-doac"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N109 v125 apixaban 5 mg BID, age 82, on hemodialysis (dialysis counts as the SCr criterion)",
+  "source": "v125 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "atrial fibrillation; ESRD on hemodialysis",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 82,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 0.9
+  },
+  "pta": [],
+  "dc": [
+   "apixaban 5 mg BID"
+  ],
+  "mustInclude": [
+   "apixaban-dose"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N110 v125 rivaroxaban 15 mg for AF uses actual-weight CrCl (67) even when AdjBW gives 40",
+  "source": "v125 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "atrial fibrillation",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 120,
+   "scr": 1.5,
+   "heightCm": 170,
+   "weightUsed": "AdjBW",
+   "crclOverride": 40
+  },
+  "pta": [],
+  "dc": [
+   "rivaroxaban 15 mg daily with evening meal"
+  ],
+  "mustInclude": [
+   "doac-af-dose"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N111 v125 potassium chloride 60 mEq in one dose",
+  "source": "v125 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "potassium chloride 60 mEq PO once daily"
+  ],
+  "mustInclude": [
+   "max-dose-single"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N112 v125 warfarin 12 mg daily is above the usual range",
+  "source": "v125 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "warfarin 12 mg daily"
+  ],
+  "mustInclude": [
+   "warfarin-high"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N113 v125 oxybutynin at 80 without dementia is not a blanket Beers avoid",
+  "source": "v125 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "oxybutynin 5 mg BID"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "beers"
+  ]
  }
 ]
