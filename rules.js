@@ -9855,6 +9855,7 @@ function analyze(input = {}) {
   applyV123Safety({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, hosp: hosp.filter((m) => !m.unparsed), crcl, crclDoac, flags });
   applyV126({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, crcl, flags });
   applyV128({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, crcl, flags });
+  applyV129({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, hosp: hosp.filter((m) => !m.unparsed), crcl, flags });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -10483,7 +10484,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
     const text = {
       severity: "high",
       title: "Triple antithrombotic therapy (anticoagulant + aspirin + P2Y12 inhibitor)",
-      why: `${labels([...anticoag, ...aspirin, ...p2y12])}. Triple therapy roughly doubles major bleeding; after PCI, aspirin is usually stopped within 1–4 weeks (at most 30 days).`,
+      why: `${labels([...anticoag, ...aspirin, ...p2y12])}. Triple therapy roughly doubles major bleeding; after PCI, aspirin is usually stopped within 1–4 weeks (at most 30 days). The anticoagulant plus P2Y12 inhibitor then continues to 12 months after ACS or 6 months after elective PCI, then the anticoagulant alone.`,
       recommendation: `Confirm the aspirin stop date is written (1–4 weeks after PCI, at most 30 days; aspirin under 100 mg daily), then anticoagulant plus clopidogrel.${p2y12.some((med) => med.drugId !== "clopidogrel") ? " Clopidogrel is the preferred P2Y12 inhibitor with an anticoagulant." : ""} Add a PPI while on more than one antithrombotic.`,
       basis: "2023 ACC/AHA/ACCP/HRS AF guideline (stop aspirin at 1–4 weeks); 2020 ACC Expert Consensus Decision Pathway (triple therapy no more than 30 days); AUGUSTUS trial.",
     };
@@ -10611,8 +10612,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "128";
-const APP_RELEASED = "2026-12-29T04:00:00Z";
+const APP_VERSION = "129";
+const APP_RELEASED = "2026-12-29T05:00:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11313,6 +11314,174 @@ function applyV128({ add, patient, pta, dc, crcl, flags }) {
       why: `At eGFR 31–49 the heart failure guideline halves the starting dose${med.drugId === "spironolactone" ? " (label: consider 25 mg every other day at eGFR 30–50)" : ""}.`,
       recommendation: "Write potassium and creatinine at about 1 week and 4 weeks, then every 6 months.",
       basis: "2022 AHA/ACC/HFSA heart failure guideline; per labeling — Aldactone (rev. 11/2026) section 2.2.",
+    });
+  }
+}
+
+/** v129 (OpenEvidence batch 5): durations and transitions. */
+function applyV129({ add, patient, pta, dc, hosp, crcl, flags }) {
+  const named = (list) => [...new Map(list.map((m) => [m.drugId, m.label])).values()].join(", ");
+  const problems = patient.problems || "";
+  const age = patient.age;
+  const kg = Number(patient.weightKg) > 0 ? Number(patient.weightKg) : null;
+  const cm = Number(patient.heightCm) > 0 ? Number(patient.heightCm) : null;
+  const bmi = kg && cm ? kg / ((cm / 100) * (cm / 100)) : null;
+  const closed = (m) => !!(m.durationDays || m.calendarEnd || m.untilText || /\bthen\b|\bstop\b|\buntil\b|\bthrough\b/i.test(m.raw || ""));
+  const anticoag = dc.filter((m) => hasClass(m, "anticoagulant") && !m.held);
+  const aspirin = dc.filter((m) => m.drugId === "aspirin" && !m.held);
+  const p2y12 = dc.filter((m) => ["clopidogrel", "ticagrelor", "prasugrel"].includes(m.drugId) && !m.held);
+
+  // 1. Aspirin alone for clot prevention after hip or knee surgery.
+  const joint = /arthroplasty|joint replacement|\btka\b|\btha\b|knee replacement|hip replacement/i.test(problems);
+  const hipFx = /hip fracture|femoral neck fracture|intertrochanteric/i.test(problems);
+  if ((joint || hipFx) && aspirin.length && !anticoag.length) {
+    const risks = [
+      /\b(?:dvt|pe|vte)\b|pulmonary embol|deep vein|thromboembol/i.test(problems) ? "prior VTE" : "",
+      /cancer|malignan|metasta|carcinoma|lymphoma|myeloma/i.test(problems) ? "cancer" : "",
+      /thrombophilia|factor v|antiphospholipid|protein [cs] deficiency/i.test(problems) ? "thrombophilia" : "",
+      bmi != null && bmi >= 40 ? `BMI ${Math.round(bmi)}` : "",
+      dc.some((m) => ["tamoxifen", "raloxifene", "estradiol"].includes(m.drugId)) ? "tamoxifen or estrogen (raises clot risk)" : "",
+      hipFx ? "hip fracture (low-molecular-weight heparin is preferred)" : "",
+    ].filter(Boolean);
+    if (risks.length) {
+      add({
+        ruleId: "ortho-aspirin-alone", key: "ortho-aspirin", category: "Optimization", severity: "moderate", drug: named(aspirin),
+        title: "Aspirin alone for clot prevention after hip or knee surgery",
+        why: `${aspirin.map(lineLabel).join("; ")} is the only clot prevention, with ${risks.join(", ")}. The aspirin trials left these patients out.`,
+        recommendation: "CONFIRM with the surgeon: enoxaparin 40 mg daily, apixaban 2.5 mg twice daily or rivaroxaban 10 mg daily (up to 35 days for hip, at least 10–14 days for knee) is usual here.",
+        basis: "CHEST 2012 and ASH 2019 VTE prevention guidelines; EPCAT III and PEPPER (NEJM, November 2026): aspirin 81 mg daily was studied only in standard-risk elective replacement.",
+      });
+    }
+  }
+
+  // 2. DOAC lead-in restarted in full after inpatient lead-in days.
+  for (const med of dc) {
+    const lead = med.drugId === "apixaban" && med.strengthValue === 10 ? 7 : med.drugId === "rivaroxaban" && med.strengthValue === 15 && med.dosesPerDay === 2 ? 21 : 0;
+    if (!lead || !med.durationDays || !patient.dischargeDate) continue;
+    const h = (hosp || []).find((x) => x.drugId === med.drugId && x.strengthValue === med.strengthValue && x.calendarStart);
+    const start = h && toIsoDate(h.calendarStart);
+    if (!start) continue;
+    const inpatient = Math.max(0, diffDays(start, patient.dischargeDate));
+    if (inpatient < 1 || inpatient + med.durationDays <= lead + 1) continue;
+    const left = Math.max(0, lead - inpatient);
+    add({
+      ruleId: "doac-leadin-restart", key: med.drugId, category: "Duration", severity: "moderate", drug: lineLabel(med),
+      title: `${med.label} lead-in dose runs ${inpatient + med.durationDays} days in all`,
+      why: `The ${med.strengthValue} mg twice-daily dose started ${formatLong(start)} (${inpatient} day${inpatient === 1 ? "" : "s"} in hospital), and the discharge order adds ${med.durationDays} more. The label lead-in is the first ${lead} days of treatment.`,
+      recommendation: left > 0 ? `CLARIFY ${left} more day${left === 1 ? "" : "s"} at this dose, then the maintenance dose. Do not send a starter pack.` : "CLARIFY: the lead-in is complete; discharge on the maintenance dose.",
+      basis: "Per labeling — Eliquis (rev. 08/2026) and Xarelto (rev. 09/2026) section 2.1. Days on heparin or enoxaparin alone do not shorten the lead-in.",
+    });
+  }
+
+  // 3. Warfarin bridge in atrial fibrillation without a high-risk reason.
+  const warfarin = dc.find((m) => m.drugId === "warfarin" && !m.held);
+  const bridge = dc.find((m) => ["enoxaparin", "dalteparin", "fondaparinux"].includes(m.drugId) && !m.held && (m.strengthValue >= 60 || m.dosesPerDay === 2));
+  if (warfarin && bridge && /atrial fib|\bafib\b|\baf\b/i.test(problems)
+    && !/mechanical|valve replacement|\bmvr\b|\bavr\b|\bdvt\b|\bpe\b|pulmonary embol|deep vein|\bvte\b|stroke|\btia\b|\bcva\b|thrombus|antiphospholipid/i.test(problems)
+    && pta.some((m) => m.drugId === "warfarin")) {
+    add({
+      ruleId: "bridge-af-unneeded", key: "bridge-af", category: "Optimization", severity: problemOn(patient, "gib") ? "high" : "moderate", drug: `${lineLabel(warfarin)} + ${lineLabel(bridge)}`,
+      title: "Enoxaparin bridge with warfarin for atrial fibrillation",
+      why: "For atrial fibrillation without a mechanical valve or a stroke or TIA in the last 3 months, bridging did not prevent clots and roughly doubled major bleeding (BRIDGE: 3.2% vs 1.3%).",
+      recommendation: "CONFIRM the reason for the bridge. If there is none, resume warfarin alone with an INR check in 3–7 days.",
+      basis: "BRIDGE trial (NEJM 2015); 2023 ACC/AHA atrial fibrillation guideline; CHEST 2022 perioperative guideline (bridge for a mechanical mitral valve, VTE within 3 months, or stroke or TIA within 3 months).",
+    });
+  }
+
+  // 4. Dual antiplatelet therapy with no stop or review date.
+  if (aspirin.length && p2y12.length && !anticoag.length && !aspirin.some(closed) && !p2y12.some(closed)) {
+    const stroke = /stroke|\btia\b|\bcva\b|transient ischemic|intracranial stenosis/i.test(problems);
+    const acs = /\bpci\b|stent|nstemi|stemi|\bacs\b|myocardial infarction|\bmi\b|unstable angina/i.test(problems);
+    const longHome = pta.some((m) => m.drugId === "aspirin") && pta.some((m) => p2y12.some((d) => d.drugId === m.drugId));
+    if ((stroke || acs) && !longHome) {
+      add({
+        ruleId: "dapt-no-stop", key: "dapt", category: "Duration", severity: stroke && !acs ? "high" : "moderate", drug: `${named(aspirin)} + ${named(p2y12)}`,
+        title: "Dual antiplatelet therapy has no stop or review date",
+        why: stroke && !acs
+          ? `${named(aspirin)} with ${named(p2y12)} after a stroke or TIA. The usual course is 21 days for a minor stroke or high-risk TIA (up to 90 days for 70–99% intracranial stenosis); beyond 90 days adds bleeding without benefit.`
+          : `${named(aspirin)} with ${named(p2y12)} after ACS or a stent. The default is at least 12 months; from 1 month, ticagrelor alone is an option for anyone who tolerated it, and one antiplatelet alone for high bleeding risk.`,
+        recommendation: stroke && !acs ? "CLARIFY which drug stops and on what date, and write it on the order." : "Write the planned review date (usually 12 months from the event) and who decides.",
+        basis: "AHA/ASA 2021 secondary stroke prevention guideline; 2025 ACC/AHA acute coronary syndromes guideline.",
+      });
+    }
+  }
+
+  // 5. Prasugrel with an anticoagulant.
+  const prasugrel = dc.filter((m) => m.drugId === "prasugrel" && !m.held);
+  if (prasugrel.length && anticoag.length) {
+    add({
+      ruleId: "ddi-prasugrel-anticoag", key: "prasugrel-anticoag", category: "DDI", severity: "high", drug: `${named(prasugrel)} + ${named(anticoag)}`,
+      title: "Prasugrel with an anticoagulant: avoid",
+      why: "With an anticoagulant, clopidogrel is the preferred P2Y12 inhibitor; prasugrel adds bleeding.",
+      recommendation: "CLARIFY a switch to clopidogrel with cardiology.",
+      basis: "2025 ACC/AHA acute coronary syndromes guideline; 2023 ACC/AHA atrial fibrillation guideline.",
+    });
+  }
+
+  // 6. Beta blocker after MI: no prompt at EF 50% or more without another reason; softer at 41–49%.
+  for (let i = flags.length - 1; i >= 0; i--) {
+    const f = flags[i];
+    if (f.ruleId !== "guide-cad-bb" || patient.ef == null) continue;
+    const other = problemOn(patient, "hf") || /atrial fib|\bafib\b|angina|tachy|arrhythm/i.test(problems);
+    if (patient.ef >= 50 && !other) flags.splice(i, 1);
+    else if (patient.ef > 40 && patient.ef < 50) {
+      f.severity = "info";
+      f.why = `${f.why} At EF 41–49% the benefit is smaller but present (2025 pooled analysis: about 25% fewer deaths, heart attacks or heart failure events).`;
+    }
+  }
+
+  // 7. Steroid burst for a COPD flare longer than 5 days.
+  if (/copd/i.test(problems) || problemOn(patient, "copd")) {
+    for (const med of dc.filter((m) => hasClass(m, "steroid") && ["po", "", undefined, null].includes(m.route) && m.durationDays && !m.taper && !pta.some((p) => p.drugId === m.drugId))) {
+      if (med.durationDays <= 5 || /taper/i.test(med.raw || "")) continue;
+      add({
+        ruleId: "copd-steroid-length", key: med.drugId, category: "Duration", severity: med.durationDays > 14 ? "moderate" : "info", drug: lineLabel(med),
+        title: `${med.label} for ${med.durationDays} days for a COPD flare`,
+        why: "Five days of prednisone 40 mg works as well as 14 (REDUCE: 36% vs 37% re-exacerbation). Up to 14 days is allowed by some guidance.",
+        recommendation: "CONFIRM the total days, counting hospital doses. A course under 3–4 weeks can stop without a taper.",
+        basis: "GOLD 2027 report (November 2026); REDUCE trial; Endocrine Society/ESE 2024 (taper not needed under 3–4 weeks).",
+      });
+    }
+  }
+
+  // 8. Long-term opioid sent home above the home dose.
+  for (const med of dc.filter((m) => hasClass(m, "opioid") && !hasClass(m, "moud") && !m.prn && m.strengthValue != null && m.dosesPerDay)) {
+    const home = pta.find((p) => p.drugId === med.drugId && !p.prn && p.strengthValue != null && p.dosesPerDay && p.strengthUnit === med.strengthUnit);
+    if (!home) continue;
+    const was = home.strengthValue * home.dosesPerDay, now = med.strengthValue * med.dosesPerDay;
+    if (now <= was * 1.1 || /taper|return to|baseline|wean/i.test(med.raw || "")) continue;
+    add({
+      ruleId: "opioid-above-baseline", key: med.drugId, category: "Dose adjustment", severity: "moderate", drug: lineLabel(med),
+      title: `${med.label} is above the home dose with no plan to return to it`,
+      why: `Home: ${lineLabel(home)}. Discharge: ${lineLabel(med)}. A dose raised for acute pain should return to baseline as soon as possible.`,
+      recommendation: "Write the return-to-baseline plan on the order (dates and doses). If the higher dose ran around the clock for more than a few days, step down rather than stop at once.",
+      basis: "CDC 2022 Clinical Practice Guideline for Prescribing Opioids for Pain.",
+    });
+  }
+
+  // 9. Cyclobenzaprine beyond 3 weeks.
+  for (const med of dc.filter((m) => m.drugId === "cyclobenzaprine")) {
+    const longHome = pta.some((p) => p.drugId === med.drugId);
+    if (!(med.durationDays > 21) && !(longHome && !med.prn)) continue;
+    add({
+      ruleId: "cyclobenzaprine-duration", key: med.drugId, category: "Duration", severity: "info", drug: lineLabel(med),
+      title: "Cyclobenzaprine beyond 2–3 weeks",
+      why: `${lineLabel(med)}${longHome ? " is a long-term home medicine" : ` for ${med.durationDays} days`}. The label does not recommend use past 2–3 weeks.`,
+      recommendation: "CONSIDER a stop date or a trial off.",
+      basis: "Per labeling — cyclobenzaprine (rev. 10/2026).",
+    });
+  }
+
+  // 10. Glucagon for anyone on insulin.
+  const insulin = dc.filter((m) => hasClass(m, "insulin") && !m.held);
+  if (insulin.length && !dc.some((m) => /glucagon|dasiglucagon/.test(m.drugId || "") || /glucagon|baqsimi|gvoke|zegalogue/i.test(m.raw || ""))) {
+    add({
+      ruleId: "glucagon-missing", key: "glucagon", category: "Optimization", severity: patient.glucoseLow != null && patient.glucoseLow < 54 ? "moderate" : "info", drug: named(insulin),
+      title: "Insulin with no glucagon on the list",
+      why: `${named(insulin)} is on the discharge list and no glucagon is.${patient.glucoseLow != null && patient.glucoseLow < 70 ? ` Glucose fell to ${patient.glucoseLow} this stay.` : ""}`,
+      recommendation: "Recommend a ready-to-use glucagon (nasal 3 mg or injectable 1 mg) and teach a family member or caregiver.",
+      basis: "ADA Standards of Care 2027, recommendation 9.28: prescribe glucagon for everyone taking insulin.",
+      hideMd: true,
     });
   }
 }
@@ -12316,8 +12485,8 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
         drug: named(culprits),
         title: `Hypoglycemia (${patient.glucoseLow} mg/dL) this stay, and the doses were not lowered`,
         why: `The lowest glucose entered is ${patient.glucoseLow} mg/dL. ${culprits.map((item) => lineLabel(item)).join("; ")} ${culprits.length === 1 ? "is" : "are"} on the discharge list.`,
-        recommendation: `Recommend lowering basal insulin by about 10–20%${culprits.some((item) => hasClass(item, "sulfonylurea")) ? ", and stopping or reducing the sulfonylurea" : ""}, and a glucose check within a few days.${older ? " In older adults an A1c goal near 7.0–8.0% is often safer." : ""}`,
-        basis: "ADA Standards of Care: a glucose under 70 mg/dL should prompt a review of the regimen; reduce insulin doses after hypoglycemia.",
+        recommendation: `Recommend lowering basal insulin by about 20%${patient.glucoseLow < 54 ? " (up to 50% after a glucose under 54)" : ""}${culprits.some((item) => hasClass(item, "sulfonylurea")) ? ", and stopping or switching the sulfonylurea" : ""}, with follow-up in 1–2 weeks.${older ? " In older adults an A1c goal near 7.0–8.0% is often safer." : ""}`,
+        basis: "ADA Standards of Care 2027: review the plan after any glucose under 70 mg/dL (it gives no percentage). Annals of Internal Medicine 2024 inpatient algorithm: reduce basal insulin 20% for fasting glucose under 70 and 50% for under 54.",
         rank: 1,
       });
     }
@@ -12630,8 +12799,8 @@ function applyV84Rules({ add, patient, pta, dc, crcl, snf }) {
       drug: lineLabel(med),
       title: `${med.label} is on hold with no restart date or condition`,
       why: `${lineLabel(med)} says hold but not until when.${noted ? " The notes mention a restart plan, but it is not on the order the patient or SNF will see." : ""} A held ${anticoag ? "anticoagulant" : "medicine"} without a plan is often never restarted.`,
-      recommendation: `Write the restart date or condition on the order (for example "resume on 12/22 if no further bleeding" or "resume when creatinine is back to baseline"), and who decides.`,
-      basis: "TCP guide: Manual Hold with no plan is an omission; clarify resume, hold, or stop. SNF reference: medications on hold that will need to be resumed.",
+      recommendation: `Write the restart date or condition on the order (for example "resume on 12/22 if no further bleeding" or "resume when creatinine is back to baseline"), and who decides.${anticoag ? (/intracranial|\bich\b|subdural|subarachnoid|hemorrhagic stroke|brain bleed/i.test(patient.problems || "") ? " After intracranial bleeding, whether and when to restart is uncertain: about 4–8 weeks with atrial fibrillation, 1–2 weeks with a mechanical valve; do not assume a restart after lobar hemorrhage." : problemOn(patient, "gib") ? " After a GI bleed, restarting about 7–14 days after bleeding stops is usual (within 7 days for a lower GI bleed)." : /hip fracture|orif|arthroplasty/i.test(patient.problems || "") ? " After hip fracture surgery, restarting at 48–72 hours is usual." : "") : ""}`,
+      basis: "TCP guide: Manual Hold with no plan is an omission; clarify resume, hold, or stop. SNF reference: medications on hold that will need to be resumed. Restart timing: ACC 2026 statement and ACG 2023 (GI bleed); 2023 ACC/AHA AF guideline and AHA/ASA 2022 (intracranial hemorrhage); CHEST 2022 (after surgery).",
       rank: anticoag ? 0 : 2,
     });
   }
@@ -14820,8 +14989,8 @@ const REAL_CASES = {
     real: true,
     title: "Case M: 66F knee replacement, on tamoxifen and fluoxetine, new tramadol",
     blurb: "Elective total knee replacement. Breast cancer treated 2 years ago, on tamoxifen. Depression, anxiety and migraine. Sent home on tramadol, gabapentin and scheduled ibuprofen. 9 home medicines.",
-    teaches: ["Tramadol with fluoxetine: serotonin syndrome, seizures, and weaker pain relief", "A triptan adds little on its own, but counts once there are three serotonergic drugs", "Fluoxetine lowers tamoxifen's active form", "Opioid plus gabapentinoid plus benzodiazepine at 65 or older", "SSRI with a scheduled NSAID", "New opioid with no stop date or laxative"],
-    expect: ["ddi-serotonin", "ddi-tamoxifen-cyp2d6", "ddi-opioid-gabapentinoid", "ddi-opioid-benzo", "ddi-ssri-nsaid", "naloxone-coprescribe"],
+    teaches: ["Tramadol with fluoxetine: serotonin syndrome, seizures, and weaker pain relief", "A triptan adds little on its own, but counts once there are three serotonergic drugs", "Fluoxetine lowers tamoxifen's active form", "Opioid plus gabapentinoid plus benzodiazepine at 65 or older", "SSRI with a scheduled NSAID", "Aspirin alone for clot prevention with tamoxifen and a cancer history", "New opioid with no stop date or laxative"],
+    expect: ["ddi-serotonin", "ddi-tamoxifen-cyp2d6", "ddi-opioid-gabapentinoid", "ddi-opioid-benzo", "ddi-ssri-nsaid", "naloxone-coprescribe", "ortho-aspirin-alone"],
     patient: {
       age: 66, sex: "f", weightKg: 82, scr: 0.8, crclOverride: null, k: 4.2, mg: null, egfr: null, inr: null, na: 137,
       ef: null, sbp: 126, dbp: 72, childPugh: "", allergiesText: "Codeine: nausea", allergyClasses: [],

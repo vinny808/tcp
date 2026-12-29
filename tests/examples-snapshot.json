@@ -72,6 +72,7 @@
  ],
  "tcp-c4": [
   "bleed-stack|bleed",
+  "bridge-af-unneeded|bridge-af",
   "bridge-anticoagulant|bridge",
   "bridge-stop|enoxaparin",
   "crcl-missing|crcl",
@@ -91,6 +92,7 @@
   "dose-change|lisinopril",
   "duplicate-acid|famotidine+omeprazole",
   "duration-abx|levofloxacin",
+  "glucagon-missing|glucagon",
   "insulin-scale|insulin-glargine",
   "omission|acetaminophen",
   "omission|albuterol",
@@ -200,6 +202,7 @@
   "dose-citalopram|citalopram",
   "duplicate-acid|famotidine+omeprazole",
   "duration-abx|levofloxacin",
+  "glucagon-missing|glucagon",
   "insulin-scale|insulin-lispro",
   "omission|melatonin",
   "omission|multivitamin",
@@ -277,6 +280,7 @@
   "dm-hypo-adjust|hypoglycemia",
   "duration-abx|cephalexin",
   "duration-injectable-ac|enoxaparin",
+  "glucagon-missing|glucagon",
   "guide-ckd-sglt2|guide-ckd-sglt2",
   "insulin-scale|insulin-glargine",
   "obesity-enoxaparin|enoxaparin",
@@ -516,6 +520,7 @@
   "omission|calcium-carbonate",
   "omission|multivitamin",
   "opioid-naive-high|tramadol",
+  "ortho-aspirin-alone|ortho-aspirin",
   "pain-scale|tramadol|pain",
   "sedative-burden|gabapentin+lorazepam+tramadol",
   "three-resume-confirm|atorvastatin",
@@ -577,6 +582,7 @@
   "duplicate-sleep|temazepam+trazodone",
   "duration-abx|cephalexin",
   "duration-injectable-ac|enoxaparin",
+  "glucagon-missing|glucagon",
   "guide-af-rate|guide-af-rate",
   "guide-ckd-sglt2|guide-ckd-sglt2",
   "insulin-scale|insulin-lispro",
@@ -769,6 +775,7 @@
   "vaccines-due|vaccines"
  ],
  "tc-dm1-pump-dc": [
+  "glucagon-missing|glucagon",
   "vaccines-due|vaccines"
  ],
  "tc-vte-treated": [
