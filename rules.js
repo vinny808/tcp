@@ -7523,6 +7523,7 @@ function normPatient(p = {}) {
     weightKg: num(p.weightKg),
     scr: num(p.scr),
     crclOverride: num(p.crclOverride),
+    weightUsed: typeof p.weightUsed === "string" ? p.weightUsed : "",
     k: num(p.k),
     mg: num(p.mg),
     egfr: num(p.egfr),
@@ -7627,6 +7628,8 @@ function apixabanCriteria(patient) {
   if (patient.age != null && patient.age >= 80) reasons.push("age ≥ 80");
   if (patient.weightKg != null && patient.weightKg <= 60) reasons.push("weight ≤ 60 kg");
   if (patient.scr != null && patient.scr >= 1.5) reasons.push("SCr ≥ 1.5 mg/dL");
+  // v125 (OpenEvidence): on dialysis the creatinine criterion counts as met, even with a low post-dialysis SCr.
+  else if (/\b(?:dialysis|hemodialysis|\bhd\b|esrd|esKD|end[- ]stage renal|end[- ]stage kidney|pd\b|peritoneal dialysis)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${(patient.problemIds || []).join(" ")}`)) reasons.push("on dialysis (counts as SCr ≥ 1.5)");
   return reasons;
 }
 
@@ -7825,6 +7828,9 @@ function analyze(input = {}) {
   let crcl = patient.crclOverride != null ? patient.crclOverride : (crclCalc ? crclCalc.rounded : null);
   // v114: an SCr over 20 is a µmol/L value or a typo, so it is not used for kidney checks (the page already says so).
   if (patient.scr != null && patient.scr > 20 && patient.crclOverride == null) crcl = null;
+  // v125 (ACC/AHA 2023 via OpenEvidence): DOAC kidney dosing uses Cockcroft-Gault with actual body weight,
+  // even when the page's CrCl uses IBW or AdjBW.
+  const crclDoac = crcl == null ? null : patient.weightUsed && patient.weightUsed !== "actual" && crclCalc && crclCalc.rounded != null ? crclCalc.rounded : crcl;
   const threeWay = hosp.some((m) => !m.unparsed);
   const splitRows = compareLists(pta, dc, threeWay ? hosp : []);
   const rows = legacyRows(splitRows, pta, threeWay ? hosp : [], dc);
@@ -8405,7 +8411,9 @@ function analyze(input = {}) {
       }
     }
 
-    if (med.drugId === "rivaroxaban" && crcl != null) {
+    // v125 (ACC/AHA 2023 via OpenEvidence): DOAC kidney dosing uses Cockcroft-Gault with actual body weight.
+    if (med.drugId === "rivaroxaban" && crclDoac != null) {
+      const crcl = crclDoac;
       if (crcl < 15) {
         add({
           ruleId: "renal-doac",
@@ -9729,8 +9737,13 @@ function analyze(input = {}) {
   }
 
   if (patient.age != null && patient.age >= 65) {
+    // v125 (2023 Beers via OpenEvidence): bladder antimuscarinics are "avoid" only with dementia, delirium,
+    // or another strong anticholinergic; otherwise they are not a blanket avoid.
+    const BLADDER_AM = new Set(["oxybutynin", "tolterodine", "solifenacin", "darifenacin", "fesoterodine", "trospium", "flavoxate"]);
+    const cognitive = /\b(?:dementia|alzheimer|delirium|cognitive impairment|mci)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${(patient.problemIds || []).join(" ")}`);
     for (const med of dcMeds) {
       if (!hasClass(med, "beers")) continue;
+      if (BLADDER_AM.has(med.drugId) && !cognitive && !dcMeds.some((o) => o !== med && !BLADDER_AM.has(o.drugId) && hasClass(o, "beers") && (hasClass(o, "antihistamine") || hasClass(o, "tca") || hasClass(o, "anticholinergic") || hasClass(o, "muscle_relaxant") || /scopolamine|hyoscyamine|dicyclomine|benztropine|trihexyphenidyl|paroxetine/.test(o.drugId)))) continue;
       if (isSleepUse(med) && sleepers.length >= 2 && (hasClass(med, "benzo") || hasClass(med, "zdrug") || hasClass(med, "hypnotic"))) {
         // The duplicate-sleep flag already tells the prescriber to drop the extra sedative.
       }
@@ -9829,7 +9842,7 @@ function analyze(input = {}) {
   applyV119Abx({ add, patient, dc: dcMeds, crcl });
   applyV120Abx({ add, patient, dc: dcMeds, crcl });
   applyPaxlovidDdi({ add, dc: dcMeds });
-  applyV123Safety({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, hosp: hosp.filter((m) => !m.unparsed), crcl, flags });
+  applyV123Safety({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, hosp: hosp.filter((m) => !m.unparsed), crcl, crclDoac, flags });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -10583,8 +10596,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "124";
-const APP_RELEASED = "2026-12-29T00:30:00Z";
+const APP_VERSION = "125";
+const APP_RELEASED = "2026-12-29T01:30:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10902,7 +10915,7 @@ function applyPaxlovidDdi({ add, dc }) {
    rivaroxaban AF dosing, oseltamivir at CrCl under 10. */
 const V123_MAX = {
   levothyroxine: { daily: 0.3, note: "Levothyroxine is dosed in micrograms; over 300 mcg/day is rare. A milligram figure is usually a unit slip." },
-  warfarin: { daily: 20, note: "Warfarin doses above 15–20 mg/day are rare; confirm against the INR history." },
+  warfarin: { daily: 15, note: "Typical maintenance is 2–10 mg daily; over 15 mg/day is warfarin resistance. Confirm against the INR history. Per labeling (rev. 06/2025)." },
   ceftriaxone: { daily: 4000, note: "Usual 1–2 g daily; 2 g every 12 hours for meningitis (4 g/day maximum)." },
   haloperidol: { daily: 30, older: { age: 65, daily: 10 }, note: "In older adults use the lowest dose; avoid except for psychosis (Beers)." },
   acetaminophen: { daily: 4000, older: { age: 80, daily: 3000 }, note: "4 g/day is the labeled maximum; 3 g/day or less is advised for frail older adults, regular alcohol use, or liver disease." },
@@ -10944,16 +10957,16 @@ const V123_DDI = [
     why: "Labeled limits: simvastatin 10 mg/day with diltiazem, verapamil or dronedarone; 20 mg/day with amlodipine or ranolazine. Lovastatin 20 mg/day with diltiazem or verapamil.",
     rec: "CLARIFY: lower the statin dose, or switch to atorvastatin or rosuvastatin.",
     basis: "Per labeling — simvastatin, lovastatin." },
-  { id: "ddi-colchicine-cyp3a", a: (m) => m.drugId === "colchicine", b: (m) => V123_STRONG_3A4.has(m.drugId) || m.drugId === "cyclosporine" || V123_MOD_3A4.has(m.drugId), sev: (a, b) => (V123_MOD_3A4.has(b.drugId) ? "moderate" : "high"),
-    title: "Colchicine with a CYP3A4 or P-gp inhibitor",
-    why: "Colchicine levels rise; fatal toxicity has been reported, especially with kidney or liver impairment.",
-    rec: "CLARIFY: hold colchicine with a strong inhibitor or cyclosporine, or reduce the dose with a moderate inhibitor (labeling table). Avoid entirely with kidney or liver impairment.",
-    basis: "Per labeling — colchicine." },
+  { id: "ddi-colchicine-cyp3a", a: (m) => m.drugId === "colchicine", b: (m) => V123_STRONG_3A4.has(m.drugId) || m.drugId === "cyclosporine" || m.drugId === "ranolazine" || V123_MOD_3A4.has(m.drugId), sev: (a, b) => (V123_MOD_3A4.has(b.drugId) ? "moderate" : "high"),
+    title: "Colchicine with a CYP3A4 or P-gp inhibitor: reduce the dose",
+    why: "Colchicine levels rise; fatal toxicity has been reported. Labeled adjustments (if the inhibitor was taken in the past 14 days): strong CYP3A4 (clarithromycin, itraconazole, ketoconazole, posaconazole, voriconazole) — flare 0.6 mg then 0.3 mg 1 hour later, prophylaxis 0.3 mg daily (if 0.6 BID) or 0.3 mg every other day (if 0.6 daily); P-gp (cyclosporine, ranolazine) — flare 0.6 mg once, same prophylaxis cuts; moderate CYP3A4 (diltiazem, verapamil, fluconazole, erythromycin) — flare 1.2 mg once, prophylaxis 0.3 mg BID or 0.6 mg daily (if 0.6 BID) or 0.3 mg daily (if 0.6 daily). Contraindicated with a strong CYP3A4 or P-gp inhibitor when kidney or liver impairment is present.",
+    rec: "CLARIFY the colchicine dose from the labeled table, and repeat a flare course no sooner than 3 days. 0.6 mg capsules cannot give 0.3 mg (use tablets).",
+    basis: "Per labeling — colchicine section 2.4 (rev. 10/2022)." },
   { id: "ddi-xo-thiopurine", a: (m) => m.drugId === "allopurinol" || m.drugId === "febuxostat", b: (m) => m.drugId === "azathioprine" || m.drugId === "mercaptopurine", sev: "high",
     title: "Xanthine oxidase inhibitor with azathioprine or mercaptopurine",
     why: "Thiopurine levels rise; severe marrow suppression.",
-    rec: "CLARIFY with the prescriber: with allopurinol, reduce azathioprine or mercaptopurine to one-third to one-quarter and check CBC weekly; febuxostat is contraindicated.",
-    basis: "Per labeling — azathioprine, mercaptopurine, febuxostat." },
+    rec: "CLARIFY with the prescriber: avoid the combination for gout where possible. If allopurinol is needed, reduce azathioprine or mercaptopurine TO one-third to one-quarter of the usual dose, check CBC weekly for the first month (then twice monthly for 2 months, then monthly), and check TPMT/NUDT15 status. Febuxostat is contraindicated. If allopurinol is later stopped, the thiopurine will be underdosed.",
+    basis: "Per labeling — azathioprine (rev. 04/2025), mercaptopurine (rev. 01/2026), febuxostat; Annals of Internal Medicine 2025 gout review." },
   { id: "ddi-doac-inducer", a: (m) => hasClass(m, "doac"), b: (m) => V123_INDUCERS.has(m.drugId), sev: "high",
     title: "DOAC with a strong inducer: anticoagulant may not work",
     why: "Strong CYP3A4 and P-gp inducers lower DOAC levels and raise stroke and clot risk.",
@@ -10971,7 +10984,7 @@ const V123_DDI = [
     sev: (a, b) => (b.drugId === "fluconazole" ? "moderate" : "high"),
     title: "Transplant immunosuppressant with a CYP3A4 inhibitor or inducer",
     why: "Azoles and macrolides raise tacrolimus, cyclosporine, sirolimus and everolimus levels (toxicity); rifampin and anticonvulsant inducers lower them (rejection).",
-    rec: "CLARIFY with the transplant team: a dose change and a trough level within 3–5 days.",
+    rec: "CLARIFY with the transplant team. Labeled starting cuts: tacrolimus to about one-third with posaconazole or voriconazole; cyclosporine to about three-quarters with posaconazole and one-half with voriconazole. Fluconazole: no labeled fraction (often about 25% less, then by level). Tacrolimus trough within 1–3 days, and again when the azole stops (levels fall, rejection risk).",
     basis: "Per labeling — tacrolimus, cyclosporine, sirolimus; AST infectious diseases guidance." },
   { id: "ddi-ticagrelor-cyp3a", a: (m) => m.drugId === "ticagrelor", b: (m) => V123_STRONG_3A4.has(m.drugId) || V123_INDUCERS.has(m.drugId), sev: "high",
     title: "Ticagrelor with a strong CYP3A4 inhibitor or inducer: avoid",
@@ -10990,12 +11003,12 @@ const V123_DDI = [
     basis: "ACG guideline on GI bleeding risk; Beers 2023." },
   { id: "ddi-digoxin-level", a: (m) => m.drugId === "digoxin", b: (m) => ["amiodarone", "dronedarone", "verapamil", "clarithromycin", "itraconazole"].includes(m.drugId), sev: "moderate",
     title: "Digoxin with a drug that raises digoxin levels",
-    why: "Amiodarone roughly doubles digoxin levels; dronedarone, verapamil, clarithromycin and itraconazole also raise them.",
-    rec: "CONFIRM the digoxin dose was reduced (by 30–50% with amiodarone) and a level is planned in about 1 week.",
-    basis: "Per labeling — digoxin, amiodarone." },
+    why: "Digoxin rises about 70% with amiodarone (level), 150% with dronedarone (AUC), 50–75% with verapamil (first week), and 70% with clarithromycin (AUC). The digoxin label reduces the dose about 30–50% or changes the frequency.",
+    rec: "CONFIRM the digoxin dose: halve it with amiodarone or dronedarone (or consider stopping it), reduce 30–50% with verapamil or clarithromycin. Check a level before or at the start, then about 1 week later, and again over the following weeks with amiodarone or kidney impairment.",
+    basis: "Per labeling — digoxin (oral), amiodarone, dronedarone, verapamil, clarithromycin. IV digoxin with amiodarone: reduce 15–30%." },
 ];
 
-function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
+function applyV123Safety({ add, patient, pta, dc, hosp, crcl, crclDoac, flags }) {
   const meds = dc.filter((m) => m.drugId && !m.unparsed && !m.held);
   const has = (ruleId, keyPart) => flags.some((f) => f.ruleId === ruleId && (!keyPart || String(f.key || "").includes(keyPart)));
   // A broad card (two rate-slowing drugs, QT, serotonin) does not cover a specific pair interaction.
@@ -11029,6 +11042,24 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
       const day = (med.dayTotal != null ? med.dayTotal : med.strengthValue * (med.dosesPerDay || 1));
       if (day > 100) add({ ruleId: "max-dose", key: med.drugId, category: "Dose adjustment", severity: day > 200 ? "high" : "moderate", drug: lineLabel(med), title: `Potassium chloride ${day} mEq/day is unusually high`, why: `${lineLabel(med)}. Oral maintenance is usually 20–80 mEq/day and replacement rarely over 100 mEq/day; single oral doses over 40 mEq are poorly tolerated.`, recommendation: "CLARIFY the dose and the potassium level it is based on. Check potassium within 1–3 days.", basis: "Per labeling — potassium chloride extended-release.", rank: 1 });
     }
+  }
+
+  // v125 (potassium chloride labels): no more than 40 mEq in one dose of any product, 20 mEq per dose for some ER tablets.
+  for (const med of meds.filter((m) => m.drugId === "potassium-chloride" && /meq/i.test(m.strengthUnit || "") && m.strengthValue != null)) {
+    if (med.strengthValue > 40) add({ ruleId: "max-dose-single", key: med.drugId, category: "Dose adjustment", severity: "high", drug: lineLabel(med), title: `Potassium chloride ${med.strengthValue} mEq in one dose`, why: `${lineLabel(med)}. Labeling limits a single oral dose to 40 mEq (20 mEq for some extended-release tablets); larger doses cause GI injury and rebound hyperkalemia.`, recommendation: "CLARIFY: split into doses of 20–40 mEq. Use a lower total with CKD or with an ACE inhibitor, ARB or potassium-sparing diuretic.", basis: "Per labeling — potassium chloride oral solution and ER tablets (section 2.2).", rank: 1 });
+    else if (med.strengthValue > 20 && /\b(?:er|ext\w*|tab\w*|k-?dur|klor-?con m)\b/i.test(med.raw || "")) add({ ruleId: "max-dose-single", key: med.drugId, category: "Dose adjustment", severity: "info", drug: lineLabel(med), title: `Potassium chloride ${med.strengthValue} mEq per tablet dose`, why: "Some extended-release tablet labels limit a single dose to 20 mEq.", recommendation: "CONFIRM the product allows this per-dose amount, or split the dose.", basis: "Per labeling — potassium chloride ER tablets (section 2.2).", rank: 3 });
+  }
+  // v125: warfarin above 10 mg/day is unusual (over 15 is "warfarin resistance"); a new start is usually 2–5 mg.
+  for (const med of meds.filter((m) => m.drugId === "warfarin" && m.strengthValue != null && m.strengthUnit === "mg")) {
+    const day = med.dayTotal != null ? med.dayTotal : med.strengthValue * (med.dosesPerDay || 1);
+    const isNew = !pta.some((m) => m.drugId === "warfarin");
+    if (day > 10 && day <= 15 && !flags.some((f) => f.key === "warfarin" && /max-dose/.test(f.ruleId))) add({ ruleId: "warfarin-high", key: "warfarin", category: "Dose adjustment", severity: "moderate", drug: lineLabel(med), title: `Warfarin ${day} mg/day is above the usual 2–10 mg`, why: "Typical maintenance is 2–10 mg daily; needs above 15 mg/day define warfarin resistance.", recommendation: "CONFIRM against the INR history.", basis: "Per labeling — warfarin (rev. 06/2025).", rank: 2 });
+    else if (isNew && day > 5 && day <= 10) add({ ruleId: "warfarin-high", key: "warfarin", category: "Dose adjustment", severity: "info", drug: lineLabel(med), title: `New warfarin at ${day} mg/day`, why: "The usual starting dose is 2–5 mg daily (lower in older or frail patients).", recommendation: "CONFIRM the starting dose and the INR check date.", basis: "Per labeling — warfarin (rev. 06/2025).", rank: 3 });
+  }
+  for (const med of meds.filter((m) => m.drugId === "levothyroxine" && m.strengthValue != null)) {
+    const mcg = med.strengthUnit === "mcg" ? med.strengthValue : med.strengthUnit === "mg" ? med.strengthValue * 1000 : null;
+    const day = mcg != null ? mcg * (med.dosesPerDay || 1) : null;
+    if (day != null && day > 200 && day <= 300) add({ ruleId: "levothyroxine-high", key: "levothyroxine", category: "Dose adjustment", severity: "info", drug: lineLabel(med), title: `Levothyroxine ${day} mcg/day`, why: "Labeling: more than 200 mcg/day is seldom needed; a poor response at high doses suggests nonadherence, malabsorption or an interaction (calcium, iron, PPI, binders).", recommendation: "CONFIRM the dose and the TSH it is based on.", basis: "Per labeling — levothyroxine.", rank: 3 });
   }
 
   // 3. Opioid load: MME and opioid-naive high doses.
@@ -11081,7 +11112,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
     if (pta.some((m) => m.drugId === d.drugId)) continue;
     const h = pta.find((m) => hasClass(m, "insulin") && insulinType(m) && insulinType(d) && insulinType(m) !== insulinType(d) && !meds.some((x) => x.drugId === m.drugId) && (m.drugId === "insulin-regular-u500" || d.drugId === "insulin-regular-u500" || hasClass(m, "premix_insulin") || hasClass(d, "premix_insulin")));
     if (!h) continue;
-    add({ ruleId: "insulin-product-change", key: `${h.drugId}+${d.drugId}`, category: "Dose adjustment", severity: "high", drug: `${lineLabel(h)} → ${lineLabel(d)}`, title: `Insulin changed from ${insulinType(h)} to ${insulinType(d)}`, why: `Home: ${lineLabel(h)}. Discharge: ${lineLabel(d)}. ${h.drugId === "insulin-regular-u500" || d.drugId === "insulin-regular-u500" ? "U-500 is five times as concentrated as U-100; the same number of units is not the same dose." : "A premixed insulin contains basal and mealtime insulin; a rapid-acting insulin alone is not a substitute."}`, recommendation: "CLARIFY the intended insulin product and units, and give the patient and SNF matching pen or vial instructions.", basis: "ISMP high-alert medications: insulin product and concentration errors.", rank: 0 });
+    add({ ruleId: "insulin-product-change", key: `${h.drugId}+${d.drugId}`, category: "Dose adjustment", severity: "high", drug: `${lineLabel(h)} → ${lineLabel(d)}`, title: `Insulin changed from ${insulinType(h)} to ${insulinType(d)}`, why: `Home: ${lineLabel(h)}. Discharge: ${lineLabel(d)}. ${h.drugId === "insulin-regular-u500" || d.drugId === "insulin-regular-u500" ? "One unit of U-500 equals one unit of U-100 in one-fifth the volume, but they are not interchangeable: U-500 also covers basal needs, so regular U-100 alone leaves a basal gap, and syringe or pen mix-ups cause 5-fold errors. In hospital, needs often fall 50% or more." : "A premixed insulin contains basal and mealtime insulin; a rapid-acting insulin alone is not a substitute."}`, recommendation: "CLARIFY the intended insulin product and units, and give the patient and SNF matching pen or vial instructions.", basis: "ISMP high-alert medications: insulin product and concentration errors.", rank: 0 });
   }
 
   // 5. Beers additions (age 65+): scheduled NSAIDs, doxepin over 6 mg, new aspirin for primary prevention.
@@ -11118,9 +11149,11 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   }
 
   // 7. Rivaroxaban for atrial fibrillation: 20 mg with CrCl over 50, 15 mg at 15–50.
+  const crclAll = crcl;
   const af = /\b(?:af|afib|a-?fib|atrial fib\w*|nvaf)\b/i.test(`${patient.problems || ""} ${patient.problemOther || ""} ${(patient.problemIds || []).join(" ")}`);
   for (const med of meds.filter((m) => m.drugId === "rivaroxaban" && (m.dosesPerDay === 1 || m.frequencyCode === "daily") && m.strengthValue != null)) {
     const afLine = af || /\b(?:af|afib|atrial)\b/i.test(`${med.raw} ${med.indication}`);
+    const crcl = crclDoac != null ? crclDoac : crclAll;
     if (!afLine || crcl == null) continue;
     // v124 (Xarelto label rev. 09/2026): AF = 20 mg at CrCl over 50, 15 mg at 50 or less with no lower cutoff.
     const want = crcl > 50 ? 20 : 15;
