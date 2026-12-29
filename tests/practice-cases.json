@@ -3058,5 +3058,195 @@
    "monitor-sodium"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N124 v128 Toujeo to Lantus at the same units is flagged",
+  "source": "v128 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "Toujeo 50 units nightly"
+  ],
+  "dc": [
+   "insulin glargine (Lantus) 50 units nightly"
+  ],
+  "mustInclude": [
+   "insulin-glargine-conc"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N125 v128 metformin after a cardiac cath is flagged",
+  "source": "v128 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "NSTEMI s/p cardiac cath with contrast",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.6
+  },
+  "pta": [],
+  "dc": [
+   "metformin 1000 mg BID"
+  ],
+  "mustInclude": [
+   "metformin-contrast"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N126 v128 lithium with a loop diuretic is flagged",
+  "source": "v128 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "lithium 300 mg BID"
+  ],
+  "dc": [
+   "lithium 300 mg BID",
+   "furosemide 40 mg daily"
+  ],
+  "mustInclude": [
+   "ddi-lithium"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N127 v128 lithium at CrCl under 30 is flagged",
+  "source": "v128 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 3.0
+  },
+  "pta": [
+   "lithium 300 mg BID"
+  ],
+  "dc": [
+   "lithium 300 mg BID"
+  ],
+  "mustInclude": [
+   "renal-lithium"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N128 v128 denosumab at CrCl under 30 is flagged",
+  "source": "v128 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "f",
+   "weightKg": 80,
+   "scr": 2.8
+  },
+  "pta": [],
+  "dc": [
+   "denosumab 60 mg subQ every 6 months"
+  ],
+  "mustInclude": [
+   "renal-denosumab"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N129 v128 methotrexate with an NSAID is flagged",
+  "source": "v128 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "methotrexate 15 mg weekly"
+  ],
+  "dc": [
+   "methotrexate 15 mg weekly",
+   "ibuprofen 400 mg TID"
+  ],
+  "mustInclude": [
+   "ddi-mtx-nsaid"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N130 v128 treatment enoxaparin in severe obesity asks for review, prevention dose does not double up",
+  "source": "v128 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 160,
+   "scr": 1.0,
+   "heightCm": 175
+  },
+  "pta": [],
+  "dc": [
+   "enoxaparin 160 mg subQ q12h"
+  ],
+  "mustInclude": [
+   "enox-obesity"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N131 v128 enoxaparin 40 mg daily in obesity keeps one card",
+  "source": "v128 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 140,
+   "scr": 1.0,
+   "heightCm": 170
+  },
+  "pta": [],
+  "dc": [
+   "enoxaparin 40 mg subQ daily"
+  ],
+  "mustInclude": [
+   "obesity-enoxaparin"
+  ],
+  "mustExclude": [
+   "enox-obesity"
+  ]
  }
 ]
