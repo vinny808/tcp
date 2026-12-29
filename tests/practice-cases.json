@@ -3248,5 +3248,240 @@
   "mustExclude": [
    "enox-obesity"
   ]
+ },
+ {
+  "name": "N132 v129 aspirin alone after hip fracture with prior DVT is flagged",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "Right hip fracture s/p ORIF\nHistory of DVT",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "aspirin 81 mg BID for 30 days"
+  ],
+  "mustInclude": [
+   "ortho-aspirin-alone"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N133 v129 aspirin after elective hip replacement in a standard-risk patient is accepted",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "Left total hip arthroplasty",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "aspirin 81 mg daily for 35 days"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "ortho-aspirin-alone"
+  ]
+ },
+ {
+  "name": "N134 v129 apixaban lead-in restarted in full after 4 hospital days is flagged",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "Acute PE",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "apixaban 10 mg BID for 7 days then 5 mg BID"
+  ],
+  "mustInclude": [
+   "doac-leadin-restart"
+  ],
+  "mustExclude": [],
+  "hosp": [
+   "apixaban 10 mg BID, start 12/26/2026"
+  ]
+ },
+ {
+  "name": "N135 v129 apixaban lead-in with the remaining days is accepted",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "Acute PE",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "apixaban 10 mg BID for 3 days then 5 mg BID"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "doac-leadin-restart"
+  ],
+  "hosp": [
+   "apixaban 10 mg BID, start 12/26/2026"
+  ]
+ },
+ {
+  "name": "N136 v129 DAPT after TIA with no stop date is flagged; with 21 days it is not",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "TIA",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "aspirin 81 mg daily",
+   "clopidogrel 75 mg daily"
+  ],
+  "mustInclude": [
+   "dapt-no-stop"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N137 v129 DAPT after TIA with a 21-day stop is accepted",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "TIA",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "aspirin 81 mg daily",
+   "clopidogrel 75 mg daily for 21 days"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "dapt-no-stop"
+  ]
+ },
+ {
+  "name": "N138 v129 no beta-blocker prompt after MI with EF 55",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "NSTEMI 12/26/2026",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0,
+   "ef": 55
+  },
+  "pta": [],
+  "dc": [
+   "atorvastatin 80 mg nightly",
+   "aspirin 81 mg daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "guide-cad-bb"
+  ]
+ },
+ {
+  "name": "N139 v129 prasugrel with apixaban is flagged",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "Atrial fibrillation\nNSTEMI s/p PCI",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "apixaban 5 mg BID",
+   "prasugrel 10 mg daily"
+  ],
+  "mustInclude": [
+   "ddi-prasugrel-anticoag"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N140 v129 long-term opioid raised above the home dose is flagged",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "oxycodone 5 mg q6h"
+  ],
+  "dc": [
+   "oxycodone 10 mg q6h"
+  ],
+  "mustInclude": [
+   "opioid-above-baseline"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N141 v129 insulin without glucagon gets a prompt",
+  "source": "v129 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 72,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1.0
+  },
+  "pta": [
+   "insulin glargine 30 units nightly"
+  ],
+  "dc": [
+   "insulin glargine 30 units nightly"
+  ],
+  "mustInclude": [
+   "glucagon-missing"
+  ],
+  "mustExclude": []
  }
 ]
