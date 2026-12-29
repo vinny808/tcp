@@ -938,7 +938,7 @@ const RENAL_NOTES = {
   "amoxicillin-clavulanate": { rule: true, note: "Follow the amoxicillin renal interval. Do not use 875 mg tablets when CrCl is under 30. Per labeling." },
   fluconazole: { rule: false, note: "After the loading dose, give about half when CrCl is ≤ 50. Per labeling." },
   dofetilide: { rule: true, note: "Cockcroft-Gault uses actual body weight, not ideal or adjusted weight. Contraindicated under CrCl 20, and with verapamil, cimetidine, trimethoprim, ketoconazole, hydrochlorothiazide, megestrol, prochlorperazine, or dolutegravir. Per labeling." },
-  lithium: { rule: false, note: "Cleared by the kidney. Hold and check a level if CrCl falls." },
+  lithium: { rule: true, note: "Not recommended at CrCl under 30; start lower and titrate slowly at 30–89. Per labeling." },
   lisinopril: { rule: true, daily: 80, renal: [{ below: 31, daily: 40 }], note: "Heart failure max 40 mg/day. CrCl 30 or under: start 5 mg; under 10 or dialysis: start 2.5 mg." },
   enalapril: { rule: true, note: "Renally cleared. Start lower when CrCl is ≤ 30. Per labeling." },
   ramipril: { rule: true, note: "Renally cleared. Start 1.25 mg when CrCl is under 40. Per labeling." },
@@ -3346,7 +3346,8 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
 
   const lithium = dcMeds.filter((med) => med.drugId === "lithium");
   if (lithium.length) {
-    const partners = dcMeds.filter((med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "nsaid") || hasClass(med, "thiazide"));
+    // v128 (OpenEvidence; Beers 2023, lithium label 11/2022): loop diuretics and ARNIs count too.
+    const partners = dcMeds.filter((med) => hasClass(med, "acei") || hasClass(med, "arb") || hasClass(med, "arni") || hasClass(med, "nsaid") || hasClass(med, "thiazide") || hasClass(med, "loop"));
     if (partners.length) {
       add({
         ruleId: "ddi-lithium",
@@ -3355,9 +3356,9 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
         severity: "high",
         drug: `${lithium[0].label} + ${partners.map((med) => med.label).join(", ")}`,
         title: "Lithium with a drug that can raise the level",
-        why: `${names(lithium)} with ${names(partners)}. ACE inhibitors, ARBs, NSAIDs, and thiazides reduce lithium clearance.`,
-        recommendation: "CLARIFY a lithium level and who checks the next one. Do not change the lithium milligrams from this rule.",
-        basis: "Per labeling — lithium levels rise with ACE inhibitors, ARBs, NSAIDs, and thiazide diuretics. The new dose, if any, depends on the level.",
+        why: `${names(lithium)} with ${names(partners)}. ACE inhibitors, ARBs, sacubitril/valsartan, NSAIDs, thiazides and loop diuretics reduce lithium clearance.`,
+        recommendation: "CLARIFY a lithium level and who checks the next one: a 12-hour trough 5–7 days after any start, stop or dose change of the interacting drug, repeated at 2–4 weeks. ACE inhibitor or ARB toxicity can be delayed, so watch for about 2 months. Do not change the lithium milligrams from this rule.",
+        basis: "Per labeling — lithium (rev. 11/2022): levels rise with ACE inhibitors, ARBs, NSAIDs and thiazides; 2023 Beers: avoid lithium with ACE inhibitors, ARBs, ARNIs or loop diuretics, and monitor levels. The label gives no fixed interval; 5–7 days is a practical rule.",
       });
     }
   }
@@ -3698,6 +3699,8 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
     const ckd = (crcl != null && crcl < 30) || /\bckd\b|chronic kidney/i.test(patient.problems || "");
     for (const med of su) {
       const avoid = med.drugId === "glyburide" || med.drugId === "glimepiride";
+      // v128 (OpenEvidence; Endocrine Society 2019): glyburide avoid under eGFR 60; glimepiride caution under 60, do not use under 30; glipizide caution under 30.
+      const kidneyLine = crcl == null ? "" : /glyburide/.test(med.drugId) && crcl < 60 ? ` Glyburide should be avoided when eGFR is under 60 (CrCl ${crcl}).` : med.drugId === "glimepiride" && crcl < 30 ? ` Glimepiride should not be used when eGFR is under 30 (CrCl ${crcl}).` : med.drugId === "glimepiride" && crcl < 60 ? ` Glimepiride needs caution when eGFR is under 60 (CrCl ${crcl}); the label starts at 1 mg daily.` : /glipizide/.test(med.drugId) && crcl < 30 ? ` Glipizide needs caution when eGFR is under 30 (CrCl ${crcl}); the label starts older adults at 2.5 mg.` : "";
       add({
         ruleId: "su-older",
         key: med.drugId,
@@ -3705,11 +3708,11 @@ function addV8Clinical({ add, patient, dcMeds, crcl, rows }) {
         severity: avoid || ckd ? "high" : "moderate",
         drug: lineLabel(med),
         title: avoid ? `${med.label} is a higher-risk sulfonylurea after 65` : `${med.label} and hypoglycemia risk after 65`,
-        why: `${lineLabel(med)} in an adult ${patient.age} years old.${ckd ? " Kidney function is low, which prolongs sulfonylurea effect." : ""}`,
+        why: `${lineLabel(med)} in an adult ${patient.age} years old.${ckd ? " Kidney function is low, which prolongs sulfonylurea effect." : ""}${kidneyLine}`,
         recommendation: avoid
           ? "CLARIFY stopping glyburide or glimepiride. Beers lists them as drugs to avoid in older adults."
           : "CLARIFY hypoglycemia risk. Glipizide is the sulfonylurea Beers prefers, and it still needs caution when kidneys are impaired.",
-        basis: "AGS Beers Criteria — avoid glyburide and glimepiride in older adults. Glipizide is preferred but hypoglycemia risk rises with age and low kidney function. No dose is assigned here.",
+        basis: "2023 AGS Beers Criteria — avoid sulfonylureas as first- or second-line therapy; if one is needed, prefer glipizide over glyburide or glimepiride. Endocrine Society 2019 (older adults) for the kidney cutoffs. No dose is assigned here.",
       });
     }
   }
@@ -7527,6 +7530,7 @@ function normPatient(p = {}) {
     scr: num(p.scr),
     crclOverride: num(p.crclOverride),
     weightUsed: typeof p.weightUsed === "string" ? p.weightUsed : "",
+    heightCm: num(p.heightCm),
     k: num(p.k),
     mg: num(p.mg),
     egfr: num(p.egfr),
@@ -8891,7 +8895,8 @@ function analyze(input = {}) {
       ruleId: "ddi-mra-k",
       key: "mra",
       category: "DDI",
-      severity: highK || (crcl != null && crcl <= 30) ? "high" : "moderate",
+      // v128 (OpenEvidence): an MRA with an ACE inhibitor, ARB or ARNI plus a potassium supplement is high.
+      severity: highK || (crcl != null && crcl <= 30) || (kcl.length && dcMeds.some((m) => hasClass(m, "acei") || hasClass(m, "arb") || hasClass(m, "arni"))) ? "high" : "moderate",
       drug: `${mras.map((m) => m.label).join(", ")}${kcl.length ? " + " + kcl.map((m) => m.label).join(", ") : ""}`,
       title: highK
         ? `MRA with potassium ${patient.k}`
@@ -8899,8 +8904,8 @@ function analyze(input = {}) {
       why: `${mras.map((m) => lineLabel(m)).join("; ")} is ordered${kcl.length ? ` with ${kcl.map((m) => lineLabel(m)).join("; ")}` : ""}. ${patient.k != null ? `Potassium on the panel is ${patient.k} mEq/L.` : "Potassium was not entered."} ${crcl != null ? `CrCl used is ${crcl} mL/min.` : "CrCl was not available."} Spironolactone labeling contraindicates use when potassium is above 5.0 mEq/L, and heart-failure use is avoided when renal function is very low.${patient.k != null && patient.k >= 6 ? " Potassium is 6.0 or higher: treat this as severe hyperkalemia." : patient.k != null && patient.k >= 5.5 ? " Potassium is 5.5 or higher: hold the MRA and any potassium supplement the same day." : ""}`,
       recommendation: highK
         ? "Stop the potassium supplement. Do not start or continue the MRA at this potassium without a same-day prescriber decision. Order follow-up potassium and creatinine, and write hold instructions (for example hold if K is above 5.0 or if creatinine jumps)."
-        : "Check a current potassium and creatinine. If the MRA stays, stop routine potassium chloride unless K is low, and name the follow-up lab date.",
-      basis: "Per labeling — spironolactone is contraindicated when serum potassium is > 5.0 mEq/L. TCP guide: MRA plus KCl means check K and SCr and arrange follow-up labs.",
+        : "Check a current potassium and creatinine. If the MRA stays, stop routine potassium chloride unless K is low, and write the follow-up labs: potassium and creatinine at about 1 week and 4 weeks, then every 6 months (add a 3-day check for high-risk patients).",
+      basis: "2022 AHA/ACC/HFSA heart failure guideline: start an MRA only at eGFR over 30 and K under 5.0; recheck K and creatinine at 1 week, 4 weeks, then every 6 months; stop if K cannot stay under 5.5. Per labeling — eplerenone is contraindicated at K over 5.5 or CrCl 30 or under.",
       rank: 0,
     });
   }
@@ -9849,6 +9854,7 @@ function analyze(input = {}) {
   applyPaxlovidDdi({ add, dc: dcMeds });
   applyV123Safety({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, hosp: hosp.filter((m) => !m.unparsed), crcl, crclDoac, flags });
   applyV126({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, crcl, flags });
+  applyV128({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, crcl, flags });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -10605,8 +10611,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "127";
-const APP_RELEASED = "2026-12-29T03:30:00Z";
+const APP_VERSION = "128";
+const APP_RELEASED = "2026-12-29T04:00:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11139,6 +11145,174 @@ function applyV126({ add, patient, pta, dc, crcl, flags }) {
       why: `${named(cns)}. Three or more CNS-active drugs together raise the risk of falls and fractures.`,
       recommendation: "CONSIDER which one can stop or be reduced, starting with the weakest indication.",
       basis: "2023 AGS Beers Criteria: avoid three or more CNS-active drugs (antiepileptics, antidepressants, antipsychotics, benzodiazepines, Z-drugs, opioids, gabapentinoids).",
+    });
+  }
+}
+
+/** v128 (OpenEvidence batch 4): glargine U-300 switches, metformin with contrast, levetiracetam BSA, lithium, enoxaparin in obesity,
+    denosumab, methotrexate with NSAIDs or PPIs, new MRA at low kidney function. */
+function applyV128({ add, patient, pta, dc, crcl, flags }) {
+  const named = (list) => [...new Map(list.map((m) => [m.drugId, m.label])).values()].join(", ");
+  const isNew = (med) => !pta.some((p) => p.drugId && p.drugId === med.drugId);
+  const kg = Number(patient.weightKg) > 0 ? Number(patient.weightKg) : null;
+  const cm = Number(patient.heightCm) > 0 ? Number(patient.heightCm) : null;
+  const bmi = kg && cm ? kg / ((cm / 100) * (cm / 100)) : null;
+  const egfr = patient.egfr != null ? patient.egfr : crcl;
+  const context = `${patient.problems || ""} ${patient.monitoringNotes || ""}`;
+
+  // 1. Toujeo (U-300) <-> U-100 glargine.
+  const u300 = (m) => /toujeo|u-?\s*300|300\s*units?\s*\/\s*ml/i.test(m.raw || "");
+  const units = (m) => (m.strengthValue != null && /unit/i.test(m.strengthUnit || "units") ? m.strengthValue * (m.dosesPerDay && m.dosesPerDay > 1 ? m.dosesPerDay : 1) : null);
+  const homeG = pta.find((m) => m.drugId === "insulin-glargine" && !m.held);
+  const dcG = dc.find((m) => m.drugId === "insulin-glargine");
+  if (homeG && dcG && u300(homeG) !== u300(dcG)) {
+    const hu = units(homeG), du = units(dcG);
+    const ratio = hu && du ? du / hu : null;
+    const fromToujeo = u300(homeG);
+    const oneToOne = fromToujeo && ratio != null && ratio > 0.9;
+    add({
+      ruleId: "insulin-glargine-conc", key: "insulin-glargine", category: "Dose adjustment", severity: oneToOne ? "high" : "moderate",
+      drug: `${lineLabel(homeG)} → ${lineLabel(dcG)}`,
+      title: fromToujeo ? "Toujeo (U-300) changed to U-100 glargine" : "U-100 glargine changed to Toujeo (U-300)",
+      why: fromToujeo
+        ? `Home: ${lineLabel(homeG)}. Discharge: ${lineLabel(dcG)}. The Lantus label starts at 80% of the Toujeo dose${hu ? ` (about ${Math.round(hu * 0.8)} units)` : ""}.${oneToOne ? " The units were carried over unchanged, which risks hypoglycemia." : ""}`
+        : `Home: ${lineLabel(homeG)}. Discharge: ${lineLabel(dcG)}. The Toujeo label starts at the same units; most patients later need about 10–15% more.`,
+      recommendation: fromToujeo ? "CLARIFY the units (80% of the Toujeo dose) and that the patient has the matching pen." : "CONFIRM the switch is intended, keep the same units to start, and give new pen teaching: the pens are not interchangeable.",
+      basis: "Per labeling — Lantus (rev. 11/2026) section 2.4 and Toujeo (rev. 05/2025) section 2.4; ADA Standards of Care 2027.",
+    });
+    // A 20% cut on this switch is the label dose, not an unexplained change.
+    if (fromToujeo && ratio != null && ratio >= 0.72 && ratio <= 0.88) {
+      for (let i = flags.length - 1; i >= 0; i--) if (/^(?:dose-change|freq-change|dose-changed)/.test(flags[i].ruleId) && flags[i].key === "insulin-glargine") flags.splice(i, 1);
+    }
+  }
+
+  // 2. Metformin around iodinated contrast.
+  const metformin = dc.filter((m) => hasClass(m, "metformin") || m.drugId === "metformin");
+  if (metformin.length && /\bcontrast\b|angiogra|cardiac cath|\bpci\b|\bcta\b|ct with/i.test(context)) {
+    const aki = problemOn(patient, "aki");
+    const low = (egfr != null && egfr < 30) || aki;
+    const arterial = /angiogra|cardiac cath|\bpci\b|intra-?arterial/i.test(context);
+    if (low || arterial || (egfr != null && egfr < 60)) {
+      add({
+        ruleId: "metformin-contrast", key: "metformin", category: "Monitoring", severity: low ? "high" : arterial ? "moderate" : "info",
+        drug: named(metformin),
+        title: "Metformin after iodinated contrast",
+        why: `${named(metformin)} is on the discharge list and contrast is mentioned.${egfr != null ? ` eGFR or CrCl ${egfr}.` : ""}${aki ? " AKI is listed." : ""} ${low ? "With eGFR under 30 or AKI, both ACR and the label say to hold." : arterial ? "The label says to hold for intra-arterial contrast." : "At eGFR 30–60 the label says to hold at or before the scan; ACR 2025 does not for IV contrast without AKI. Follow local policy."}`,
+        recommendation: "CONFIRM the plan: if held, restart at 48 hours only after kidney function is rechecked and stable; do not restart while eGFR is under 30.",
+        basis: "Per labeling — metformin (rev. 11/2026); ACR Manual on Contrast Media 2025; KDIGO 2024.",
+      });
+    }
+  }
+
+  // 3. Levetiracetam: the label bands use CrCl normalized to 1.73 m2.
+  const lev = dc.filter((m) => m.drugId === "levetiracetam");
+  if (lev.length && crcl != null && kg && cm) {
+    const bsa = Math.sqrt((kg * cm) / 3600);
+    const norm = Math.round((crcl * 1.73) / bsa);
+    const band = (v) => (v >= 80 ? 3000 : v >= 50 ? 2000 : v >= 30 ? 1500 : 1000);
+    const total = lev.reduce((sum, m) => sum + (m.strengthUnit === "mg" && m.strengthValue != null ? m.strengthValue * (m.dosesPerDay || 1) : 0), 0);
+    if (band(norm) !== band(crcl) && total > Math.min(band(norm), band(crcl))) {
+      add({
+        ruleId: "renal-levetiracetam-bsa", key: "levetiracetam", category: "Renal", severity: "info", drug: named(lev),
+        title: `Levetiracetam: kidney band differs once CrCl is adjusted for body size`,
+        why: `CrCl is ${crcl} mL/min; adjusted to body surface area ${bsa.toFixed(2)} m² it is ${norm} mL/min/1.73 m², which the label uses. Maximum ${band(crcl).toLocaleString("en-US")} mg/day on the plain value, ${band(norm).toLocaleString("en-US")} mg/day on the adjusted one. The order totals ${total.toLocaleString("en-US")} mg/day.`,
+        recommendation: "CONFIRM which value the prescriber wants. In large patients the adjusted value can under-dose, because clearance follows absolute kidney function.",
+        basis: "Per labeling — Keppra (rev. 11/2026) section 2.5: CrCl adjusted for body surface area.",
+      });
+    }
+  }
+
+  // 4. Lithium: kidney function and SGLT2 inhibitors.
+  for (const med of dc.filter((m) => m.drugId === "lithium")) {
+    if (crcl != null && crcl < 30) {
+      add({
+        ruleId: "renal-lithium", key: "lithium", category: "Renal", severity: "high", drug: lineLabel(med),
+        title: `Lithium at CrCl ${crcl}: not recommended`,
+        why: "The label does not recommend lithium when CrCl is under 30, and starts lower with slow titration at 30–89.",
+        recommendation: "CLARIFY with the prescriber and psychiatry: check a level now and decide whether lithium continues.",
+        basis: "Per labeling — lithium carbonate (rev. 11/2022).",
+      });
+    }
+    const sglt = dc.filter((m) => hasClass(m, "sglt2"));
+    if (sglt.some(isNew) || (sglt.length && isNew(med))) {
+      add({
+        ruleId: "ddi-lithium-sglt2", key: "lithium-sglt2", category: "DDI", severity: "moderate", drug: `${med.label} + ${named(sglt)}`,
+        title: "Lithium with an SGLT2 inhibitor: the level may fall",
+        why: `${named(sglt)} can lower lithium levels, so the risk is loss of effect, with a rise again if the SGLT2 inhibitor stops.`,
+        recommendation: "Write a lithium level 5–7 days after the change and again at 2–4 weeks.",
+        basis: "Per labeling — lithium carbonate (rev. 11/2022): SGLT2 inhibitors may decrease serum lithium.",
+      });
+    }
+  }
+
+  // 5. Enoxaparin in severe obesity: review, no fixed cap.
+  for (const med of dc.filter((m) => m.drugId === "enoxaparin")) {
+    const obese = (bmi != null && bmi >= 40) || (kg != null && kg > 150);
+    if (!obese || med.strengthValue == null) continue;
+    // Prevention doses already have their own obesity card.
+    if (!(med.strengthValue >= 60 || (med.dosesPerDay === 2 && med.strengthValue > 40))) continue;
+    const daily = med.strengthValue * (med.dosesPerDay || 1);
+    const treatment = med.strengthValue >= 60 || (med.dosesPerDay === 2 && med.strengthValue > 40);
+    const onceDaily15 = treatment && (med.dosesPerDay || 1) === 1 && kg && med.strengthValue / kg > 1.25;
+    add({
+      ruleId: "enox-obesity", key: "enoxaparin-obesity", category: "Dose adjustment", severity: onceDaily15 ? "moderate" : "info", drug: lineLabel(med),
+      title: `Enoxaparin at ${bmi != null ? `BMI ${Math.round(bmi)}` : `${kg} kg`}: review the dose`,
+      why: treatment
+        ? `${lineLabel(med)} (${daily} mg/day, ${kg ? (med.strengthValue / kg).toFixed(2) : "?"} mg/kg per dose). Guidance differs: ASH 2018 uses actual body weight with no maximum; a 2024 review uses 0.75–0.85 mg/kg every 12 hours at BMI 40 or more.${onceDaily15 ? " Once-daily 1.5 mg/kg is not advised in severe obesity." : ""}`
+        : `${lineLabel(med)}. At BMI 40 or more, 40 mg twice daily is commonly used for prevention (off-label), and 60 mg twice daily at BMI 50 or more, when CrCl is 30 or more.`,
+      recommendation: `CONFIRM the dose with the prescriber; do not apply a fixed cap.${treatment ? " Consider a peak anti-Xa level about 4 hours after the third dose or later (target 0.6–1.0 IU/mL for twice-daily dosing)." : ""}`,
+      basis: "ASH 2018 VTE guideline; J Thromb Thrombolysis 2024 review; 2026 AHA/ACC pulmonary embolism guideline; enoxaparin labeling.",
+    });
+  }
+
+  // 6. Denosumab at low kidney function.
+  for (const med of dc.filter((m) => m.drugId === "denosumab")) {
+    if (egfr != null && egfr < 30) {
+      const cal = dc.some((m) => /calcium|vitamin-d|cholecalciferol|ergocalciferol|calcitriol/.test(m.drugId || ""));
+      add({
+        ruleId: "renal-denosumab", key: "denosumab", category: "Renal", severity: "high", drug: lineLabel(med),
+        title: `Denosumab at eGFR or CrCl ${egfr}: severe hypocalcemia risk`,
+        why: `The boxed warning covers severe hypocalcemia when eGFR is under 30, including dialysis.${cal ? "" : " No calcium or vitamin D is on the list."}`,
+        recommendation: "CONFIRM calcium was checked and corrected before the dose, that calcium and vitamin D continue, and when the next dose is due: a dose more than 7 months after the last one risks rebound vertebral fractures.",
+        basis: "Per labeling — Prolia boxed warning (severe hypocalcemia in advanced CKD).",
+      });
+    }
+  }
+
+  // 7. Methotrexate with an NSAID or PPI (weekly low-dose).
+  const mtx = dc.filter((m) => m.drugId === "methotrexate");
+  if (mtx.length) {
+    const nsaids = dc.filter((m) => hasClass(m, "nsaid") && m.drugId !== "aspirin");
+    if (nsaids.length) {
+      add({
+        ruleId: "ddi-mtx-nsaid", key: "mtx-nsaid", category: "DDI", severity: crcl != null && crcl < 60 ? "high" : "moderate", drug: `Methotrexate + ${named(nsaids)}`,
+        title: "Methotrexate with an NSAID",
+        why: `${named(nsaids)} can reduce methotrexate clearance${crcl != null && crcl < 60 ? `, and CrCl is ${crcl}` : ""}.`,
+        recommendation: "CONFIRM kidney function and a blood count plan, or use acetaminophen.",
+        basis: "Per labeling — methotrexate (rev. 05/2026).",
+      });
+    }
+    const ppis = dc.filter((m) => hasClass(m, "ppi"));
+    if (ppis.some(isNew)) {
+      add({
+        ruleId: "ddi-mtx-ppi", key: "mtx-ppi", category: "DDI", severity: "info", drug: `Methotrexate + ${named(ppis)}`,
+        title: "Methotrexate with a new PPI",
+        why: "PPIs can slow methotrexate clearance. The effect matters mostly at high doses.",
+        recommendation: "No change needed at weekly low doses; mention it if counts fall.",
+        basis: "Per labeling — methotrexate (rev. 05/2026).",
+      });
+    }
+  }
+
+  // 8. New MRA at CrCl 31–50: lower start and a lab schedule.
+  for (const med of dc.filter((m) => hasClass(m, "mra") && isNew(m))) {
+    if (crcl == null || crcl <= 30 || crcl > 50 || flags.some((f) => f.ruleId === "ddi-mra-k")) continue;
+    add({
+      ruleId: "mra-renal-start", key: med.drugId, category: "Renal", severity: "info", drug: lineLabel(med),
+      title: `${med.label} started at CrCl ${crcl}`,
+      why: `At eGFR 31–49 the heart failure guideline halves the starting dose${med.drugId === "spironolactone" ? " (label: consider 25 mg every other day at eGFR 30–50)" : ""}.`,
+      recommendation: "Write potassium and creatinine at about 1 week and 4 weeks, then every 6 months.",
+      basis: "2022 AHA/ACC/HFSA heart failure guideline; per labeling — Aldactone (rev. 11/2026) section 2.2.",
     });
   }
 }
@@ -12002,12 +12176,13 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
         ruleId: "steroid-pjp",
         key: med.drugId,
         category: "Optimization",
-        severity: "moderate",
+        // v128 (OpenEvidence; JAMA 2023, EULAR 2022): moderate for the steroid alone, high with a second immunosuppressant, transplant or lung disease.
+        severity: problemOn(patient, "transplant") || dc.some((item) => item !== med && hasClass(item, "immunosuppressant")) || /interstitial lung|\bild\b|pulmonary fibrosis|lymphopeni/i.test(patient.problems || "") ? "high" : "moderate",
         drug: lineLabel(med),
         title: `No PJP prophylaxis with about ${Math.round(pe)} mg/day prednisone-equivalent for 4 weeks or more`,
         why: `${lineLabel(med)} is about ${Math.round(pe)} mg/day of prednisone with no stop date inside 4 weeks${problemOn(patient, "transplant") || dc.some((item) => hasClass(item, "immunosuppressant")) ? ", plus another immunosuppressant" : ""}. No sulfamethoxazole/trimethoprim, dapsone, or atovaquone is listed.`,
-        recommendation: "Ask whether PJP prophylaxis is intended: sulfamethoxazole/trimethoprim SS daily or DS three times weekly (renally adjusted), or atovaquone or dapsone if sulfa-allergic.",
-        basis: "PJP prophylaxis is commonly recommended at prednisone ≥20 mg/day for ≥4 weeks, especially with a second immunosuppressant (ACR and infectious disease society guidance).",
+        recommendation: "Ask whether PJP prophylaxis is intended: sulfamethoxazole/trimethoprim one DS daily (label), or one SS daily or one DS three times weekly (accepted alternatives); half dose at CrCl 15–30 and avoid under 15. Atovaquone or dapsone if sulfa-allergic. Check for methotrexate, and for an ACE inhibitor, ARB or spironolactone (potassium).",
+        basis: "JAMA 2023 review: prophylaxis at prednisone 20 mg/day or more for 1 month or more plus another cause of immunosuppression; EULAR 2022: over 15–30 mg/day for over 2–4 weeks. Per labeling — Bactrim.",
         rank: 4,
       });
     }
@@ -12169,12 +12344,15 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
     const scored = dc.map((med) => ({ med, score: ACB_SCORES[med.drugId] || 0 })).filter((item) => item.score);
     const strong = scored.filter((item) => item.score >= 3);
     const total = scored.reduce((sum, item) => sum + item.score, 0);
-    if (strong.length >= 2 || total >= 3 && scored.length >= 2) {
+    // v128 (OpenEvidence; Beers 2023): with dementia or delirium, any drug scoring 2–3 counts and the card is high.
+    const cog = problemOn(patient, "dementia") || problemOn(patient, "delirium");
+    const cogSingle = cog && scored.some((item) => item.score >= 2 && !flags.some((f) => /^(?:beers|ddi-ach-chei|problem-dementia)/.test(f.ruleId) && String(f.drug || "").toLowerCase().includes(item.med.label.toLowerCase())));
+    if (strong.length >= 2 || total >= 3 && scored.length >= 2 || cogSingle) {
       add({
         ruleId: "acb-burden",
         key: scored.map((item) => item.med.drugId).sort().join("+"),
         category: "Optimization",
-        severity: strong.length >= 2 ? "high" : "moderate",
+        severity: strong.length >= 2 || cog ? "high" : "moderate",
         drug: scored.map((item) => item.med.label).join(" + "),
         title: `Anticholinergic burden score ${total} at age ${age}`,
         why: `${scored.map((item) => `${item.med.label} (${item.score})`).join(", ")}. A total of 3 or more is linked to confusion, falls, constipation, and urinary retention.${problemOn(patient, "dementia") || problemOn(patient, "delirium") ? " Dementia or delirium is on the problem list." : ""}`,
