@@ -2827,5 +2827,236 @@
   "mustExclude": [
    "beers"
   ]
+ },
+ {
+  "name": "N114 v126 levofloxacin 10 days for pneumonia is longer than usual",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "levofloxacin 750 mg daily x 10 days for pneumonia"
+  ],
+  "mustInclude": [
+   "abx-total-duration"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N115 v126 nitrofurantoin 7 days for cystitis is not flagged as long",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 50,
+   "sex": "f",
+   "weightKg": 70,
+   "scr": 0.7
+  },
+  "pta": [],
+  "dc": [
+   "nitrofurantoin 100 mg BID x 7 days for cystitis"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "abx-total-duration"
+  ]
+ },
+ {
+  "name": "N116 v126 oral vancomycin 14 days for C diff is flagged",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "vancomycin 125 mg PO QID x 14 days for C diff"
+  ],
+  "mustInclude": [
+   "cdiff-duration"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N117 v126 E coli bacteremia 14 days is longer than usual",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "ciprofloxacin 500 mg BID x 14 days for E. coli bacteremia"
+  ],
+  "mustInclude": [
+   "abx-total-duration"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N118 v126 DPP-4 with GLP-1 is flagged",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "sitagliptin 100 mg daily",
+   "semaglutide 0.5 mg weekly"
+  ],
+  "mustInclude": [
+   "dup-dpp4-glp1"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N119 v126 tizanidine with verapamil is flagged",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "tizanidine 4 mg TID",
+   "verapamil 120 mg daily"
+  ],
+  "mustInclude": [
+   "ddi-tizanidine-cyp1a2-other"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N120 v126 riociguat with sildenafil is flagged",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "riociguat 1 mg TID",
+   "sildenafil 20 mg TID"
+  ],
+  "mustInclude": [
+   "ddi-riociguat"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N121 v126 sumatriptan with one SSRI is not a serotonin card",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [
+   "sumatriptan 50 mg prn migraine",
+   "sertraline 50 mg daily"
+  ],
+  "dc": [
+   "sumatriptan 50 mg prn migraine",
+   "sertraline 50 mg daily"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "serotonin-load",
+   "ddi-serotonin"
+  ]
+ },
+ {
+  "name": "N122 v126 methadone 120 mg prompts an ECG check",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [
+   "methadone 120 mg daily"
+  ],
+  "dc": [
+   "methadone 120 mg daily"
+  ],
+  "mustInclude": [
+   "methadone-qt"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N123 v126 new SSRI with a thiazide asks for a sodium check",
+  "source": "v126 OpenEvidence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "snf",
+   "dischargeDate": "2026-12-30",
+   "age": 80,
+   "sex": "m",
+   "weightKg": 70,
+   "scr": 1.0
+  },
+  "pta": [],
+  "dc": [
+   "sertraline 50 mg daily",
+   "hydrochlorothiazide 25 mg daily"
+  ],
+  "mustInclude": [
+   "monitor-sodium"
+  ],
+  "mustExclude": []
  }
 ]
