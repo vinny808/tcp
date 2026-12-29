@@ -10614,8 +10614,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "131";
-const APP_RELEASED = "2026-12-29T17:40:00Z";
+const APP_VERSION = "132";
+const APP_RELEASED = "2026-12-29T17:50:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -15164,6 +15164,54 @@ const REAL_CASES = {
       "Chlorthalidone 25 mg PO daily",
       "Atorvastatin 80 mg PO nightly",
       "Tamsulosin 0.4 mg PO nightly",
+    ].join("\n"),
+  },
+  "rc-qt-high": {
+    id: "rc-qt-high",
+    real: true,
+    title: "Case P: 79F sepsis from pneumonia with heart failure, six QT drugs, to SNF",
+    blurb: "Sepsis from pneumonia with a heart failure flare and hospital delirium. Long-term amiodarone, escitalopram and donepezil; sent out on levofloxacin, PRN haloperidol and ondansetron. QTc 492, potassium 3.2, magnesium 1.6. 9 home medicines.",
+    teaches: ["Tisdale QT risk score in the high range: what adds up", "Six QT drugs at once, three of them new", "Low potassium and magnesium with a loop diuretic dose increase", "Escitalopram above 10 mg after age 60", "PRN haloperidol going to a SNF with dementia", "Levofloxacin dose at CrCl 30", "Pneumonia course counted from the first hospital dose"],
+    expect: ["ddi-qt-highrisk", "ddi-qt-lowk", "mg-low", "max-dose|escitalopram", "renal-levofloxacin", "abx-total-duration|levofloxacin", "snf-psych|haloperidol", "k-low-diuretic"],
+    patient: {
+      age: 79, sex: "f", weightKg: 55, scr: 1.3, crclOverride: null, k: 3.2, mg: 1.6, egfr: null, inr: null, na: 137, qtc: 492, abxStart: "2026-12-23",
+      ef: 35, sbp: 112, dbp: 62, childPugh: "", allergiesText: "NKDA", allergyClasses: [],
+      problems: "Sepsis due to pneumonia\nAcute on chronic heart failure with reduced EF\nAtrial fibrillation\nDementia\nDelirium, improving\nDepression\nHypokalemia\nHypomagnesemia",
+      disposition: "snf", chf: true, dischargeDate: "2026-12-28", monitoringNotes: "ECG 12/27: QTc 492. Afebrile 48 hours.",
+    },
+    ptaText: [
+      "Amiodarone 200 mg PO daily",
+      "Escitalopram 20 mg PO daily",
+      "Donepezil 10 mg PO nightly",
+      "Furosemide 40 mg PO daily",
+      "Metoprolol succinate 50 mg PO daily",
+      "Apixaban 5 mg PO BID",
+      "Lisinopril 10 mg PO daily",
+      "Atorvastatin 40 mg PO nightly",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+    ].join("\n"),
+    hospText: [
+      "Ceftriaxone 1 g IV daily, start 12/23/2026",
+      "Azithromycin 500 mg IV daily, start 12/23/2026",
+      "Furosemide 40 mg IV BID",
+      "Haloperidol 1 mg IV q6h PRN agitation",
+      "Ondansetron 4 mg IV q6h PRN nausea",
+      "Amiodarone 200 mg PO daily",
+      "Apixaban 5 mg PO BID",
+    ].join("\n"),
+    dcText: [
+      "Levofloxacin 750 mg PO daily for 5 days for pneumonia",
+      "Amiodarone 200 mg PO daily",
+      "Escitalopram 20 mg PO daily",
+      "Donepezil 10 mg PO nightly",
+      "Haloperidol 0.5 mg PO q8h PRN agitation",
+      "Ondansetron 4 mg PO q8h PRN nausea",
+      "Furosemide 60 mg PO daily",
+      "Metoprolol succinate 50 mg PO daily",
+      "Apixaban 5 mg PO BID",
+      "Lisinopril 10 mg PO daily",
+      "Atorvastatin 40 mg PO nightly",
+      "Acetaminophen 650 mg PO q6h PRN pain",
     ].join("\n"),
   },
 };
