@@ -3528,5 +3528,32 @@
   "mustExclude": [
    "qt-tisdale"
   ]
+ },
+ {
+  "name": "N144 v132 Tisdale score of 11 or more raises a QT card to high",
+  "source": "v132 Tisdale",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "Sepsis due to pneumonia\nHeart failure",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 79,
+   "sex": "f",
+   "weightKg": 60,
+   "scr": 1.0,
+   "k": 4.2,
+   "mg": 2.0,
+   "qtc": 492
+  },
+  "pta": [],
+  "dc": [
+   "haloperidol 0.5 mg BID",
+   "levofloxacin 750 mg daily for 5 days",
+   "furosemide 40 mg daily"
+  ],
+  "mustInclude": [
+   "ddi-qt-highrisk"
+  ],
+  "mustExclude": []
  }
 ]
