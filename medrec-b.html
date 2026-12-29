@@ -110,7 +110,7 @@ textarea { min-height: 88px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .note,.help { color: var(--muted); font-size: 0.9rem; }
 .crcl-chip,.hf-reason { font-weight: 800; }
-.mdcalc-link a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; font-size: 16px; font-weight: 700; color: var(--blue-d); overflow-wrap: anywhere; }
+.mdcalc-link a { display: inline-flex; margin-right: 4px; align-items: center; min-height: 44px; padding: 8px 0; font-size: 16px; font-weight: 700; color: var(--blue-d); overflow-wrap: anywhere; }
 .weight-row { display: flex; gap: 6px; }
 .weight-row input { flex: 1; }
 .lists { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
@@ -200,6 +200,9 @@ dialog { border: 1px solid var(--line); border-radius: 12px; width: min(640px, c
 #dismissed-wrap:not([open]) #dismissed-list { display: none !important; }
 .lab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lab-chips button { min-height: 44px; }
+.lab-hint { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.field.lab-need .lab-hint { color: var(--mod); font-weight: 600; }
+.field.lab-need input { outline: 2px solid var(--mod); outline-offset: 1px; }
 @media (max-width: 800px) {
   body { padding-bottom: 72px; }
   .keys { display: none; }
@@ -1096,6 +1099,7 @@ button.keys-short { min-height: 32px; min-width: 0; padding: 0 10px; border-radi
           <label class="field">Discharge date <input id="discharge" type="date" autocomplete="off"></label>
         </div>
         <p class="note" id="lab-prompts"></p>
+        <p class="note mdcalc-link" id="calc-links">Calculators (need internet): <a href="https://www.mdcalc.com/calc/10293/tisdale-risk-score-qt-prolongation" target="_blank" rel="noopener">MDCalc Tisdale QT risk score</a> · <a href="https://www.mdcalc.com/calc/43/creatinine-clearance-cockcroft-gault-equation" target="_blank" rel="noopener">MDCalc CrCl</a></p>
         <p class="hf-reason" id="hf-reason"></p>
       </div>
       <div class="group">
@@ -2221,6 +2225,7 @@ const GUIDELINE_LINKS = [
   { id: "valve", re: /AHA\/ACC valve/i, short: "AHA/ACC valve", label: "2020 ACC/AHA guideline for valvular heart disease", url: "https://doi.org/10.1161/CIR.0000000000000923" },
   { id: "cap", re: /ATS\/IDSA|community-acquired pneumonia guideline/i, short: "ATS/IDSA", label: "2019 ATS/IDSA guideline for community-acquired pneumonia", url: "https://doi.org/10.1164/rccm.201908-1581ST" },
   { id: "chest", re: /CHEST\/AHA pulmonary hypertension/i, short: "CHEST", label: "CHEST guideline for pulmonary arterial hypertension in adults", url: "https://doi.org/10.1016/j.chest.2018.11.030" },
+  { id: "tisdale", re: /Tisdale/i, short: "Tisdale", label: "Tisdale risk score for QT prolongation (MDCalc calculator)", url: "https://www.mdcalc.com/calc/10293/tisdale-risk-score-qt-prolongation" },
   { id: "beers", re: /Beers/i, short: "Beers", label: "2023 AGS Beers Criteria", url: "https://doi.org/10.1111/jgs.18372" },
   { id: "cdc-opioid", re: /CDC opioid/i, short: "CDC", label: "CDC clinical practice guideline for prescribing opioids", url: "https://www.cdc.gov/mmwr/volumes/71/rr/rr7103a1.htm" },
   { id: "label", re: /Per labeling/i, short: "FDA label", label: "FDA prescribing information on DailyMed", url: "https://dailymed.nlm.nih.gov/dailymed/" },
@@ -5198,7 +5203,7 @@ function renderLabs(patient) {
   const host = $("lab-chips");
   host.replaceChildren();
   const chips = [
-    ["K", patient.k], ["Mg", patient.mg], ["eGFR", patient.egfr], ["INR", patient.inr], ["EF", patient.ef ? `${patient.ef}%` : ""],
+    ["K", patient.k], ["Mg", patient.mg], ["eGFR", patient.egfr], ["INR", patient.inr], ["EF", patient.ef ? `${patient.ef}%` : ""], ["QTc", patient.qtc],
   ];
   for (const [label, value] of chips) {
     host.append(el("button", { type: "button", class: value ? "btn secondary" : "btn secondary", id: `lab-${label.toLowerCase()}` }, value ? `${label} ${value}` : `${label} ◆ not set`));
@@ -5211,6 +5216,37 @@ function renderLabs(patient) {
   if (ui.result) meds.push(...(ui.result.pta || []), ...(ui.result.dc || []));
   const prompts = labPrompts(meds, patient);
   $("lab-prompts").textContent = prompts.join(" ");
+  renderLabHints(patient);
+}
+
+// v131: a short line under each lab saying what it feeds; a blank lab that a discharge medicine depends on is outlined and names the medicine.
+const LAB_HINTS = [
+  ["k", "QT risk, ACE/ARB, spironolactone, digoxin", (m) => ["acei", "arb", "arni", "mra", "loop", "thiazide", "qt", "qt_high_risk"].some((c) => hasClass(m, c)) || /^(?:digoxin|potassium)/.test(m.drugId || "")],
+  ["mg", "QT risk, digoxin", (m) => hasClass(m, "qt") || hasClass(m, "qt_high_risk") || m.drugId === "digoxin"],
+  ["egfr", "metformin, SGLT2 inhibitors, kidney doses", (m) => hasClass(m, "metformin") || m.drugId === "metformin" || hasClass(m, "sglt2")],
+  ["inr", "warfarin", (m) => m.drugId === "warfarin"],
+  ["na", "SSRIs, thiazides, carbamazepine", (m) => hasClass(m, "ssri") || hasClass(m, "snri") || hasClass(m, "thiazide") || ["carbamazepine", "oxcarbazepine", "desmopressin"].includes(m.drugId)],
+  ["a1c", "diabetes targets", (m) => hasClass(m, "insulin") || hasClass(m, "sulfonylurea")],
+  ["alt", "statins, methotrexate, acetaminophen", (m) => ["methotrexate", "isoniazid", "amiodarone", "valproate", "divalproex", "leflunomide", "terbinafine"].includes(m.drugId)],
+  ["ast", "statins, methotrexate, acetaminophen", (m) => ["methotrexate", "isoniazid", "amiodarone", "valproate", "divalproex", "leflunomide", "terbinafine"].includes(m.drugId)],
+  ["glucose-low", "insulin, sulfonylureas", (m) => hasClass(m, "insulin") || hasClass(m, "sulfonylurea")],
+  ["qtc", "QT risk score", (m) => hasClass(m, "qt") || hasClass(m, "qt_high_risk")],
+  ["ef", "heart failure drugs, beta blocker after MI", (m) => hasClass(m, "arni") || ["diltiazem", "verapamil", "flecainide", "dronedarone", "pioglitazone", "cilostazol"].includes(m.drugId)],
+];
+function renderLabHints() {
+  const dc = ui.result && Array.isArray(ui.result.dc) ? ui.result.dc.filter((m) => m && m.drugId && !m.held && !m.unparsed) : [];
+  for (const [id, hint, needs] of LAB_HINTS) {
+    const input = $(id);
+    if (!input) continue;
+    const label = input.closest("label");
+    if (!label) continue;
+    let small = label.querySelector(".lab-hint");
+    if (!small) { small = el("small", { class: "lab-hint" }); label.append(small); }
+    const names = [...new Set(dc.filter((m) => { try { return needs(m); } catch (e) { return false; } }).map((m) => m.label))];
+    const need = !String(input.value || "").trim() && names.length > 0;
+    label.classList.toggle("lab-need", need);
+    small.textContent = need ? `Needed for ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` +${names.length - 3} more` : ""}` : hint;
+  }
 }
 
 const HF_STAGES = [
@@ -7360,6 +7396,7 @@ function paint() {
     return;
   }
   ui.result = result;
+  renderLabHints();
   // v121: the suggestion cards depend only on the analysis; rebuild them only when it changes.
   if (analyzeMemo.cardsFor !== analyzeMemo.key || !analyzeMemo.cards) { analyzeMemo.cards = buildSuggestions(result); analyzeMemo.cardsFor = analyzeMemo.key; }
   ui.cards = applyCardState(analyzeMemo.cards, ui.decisions, ui.includeLow);
