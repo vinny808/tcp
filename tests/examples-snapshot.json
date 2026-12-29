@@ -561,6 +561,7 @@
   "dose-metoclopramide|metoclopramide",
   "duration-abx|levofloxacin",
   "opioid-acute-days|tramadol",
+  "opioid-naive-high|tramadol",
   "pain-scale|tramadol|pain",
   "problem-parkinson-block|metoclopramide",
   "problem-parkinson-omission|carbidopa-levodopa",

@@ -1195,7 +1195,7 @@ const FREQ_RULES = [
     map: () => ({ code: "times", range: false, text: "5x/day", perDay: 5 }),
   },
   {
-    re: /\b(?:once|one\s+time|1\s*time)\s+(?:a|per|every|each)\s+week\b|\bonce\s+weekly\b|\bevery\s+(?:1\s+)?week\b|\bq\s*(?:1\s*)?(?:wk|week)\b|\bqweek\b|\bweekly\b/i,
+    re: /\b(?:once|one\s+time|1\s*time)\s+(?:a|per|every|each)\s+week\b|\bonce\s+weekly\b|\bevery\s+(?:1\s+)?week\b|\bq\s*(?:1\s*)?(?:wk|week)\b|\bqweek\b/i,
     map: () => ({ code: "weekly", range: false, text: "weekly", perDay: 1 / 7 }),
   },
   {
@@ -1742,9 +1742,11 @@ function parseLine(rawLine) {
   if (looksLikeHeader(stripped, drug, strength.strengthText)) return null;
 
   // v123: in "QID x 10 days then BID x 7 days" the current schedule is the first one.
-  const firstStep = /\bthen\b/i.test(stripped) ? stripped.split(/\bthen\b/i)[0] : "";
+  // v124: a monitoring note ("labs weekly", "check BP weekly", "INR twice weekly") is not the dosing schedule.
+  const forFrequency = stripped.replace(/\b(?:labs?|check|monitor\w*|bmp|cmp|cbc|inr|pt\/inr|scr|creatinine|potassium|k\+?|weigh\w*|weights?|bp|blood pressure|levels?|troughs?|cpk|lfts?)\b(?:\s+(?:and|&|\/|,)?\s*\w+){0,3}?\s+(?:once\s+|twice\s+)?weekly\b/gi, " ");
+  const firstStep = /\bthen\b/i.test(forFrequency) ? forFrequency.split(/\bthen\b/i)[0] : "";
   const firstFrequency = firstStep ? findFrequency(firstStep) : null;
-  const frequency = firstFrequency && firstFrequency.code ? firstFrequency : findFrequency(stripped);
+  const frequency = firstFrequency && firstFrequency.code ? firstFrequency : findFrequency(forFrequency);
   const route = findRoute(stripped);
   const formRange = findFormRange(stripped);
   // v107: levothyroxine is written in mcg. "0.05 mg" is shown and compared as 50 mcg.
@@ -7614,7 +7616,10 @@ function gabapentinLimit(crcl) {
   if (crcl >= 60) return null;
   if (crcl >= 30) return { max: 1400, perDay: 2, regimen: "200–700 mg twice daily (CrCl 30–59 mL/min)" };
   if (crcl >= 15) return { max: 700, perDay: 1, regimen: "200–700 mg once daily (CrCl 15–29 mL/min)" };
-  return { max: 300, perDay: 1, regimen: "100–300 mg once daily at CrCl 15 mL/min, then lower if CrCl is under 15" };
+  // v124 (OpenEvidence check of the gabapentin label, rev. 07/2026): 100–300 mg/day applies at CrCl 15;
+  // under 15, reduce in proportion to CrCl (at 7.5, about 50–150 mg/day). On hemodialysis add 125–350 mg after each session.
+  const max = Math.max(50, Math.round((300 * Math.max(crcl, 1)) / 15 / 25) * 25);
+  return { max, perDay: 1, regimen: `about ${Math.max(25, Math.round(max / 3 / 25) * 25)}–${max} mg once daily at CrCl ${crcl} (100–300 mg at CrCl 15, reduced in proportion below it; on hemodialysis add 125–350 mg after each session)` };
 }
 
 function apixabanCriteria(patient) {
@@ -10578,8 +10583,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "123";
-const APP_RELEASED = "2026-12-28T20:00:00Z";
+const APP_VERSION = "124";
+const APP_RELEASED = "2026-12-29T00:30:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10749,7 +10754,7 @@ for (const [id, v] of Object.entries(V119_RENAL)) {
   RENAL_NOTES[id] = Object.assign({}, RENAL_NOTES[id] || {}, { note: v.note });
 }
 Object.assign(RENAL_NOTES, {
-  vancomycin: { rule: true, note: "IV: dose by AUC (400–600) or level. Usual start 15–20 mg/kg; interval about q8–12h at CrCl 50+, q24h at 30–49, q24–48h at 15–29, by level under 15. Oral vancomycin needs no adjustment." },
+  vancomycin: { rule: true, note: "IV: dose by AUC (400–600). 15–20 mg/kg q8–12h is for normal kidney function only; with lower CrCl the daily dose ≈ target AUC × estimated clearance, confirmed by levels within 24–48 h. Oral vancomycin needs no adjustment." },
   gentamicin: { rule: true, note: "Extended interval 5–7 mg/kg: q24h at CrCl 60+, q36h at 40–59, q48h at 20–39, by level under 20 (Hartford). Traditional dosing: lengthen the interval and dose by levels." },
   tobramycin: { rule: true, note: "Same as gentamicin: extended interval q24h at CrCl 60+, q36h at 40–59, q48h at 20–39 (Hartford). Inhaled tobramycin is not adjusted." },
   amikacin: { rule: true, note: "15 mg/kg extended interval: q24h at CrCl 60+, q36h at 40–59, q48h at 20–39, by level under 20." },
@@ -10790,6 +10795,9 @@ const PAXLOVID_DDI = {
     rifampin: "A strong inducer: Paxlovid levels fall and it may not work.",
     "st-johns-wort": "A strong inducer: Paxlovid levels fall and it may not work.",
     rivaroxaban: "Raised rivaroxaban levels and bleeding.",
+    // v124 (Paxlovid label rev. 02/2026; IDSA Oct 2025): clopidogrel and ticagrelor are avoid, not adjust.
+    clopidogrel: "Less clopidogrel active metabolite (less antiplatelet effect). Do not stop the P2Y12 inhibitor to make room for Paxlovid, especially after a recent stent; use another antiviral such as remdesivir, or switch to prasugrel with the cardiologist (not after stroke or TIA).",
+    ticagrelor: "Raised ticagrelor levels and bleeding (Paxlovid and Brilinta labels). Do not stop the P2Y12 inhibitor; use another antiviral such as remdesivir, or switch with the cardiologist.",
     salmeterol: "QT prolongation, palpitations, and fast heart rate.",
     "fluticasone-salmeterol": "Salmeterol: QT prolongation, palpitations, and fast heart rate.",
     tacrolimus: "Tacrolimus levels can rise many-fold. Use only with the transplant team and close level monitoring.",
@@ -10800,16 +10808,15 @@ const PAXLOVID_DDI = {
   hold: {
     simvastatin: "Hold during the course and for 5 days after (start holding at least 12 hours before the first dose).",
     lovastatin: "Hold during the course and for 5 days after (start holding at least 12 hours before the first dose).",
-    atorvastatin: "Hold during the course and resume 3 days after (or use the lowest dose).",
-    rosuvastatin: "Hold during the course and resume 3 days after (or use the lowest dose).",
+    // v124 (Paxlovid label rev. 02/2026): atorvastatin "consider holding" during treatment only; rosuvastatin is not a labeled hold.
+    atorvastatin: "Consider holding during the 5-day course (labeling). No need to stop it before or after.",
     colchicine: "Hold during the course. In kidney or liver impairment the combination is contraindicated.",
     suvorexant: "Hold during the course (not recommended with strong CYP3A inhibitors).",
     tamsulosin: "Hold during the course, or watch for dizziness and low blood pressure.",
   },
   adjust: {
-    apixaban: "5 or 10 mg BID: reduce by 50% during the course. Already on 2.5 mg BID: avoid the combination.",
-    ticagrelor: "Raised ticagrelor levels and bleeding; consider an alternative COVID treatment.",
-    clopidogrel: "Less antiplatelet effect. Avoid if a stent or ACS is recent; consider an alternative COVID treatment.",
+    apixaban: "5 or 10 mg BID: reduce by 50% during the course (about 8 days in total, then the prior dose). Already on 2.5 mg BID: avoid the combination.",
+    rosuvastatin: "Not a labeled hold. Rosuvastatin exposure rises (AUC about +31%, peak about 2-fold); consider the lowest dose or a short hold, and watch for muscle pain.",
     dabigatran: "Raised dabigatran levels (P-gp); watch for bleeding, especially with low CrCl.",
     edoxaban: "Raised edoxaban levels (P-gp); watch for bleeding.",
     warfarin: "INR can change. Check INR within 3–5 days.",
@@ -10953,10 +10960,11 @@ const V123_DDI = [
     rec: "CLARIFY: avoid the combination. Consider warfarin with close INR monitoring, or a different anticonvulsant or antibiotic.",
     basis: "Per labeling — apixaban, rivaroxaban, dabigatran, edoxaban." },
   { id: "ddi-doac-strong-inhibitor", a: (m) => hasClass(m, "doac"), b: (m) => ["ketoconazole", "itraconazole", "posaconazole", "voriconazole", "clarithromycin", "erythromycin", "dronedarone"].includes(m.drugId),
-    when: (a, b) => !(a.drugId === "edoxaban" && b.drugId !== "dronedarone") && !(a.drugId === "dabigatran" && !["ketoconazole", "dronedarone"].includes(b.drugId)),
-    sev: (a, b) => (a.drugId === "apixaban" ? (a.strengthValue != null && a.strengthValue <= 2.5 ? "high" : "moderate") : ["clarithromycin", "erythromycin"].includes(b.drugId) ? "moderate" : "high"),
+    // v124 (Eliquis label rev. 08/2026): clarithromycin needs no apixaban change; voriconazole has no labeled reduction.
+    when: (a, b) => !(a.drugId === "edoxaban" && b.drugId !== "dronedarone") && !(a.drugId === "dabigatran" && !["ketoconazole", "dronedarone"].includes(b.drugId)) && !(a.drugId === "apixaban" && ["clarithromycin", "erythromycin", "dronedarone"].includes(b.drugId)),
+    sev: (a, b) => (a.drugId === "apixaban" ? (b.drugId === "voriconazole" ? "moderate" : a.strengthValue != null && a.strengthValue <= 2.5 ? "high" : "moderate") : ["clarithromycin", "erythromycin"].includes(b.drugId) ? "moderate" : "high"),
     title: "DOAC with a strong CYP3A4 or P-gp inhibitor: bleeding",
-    why: "DOAC levels rise. Rivaroxaban: avoid with ketoconazole, itraconazole, posaconazole or ritonavir. Apixaban: halve 5 or 10 mg BID; avoid if already on 2.5 mg BID. Dabigatran: avoid with dronedarone or ketoconazole (especially CrCl under 50).",
+    why: "DOAC levels rise. Rivaroxaban: avoid with ketoconazole, itraconazole, posaconazole or ritonavir. Apixaban: halve 5 or 10 mg BID with ketoconazole or itraconazole (posaconazole by class); avoid if already on 2.5 mg BID; voriconazole has no labeled reduction (watch for bleeding); clarithromycin needs no change. Dabigatran: avoid with dronedarone or ketoconazole (especially CrCl under 50).",
     rec: "CLARIFY the anticoagulant plan during the course (dose reduction, a different antifungal or antibiotic, or a different anticoagulant).",
     basis: "Per labeling — apixaban, rivaroxaban, dabigatran." },
   { id: "ddi-cni-cyp3a", a: (m) => V123_CNI.has(m.drugId), b: (m) => V123_STRONG_3A4.has(m.drugId) || m.drugId === "fluconazole" || m.drugId === "erythromycin" || V123_INDUCERS.has(m.drugId),
@@ -11012,7 +11020,7 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   const tmp = meds.filter((m) => m.drugId === "smx-tmp" || m.drugId === "trimethoprim");
   const kUp = meds.filter(V123_K_RAISERS);
   if (tmp.length && kUp.length && !has("ddi-tmp-hyperk")) {
-    add({ ruleId: "ddi-tmp-hyperk", key: [tmp[0].drugId, ...kUp.map((m) => m.drugId)].join("+"), category: "DDI", severity: kUp.length >= 2 || (patient.k != null && patient.k > 5) || (crcl != null && crcl < 30) ? "high" : "moderate", drug: [tmp[0], ...kUp].map(lineLabel).join("; "), title: "Trimethoprim with potassium-raising drugs: hyperkalemia", why: `${tmp[0].label} acts like amiloride on the kidney. With ${kUp.map((m) => m.label).join(", ")}, potassium can rise quickly (sudden death reported in older adults on an ACE inhibitor or spironolactone).${patient.k != null && patient.k > 5 ? ` Potassium is already ${patient.k}.` : ""}${crcl != null && crcl < 30 ? ` CrCl is ${crcl}.` : ""}`, recommendation: "CONSIDER another antibiotic. If continued, check potassium and SCr within 3–5 days.", basis: "Per labeling — trimethoprim; Antoniou et al., BMJ 2014 and CMAJ 2015.", rank: 1 });
+    add({ ruleId: "ddi-tmp-hyperk", key: [tmp[0].drugId, ...kUp.map((m) => m.drugId)].join("+"), category: "DDI", severity: kUp.length >= 2 || kUp.some((m) => hasClass(m, "mra") || hasClass(m, "potassium_sparing")) || (patient.k != null && patient.k > 5) || (crcl != null && crcl < 30) ? "high" : "moderate", drug: [tmp[0], ...kUp].map(lineLabel).join("; "), title: "Trimethoprim with potassium-raising drugs: hyperkalemia", why: `${tmp[0].label} acts like amiloride on the kidney. With ${kUp.map((m) => m.label).join(", ")}, potassium can rise quickly (sudden death reported in older adults on an ACE inhibitor or spironolactone).${patient.k != null && patient.k > 5 ? ` Potassium is already ${patient.k}.` : ""}${crcl != null && crcl < 30 ? ` CrCl is ${crcl}.` : ""}`, recommendation: "CONSIDER another antibiotic (the Bactrim label says avoid with ACE inhibitors). If continued, get a baseline potassium and SCr and recheck in 3–5 days (2–3 days if high risk); potassium usually peaks on days 4–5.", basis: "Per labeling — Bactrim (rev. 12/2024); 2023 AGS Beers; Antoniou et al. (Ontario case-control studies: hyperkalemia admission OR about 7 with ACE/ARB and 12 with spironolactone; sudden death OR about 1.4 and 2.5).", rank: 1 });
   }
 
   // 2. Unit slips and impossible amounts the max table cannot see.
@@ -11045,9 +11053,9 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   const homeOpioid = pta.some((m) => hasClass(m, "opioid") && !m.held && !/naloxone/.test(m.drugId));
   const newOpioids = opioids.filter((m) => !pta.some((p) => p.drugId === m.drugId));
   if (mme >= 90) {
-    add({ ruleId: "opioid-mme-high", key: opioids.map((m) => m.drugId).join("+"), category: "Dose adjustment", severity: mmeSev(90), drug: opioids.map(lineLabel).join("; "), title: `Opioids total about ${mme} MME/day${opioids.some((m) => m.prn) ? " if every PRN dose is taken" : ""}`, why: `${parts.join("; ")}. 90 MME/day or more carries much higher overdose risk${homeOpioid ? "" : ", and no opioid is on the home list (opioid-naive)"}.`, recommendation: "CONFIRM the dose is intended. For a new or opioid-naive patient, start low (for example oxycodone 5 mg) and reassess; prescribe naloxone.", basis: "CDC 2022 Clinical Practice Guideline for Prescribing Opioids for Pain.", rank: 0 });
-  } else if (!homeOpioid && newOpioids.length && mme >= 50) {
-    add({ ruleId: "opioid-naive-high", key: newOpioids.map((m) => m.drugId).join("+"), category: "Dose adjustment", severity: mmeSev(50), drug: newOpioids.map(lineLabel).join("; "), title: `New opioid at about ${mme} MME/day in an opioid-naive patient`, why: `${parts.join("; ")}. No opioid is on the home list.`, recommendation: "CONSIDER a lower starting dose and a short supply; prescribe naloxone.", basis: "CDC 2022 Clinical Practice Guideline for Prescribing Opioids for Pain.", rank: 1 });
+    add({ ruleId: "opioid-mme-high", key: opioids.map((m) => m.drugId).join("+"), category: "Dose adjustment", severity: mmeSev(90), drug: opioids.map(lineLabel).join("; "), title: `Opioids total about ${mme} MME/day${opioids.some((m) => m.prn) ? " if every PRN dose is taken" : ""}`, why: `${parts.join("; ")}. Overdose risk rises with dose. 90 MME/day is kept here as a high-dose flag; CDC 2022 dropped fixed limits but advises reassessing before 50 MME/day and offering naloxone at 50 or more${homeOpioid ? "" : ". No opioid is on the home list (opioid-naive)"}.`, recommendation: "CONFIRM the dose is intended. For a new or opioid-naive patient, start low (for example oxycodone 5 mg) and reassess; prescribe naloxone.", basis: "CDC 2022 Clinical Practice Guideline for Prescribing Opioids for Pain.", rank: 0 });
+  } else if (!homeOpioid && newOpioids.length && mme > 30) {
+    add({ ruleId: "opioid-naive-high", key: newOpioids.map((m) => m.drugId).join("+"), category: "Dose adjustment", severity: mmeSev(30), drug: newOpioids.map(lineLabel).join("; "), title: `New opioid at about ${mme} MME/day in an opioid-naive patient`, why: `${parts.join("; ")}. No opioid is on the home list. The usual opioid-naive start is 5–10 MME per dose, or 20–30 MME/day (CDC 2022).`, recommendation: "CONSIDER a lower starting dose and a short supply; offer naloxone. (Not for cancer, sickle cell, palliative or end-of-life care.)", basis: "CDC 2022 Clinical Practice Guideline for Prescribing Opioids for Pain.", rank: 1 });
   }
   for (const med of newOpioids.filter((m) => m.drugId === "methadone" || (m.drugId === "fentanyl" && (/\bpatch\b|mcg\s*\/\s*h|q\s*72/i.test(m.raw || "") || m.strengthUnit === "mcg/hr")))) {
     if (!homeOpioid) add({ ruleId: "opioid-naive-la", key: med.drugId, category: "Dose adjustment", severity: "high", drug: lineLabel(med), title: `${med.label} started in an opioid-naive patient`, why: `${lineLabel(med)}. ${med.drugId === "methadone" ? "Methadone accumulates over days; most overdose deaths occur in the first 2 weeks." : "Fentanyl patches are only for opioid-tolerant patients (labeling)."}`, recommendation: "CLARIFY: confirm opioid tolerance or use a short-acting opioid.", basis: "Per labeling; CDC 2022 opioid guideline.", rank: 0 });
@@ -11082,6 +11090,10 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
       if (flags.some((f) => f.ruleId === "beers" && f.key === med.drugId)) continue;
       add({ ruleId: "beers", key: med.drugId, category: "Optimization", severity: "moderate", drug: lineLabel(med), title: `${med.label} scheduled at age ${patient.age}`, why: "Beers 2023: avoid chronic NSAID use unless alternatives fail and the patient can take a gastroprotective agent. Raises GI bleeding, kidney injury and heart failure risk.", recommendation: "CONSIDER acetaminophen or a topical NSAID. If continued, add a PPI, set a stop date, and check SCr.", basis: "2023 AGS Beers Criteria.", rank: 2 });
     }
+    // v124 (2023 Beers): celecoxib is not in the chronic-NSAID entry but is avoided at CrCl under 30.
+    for (const med of meds.filter((m) => m.drugId === "celecoxib" && crcl != null && crcl < 30)) {
+      add({ ruleId: "beers", key: med.drugId, category: "Optimization", severity: "moderate", drug: lineLabel(med), title: `Celecoxib at CrCl ${crcl}`, why: "2023 Beers: avoid NSAIDs, including celecoxib, at CrCl under 30 (kidney injury). Also avoid in symptomatic heart failure.", recommendation: "CONSIDER acetaminophen or a topical NSAID.", basis: "2023 AGS Beers Criteria.", rank: 2 });
+    }
     for (const med of meds.filter((m) => m.drugId === "doxepin" && m.strengthValue > 6)) {
       if (flags.some((f) => f.ruleId === "beers" && f.key === med.drugId)) continue;
       add({ ruleId: "beers", key: med.drugId, category: "Optimization", severity: "moderate", drug: lineLabel(med), title: `Doxepin ${med.strengthValue} mg at age ${patient.age}`, why: "Beers 2023: avoid doxepin above 6 mg/day (strongly anticholinergic, sedating, orthostasis).", recommendation: "CONSIDER tapering, or 3–6 mg for sleep.", basis: "2023 AGS Beers Criteria.", rank: 2 });
@@ -11110,14 +11122,28 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, flags }) {
   for (const med of meds.filter((m) => m.drugId === "rivaroxaban" && (m.dosesPerDay === 1 || m.frequencyCode === "daily") && m.strengthValue != null)) {
     const afLine = af || /\b(?:af|afib|atrial)\b/i.test(`${med.raw} ${med.indication}`);
     if (!afLine || crcl == null) continue;
-    const want = crcl > 50 ? 20 : crcl >= 15 ? 15 : 0;
+    // v124 (Xarelto label rev. 09/2026): AF = 20 mg at CrCl over 50, 15 mg at 50 or less with no lower cutoff.
+    const want = crcl > 50 ? 20 : 15;
     const existing = flags.find((f) => f.key === "rivaroxaban" && /doac|rivaroxaban/.test(f.ruleId));
+    if (existing && crcl < 15 && med.strengthValue <= 15) {
+      // v124: for AF the label has no lower CrCl cutoff for 15 mg; a caution, not an avoid.
+      existing.severity = "moderate";
+      existing.title = `Rivaroxaban for AF at CrCl ${crcl}: caution`;
+      existing.why = "For AF, labeling gives 15 mg daily at CrCl 50 or less with no lower cutoff (levels similar to ROCKET AF), but stroke and bleeding outcomes under CrCl 15 or on dialysis are unknown. \"Avoid under 15\" applies to the VTE indications.";
+      existing.recommendation = "CONSIDER apixaban or warfarin (2023 ACC/AHA AF guideline, class 2b for dialysis).";
+      existing.basis = "Per labeling — rivaroxaban (rev. 09/2026); 2023 ACC/AHA/ACCP/HRS AF guideline.";
+      continue;
+    }
     if (existing) {
       if (want && med.strengthValue > want && existing.severity !== "high") { existing.severity = "high"; existing.title = `${existing.title}: ${med.strengthValue} mg is above the ${want} mg AF dose`; }
       continue;
     }
-    if (want && med.strengthValue !== want) add({ ruleId: "doac-af-dose", key: "rivaroxaban", category: "Dose adjustment", severity: med.strengthValue > want ? "high" : "moderate", drug: lineLabel(med), title: `Rivaroxaban ${med.strengthValue} mg for AF at CrCl ${crcl}: labeled dose is ${want} mg`, why: `For atrial fibrillation: 20 mg daily with the evening meal at CrCl over 50; 15 mg at CrCl 15–50. ${med.strengthValue < want ? "An underdose raises stroke risk." : "Too high a dose raises bleeding risk."}`, recommendation: `CLARIFY: rivaroxaban ${want} mg daily with the evening meal.`, basis: "Per labeling — rivaroxaban (NVAF).", rank: 1 });
-    if (!want) add({ ruleId: "doac-af-dose", key: "rivaroxaban", category: "Dose adjustment", severity: "high", drug: lineLabel(med), title: `Rivaroxaban at CrCl ${crcl}: avoid`, why: "Rivaroxaban is not recommended for AF at CrCl under 15.", recommendation: "CLARIFY an alternative (for example apixaban per labeling, or warfarin).", basis: "Per labeling — rivaroxaban.", rank: 0 });
+    if (crcl < 15 && med.strengthValue <= 15) {
+      add({ ruleId: "doac-af-dose", key: "rivaroxaban", category: "Dose adjustment", severity: "moderate", drug: lineLabel(med), title: `Rivaroxaban for AF at CrCl ${crcl}: caution`, why: "Labeling allows 15 mg daily (levels similar to ROCKET AF), but stroke and bleeding outcomes at CrCl under 15 or on dialysis are unknown.", recommendation: "CONSIDER apixaban or warfarin (2023 ACC/AHA AF guideline, class 2b for dialysis).", basis: "Per labeling — rivaroxaban (rev. 09/2026); 2023 ACC/AHA/ACCP/HRS AF guideline.", rank: 1 });
+      continue;
+    }
+    if (want && med.strengthValue !== want) add({ ruleId: "doac-af-dose", key: "rivaroxaban", category: "Dose adjustment", severity: med.strengthValue > want ? "high" : "moderate", drug: lineLabel(med), title: `Rivaroxaban ${med.strengthValue} mg for AF at CrCl ${crcl}: labeled dose is ${want} mg`, why: `For atrial fibrillation: 20 mg daily with the evening meal at CrCl over 50; 15 mg at CrCl 50 or less. ${med.strengthValue < want ? "An underdose raises stroke risk." : "Too high a dose raises bleeding risk."}`, recommendation: `CLARIFY: rivaroxaban ${want} mg daily with the evening meal.`, basis: "Per labeling — rivaroxaban (NVAF).", rank: 1 });
+
   }
 
   // 7b. Course dates that do not make sense: a stop before the start, or a course that ended before discharge.
@@ -11194,7 +11220,7 @@ function applyV119Abx({ add, patient, dc, crcl }) {
           add({
             ruleId: "vanco-dose", key: id, category: "Dose adjustment", severity: doseKg > hi ? "moderate" : "info", drug: label,
             title: `Vancomycin ${doseKg} mg/kg per dose${loading ? " (loading)" : ""} is ${doseKg > hi ? "above" : "below"} the usual range`,
-            why: `${label}${written == null ? ` at ${kg} kg actual weight` : ""}. Usual ${loading ? "loading dose is 20–35 mg/kg (maximum about 3 g)" : "maintenance dose is 15–20 mg/kg actual body weight per dose"}.`,
+            why: `${label}${written == null ? ` at ${kg} kg actual weight` : ""}. Usual ${loading ? "loading dose is 20–35 mg/kg in critically ill adults (20–25 mg/kg in obesity), maximum 3 g" : "maintenance dose is 15–20 mg/kg actual body weight per dose with normal kidney function"}.`,
             recommendation: "CONFIRM the dose with the pharmacy vancomycin protocol and the AUC or level plan.",
             basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline.",
             rank: 2,
@@ -11203,22 +11229,23 @@ function applyV119Abx({ add, patient, dc, crcl }) {
       }
       if (mg != null && mg > 3000) {
         add({ ruleId: "vanco-dose-max", key: id, category: "Dose adjustment", severity: "high", drug: label, title: `Vancomycin ${mg} mg in one dose`, why: `${label}. Single doses above about 3 g are not recommended, even for loading.`, recommendation: "CLARIFY the dose.", basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline.", rank: 1 });
-      } else if (!loading && daily != null && daily > 4000) {
-        add({ ruleId: "vanco-daily-4g", key: id, category: "Monitor", severity: "moderate", drug: label, title: `Vancomycin ${daily} mg/day: kidney injury risk`, why: `${label}. Kidney injury is more common above 4 g/day and with AUC above 600.`, recommendation: "CONFIRM an AUC-guided plan and SCr at least twice weekly at first.", basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline.", rank: 2 });
+      } else if (!loading && daily != null && daily >= 4000) {
+        add({ ruleId: "vanco-daily-4g", key: id, category: "Monitor", severity: "moderate", drug: label, title: `Vancomycin ${daily} mg/day: kidney injury risk`, why: `${label}. Kidney injury was about 35% at 4 g/day or more versus 11% below it (Lodise 2008), and is more common with AUC above 600.`, recommendation: "CONFIRM an AUC-guided plan and SCr at least twice weekly at first.", basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline.", rank: 2 });
       }
+      // v124 (OpenEvidence check): the 2020 consensus has no CrCl interval table. Estimate the AUC instead:
+      // clearance (L/h) = (0.689 × CrCl + 3.66) × 0.06, AUC24 = daily dose / clearance; target 400–600.
       const n = per(med);
-      if (crcl != null && n != null && !loading && !onLevel(med)) {
-        let msg = "";
-        if (crcl < 15 && n >= 1) msg = `At CrCl under 15, vancomycin is usually dosed by level rather than on a fixed schedule.`;
-        else if (crcl < 30 && n >= 2) msg = `At CrCl 15–29, the usual interval is every 24–48 hours.`;
-        else if (crcl < 50 && n >= 3) msg = `At CrCl 30–49, the usual interval is every 24 hours (sometimes every 12 hours with lower doses).`;
-        if (msg) {
+      if (crcl != null && n != null && mg != null && !loading && !onLevel(med)) {
+        const clearance = (0.689 * Math.min(crcl, 150) + 3.66) * 0.06;
+        const auc = Math.round((mg * n) / clearance);
+        const target = Math.round((500 * clearance) / 250) * 250;
+        if (auc > 700 || crcl < 15 || auc < 300) {
           add({
-            ruleId: "renal-vancomycin", key: id, category: "Dose adjustment", severity: "moderate", drug: label,
-            title: `Vancomycin ${intervalText(med)} at CrCl ${crcl}: interval may be too short`,
-            why: `${label}. CrCl is ${crcl} mL/min. ${msg}`,
-            recommendation: "CONFIRM the interval with the pharmacy protocol, AUC or trough, and the current SCr trend.",
-            basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus guideline; typical empiric nomograms.",
+            ruleId: "renal-vancomycin", key: id, category: "Dose adjustment", severity: auc > 900 ? "high" : "moderate", drug: label,
+            title: crcl < 15 ? `Vancomycin at CrCl ${crcl}: dose by level` : `Vancomycin ${mg * n} mg/day at CrCl ${crcl}: estimated AUC about ${auc}`,
+            why: `${label}. CrCl is ${crcl} mL/min. ${crcl < 15 ? "Under CrCl 15, vancomycin is dosed by level rather than on a fixed schedule." : `A population estimate gives clearance about ${Math.round(clearance * 10) / 10} L/h, so this regimen gives an AUC24 of about ${auc} (target 400–600). About ${target} mg/day would aim for 500. This is an estimate only.`}`,
+            recommendation: "CONFIRM the regimen with the pharmacy protocol and get AUC (or trough) levels within 24–48 hours. Use q8h only for high clearance.",
+            basis: "ASHP/IDSA/PIDS/SIDP 2020 vancomycin consensus (AUC 400–600; no CrCl interval table); population clearance estimate (0.689 × CrCl + 3.66) × 0.06 L/h.",
             rank: 2,
           });
         }
@@ -11273,7 +11300,7 @@ function applyV119Abx({ add, patient, dc, crcl }) {
         else if (extended && n >= 1 && crcl < 60) msg = `Extended-interval dosing at CrCl ${crcl} is usually every ${crcl < 40 ? "48" : "36"} hours (Hartford).`;
         else if (!extended && n >= 2 && crcl < 60) msg = "Traditional dosing every 8–12 hours accumulates at CrCl under 60; lengthen the interval and dose by levels.";
         if (msg) {
-          add({ ruleId: `renal-${id}`, key: id, category: "Dose adjustment", severity: "moderate", drug: label, title: `${med.label} ${intervalText(med)} at CrCl ${crcl}: interval may be too short`, why: `${label}. CrCl is ${crcl} mL/min. ${msg}`, recommendation: "CONFIRM the interval with the pharmacy protocol and a level (random level for extended interval, peak and trough for traditional).", basis: "Hartford extended-interval aminoglycoside nomogram; Sanford Guide.", rank: 2 });
+          add({ ruleId: `renal-${id}`, key: id, category: "Dose adjustment", severity: "moderate", drug: label, title: `${med.label} ${intervalText(med)} at CrCl ${crcl}: interval may be too short`, why: `${label}. CrCl is ${crcl} mL/min. ${msg}`, recommendation: "CONFIRM the interval with the pharmacy protocol. Extended interval: one level 6–14 hours after the first dose, interval from the Hartford nomogram. Not for dialysis, pregnancy, major burns, ascites, endocarditis or cystic fibrosis.", basis: "Hartford extended-interval aminoglycoside nomogram (Nicolau 1995, off-label); Sanford Guide.", rank: 2 });
         }
       }
     }
@@ -11307,14 +11334,14 @@ const V120_RENAL = {
   trimethoprim: { daily: 200, renal: [{ below: 31, daily: 100 }], note: "CrCl 15–30: half the usual dose; under 15: not recommended. Per labeling." },
   cefiderocol: { daily: 8000, renal: [{ below: 120, daily: 6000 }, { below: 60, daily: 4500 }, { below: 30, daily: 3000 }, { below: 15, daily: 1500 }], note: "CrCl 120+: 2 g q6h; 60–119: 2 g q8h; 30–59: 1.5 g q8h; 15–29: 1 g q8h; under 15: 0.75 g q12h. Per labeling." },
   ceftaroline: { daily: 1800, renal: [{ below: 51, daily: 800 }, { below: 31, daily: 600 }, { below: 15, daily: 400 }], note: "For 600 mg q12h: CrCl 31–50 400 mg q12h; 15–30 300 mg q12h; under 15 200 mg q12h. Per labeling." },
-  cefoxitin: { daily: 12000, renal: [{ below: 51, daily: 6000 }, { below: 30, daily: 4000 }, { below: 10, daily: 2000 }], note: "CrCl 30–50: 1–2 g q8–12h; 10–29: 1–2 g q12–24h; 5–9: 0.5–1 g q12–24h. Per labeling." },
+  cefoxitin: { daily: 12000, renal: [{ below: 51, daily: 6000 }, { below: 30, daily: 4000 }, { below: 10, daily: 2000 }, { below: 5, daily: 1000 }], note: "After a 1–2 g loading dose: CrCl 30–50 1–2 g q8–12h; 10–29 1–2 g q12–24h; 5–9 0.5–1 g q12–24h; under 5 0.5–1 g q24–48h. Per labeling (rev. 07/2019)." },
   cefotaxime: { daily: 12000, renal: [{ below: 20, daily: 6000 }], note: "CrCl under 20: half the usual dose. Per labeling." },
   cefprozil: { daily: 1000, renal: [{ below: 30, daily: 500 }], note: "CrCl under 30: half the usual dose at the usual interval. Per labeling." },
   cefixime: { daily: 400, renal: [{ below: 61, daily: 300 }, { below: 21, daily: 200 }], note: "CrCl 21–60 or hemodialysis: 75% of the dose (300 mg/day); 20 or under or CAPD: 50% (200 mg/day). Per labeling." },
   "ceftazidime-avibactam": { daily: 7500, renal: [{ below: 51, daily: 3750 }, { below: 31, daily: 1880 }, { below: 16, daily: 940 }, { below: 6, daily: 470 }], note: "2.5 g q8h usual. CrCl 31–50: 1.25 g q8h; 16–30: 0.94 g q12h; 6–15: 0.94 g q24h; 5 or under: 0.94 g q48h. Per labeling." },
   "ceftolozane-tazobactam": { daily: 9000, renal: [{ below: 51, daily: 4500 }, { below: 30, daily: 2250 }, { below: 15, daily: 1125 }], note: "Usual 1.5 g q8h (3 g q8h for pneumonia). CrCl 30–50: 750 mg q8h (1.5 g q8h pneumonia); 15–29: 375 mg q8h (750 mg q8h pneumonia); dialysis: a loading dose then 150 mg q8h (450 mg pneumonia). Per labeling." },
-  "meropenem-vaborbactam": { daily: 12000, renal: [{ below: 50, daily: 6000 }, { below: 30, daily: 4000 }, { below: 15, daily: 2000 }], note: "4 g q8h usual. CrCl 30–49: 2 g q8h; 15–29: 2 g q12h; under 15: 1 g q12h. Per labeling." },
-  "imipenem-relebactam": { daily: 5000, renal: [{ below: 90, daily: 4000 }, { below: 60, daily: 3000 }, { below: 30, daily: 2000 }], note: "1.25 g q6h usual. CrCl 60–89: 1 g q6h; 30–59: 0.75 g q6h; 15–29: 0.5 g q6h; under 15: only with dialysis. Per labeling." },
+  "meropenem-vaborbactam": { daily: 12000, renal: [{ below: 50, daily: 6000 }, { below: 30, daily: 4000 }, { below: 15, daily: 2000 }], note: "4 g q8h usual. eGFR (MDRD, not CrCl) 30–49: 2 g q8h; 15–29: 2 g q12h; under 15: 1 g q12h. Infuse over 3 hours; after dialysis. Per labeling." },
+  "imipenem-relebactam": { daily: 5000, renal: [{ below: 90, daily: 4000 }, { below: 60, daily: 3000 }, { below: 30, daily: 2000 }], note: "1.25 g q6h usual. CrCl 60–89: 1 g q6h; 30–59: 0.75 g q6h; 15–29: 0.5 g q6h; under 15: only with dialysis. Discontinued in the US (supply expected to run out late September 2026). Per labeling." },
   ofloxacin: { daily: 800, renal: [{ below: 51, daily: 400 }, { below: 20, daily: 200 }], note: "CrCl 20–50: the usual dose every 24 hours; under 20: half the dose every 24 hours. Per labeling." },
 };
 for (const [id, v] of Object.entries(V120_RENAL)) {
@@ -11322,7 +11349,7 @@ for (const [id, v] of Object.entries(V120_RENAL)) {
   RENAL_NOTES[id] = Object.assign({}, RENAL_NOTES[id] || {}, { note: v.note });
 }
 Object.assign(RENAL_NOTES, {
-  "nirmatrelvir-ritonavir": { rule: true, note: "eGFR 30–59: 150 mg nirmatrelvir with 100 mg ritonavir BID (the renal dose pack). Under 30: check current labeling; a reduced once-daily regimen has been added for severe impairment and dialysis. Many drug interactions (ritonavir)." },
+  "nirmatrelvir-ritonavir": { rule: true, note: "eGFR 30–59: 150/100 mg BID for 5 days (renal dose pack). Under 30 or hemodialysis: 300/100 mg once on day 1, then 150/100 mg once daily on days 2–5, after dialysis on dialysis days (label rev. 02/2026). Many drug interactions (ritonavir)." },
   ganciclovir: { rule: true, note: "IV induction 5 mg/kg q12h: CrCl 50–69 2.5 mg/kg q12h; 25–49 2.5 mg/kg q24h; 10–24 1.25 mg/kg q24h; under 10 1.25 mg/kg three times weekly after dialysis. Per labeling." },
   pyrazinamide: { rule: true, note: "CrCl under 30: 25–35 mg/kg three times weekly (after dialysis). ATS/CDC/IDSA." },
   dalbavancin: { rule: true, note: "CrCl under 30, not on dialysis: 1,125 mg once (or 750 mg then 375 mg a week later). Per labeling." },
@@ -11353,7 +11380,8 @@ function applyV120Abx({ add, patient, dc, crcl }) {
     if (id === "nirmatrelvir-ritonavir") {
       const full = /\b300\b/.test(raw) || mg === 300 || /\b(?:2|two)\s*(?:pink\s*)?(?:nirmatrelvir\s*)?tab/i.test(raw);
       const reduced = /\b150\b/.test(raw) || /renal|reduced/i.test(raw);
-      if (crcl < 30) flag(med, "moderate", `Paxlovid at CrCl ${crcl}: check the severe-impairment dosing`, "Original labeling did not recommend Paxlovid under eGFR 30; current labeling adds a reduced once-daily regimen for severe impairment and dialysis.", "CONFIRM the regimen against current labeling, and check interactions with ritonavir.", "Per labeling — nirmatrelvir/ritonavir.");
+      // v124 (Paxlovid label section 2.3, rev. 02/2026): eGFR under 30 or hemodialysis = 300/100 mg on day 1, then 150/100 mg once daily on days 2–5, after dialysis on dialysis days.
+      if (crcl < 30 && !(n != null && n <= 1)) flag(med, "high", `Paxlovid at CrCl ${crcl}: twice daily is too much`, "Under eGFR 30 or on hemodialysis the labeled regimen is nirmatrelvir 300 mg + ritonavir 100 mg once on day 1, then nirmatrelvir 150 mg + ritonavir 100 mg once daily on days 2–5 (after dialysis on dialysis days).", "CLARIFY to the severe-impairment regimen.", "Per labeling — Paxlovid section 2.3 (rev. 02/2026). IDSA's June 2023 'not recommended' is outdated.");
       else if (crcl < 60 && full && !reduced) flag(med, "high", `Paxlovid full dose at CrCl ${crcl}`, "At eGFR 30–59 the dose is 150 mg nirmatrelvir (one tablet) with 100 mg ritonavir twice daily, the renal dose pack.", "CLARIFY to the renal dose pack: nirmatrelvir 150 mg + ritonavir 100 mg BID for 5 days.", "Per labeling — nirmatrelvir/ritonavir.");
     } else if (id === "trimethoprim" && crcl < 15) {
       flag(med, "moderate", `Trimethoprim at CrCl ${crcl}: not recommended`, "Labeling does not recommend trimethoprim under CrCl 15. It also raises potassium.", "CLARIFY an alternative or confirm with the prescriber.", "Per labeling — trimethoprim.");
