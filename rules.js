@@ -3213,7 +3213,8 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
         ruleId: "ddi-qt-lowk",
         key: qt.map((med) => med.drugId).sort().join("+"),
         category: "DDI",
-        severity: "high",
+        // v126: one QT drug with low potassium is moderate; two or more, or a known-risk drug, is high.
+        severity: qt.length > 1 || qt.some((med) => hasClass(med, "qt_high_risk")) ? "high" : "moderate",
         drug: qt.map((med) => med.label).join(" + "),
         title: qt.length > 1 ? `${qt.length} QT-prolonging medicines with potassium ${k}` : `QT-prolonging medicine with potassium ${k}`,
         why: `${names(qt)} can prolong QT, and potassium is ${k} mEq/L. Low potassium adds torsades risk.`,
@@ -3336,8 +3337,10 @@ function applyExtraRules({ add, patient, dcMeds, crcl, rows }) {
       drug: `${opioids.map((med) => med.label).join(", ")} + ${benzos.map((med) => med.label).join(", ")}`,
       title: "Opioid plus benzodiazepine",
       why: `${names(opioids)} with ${names(benzos)}. The combination raises sedation, respiratory depression, and death.`,
-      recommendation: "CLARIFY which one can stop or be limited to the shortest course. Do not add a new benzodiazepine for sleep.",
-      basis: "Per labeling — opioid and benzodiazepine labels carry a boxed warning against using them together. Beers Criteria also flag benzodiazepines in older adults.",
+      recommendation: opioids.every((med) => hasClass(med, "moud"))
+        ? "Do not stop buprenorphine or methadone for opioid use disorder because of this: keep both if needed, use the lowest benzodiazepine dose, prescribe naloxone and watch for sedation. Do not stop a long-term benzodiazepine abruptly (seizure risk)."
+        : "CLARIFY which one can stop or be limited to the shortest course, and prescribe naloxone (nasal spray 4 mg, repeat every 2–3 minutes). Do not stop a long-term benzodiazepine abruptly (seizure risk): taper. Do not add a new benzodiazepine for sleep.",
+      basis: "FDA boxed warning (2016; benzodiazepine class update 2020); CDC 2022 opioid guideline recommendations 8 and 11 (caution, not a contraindication); 2023 Beers.",
     });
   }
 
@@ -9101,7 +9104,9 @@ function analyze(input = {}) {
       ruleId: "ddi-qt-highrisk",
       key: qtHighIds.slice().sort().join("+"),
       category: "DDI",
-      severity: "high",
+      // v126 (OpenEvidence; AHA/ACCF 2010 scientific statement, CredibleMeds): two known-risk drugs alone are moderate;
+      // high with a risk factor (K under 3.5, low Mg, heart failure, known QT prolongation or bradycardia) or a third QT drug.
+      severity: (patient.k != null && patient.k < 3.5) || (patient.mg != null && patient.mg < 1.7) || problemOn(patient, "hf") || problemOn(patient, "qt") || /brady/i.test(patient.problems || "") || qt.length >= 3 ? "high" : "moderate",
       drug: qtHigh.map((m) => m.label).join(" + "),
       title: "Two or more high-risk QT (torsades) medicines",
       why: `${qtHigh.map((m) => lineLabel(m)).join("; ")} are each on the CredibleMeds Known Risk of torsades list.${qtOther.length ? ` ${qtOther.map((m) => m.label).join(", ")} also ${qtOther.length > 1 ? "prolong" : "prolongs"} QT (conditional or possible risk).` : ""} ${kBit} ${mgBit}`,
@@ -9843,6 +9848,7 @@ function analyze(input = {}) {
   applyV120Abx({ add, patient, dc: dcMeds, crcl });
   applyPaxlovidDdi({ add, dc: dcMeds });
   applyV123Safety({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, hosp: hosp.filter((m) => !m.unparsed), crcl, crclDoac, flags });
+  applyV126({ add, patient, pta: pta.filter((m) => !m.unparsed), dc: dcMeds, crcl, flags });
   // v110: when CrCl is under 60, one reminder lists every kidney-cleared discharge medicine that no other flag covers yet.
   if (crcl != null && crcl < 60) {
     const covered = new Set(flags.filter((flag) => /^renal-|apixaban|dose-max|max-dose|metformin|doac/i.test(String(flag.ruleId))).flatMap((flag) => String(flag.key || "").split("+")));
@@ -10408,7 +10414,10 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
   // 1a. Serotonin load: count opioids, triptans, buspirone, lithium and cyclobenzaprine too.
   const sero = unique(dc.filter((med) => hasClass(med, "serotonin") || V89_SEROTONIN_EXTRA.has(med.drugId)));
   const anchor = sero.some((med) => hasClass(med, "serotonin") && !V89_SEROTONIN_EXTRA.has(med.drugId));
-  if (anchor && sero.length >= 2 && !find("ddi-linezolid-serotonin")) {
+  // v126 (OpenEvidence; JAMA Neurol 2018): a triptan, low-dose trazodone, mirtazapine, buspirone or ondansetron with one
+  // antidepressant is low risk and is not flagged routinely (about 0.6–2.3 cases per 10,000 person-years for triptans).
+  const lowRiskPair = sero.length === 2 && sero.some((m) => /sumatriptan|rizatriptan|zolmitriptan|eletriptan|naratriptan|almotriptan|frovatriptan|buspirone|mirtazapine|ondansetron/.test(m.drugId) || (m.drugId === "trazodone" && (m.strengthValue == null || m.strengthValue <= 100)));
+  if (anchor && sero.length >= 2 && !lowRiskPair && !find("ddi-linezolid-serotonin")) {
     const existing = find("ddi-serotonin");
     if (existing && sero.length >= 3) {
       existing.severity = "high";
@@ -10596,8 +10605,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "125";
-const APP_RELEASED = "2026-12-29T01:30:00Z";
+const APP_VERSION = "v126";
+const APP_RELEASED = "2026-12-28";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -10926,7 +10935,7 @@ if (MAX_DOSE.meropenem) MAX_DOSE.meropenem.renal = [{ below: 51, daily: 4000 }, 
 
 const V123_STRONG_3A4 = new Set(["clarithromycin", "itraconazole", "ketoconazole", "posaconazole", "voriconazole"]);
 const V123_MOD_3A4 = new Set(["diltiazem", "verapamil", "fluconazole", "erythromycin", "dronedarone"]);
-const V123_INDUCERS = new Set(["rifampin", "carbamazepine", "phenytoin", "phenobarbital", "primidone", "st-johns-wort"]);
+const V123_INDUCERS = new Set(["rifampin", "rifapentine", "carbamazepine", "phenytoin", "fosphenytoin", "phenobarbital", "primidone", "st-johns-wort", "enzalutamide", "apalutamide"]);
 const V123_CNI = new Set(["tacrolimus", "cyclosporine", "sirolimus", "everolimus"]);
 const V123_K_RAISERS = (m) => hasClass(m, "ras") || hasClass(m, "mra") || hasClass(m, "potassium") || hasClass(m, "potassium_sparing") || hasClass(m, "arni") || m.drugId === "tacrolimus" || m.drugId === "cyclosporine";
 
@@ -10934,18 +10943,34 @@ const V123_DDI = [
   { id: "ddi-pde5-nitrate", a: (m) => hasClass(m, "pde5"), b: (m) => hasClass(m, "nitrate"), sev: "high",
     title: "PDE5 inhibitor with a nitrate: contraindicated",
     why: "Together they can cause severe, prolonged low blood pressure.",
-    rec: "CLARIFY: stop one. For angina, the nitrate usually stays. Separate sildenafil and nitrates by at least 24 hours (48 hours for tadalafil).",
-    basis: "Per labeling — sildenafil, tadalafil, vardenafil." },
+    rec: "CLARIFY: two active orders are a hard stop; stop one (for angina the nitrate usually stays). The 24-hour (sildenafil, vardenafil), 48-hour (tadalafil) and 12-hour (avanafil) intervals apply only to an emergency nitrate after a PDE5 dose. Includes as-needed nitroglycerin and PDE5 inhibitors for pulmonary hypertension or BPH.",
+    basis: "Per labeling — sildenafil, tadalafil, vardenafil, avanafil; 2023 AHA/ACC chronic coronary disease guideline." },
+  { id: "ddi-riociguat", a: (m) => m.drugId === "riociguat", b: (m) => hasClass(m, "pde5") || hasClass(m, "nitrate") || m.drugId === "dipyridamole" || m.drugId === "theophylline", sev: "high",
+    title: "Riociguat with a PDE5 inhibitor, nitrate, dipyridamole or theophylline: contraindicated",
+    why: "Severe low blood pressure.",
+    rec: "CLARIFY: stop one. When switching, stop sildenafil at least 24 hours (tadalafil 48 hours) before riociguat, and riociguat at least 24 hours before a PDE5 inhibitor.",
+    basis: "Per labeling — riociguat (Adempas)." },
   { id: "ddi-tizanidine-cyp1a2", a: (m) => m.drugId === "tizanidine", b: (m) => m.drugId === "ciprofloxacin" || m.drugId === "fluvoxamine", sev: "high",
     title: "Tizanidine with a strong CYP1A2 inhibitor: contraindicated",
     why: "Ciprofloxacin and fluvoxamine raise tizanidine levels about 10-fold (severe low blood pressure and sedation).",
     rec: "CLARIFY: hold tizanidine during the course or choose another antibiotic.",
     basis: "Per labeling — tizanidine." },
-  { id: "ddi-statin-gemfibrozil", a: (m) => hasClass(m, "statin"), b: (m) => m.drugId === "gemfibrozil", sev: (a) => (a.drugId === "simvastatin" || a.drugId === "lovastatin" || a.drugId === "pitavastatin" ? "high" : "moderate"),
+  { id: "ddi-tizanidine-cyp1a2-other", a: (m) => m.drugId === "tizanidine", b: (m) => ["zileuton", "verapamil", "cimetidine", "amiodarone", "mexiletine", "propafenone", "ticlopidine", "estradiol"].includes(m.drugId) || /ethinyl|norethindrone|levonorgestrel|drospirenone|norgestimate|desogestrel/.test(m.drugId || ""),
+    sev: "high",
+    title: "Tizanidine with a CYP1A2 inhibitor: avoid",
+    why: "The tizanidine label says to avoid zileuton, verapamil, cimetidine, amiodarone, mexiletine, propafenone and ticlopidine, and does not recommend oral contraceptives (raised tizanidine: low blood pressure, slow heart rate, sedation).",
+    rec: "CLARIFY an alternative. If unavoidable, start tizanidine at a single 2 mg dose, increase in 2–4 mg steps, and watch blood pressure, heart rate and sedation.",
+    basis: "Per labeling — tizanidine (Zanaflex)." },
+  { id: "ddi-tizanidine-weak", a: (m) => m.drugId === "tizanidine", b: (m) => ["famotidine", "acyclovir", "valacyclovir"].includes(m.drugId), sev: "moderate",
+    title: "Tizanidine with famotidine or acyclovir",
+    why: "The tizanidine label lists these CYP1A2 inhibitors under avoid; the effect is smaller than with ciprofloxacin or fluvoxamine.",
+    rec: "CONSIDER an alternative acid reducer or watch for low blood pressure and sedation.",
+    basis: "Per labeling — tizanidine (Zanaflex)." },
+  { id: "ddi-statin-gemfibrozil", a: (m) => hasClass(m, "statin"), b: (m) => m.drugId === "gemfibrozil", sev: "high",
     title: "Statin with gemfibrozil: rhabdomyolysis",
-    why: "Gemfibrozil raises statin levels; simvastatin, lovastatin and pitavastatin are contraindicated with it.",
-    rec: "CLARIFY: use fenofibrate instead of gemfibrozil if a fibrate is needed.",
-    basis: "Per labeling — simvastatin, lovastatin; ACC/AHA statin safety statement." },
+    why: "Gemfibrozil raises statin levels. Labels: simvastatin contraindicated; lovastatin, pitavastatin, fluvastatin and pravastatin avoid; atorvastatin not recommended; rosuvastatin avoid (if unavoidable start 5 mg, maximum 10 mg daily).",
+    rec: "CLARIFY: use fenofibrate instead of gemfibrozil if a fibrate is needed (check kidney function).",
+    basis: "Per labeling — simvastatin, lovastatin, pitavastatin, fluvastatin, pravastatin, atorvastatin, Crestor (rev. 09/2026)." },
   { id: "ddi-statin-azole", a: (m) => m.drugId === "simvastatin" || m.drugId === "lovastatin", b: (m) => V123_STRONG_3A4.has(m.drugId) && m.drugId !== "clarithromycin" || m.drugId === "erythromycin", sev: "high",
     title: "Simvastatin or lovastatin with a strong CYP3A4 inhibitor: contraindicated",
     why: "Statin levels rise many-fold (rhabdomyolysis).",
@@ -10970,8 +10995,8 @@ const V123_DDI = [
   { id: "ddi-doac-inducer", a: (m) => hasClass(m, "doac"), b: (m) => V123_INDUCERS.has(m.drugId), sev: "high",
     title: "DOAC with a strong inducer: anticoagulant may not work",
     why: "Strong CYP3A4 and P-gp inducers lower DOAC levels and raise stroke and clot risk.",
-    rec: "CLARIFY: avoid the combination. Consider warfarin with close INR monitoring, or a different anticonvulsant or antibiotic.",
-    basis: "Per labeling — apixaban, rivaroxaban, dabigatran, edoxaban." },
+    rec: "CLARIFY: avoid the combination. Do not raise the DOAC dose (doubling failed in reported cases). Change the inducer, or use warfarin with close INR checks. Induction fades over about 2 weeks after stopping rifampin, carbamazepine, phenytoin or St. John's wort, and 3–4 weeks after phenobarbital or primidone.",
+    basis: "Per labeling — apixaban, rivaroxaban, dabigatran, edoxaban (phenobarbital and primidone by extrapolation); JAMA Neurology 2024 and 2026 cohort studies." },
   { id: "ddi-doac-strong-inhibitor", a: (m) => hasClass(m, "doac"), b: (m) => ["ketoconazole", "itraconazole", "posaconazole", "voriconazole", "clarithromycin", "erythromycin", "dronedarone"].includes(m.drugId),
     // v124 (Eliquis label rev. 08/2026): clarithromycin needs no apixaban change; voriconazole has no labeled reduction.
     when: (a, b) => !(a.drugId === "edoxaban" && b.drugId !== "dronedarone") && !(a.drugId === "dabigatran" && !["ketoconazole", "dronedarone"].includes(b.drugId)) && !(a.drugId === "apixaban" && ["clarithromycin", "erythromycin", "dronedarone"].includes(b.drugId)),
@@ -10991,22 +11016,120 @@ const V123_DDI = [
     why: "Strong inhibitors raise ticagrelor (bleeding); strong inducers lower it (stent thrombosis).",
     rec: "CLARIFY: choose another antibiotic or antifungal, or switch to prasugrel or clopidogrel with the cardiologist.",
     basis: "Per labeling — ticagrelor." },
-  { id: "ddi-tamoxifen-cyp2d6", a: (m) => m.drugId === "tamoxifen", b: (m) => ["fluoxetine", "paroxetine", "bupropion"].includes(m.drugId), sev: "moderate",
-    title: "Tamoxifen with a strong CYP2D6 inhibitor",
-    why: "Fluoxetine, paroxetine and bupropion lower endoxifen, tamoxifen's active form.",
-    rec: "CONSIDER venlafaxine, citalopram, escitalopram or mirtazapine instead.",
-    basis: "NCCN and CPIC guidance on tamoxifen and CYP2D6 inhibitors." },
+  { id: "ddi-tamoxifen-cyp2d6", a: (m) => m.drugId === "tamoxifen", b: (m) => ["fluoxetine", "paroxetine", "bupropion", "quinidine", "terbinafine", "duloxetine"].includes(m.drugId), sev: "moderate",
+    title: "Tamoxifen with a CYP2D6 inhibitor",
+    why: "Fluoxetine, paroxetine, bupropion, quinidine and terbinafine (strong) and duloxetine (moderate) lower endoxifen, tamoxifen's active form. Outcome evidence is mixed, but safer alternatives exist.",
+    rec: "CONSIDER switching when possible: venlafaxine, desvenlafaxine, citalopram, escitalopram or mirtazapine. Taper paroxetine; fluoxetine's effect lasts about 5 weeks after stopping.",
+    basis: "CPIC 2018 (avoid moderate and strong CYP2D6 inhibitors); NCCN; tamoxifen labeling." },
   { id: "ddi-ssri-nsaid", a: (m) => hasClass(m, "ssri") || hasClass(m, "snri"), b: (m) => hasClass(m, "nsaid") && !m.prn, sev: "moderate",
     title: "SSRI or SNRI with a scheduled NSAID: GI bleeding",
-    why: "The combination raises upper GI bleeding risk several-fold, more in older adults or with aspirin or an anticoagulant.",
-    rec: "CONSIDER acetaminophen instead, or add a PPI if the NSAID is needed.",
-    basis: "ACG guideline on GI bleeding risk; Beers 2023." },
+    why: "Adding an SSRI to an NSAID raises upper GI bleeding about 75% (2022 meta-analysis); risk is higher with an anticoagulant or antiplatelet, prior ulcer, or age over 75.",
+    rec: "CONSIDER acetaminophen or topical diclofenac, or add a PPI (pantoprazole avoids the omeprazole/esomeprazole–citalopram interaction). A PPI does not prevent lower GI or intracranial bleeding.",
+    basis: "Scientific Reports 2022 meta-analysis; JAMA Network Open 2024; 2023 Beers." },
   { id: "ddi-digoxin-level", a: (m) => m.drugId === "digoxin", b: (m) => ["amiodarone", "dronedarone", "verapamil", "clarithromycin", "itraconazole"].includes(m.drugId), sev: "moderate",
     title: "Digoxin with a drug that raises digoxin levels",
     why: "Digoxin rises about 70% with amiodarone (level), 150% with dronedarone (AUC), 50–75% with verapamil (first week), and 70% with clarithromycin (AUC). The digoxin label reduces the dose about 30–50% or changes the frequency.",
     rec: "CONFIRM the digoxin dose: halve it with amiodarone or dronedarone (or consider stopping it), reduce 30–50% with verapamil or clarithromycin. Check a level before or at the start, then about 1 week later, and again over the following weeks with amiodarone or kidney impairment.",
     basis: "Per labeling — digoxin (oral), amiodarone, dronedarone, verapamil, clarithromycin. IV digoxin with amiodarone: reduce 15–30%." },
 ];
+
+/** v126 (OpenEvidence batch 3): diabetes combinations, tramadol tiers, methadone QT, sodium checks, CNS-active load. */
+function applyV126({ add, patient, pta, dc, crcl, flags }) {
+  const age = patient.age;
+  const named = (list) => [...new Map(list.map((m) => [m.drugId, m.label])).values()].join(", ");
+  const isNew = (med) => !pta.some((p) => p.drugId && p.drugId === med.drugId);
+  const find = (id) => flags.find((f) => f.ruleId === id);
+
+  // DPP-4 inhibitor with a GLP-1 agonist: no added benefit (ADA Standards of Care 2026).
+  const dpp4 = dc.filter((m) => hasClass(m, "dpp4"));
+  const glp1 = dc.filter((m) => hasClass(m, "glp1"));
+  if (dpp4.length && glp1.length) {
+    add({
+      ruleId: "dup-dpp4-glp1", key: "dpp4-glp1", category: "Duplication", severity: "moderate",
+      drug: `${named(dpp4)} + ${named(glp1)}`,
+      title: "DPP-4 inhibitor with a GLP-1 agonist",
+      why: `${named(dpp4)} and ${named(glp1)} work on the same pathway; together they add little glucose lowering.`,
+      recommendation: "CLARIFY: stop the DPP-4 inhibitor when a GLP-1 agonist is continued.",
+      basis: "ADA Standards of Care in Diabetes 2026: do not combine DPP-4 inhibitors with GLP-1 receptor agonists.",
+    });
+  }
+
+  // Tramadol with an SSRI or SNRI: moderate; high with a seizure history, fluoxetine, paroxetine or bupropion.
+  const tram = dc.filter((m) => /^tramadol/.test(m.drugId || ""));
+  const ssri = dc.filter((m) => hasClass(m, "ssri") || hasClass(m, "snri"));
+  if (tram.length && (ssri.length || dc.some((m) => m.drugId === "bupropion"))) {
+    const strong = dc.filter((m) => ["fluoxetine", "paroxetine", "bupropion"].includes(m.drugId));
+    const seizure = problemOn(patient, "seizure");
+    const sevCard = find("ddi-serotonin") || find("serotonin-load");
+    if (sevCard && sevCard.severity !== "high") {
+      // One card for the pair: the existing serotonin card takes the tramadol tiering.
+      sevCard.severity = strong.length || seizure ? "high" : "moderate";
+      sevCard.why = `${sevCard.why} Tramadol also lowers the seizure threshold.${strong.length ? ` ${named(strong)} block CYP2D6, which lowers tramadol's pain relief.` : ""}${seizure ? " Seizure history." : ""}`;
+      sevCard.recommendation = "CONSIDER another analgesic (acetaminophen, a topical, or a non-serotonergic opioid at the lowest dose). If continued, counsel on serotonin syndrome and seizure signs.";
+      sevCard.basis = "Per labeling — tramadol (serotonin syndrome and seizure risk with SSRIs, SNRIs and CYP2D6 inhibitors).";
+    } else if (!sevCard) add({
+      ruleId: "ddi-tramadol-ssri", key: "tramadol-ssri", category: "DDI",
+      severity: strong.length || seizure ? "high" : "moderate",
+      drug: `${named(tram)} + ${named([...ssri, ...strong])}`,
+      title: "Tramadol with an antidepressant: serotonin syndrome and seizures",
+      why: `${named(tram)} with ${named([...ssri, ...strong])}.${strong.length ? ` ${named(strong)} also block CYP2D6, which lowers tramadol's pain relief and raises seizure risk.` : ""}${seizure ? " Seizure history." : ""}`,
+      recommendation: "CONSIDER another analgesic (acetaminophen, a topical, or a non-serotonergic opioid at the lowest dose). If continued, counsel on serotonin syndrome and seizure signs.",
+      basis: "Per labeling — tramadol (Ultram, revised 2023): serotonin syndrome and seizure risk with SSRIs, SNRIs and CYP2D6 inhibitors.",
+    });
+  }
+
+  // Methadone dose and QT: over 100 mg/day prompts an ECG; over 200 mg/day or a risk factor is high.
+  for (const med of dc.filter((m) => m.drugId === "methadone")) {
+    const daily = med.strengthValue != null ? med.strengthValue * (med.dosesPerDay || 1) : null;
+    if (daily == null || daily <= 100) continue;
+    const risk = (patient.k != null && patient.k < 3.5) || (patient.mg != null && patient.mg < 1.7) || problemOn(patient, "qt") || problemOn(patient, "hf") || dc.some((m) => m !== med && (hasClass(m, "qt") || hasClass(m, "qt_high_risk")));
+    add({
+      ruleId: "methadone-qt", key: med.drugId, category: "Monitoring",
+      severity: daily > 200 || risk ? "high" : "info",
+      drug: lineLabel(med),
+      title: `Methadone ${daily} mg/day: ECG check`,
+      why: `${lineLabel(med)}. Torsades risk rises with methadone dose, especially above 200 mg/day${risk ? ", and another QT risk is present" : ""}.`,
+      recommendation: "CONFIRM a recent ECG (QTc). If QTc is 450–500, discuss risks and benefits; if over 500, consider a lower dose or another treatment. Do not stop methadone abruptly.",
+      basis: "Methadone labeling (QT boxed warning); ASAM 2020 and the 2014 methadone QT expert guideline (ECG before, at 30 days, yearly, and when dose exceeds 100 mg/day).",
+    });
+  }
+
+  // Hyponatremia: a new or changed sodium-lowering drug in an older adult needs a sodium check at 1–2 weeks.
+  const naIds = (m) => hasClass(m, "ssri") || hasClass(m, "snri") || hasClass(m, "thiazide") || ["mirtazapine", "carbamazepine", "oxcarbazepine", "tramadol", "tramadol-apap", "amitriptyline", "nortriptyline", "imipramine", "doxepin", "desmopressin"].includes(m.drugId);
+  const naMeds = dc.filter(naIds);
+  const naNew = naMeds.filter((m) => {
+    const home = pta.find((p) => p.drugId === m.drugId);
+    return !home || (home.strengthValue != null && m.strengthValue != null && m.strengthValue > home.strengthValue);
+  });
+  const na = patient.na;
+  if (age != null && age >= 65 && naNew.length && !naNew.every((m) => m.drugId === "desmopressin")) {
+    const two = new Set(naMeds.map((m) => m.drugId)).size >= 2;
+    const hx = problemOn(patient, "hypona");
+    add({
+      ruleId: "monitor-sodium", key: "sodium", category: "Monitoring",
+      severity: na != null && na < 130 ? "high" : two || hx || (na != null && na < 135) ? "moderate" : "info",
+      drug: named(naMeds),
+      title: "Sodium check after starting or raising a sodium-lowering drug",
+      why: `${named(naNew)} ${naNew.length > 1 ? "are" : "is"} new or increased at age ${age}.${two ? ` ${named(naMeds)} together add to the risk.` : ""}${hx ? " Prior hyponatremia." : ""}${na != null ? ` Sodium ${na}.` : ""} Most cases appear in the first few weeks.`,
+      recommendation: `Write a sodium check at 1–2 weeks and again at about 4 weeks${naMeds.some((m) => /carbamazepine|oxcarbazepine/.test(m.drugId)) ? " (continue through 3 months for carbamazepine or oxcarbazepine)" : ""}, and after each dose increase.${naMeds.some((m) => hasClass(m, "ssri")) ? " Mirtazapine carries less risk than SSRIs if a switch is needed." : ""}`,
+      basis: "2023 Beers (use with caution; monitor sodium when starting or changing the dose); 2017 ACC/AHA hypertension guideline (electrolytes 2–4 weeks after starting a thiazide).",
+    });
+  }
+
+  // Three or more CNS-active drugs (Beers 2023), when no sedative-burden card already covers it.
+  const cnsIds = (m) => hasClass(m, "opioid") || hasClass(m, "benzo") || hasClass(m, "gabapentinoid") || hasClass(m, "antipsychotic") || hasClass(m, "antidepressant") || hasClass(m, "ssri") || hasClass(m, "snri") || hasClass(m, "zdrug") || hasClass(m, "anticonvulsant");
+  const cns = [...new Map(dc.filter(cnsIds).map((m) => [m.drugId, m])).values()];
+  if (age != null && age >= 65 && cns.length >= 3 && !find("sedative-burden")) {
+    add({
+      ruleId: "beers-cns-3", key: cns.map((m) => m.drugId).sort().join("+"), category: "Beers", severity: "moderate",
+      drug: named(cns),
+      title: `${cns.length} CNS-active medicines at age ${age}`,
+      why: `${named(cns)}. Three or more CNS-active drugs together raise the risk of falls and fractures.`,
+      recommendation: "CONSIDER which one can stop or be reduced, starting with the weakest indication.",
+      basis: "2023 AGS Beers Criteria: avoid three or more CNS-active drugs (antiepileptics, antidepressants, antipsychotics, benzodiazepines, Z-drugs, opioids, gabapentinoids).",
+    });
+  }
+}
 
 function applyV123Safety({ add, patient, pta, dc, hosp, crcl, crclDoac, flags }) {
   const meds = dc.filter((m) => m.drugId && !m.unparsed && !m.held);
@@ -11507,8 +11630,8 @@ function applyV112Renal({ add, pta, dc, crcl }) {
       flag(med, "moderate", `Canagliflozin ${mg} mg at CrCl ${crcl}`, "Labeling limits canagliflozin to 100 mg daily when eGFR is 30–59.", "CLARIFY 100 mg daily. Note this aid's CrCl is not an eGFR; check the lab eGFR.", "Per labeling — canagliflozin: 100 mg daily maximum at eGFR 30–59.");
     } else if (["dapagliflozin", "empagliflozin", "canagliflozin"].includes(id) && isNew && crcl < (id === "dapagliflozin" ? 25 : id === "empagliflozin" ? 20 : 30)) {
       flag(med, "moderate", `${med.label} started at CrCl ${crcl}`, `Labeling does not recommend starting ${med.label.toLowerCase()} below eGFR ${id === "dapagliflozin" ? 25 : id === "empagliflozin" ? 20 : 30}. Glucose lowering is small at low kidney function.`, "CONFIRM the lab eGFR and the indication (heart failure or CKD vs glucose). This aid's CrCl is not an eGFR.", "Per labeling — SGLT2 inhibitor initiation thresholds by eGFR.");
-    } else if (id === "saxagliptin" && crcl <= 45 && mg != null && mg > 2.5) {
-      flag(med, "moderate", `Saxagliptin ${mg} mg at CrCl ${crcl}`, "Labeling uses 2.5 mg daily when eGFR is 45 or under.", "CLARIFY 2.5 mg daily.", "Per labeling — saxagliptin 2.5 mg daily at eGFR ≤ 45.");
+    } else if (id === "saxagliptin" && crcl < 45 && mg != null && mg > 2.5) {
+      flag(med, "moderate", `Saxagliptin ${mg} mg at CrCl ${crcl}`, "Labeling uses 2.5 mg daily when eGFR is under 45.", "CLARIFY 2.5 mg daily.", "Per labeling — saxagliptin 2.5 mg daily at eGFR ≤ 45.");
     }
   }
 }
@@ -11727,8 +11850,12 @@ const ACB_SCORES = {
 const ABX_GUIDE = {
   cap: { name: "community-acquired pneumonia", max: 7, usual: "Non-severe: 3–5 days once clinically stable. Severe: at least 5 days once stable. Longer for MRSA, Pseudomonas, empyema or abscess", basis: "ATS 2025 CAP guideline (Am J Respir Crit Care Med, July 2025) and ATS/IDSA 2019: treat to clinical stability, usually 5–7 days total including inpatient days." },
   cuti: { name: "complicated UTI or pyelonephritis", max: 14, usual: "5–7 days of a fluoroquinolone, or 7 days of TMP-SMX or an IV beta-lactam, from the first effective dose; 10–14 days may be needed for oral beta-lactam step-down, a catheter, abscess, obstruction, or immunocompromise", basis: "IDSA 2025 complicated UTI guideline: 5–7 days (fluoroquinolone) or 7 days (non-fluoroquinolone) when improving, counted from the first effective dose." },
-  cellulitis: { name: "cellulitis", max: 7, usual: "5 days, longer only if not improving", basis: "IDSA skin and soft tissue infection guideline: 5 days for uncomplicated cellulitis, extended only if not improved." },
+  cellulitis: { name: "cellulitis", max: 7, usual: "5 days, longer only if not improving", basis: "IDSA skin and soft tissue infection guideline: 5 days for uncomplicated cellulitis, extended only if not improved; ACP 2021: 5–6 days." },
+  // v126 (OpenEvidence batch 3): uncomplicated cystitis and uncomplicated gram-negative bacteremia.
+  cystitis: { name: "uncomplicated cystitis", max: 7, usual: "nitrofurantoin 5 days, TMP-SMX 3 days, fosfomycin one dose", basis: "IDSA 2011 uncomplicated cystitis guideline (nitrofurantoin 5 days, TMP-SMX 3 days, fosfomycin 3 g once); nitrofurantoin label allows 7 days." },
+  gnb: { name: "uncomplicated gram-negative bacteremia", max: 7, usual: "7 days from the first effective dose once source-controlled and improving", basis: "IDSA 2025 guidance; BALANCE trial (NEJM 2025): 7 days was noninferior to 14 days." },
 };
+const GNB_RE = /(?:gram[- ]?neg\w*|\be\.?\s*coli|klebsiella|proteus|enterobacter\w*|serratia)\s+(?:bacteremi|bloodstream)/i;
 const ABX_EXCLUDE_RE = /osteomyel|endocarditis|bacteremi|s\.?\s*aureus|abscess|empyema|prostatitis|neutropeni|septic arthritis|meningitis|diabetic foot|necrotizing|mening/i;
 const RSV_RISK = ["hf", "copd", "asthma", "ckd", "ckd3a", "ckd3b", "ckd4", "ckd5", "esrd", "dm2", "dm1", "transplant", "hiv", "cirrhosis", "cad", "stroke"];
 
@@ -11740,11 +11867,15 @@ function predEquivDaily(med) {
 }
 
 function infectionType(med, patient) {
+  const gnbText = `${med.indication || ""} ${med.raw || ""} ${patient.problems || ""}`;
+  if (GNB_RE.test(gnbText) && !/abscess|empyema|endocard|osteomyel|neutropeni|transplant|pseudomonas|s\.?\s*aureus|undrained/i.test(gnbText)) return "gnb";
   const text = `${med.indication || ""} ${med.raw || ""} ${patient.problems || ""}`.replace(/\b(?:no|without|negative for|ruled out|r\/o)\s+(?:evidence of\s+)?[a-z. ]{0,20}?(?:bacteremi\w*|abscess|osteomyelitis)/gi, "");
   if (ABX_EXCLUDE_RE.test(text)) return "";
   if (problemOn(patient, "deepinf")) return "";
   const own = `${med.indication || ""} ${med.raw || ""}`;
-  const pick = (t) => (/\b(pneumonia|cap)\b/i.test(t) ? "cap" : /pyelo|complicated uti|\bcuti\b|urosepsis|febrile uti/i.test(t) ? "cuti" : /cellulitis|\bssti\b/i.test(t) ? "cellulitis" : "");
+  // A plain "UTI" counts as cystitis only in a woman, never with fever or a catheter (a febrile man may have prostatitis: 10–14 days).
+  const cystitis = (t) => /cystitis|uncomplicated uti/i.test(t) || (/\buti\b/i.test(t) && String(patient.sex || "").toLowerCase().startsWith("f") && !/febrile|fever|catheter|cauti|complicated|pyelo|urosepsis/i.test(`${t} ${patient.problems || ""}`));
+  const pick = (t) => (/\b(pneumonia|cap)\b/i.test(t) ? "cap" : /pyelo|complicated uti|\bcuti\b|urosepsis|febrile uti/i.test(t) ? "cuti" : /cellulitis|\bssti\b/i.test(t) ? "cellulitis" : cystitis(t) ? "cystitis" : "");
   return pick(own) || pick(patient.problems || "") || (problemOn(patient, "uti") && /pyelo|complicated|febrile|urosepsis|cauti/i.test(patient.problems || "") ? "cuti" : problemOn(patient, "cellulitis") ? "cellulitis" : "");
 }
 
@@ -11800,8 +11931,9 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
     const guide = type === "cuti" ? { ...base, max: oralBetaLactam ? 14 : 7 } : base;
     const hospStarts = (hosp || []).filter((item) => hasClass(item, "antibiotic") && item.calendarStart).map((item) => toIsoDate(item.calendarStart)).filter(Boolean).sort();
     const start = toIsoDate(patient.abxStart) || hospStarts[0] || "";
-    if (!start || !discharge) continue;
-    const inpatient = Math.max(0, diffDays(start, discharge));
+    // v126: with no start date, the discharge order alone is still checked against the usual course.
+    if ((!start || !discharge) && med.durationDays <= guide.max) continue;
+    const inpatient = start && discharge ? Math.max(0, diffDays(start, discharge)) : 0;
     const total = inpatient + med.durationDays;
     if (total <= guide.max) continue;
     const fits = Math.max(0, guide.max - inpatient);
@@ -11811,12 +11943,34 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
       category: "Duration",
       severity: "moderate",
       drug: lineLabel(med),
-      title: `${med.label} brings the total course to ${total} days for ${guide.name}`,
-      why: `Antibiotics started ${formatLong(start)} (${inpatient} day${inpatient === 1 ? "" : "s"} before discharge), and the discharge order adds ${med.durationDays} days: ${total} days in all. The usual course is ${guide.usual}.`,
+      title: start && discharge ? `${med.label} brings the total course to ${total} days for ${guide.name}` : `${med.label} for ${med.durationDays} days is longer than usual for ${guide.name}`,
+      why: start && discharge
+        ? `Antibiotics started ${formatLong(start)} (${inpatient} day${inpatient === 1 ? "" : "s"} before discharge), and the discharge order adds ${med.durationDays} days: ${total} days in all. The usual course is ${guide.usual}.`
+        : `The discharge order alone is ${med.durationDays} days (inpatient days not counted: no antibiotic start date). The usual course is ${guide.usual}, counted from the first effective dose.`,
       recommendation: fits > 0
         ? `If the patient is clinically stable, recommend ${fits} more day${fits === 1 ? "" : "s"} after discharge (total ${guide.max}), with the last dose date written on the order.`
         : `The patient has already had ${inpatient} days. If stable, recommend stopping at discharge, or document why a longer course is needed (for example bacteremia, abscess, or slow response).`,
       basis: `${guide.basis} TCP guide: recalculate remaining days when discharge is delayed.`,
+      rank: 3,
+    });
+  }
+
+  // 1b. v126 (OpenEvidence; IDSA/SHEA 2021): C. difficile course is 10 days of fidaxomicin 200 mg BID or oral vancomycin 125 mg QID.
+  for (const med of dc) {
+    if (!["fidaxomicin", "vancomycin-oral"].includes(med.drugId) || !med.durationDays || med.taper) continue;
+    if (/taper|pulse|extended|prophyla|recurren|every other|every 2|every 3|weekly|ppx/i.test(`${med.raw} ${med.indication || ""}`)) continue;
+    const others = dc.filter((m) => m !== med && hasClass(m, "antibiotic") && !["fidaxomicin", "vancomycin-oral", "metronidazole"].includes(m.drugId) && !["topical", "ophth", "otic"].includes(m.route));
+    if (med.durationDays === 10 || (others.length && med.durationDays > 10)) continue;
+    add({
+      ruleId: "cdiff-duration",
+      key: med.drugId,
+      category: "Duration",
+      severity: "moderate",
+      drug: lineLabel(med),
+      title: `${med.label} for ${med.durationDays} days: C. difficile course is usually 10`,
+      why: `${lineLabel(med)}. An initial or first-recurrence course is 10 days, counted from the first dose (inpatient days included).${others.length ? ` Another antibiotic (${named(others)}) is on the list: many continue C. difficile treatment until a few days after it ends.` : ""}`,
+      recommendation: "CONFIRM the total days including the hospital stay, and write the last dose date. Use a taper or pulse only when intended for recurrence.",
+      basis: "IDSA/SHEA 2021 C. difficile focused update: fidaxomicin 200 mg twice daily or vancomycin 125 mg four times daily for 10 days.",
       rank: 3,
     });
   }
@@ -11929,12 +12083,13 @@ function applyV83Rules({ add, patient, pta, dc, hosp, rows, crcl, snf, flags }) 
       ruleId: "ddi-opioid-gabapentinoid",
       key: "opioid-gabapentinoid",
       category: "DDI",
-      severity: older || problemOn(patient, "copd") || problemOn(patient, "osa") ? "high" : "moderate",
+      // v126 (OpenEvidence; FDA Dec 2019; Beers 2023): moderate by default; high at 65+, COPD, sleep apnea, CrCl under 60, or with a benzodiazepine.
+      severity: (age != null && age >= 65) || problemOn(patient, "copd") || problemOn(patient, "osa") || (crcl != null && crcl < 60) || dc.some((m) => hasClass(m, "benzo")) ? "high" : "moderate",
       drug: `${named(opioids)} + ${named(gabas)}`,
       title: "Opioid plus gabapentinoid: respiratory depression risk",
       why: `${named(opioids)} with ${named(gabas)}.${older ? ` Age ${age}.` : ""}${problemOn(patient, "copd") ? " COPD." : ""}${problemOn(patient, "osa") ? " Sleep apnea." : ""}`,
       recommendation: "Use the lowest doses, check that the gabapentinoid is renally dosed, and prescribe naloxone.",
-      basis: "FDA 2019 warning: serious breathing problems with gabapentin or pregabalin combined with opioids or other CNS depressants, in older adults, or with lung disease.",
+      basis: "FDA December 2019 warning (gabapentinoids with opioids or other CNS depressants); 2023 Beers: avoid opioids with gabapentinoids except when switching from the opioid or using the gabapentinoid to lower the opioid dose.",
       rank: 3,
     });
   }
