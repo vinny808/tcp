@@ -9435,7 +9435,7 @@ function analyze(input = {}) {
         recommendation: "Add the indication. For pain, add the severity. For acetaminophen, say fever above a number or mild pain, not a bare PRN.",
         basis: "SNF reference: every PRN needs an indication. Acetaminophen PRN needs fever or pain parameters. TCP unclear-sig check: PRN with no indication.",
       });
-    } else if (med.prn && /pain/i.test(`${med.indication} ${med.raw}`) && !/\b(mild|moderate|severe|breakthrough)\b/i.test(`${med.indication} ${med.raw}`) && !/\b[1-9]\s*[-–]\s*(?:10|[0-9])\b/.test(med.raw)) {
+    } else if (med.prn && /pain/i.test(`${med.indication} ${med.raw}`) && !hasClass(med, "nitrate") && !/chest pain|angina/i.test(`${med.indication} ${med.raw}`) && !/\b(mild|moderate|severe|breakthrough)\b/i.test(`${med.indication} ${med.raw}`) && !/\b[1-9]\s*[-–]\s*(?:10|[0-9])\b/.test(med.raw)) {
       add({
         ruleId: "pain-scale",
         key: `${med.drugId || med.label}|pain`,
@@ -10605,8 +10605,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "126";
-const APP_RELEASED = "2026-12-29T03:00:00Z";
+const APP_VERSION = "127";
+const APP_RELEASED = "2026-12-29T03:30:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -11094,6 +11094,18 @@ function applyV126({ add, patient, pta, dc, crcl, flags }) {
     });
   }
 
+  // v127: methadone for opioid use disorder: the dose must be verified with the treatment program.
+  for (const med of dc.filter((m) => m.drugId === "methadone" && (problemOn(patient, "oud") || /\boud\b|opioid use disorder|maintenance|clinic/i.test(`${m.raw || ""} ${m.indication || ""}`)))) {
+    const snf = /snf|facility|rehab|nursing/i.test(String(patient.disposition || ""));
+    add({
+      ruleId: "methadone-oud-verify", key: med.drugId, category: "Transition", severity: snf ? "moderate" : "info", drug: lineLabel(med),
+      title: "Methadone for opioid use disorder: verify the dose with the clinic",
+      why: `${lineLabel(med)}. The dose comes from an opioid treatment program, not a pharmacy${snf ? ", and the facility needs a plan for how each dose is supplied" : ""}. The MME limit for pain does not apply.`,
+      recommendation: `CONFIRM the dose and last-dose date with the treatment program and send a last-dose letter.${snf ? " Confirm how doses reach the facility." : ""} Do not stop or taper methadone because of an interaction: manage the risk (ECG, naloxone).`,
+      basis: "CDC 2022 opioid guideline (dose thresholds do not apply to opioid use disorder treatment); 42 CFR Part 8 (methadone for OUD is dispensed by opioid treatment programs); ASAM 2020.",
+    });
+  }
+
   // Hyponatremia: a new or changed sodium-lowering drug in an older adult needs a sodium check at 1–2 weeks.
   const naIds = (m) => hasClass(m, "ssri") || hasClass(m, "snri") || hasClass(m, "thiazide") || ["mirtazapine", "carbamazepine", "oxcarbazepine", "tramadol", "tramadol-apap", "amitriptyline", "nortriptyline", "imipramine", "doxepin", "desmopressin"].includes(m.drugId);
   const naMeds = dc.filter(naIds);
@@ -11102,7 +11114,7 @@ function applyV126({ add, patient, pta, dc, crcl, flags }) {
     return !home || (home.strengthValue != null && m.strengthValue != null && m.strengthValue > home.strengthValue);
   });
   const na = patient.na;
-  if (age != null && age >= 65 && naNew.length && !naNew.every((m) => m.drugId === "desmopressin")) {
+  if (age != null && age >= 65 && naNew.length && !naNew.every((m) => m.drugId === "desmopressin") && !find("na-low-drugs")) {
     const two = new Set(naMeds.map((m) => m.drugId)).size >= 2;
     const hx = problemOn(patient, "hypona");
     add({
@@ -11190,7 +11202,10 @@ function applyV123Safety({ add, patient, pta, dc, hosp, crcl, crclDoac, flags })
   let mme = 0;
   let scheduledMme = 0;
   const parts = [];
+  // v127: methadone for opioid use disorder is left out of the MME total (CDC 2022: the thresholds do not apply to OUD treatment).
+  const oudMethadone = (m) => m.drugId === "methadone" && (problemOn(patient, "oud") || /\boud\b|opioid use disorder|maintenance|clinic/i.test(`${m.raw || ""} ${m.indication || ""}`));
   for (const med of opioids) {
+    if (oudMethadone(med)) continue;
     let day = null;
     if (med.drugId === "fentanyl" && (/\bpatch\b|mcg\s*\/\s*h|q\s*72/i.test(med.raw || "") || med.strengthUnit === "mcg/hr") && med.strengthValue != null) day = med.strengthValue * 2.4;
     else {
@@ -11892,7 +11907,8 @@ function applyHospAbxGap({ add, patient, dc, hosp }) {
   for (const med of hosp.filter(isAbx)) {
     if (seen.has(med.drugId)) continue;
     seen.add(med.drugId);
-    if (doneWords.test(med.raw || "")) continue;
+    // v127: a fixed number of doses (for example cefazolin for 3 doses around surgery) is a finished course.
+    if (doneWords.test(med.raw || "") || /\b(?:for|x)\s*\d+\s*doses?\b/i.test(med.raw || "")) continue;
     // Continued as the same drug, the same family, or any antibiotic (a step-down counts as a plan).
     if (dcAbx.some((d) => d.drugId === med.drugId || d.drugId.split("-")[0] === med.drugId.split("-")[0])) continue;
     const stepDown = dcAbx.length > 0;
@@ -14525,6 +14541,235 @@ const REAL_CASES = {
       "Omeprazole 20 mg PO daily",
       "Magnesium oxide 400 mg PO BID",
       "Aspirin 81 mg PO daily",
+    ].join("\n"),
+  },  "rc-gnb-qt": {
+    id: "rc-gnb-qt",
+    real: true,
+    title: "Case K: 82F E. coli bloodstream infection from a UTI, to SNF",
+    blurb: "Urosepsis with E. coli in the blood, source controlled and improving. Seven days of IV ceftriaxone, then oral ciprofloxacin for 14 more days. Potassium 3.3. 10 home medicines.",
+    teaches: ["Uncomplicated gram-negative bacteremia needs 7 days in all, counted from the first effective dose", "Ciprofloxacin with tizanidine is contraindicated", "Citalopram above 20 mg after age 60", "Three QT drugs plus low potassium", "Antibiotic days with no calendar stop date for the SNF"],
+    expect: ["abx-total-duration|ciprofloxacin", "ddi-tizanidine-cyp1a2", "dose-citalopram", "ddi-qt-highrisk", "ddi-qt-lowk", "duration-abx|ciprofloxacin"],
+    patient: {
+      age: 82, sex: "f", weightKg: 58, scr: 0.9, crclOverride: null, k: 3.3, mg: 1.8, egfr: null, inr: null, na: 136, abxStart: "2026-12-21",
+      ef: null, sbp: 118, dbp: 64, childPugh: "", allergiesText: "Sulfa: rash", allergyClasses: ["sulfa"],
+      problems: "E. coli bacteremia from UTI, source controlled\nUrosepsis, resolved\nDepression\nChronic low back pain with spasm\nHypertension\nHypokalemia\nNausea",
+      disposition: "snf", chf: false, dischargeDate: "2026-12-28", monitoringNotes: "Blood cultures cleared 12/23. Afebrile since 12/23.",
+    },
+    ptaText: [
+      "Citalopram 40 mg PO daily",
+      "Tizanidine 4 mg PO TID",
+      "Amlodipine 5 mg PO daily",
+      "Hydrochlorothiazide 25 mg PO daily",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+      "Calcium carbonate/vitamin D 600 mg/400 units PO daily",
+      "Atorvastatin 20 mg PO nightly",
+      "Omeprazole 20 mg PO daily",
+      "Senna 8.6 mg PO nightly",
+      "Vitamin B12 1000 mcg PO daily",
+    ].join("\n"),
+    hospText: [
+      "Ceftriaxone 2 g IV daily, start 12/21/2026",
+      "Ondansetron 4 mg IV q6h PRN nausea",
+      "Citalopram 40 mg PO daily",
+      "Amlodipine 5 mg PO daily",
+      "Potassium chloride 20 mEq PO daily",
+      "Heparin 5000 units subQ q8h",
+    ].join("\n"),
+    dcText: [
+      "Ciprofloxacin 500 mg PO BID for 14 days for E. coli bacteremia",
+      "Ondansetron 4 mg PO q8h PRN nausea",
+      "Citalopram 40 mg PO daily",
+      "Tizanidine 4 mg PO TID",
+      "Amlodipine 5 mg PO daily",
+      "Hydrochlorothiazide 25 mg PO daily",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+      "Atorvastatin 20 mg PO nightly",
+      "Omeprazole 20 mg PO daily",
+      "Senna 8.6 mg PO nightly",
+    ].join("\n"),
+  },
+  "rc-cdiff-dm": {
+    id: "rc-cdiff-dm",
+    real: true,
+    title: "Case L: 68M C. difficile after antibiotics, diabetes and CKD 3b, going home",
+    blurb: "Diarrhea a week after a course of clindamycin. First episode of C. difficile, improving on oral vancomycin. Diabetes medicines were adjusted in the hospital. 11 home medicines.",
+    teaches: ["C. difficile course is 10 days in all, not 14 after discharge", "Oral vancomycin needs the route on the order", "DPP-4 inhibitor together with a GLP-1 drug", "Sitagliptin dose for kidney function", "Any statin with gemfibrozil", "A PPI raises C. difficile recurrence risk"],
+    expect: ["cdiff-duration", "dup-dpp4-glp1", "ddi-statin-gemfibrozil", "renal-sitagliptin", "renal-metformin", "su-older|glipizide", "loperamide-caution"],
+    patient: {
+      age: 68, sex: "m", weightKg: 78, scr: 2.0, crclOverride: null, k: 4.1, mg: 1.9, egfr: 38, inr: null, na: 138,
+      ef: null, sbp: 132, dbp: 76, childPugh: "", allergiesText: "NKDA", allergyClasses: [],
+      problems: "Clostridioides difficile infection, first episode\nType 2 diabetes, A1c 8.4\nCKD stage 3b\nHyperlipidemia with high triglycerides\nHypertension\nGERD",
+      disposition: "home", chf: false, dischargeDate: "2026-12-28", monitoringNotes: "Stools down to 2 a day. WBC 9.8.",
+    },
+    ptaText: [
+      "Metformin 1000 mg PO BID",
+      "Sitagliptin 100 mg PO daily",
+      "Glipizide 10 mg PO BID",
+      "Rosuvastatin 20 mg PO nightly",
+      "Gemfibrozil 600 mg PO BID",
+      "Lisinopril 20 mg PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Omeprazole 40 mg PO daily",
+      "Aspirin 81 mg PO daily",
+      "Loperamide 2 mg PO PRN loose stool",
+      "Fish oil 1000 mg PO BID",
+    ].join("\n"),
+    hospText: [
+      "Vancomycin 125 mg PO QID, start 12/24/2026",
+      "Insulin glargine 14 units subQ nightly",
+      "Insulin lispro sliding scale subQ with meals",
+      "Lisinopril 20 mg PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Rosuvastatin 20 mg PO nightly",
+    ].join("\n"),
+    dcText: [
+      "Vancomycin 125 mg PO QID for 14 days for C. difficile",
+      "Semaglutide 0.25 mg subQ weekly",
+      "Sitagliptin 100 mg PO daily",
+      "Metformin 1000 mg PO BID",
+      "Glipizide 10 mg PO BID",
+      "Rosuvastatin 20 mg PO nightly",
+      "Gemfibrozil 600 mg PO BID",
+      "Lisinopril 20 mg PO daily",
+      "Amlodipine 10 mg PO daily",
+      "Omeprazole 40 mg PO daily",
+      "Aspirin 81 mg PO daily",
+      "Loperamide 2 mg PO PRN loose stool",
+    ].join("\n"),
+  },
+  "rc-tka-serotonin": {
+    id: "rc-tka-serotonin",
+    real: true,
+    title: "Case M: 66F knee replacement, on tamoxifen and fluoxetine, new tramadol",
+    blurb: "Elective total knee replacement. Breast cancer treated 2 years ago, on tamoxifen. Depression, anxiety and migraine. Sent home on tramadol, gabapentin and scheduled ibuprofen. 9 home medicines.",
+    teaches: ["Tramadol with fluoxetine: serotonin syndrome, seizures, and weaker pain relief", "A triptan adds little on its own, but counts once there are three serotonergic drugs", "Fluoxetine lowers tamoxifen's active form", "Opioid plus gabapentinoid plus benzodiazepine at 65 or older", "SSRI with a scheduled NSAID", "New opioid with no stop date or laxative"],
+    expect: ["ddi-serotonin", "ddi-tamoxifen-cyp2d6", "ddi-opioid-gabapentinoid", "ddi-opioid-benzo", "ddi-ssri-nsaid", "naloxone-coprescribe"],
+    patient: {
+      age: 66, sex: "f", weightKg: 82, scr: 0.8, crclOverride: null, k: 4.2, mg: null, egfr: null, inr: null, na: 137,
+      ef: null, sbp: 126, dbp: 72, childPugh: "", allergiesText: "Codeine: nausea", allergyClasses: [],
+      problems: "Right total knee arthroplasty\nBreast cancer, ER positive, on endocrine therapy\nDepression\nAnxiety\nMigraine\nOsteoarthritis",
+      disposition: "home", chf: false, dischargeDate: "2026-12-28", monitoringNotes: "",
+    },
+    ptaText: [
+      "Tamoxifen 20 mg PO daily",
+      "Fluoxetine 40 mg PO daily",
+      "Lorazepam 0.5 mg PO BID PRN anxiety",
+      "Sumatriptan 50 mg PO PRN migraine",
+      "Acetaminophen 500 mg PO q6h PRN pain",
+      "Calcium carbonate/vitamin D 600 mg/400 units PO daily",
+      "Loratadine 10 mg PO daily",
+      "Atorvastatin 10 mg PO nightly",
+      "Multivitamin 1 tab PO daily",
+    ].join("\n"),
+    hospText: [
+      "Oxycodone 5 mg PO q4h PRN pain",
+      "Acetaminophen 1000 mg PO q8h",
+      "Enoxaparin 40 mg subQ daily",
+      "Cefazolin 2 g IV q8h for 3 doses",
+      "Fluoxetine 40 mg PO daily",
+      "Tamoxifen 20 mg PO daily",
+    ].join("\n"),
+    dcText: [
+      "Tramadol 50 mg PO q6h PRN pain",
+      "Gabapentin 300 mg PO TID",
+      "Ibuprofen 600 mg PO TID",
+      "Acetaminophen 1000 mg PO q8h",
+      "Aspirin 81 mg PO BID for 28 days",
+      "Tamoxifen 20 mg PO daily",
+      "Fluoxetine 40 mg PO daily",
+      "Lorazepam 0.5 mg PO BID PRN anxiety",
+      "Sumatriptan 50 mg PO PRN migraine",
+      "Atorvastatin 10 mg PO nightly",
+      "Loratadine 10 mg PO daily",
+    ].join("\n"),
+  },
+  "rc-methadone-cap": {
+    id: "rc-methadone-cap",
+    real: true,
+    title: "Case N: 58M on methadone maintenance, pneumonia, to SNF",
+    blurb: "Opioid use disorder, stable on methadone 140 mg for 6 years. Admitted with pneumonia, 4 days of IV antibiotics, then levofloxacin for 7 more days. Potassium 3.4. 7 home medicines.",
+    teaches: ["Methadone over 100 mg a day with another QT drug and low potassium", "Do not stop methadone for opioid use disorder: manage the risk", "Methadone with a long-term benzodiazepine: naloxone, and no abrupt stop", "Pneumonia course is 5 to 7 days in all, counting hospital days", "The SNF needs the methadone clinic dose verified and a last-dose letter"],
+    expect: ["methadone-qt", "methadone-oud-verify", "ddi-opioid-benzo", "ddi-qt-lowk", "abx-total-duration|levofloxacin", "naloxone-coprescribe"],
+    patient: {
+      age: 58, sex: "m", weightKg: 74, scr: 1.0, crclOverride: null, k: 3.4, mg: 1.7, egfr: null, inr: null, na: 139, abxStart: "2026-12-24",
+      ef: null, sbp: 122, dbp: 74, childPugh: "", allergiesText: "NKDA", allergyClasses: [],
+      problems: "Community-acquired pneumonia\nOpioid use disorder on methadone maintenance\nAnxiety\nHepatitis C, treated\nCOPD\nTobacco use",
+      disposition: "snf", chf: false, dischargeDate: "2026-12-28", monitoringNotes: "QTc 462 on 12/24. Afebrile 48 hours, on room air.",
+    },
+    ptaText: [
+      "Methadone 140 mg PO daily",
+      "Clonazepam 1 mg PO BID",
+      "Tiotropium 18 mcg inhaled daily",
+      "Albuterol 90 mcg 2 puffs inhaled q4h PRN wheeze",
+      "Nicotine 21 mg patch daily",
+      "Docusate 100 mg PO BID",
+      "Trazodone 100 mg PO nightly",
+    ].join("\n"),
+    hospText: [
+      "Ceftriaxone 1 g IV daily, start 12/24/2026",
+      "Azithromycin 500 mg IV daily, start 12/24/2026",
+      "Methadone 140 mg PO daily",
+      "Clonazepam 1 mg PO BID",
+      "Ondansetron 4 mg IV q6h PRN nausea",
+      "Enoxaparin 40 mg subQ daily",
+    ].join("\n"),
+    dcText: [
+      "Levofloxacin 750 mg PO daily for 7 days for pneumonia",
+      "Methadone 140 mg PO daily",
+      "Clonazepam 1 mg PO BID",
+      "Trazodone 100 mg PO nightly",
+      "Ondansetron 4 mg PO q8h PRN nausea",
+      "Tiotropium 18 mcg inhaled daily",
+      "Albuterol 90 mcg 2 puffs inhaled q4h PRN wheeze",
+      "Nicotine 21 mg patch daily",
+      "Docusate 100 mg PO BID",
+    ].join("\n"),
+  },
+  "rc-nstemi-inducer": {
+    id: "rc-nstemi-inducer",
+    real: true,
+    title: "Case O: 79M NSTEMI treated with medicines, on carbamazepine and apixaban",
+    blurb: "Chest pain with a small troponin rise, managed without a stent. Atrial fibrillation on apixaban, trigeminal neuralgia on carbamazepine, BPH on daily tadalafil. New nitrate, sertraline and chlorthalidone. Sodium 132. 9 home medicines.",
+    teaches: ["Carbamazepine lowers apixaban levels: avoid, and do not raise the DOAC dose", "Daily tadalafil for BPH with a new nitrate is a hard stop", "New SSRI and thiazide with carbamazepine: sodium check at 1 to 2 weeks", "Tizanidine with verapamil", "Sublingual nitroglycerin counts as a nitrate too"],
+    expect: ["ddi-doac-inducer", "ddi-pde5-nitrate", "ddi-tizanidine-cyp1a2-other", "na-low-drugs", "bleed-stack"],
+    patient: {
+      age: 79, sex: "m", weightKg: 77, scr: 1.2, crclOverride: null, k: 4.3, mg: 2.0, egfr: null, inr: null, na: 132,
+      ef: 50, sbp: 148, dbp: 82, childPugh: "", allergiesText: "NKDA", allergyClasses: [],
+      problems: "NSTEMI, medical management\nAtrial fibrillation\nTrigeminal neuralgia\nBenign prostatic hyperplasia\nHypertension\nDepression\nMuscle spasm",
+      disposition: "home", chf: false, dischargeDate: "2026-12-28", monitoringNotes: "",
+    },
+    ptaText: [
+      "Apixaban 5 mg PO BID",
+      "Carbamazepine 200 mg PO BID",
+      "Tadalafil 5 mg PO daily",
+      "Verapamil ER 240 mg PO daily",
+      "Tizanidine 2 mg PO TID PRN spasm",
+      "Atorvastatin 40 mg PO nightly",
+      "Tamsulosin 0.4 mg PO nightly",
+      "Acetaminophen 650 mg PO q6h PRN pain",
+      "Vitamin D3 1000 units PO daily",
+    ].join("\n"),
+    hospText: [
+      "Heparin infusion per protocol IV",
+      "Aspirin 81 mg PO daily",
+      "Nitroglycerin 0.4 mg SL q5min PRN chest pain",
+      "Metoprolol tartrate 25 mg PO BID",
+      "Atorvastatin 80 mg PO nightly",
+      "Carbamazepine 200 mg PO BID",
+    ].join("\n"),
+    dcText: [
+      "Apixaban 5 mg PO BID",
+      "Carbamazepine 200 mg PO BID",
+      "Aspirin 81 mg PO daily",
+      "Isosorbide mononitrate ER 30 mg PO daily",
+      "Nitroglycerin 0.4 mg SL q5min PRN chest pain",
+      "Tadalafil 5 mg PO daily",
+      "Verapamil ER 240 mg PO daily",
+      "Tizanidine 2 mg PO TID PRN spasm",
+      "Sertraline 50 mg PO daily",
+      "Chlorthalidone 25 mg PO daily",
+      "Atorvastatin 80 mg PO nightly",
+      "Tamsulosin 0.4 mg PO nightly",
     ].join("\n"),
   },
 };
