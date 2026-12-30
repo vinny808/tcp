@@ -1236,8 +1236,11 @@ const FREQ_RULES = [
   },
   {
     // v105: "every morning AND every evening" / "in the morning and at bedtime" is twice a day.
+    // v134: when marked PRN / as needed, keep it as PRN rather than scheduled BID.
     re: /\b(?:every|each|in the)\s+morning\b.{0,60}?\band\b.{0,40}?\b(?:every|each|in the|at)\s+(?:evening|night|bedtime)\b/i,
-    map: () => ({ code: "bid", range: false, text: "BID", perDay: 2 }),
+    map: (m) => (/\b(?:as\s+needed|p\.?r\.?n\.?)\b/i.test(m.input || "")
+      ? { code: "prn", range: false, text: "morning & bedtime", perDay: null }
+      : { code: "bid", range: false, text: "BID", perDay: 2 }),
   },
   {
     re: /\b(?:q\s*12\s*h(?:ou?rs?|rs?)?|q12h|every\s+12\s*hours?|bid|b\.i\.d\.?|twice\s+(?:a\s+)?(?:day|daily)|2\s*times\s+(?:a\s+|per\s+)?day|2\s*times\s+daily|two\s+times\s+(?:a\s+)?(?:day|daily))\b/i,
@@ -10629,8 +10632,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "133";
-const APP_RELEASED = "2026-12-30T02:44:41Z";
+const APP_VERSION = "134";
+const APP_RELEASED = "2026-12-30T02:48:39Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -13467,7 +13470,11 @@ function epicBulletRows(rows) {
   if (blocks.length - 1 < bulletCount - (EPIC_COL_BULLET_RE.test(rows[0]) ? 1 : 0)) return null;
   // Each block holds one medicine: after its directions start, no line may name another drug (a different layout).
   // v114: any drug name after the directions start means a second medicine ("… daily" / "Multivitamin" / "Take 1 tablet …").
-  const anotherDrug = (l) => !EPIC_COL_SIG_RE.test(l) && !/^(?:and|then|with|or|for|to|by|on|in|at|every|daily|mouth|under|as)\b/i.test(l) && (parseLine(l) || {}).drugId && /^[A-Z]|\d\s*(?:mg|mcg|g|units?|ml|%)|\b(?:tab|tablet|cap|capsule|caps|pen|soln|inj)\b/i.test(l);
+  // v134: an unlisted product with its own strength and dosage form ("Calcium 600 mg tablet") also starts a new medicine.
+  const ownProductLine = (l) => !EPIC_COL_SIG_RE.test(l)
+    && !/^(?:and|then|with|or|for|to|by|on|in|at|every|daily|mouth|under|as|max|maximum|total|dose|do|start|stop|until|take|give|each|use|inject|apply|inhale|instill|place|dissolve|chew|hold|if|may|not|no|patient|last|next|after|before|change|increase|decrease|reduce|resume|continue)\b/i.test(l)
+    && /^[A-Za-z][A-Za-z0-9'.-]+(?:\s+[A-Za-z0-9'.-]+){0,4}\s+\d[\d,.]*\s*(?:mg|mcg|g|units?|meq|ml|%)(?![A-Za-z]).*\b(?:tab|tabs|tablet|tablets|cap|caps|capsule|capsules|soln|solution|susp|suspension|inj|injection|pen|patch|cream|ointment|gel|lotion|drops?|spray|inhaler|lozenge|chewable|powder|packet|syrup|liquid|suppository)\b/i.test(l);
+  const anotherDrug = (l) => (!EPIC_COL_SIG_RE.test(l) && !/^(?:and|then|with|or|for|to|by|on|in|at|every|daily|mouth|under|as)\b/i.test(l) && (parseLine(l) || {}).drugId && /^[A-Z]|\d\s*(?:mg|mcg|g|units?|ml|%)|\b(?:tab|tablet|cap|capsule|caps|pen|soln|inj)\b/i.test(l)) || ownProductLine(l);
   // v114: and only one set of directions per block (a taper's "then" lines or an exact repeat excepted), with no
   // section heading inside: "Warfarin / Take 5 mg… / Amiodarone / Take 200 mg…" is two medicines, not one.
   const norm = (l) => l.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
