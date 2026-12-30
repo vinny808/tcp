@@ -462,5 +462,24 @@
    "lisinopril|daily"
   ],
   "stopped": 0
+ },
+ {
+  "name": "v144 max and not-to-exceed ceilings are not scheduled doses",
+  "text": "acetaminophen 500 mg tablet take 2 tablets PO q6h PRN pain, max 4 g/day\nacetaminophen 500 mg PO q6h PRN, do not exceed 3 doses in 24 h\nacetaminophen max 4 g/day\nacetaminophen 1 g PO q6h PRN, max 4 grams daily\nacetaminophen 500 mg tablet take 2 tablets PO q6h PRN pain, not to exceed 3000 mg per day",
+  "active": [
+   "acetaminophen|q6h",
+   "acetaminophen|q6h",
+   "acetaminophen|",
+   "acetaminophen|q6h",
+   "acetaminophen|q6h"
+  ],
+  "strengths": [
+   1000,
+   500,
+   null,
+   1,
+   1000
+  ],
+  "stopped": 0
  }
 ]

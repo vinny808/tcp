@@ -1769,7 +1769,12 @@ function parseLine(rawLine) {
   if (looksLikeHeader(stripped, drug, strength.strengthText)) return null;
 
   // v133/v135: maximum / not-to-exceed / "up to X per day" limits are ceilings, never doses, tablet counts, or frequencies.
-  const MAX_CLAUSE_RE = /\b(?:(?:max(?:imum)?(?:\s+daily)?(?:\s+(?:dose|amount))?|not\s+to\s+exceed|do\s+not\s+exceed|nte)\s*[:=]?\s*(?:of\s+)?\d+(?:\.\d+)?\s*(?:mg|mcg|g|meq|units?|ml|tabs?|tablets?|caps?|capsules?)(?:\s*(?:\/|per|in|a)\s*(?:24\s*h(?:ou?rs?|rs?)?|day|daily|d\b))?(?:\s*daily)?|up\s+to\s+\d+(?:\.\d+)?\s*(?:mg|mcg|g|meq|units?|ml|tabs?|tablets?|caps?|capsules?)\s*(?:(?:\/|per|in|a)\s*(?:24\s*h(?:ou?rs?|rs?)?|day|daily|d\b)|daily))\b/gi;
+  // v144: also "do not exceed 3 doses in 24 h", "max 4 grams daily", and "do not take more than 8 tablets in a day".
+  const MAX_UNIT = "(?:mg|mcg|grams?|g|meq|units?|ml|tablets?|tabs?|capsules?|caps?|doses?)";
+  const MAX_CLAUSE_RE = new RegExp(`\\b(?:(?:max(?:imum)?(?:\\s+daily)?(?:\\s+(?:dose|amount))?|not\\s+to\\s+exceed|do\\s+not\\s+exceed|do\\s+not\\s+take\\s+more\\s+than|nte)\\s*[:=]?\\s*(?:of\\s+)?\\d+(?:\\.\\d+)?\\s*${MAX_UNIT}(?:\\s*(?:\\/|per|in|a)\\s*(?:24\\s*h(?:ou?rs?|rs?)?|day|daily|d\\b))?(?:\\s*daily)?|up\\s+to\\s+\\d+(?:\\.\\d+)?\\s*${MAX_UNIT}\\s*(?:(?:\\/|per|in|a)\\s*(?:24\\s*h(?:ou?rs?|rs?)?|day|daily|d\\b)|daily))\\b`, "gi");
+  const ceilingMatch = new RegExp(`\\b(?:max(?:imum)?(?:\\s+daily)?(?:\\s+(?:dose|amount))?|not\\s+to\\s+exceed|do\\s+not\\s+exceed|do\\s+not\\s+take\\s+more\\s+than|nte)\\s*[:=]?\\s*(?:of\\s+)?(\\d+(?:\\.\\d+)?)\\s*(${MAX_UNIT})\\b`, "i").exec(stripped);
+  const ceilUnit = (u) => ({ g: "g", gram: "g", grams: "g", dose: "doses", doses: "doses", tab: "tablets", tabs: "tablets", tablet: "tablets", tablets: "tablets", cap: "capsules", caps: "capsules", capsule: "capsules", capsules: "capsules" }[String(u || "").toLowerCase()] || String(u || "").toLowerCase());
+  const dailyCeiling = ceilingMatch ? { value: Number(ceilingMatch[1]), unit: ceilUnit(ceilingMatch[2]), text: ceilingMatch[0] } : null;
   const doseText = stripped.replace(MAX_CLAUSE_RE, " ");
   // v123: in "QID x 10 days then BID x 7 days" the current schedule is the first one.
   // v124: a monitoring note ("labs weekly", "check BP weekly", "INR twice weekly") is not the dosing schedule.
@@ -2066,7 +2071,21 @@ function parseLine(rawLine) {
     topical,
     hasSite,
     startToday: /\bstart(?:ing)?\s+today\b/i.test(stripped),
+    dailyCeiling,
+    maxDosesPerDay: dailyCeiling && /^(?:doses|tablets|capsules)$/.test(dailyCeiling.unit) ? dailyCeiling.value : null,
+    dailyMaxMg: dailyCeiling && dailyCeiling.unit === "mg" ? dailyCeiling.value : dailyCeiling && dailyCeiling.unit === "g" ? dailyCeiling.value * 1000 : dailyCeiling && dailyCeiling.unit === "mcg" ? dailyCeiling.value / 1000 : null,
   };
+
+  // v144: a ceiling that is the only amount on the line is not a scheduled dose, and it is not discarded.
+  if (dailyCeiling) {
+    const doseStrength = findStrength(doseText, drug);
+    if (doseStrength.strengthValue == null && !findUnitCount(doseText) && !/\d+(?:\.\d+)?\s*(?:mg|mcg|g|grams?|meq|units?)\b/i.test(doseText)) {
+      med.strengthValue = null;
+      med.strengthHigh = null;
+      med.dayTotal = null;
+      med.strengthText = `${dailyCeiling.text} (daily ceiling; dose not written)`;
+    }
+  }
 
   if (drug && drug.id === "aspirin") {
     const pain = med.prn && /pain/i.test(med.indication || med.raw);
@@ -9756,8 +9775,10 @@ function analyze(input = {}) {
     const apapUnits = med.formRange && med.formRange.max ? med.formRange.max : 1;
     const apapBase = med.drugId === "acetaminophen" ? (med.strengthUnit === "g" && med.strengthValue != null ? med.strengthValue * 1000 : med.strengthValue) : med.apapMg;
     const apapPerDose = apapBase != null ? apapBase * apapUnits : null;
-    if (apapPerDose && med.dosesPerDay) {
-      const max = apapPerDose * med.dosesPerDay;
+    const apapDoses = med.prn && med.maxDosesPerDay != null ? Math.min(med.dosesPerDay || med.maxDosesPerDay, med.maxDosesPerDay) : med.dosesPerDay;
+    if (apapPerDose && apapDoses) {
+      let max = apapPerDose * apapDoses;
+      if (med.prn && med.dailyMaxMg != null) max = Math.min(max, med.dailyMaxMg);
       const cap = patient.age != null && patient.age >= 65 ? 3000 : 4000;
       if (max > cap) {
         add({
@@ -10444,7 +10465,9 @@ function applyV88MaxDose({ add, patient, dc, crcl, flags }) {
     if (per == null) continue;
     const units = med.formRange && /tab|cap/i.test(med.formRange.unit || "") ? med.formRange.max : 1;
     const perDose = per * units;
-    const daily = med.dosesPerDay ? perDose * med.dosesPerDay : perDose;
+    const ceilingDoses = med.prn && med.maxDosesPerDay != null ? Math.min(med.dosesPerDay || med.maxDosesPerDay, med.maxDosesPerDay) : med.dosesPerDay;
+    let daily = ceilingDoses ? perDose * ceilingDoses : perDose;
+    if (med.prn && med.dailyMaxMg != null) daily = Math.min(daily, med.dailyMaxMg);
     let ceiling = limit.daily;
     let why = "the usual adult maximum";
     // v114: memantine ER is labeled to 28 mg once daily (14 mg when CrCl is under 30).
@@ -10725,8 +10748,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "143";
-const APP_RELEASED = "2026-12-30T03:32:00Z";
+const APP_VERSION = "144";
+const APP_RELEASED = "2026-12-30T03:33:33Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
