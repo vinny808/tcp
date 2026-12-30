@@ -315,5 +315,24 @@
    10
   ],
   "stopped": 0
+ },
+ {
+  "name": "v135 1/2 tablet on hyphenated drugs scales strength; max/NTE/up-to-per-day never break dose scaling",
+  "text": "metoprolol succinate 50 mg tablet take 1/2 tablet PO daily\nacetaminophen 500 mg tablet take 1000 mg PO q6h PRN pain, max 3000 mg/day\nacetaminophen 500 mg tablet take 2 tablets PO q6h PRN pain, not to exceed 3000 mg per day\nacetaminophen 325 mg tablet take 2 tablets PO q6h PRN pain, max 8 tablets per day\ninsulin glargine 20 units at bedtime, up to 30 units per day",
+  "active": [
+   "metoprolol-succinate|daily",
+   "acetaminophen|q6h",
+   "acetaminophen|q6h",
+   "acetaminophen|q6h",
+   "insulin-glargine|nightly"
+  ],
+  "strengths": [
+   25,
+   1000,
+   1000,
+   650,
+   20
+  ],
+  "stopped": 0
  }
 ]
