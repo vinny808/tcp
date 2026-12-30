@@ -740,5 +740,24 @@
    "atorvastatin|daily"
   ],
   "stopped": 2
+ },
+ {
+  "name": "v160 numbered run-on items after a sentence stay separate medicines",
+  "text": "Lipitor 10 mg p.o. at bedtime. 3. Nitro-Dur patch 0.3 mg per hour one patch daily.\nCozaar 50 daily. 5. Prandin 1 mg before meals.\nprednisone 10 mg: 1. 4 tablets daily for 3 days 2. 3 tablets daily for 3 days",
+  "active": [
+   "atorvastatin|nightly",
+   "null|daily",
+   "losartan|daily",
+   "null|meals",
+   "prednisone|daily"
+  ],
+  "strengths": [
+   10,
+   0.3,
+   50,
+   1,
+   10
+  ],
+  "stopped": 0
  }
 ]
