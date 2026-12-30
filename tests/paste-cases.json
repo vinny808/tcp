@@ -731,5 +731,14 @@
    500
   ],
   "stopped": 0
+ },
+ {
+  "name": "v159 discontinued or changed section keeps directed changes active and sets aside stops",
+  "text": "DIGOXIN 125 MCG PO DAILY\nDISCONTINUED OR CHANGED MEDICATIONS:\nAtorvastatin 20 mg Once a day Take at supper\nLisinopril 10 mg daily discontinued\nMetoprolol succinate",
+  "active": [
+   "digoxin|daily",
+   "atorvastatin|daily"
+  ],
+  "stopped": 2
  }
 ]

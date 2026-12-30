@@ -3726,5 +3726,29 @@
    "apap-max|acetaminophen"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N152 v159 discontinued or changed section raises a clarify card",
+  "source": "v159 discontinued or changed",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1
+  },
+  "pta": [
+   "atorvastatin 20 mg daily"
+  ],
+  "dc": [
+   "Atorvastatin 20 mg Once a day Take at supper [discontinued or changed]"
+  ],
+  "mustInclude": [
+   "dc-changed-clarify|atorvastatin"
+  ],
+  "mustExclude": []
  }
 ]
