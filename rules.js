@@ -1315,6 +1315,13 @@ const FREQ_RULES = [
       return { code: "weekdays", range: false, text: `${n} days a week`, perDay: n / 7 };
     },
   },
+  // v145: "before meals and at bedtime" / "with meals and HS" is AC and HS (4 doses), not bedtime alone.
+  {
+    re: /\b(?:with|before|after|ac|pc)\s+(?:each\s+)?meals\b.{0,30}?\b(?:and|&)\b.{0,20}?\b(?:at\s+)?(?:bedtime|night|hs|qhs)\b/i,
+    map: (m) => (/\b(?:as\s+needed|p\.?r\.?n\.?)\b/i.test(m.input || "")
+      ? { code: "prn", range: false, text: "meals & bedtime", perDay: null }
+      : { code: "achs", range: false, text: "AC and HS", perDay: 4 }),
+  },
   {
     re: /\b(?:nightly|q\.?h\.?s\.?|qhs|\bhs\b|at\s+bedtime|every\s+night|every\s+bedtime)\b/i,
     map: () => ({ code: "nightly", range: false, text: "nightly", perDay: 1 }),
@@ -10748,8 +10755,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "144";
-const APP_RELEASED = "2026-12-30T03:33:33Z";
+const APP_VERSION = "145";
+const APP_RELEASED = "2026-12-30T03:36:16Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
