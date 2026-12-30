@@ -419,7 +419,7 @@ const DRUGS = [
   D("valacyclovir", "Valacyclovir", ["valtrex"], ["antiviral"]),
   D("oseltamivir", "Oseltamivir", ["tamiflu"], ["antiviral"]),
 
-  D("acetaminophen", "Acetaminophen", ["tylenol", "apap"], ["analgesic"]),
+  D("acetaminophen", "Acetaminophen", ["tylenol", "apap", "paracetamol"], ["analgesic"]),
   D("oxycodone", "Oxycodone", ["oxycontin", "roxicodone"], ["opioid", "analgesic"]),
   D("oxycodone-apap", "Oxycodone/acetaminophen", ["percocet", "endocet", "oxycodone acetaminophen", "oxycodone apap", "oxycodone and acetaminophen"], ["opioid", "analgesic"], { apapSecond: true, ingredients: ["oxycodone", "acetaminophen"] }),
   D("hydrocodone", "Hydrocodone", [], ["opioid", "analgesic"]),
@@ -2246,12 +2246,37 @@ function tidyPasteParts(parts, leftOut) {
   return out;
 }
 
+/* v143: a nursing-note sentence that names a second drug ("... Prilosec occasionally. Last dose Coumadin ...")
+   is split only when each side names a different known drug. No fuzzy matching. */
+function splitDrugSentences(line) {
+  const text = String(line || "");
+  const parts = [];
+  let start = 0;
+  const re = /\.\s+(?=[A-Za-z])/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const left = text.slice(start, m.index).trim();
+    const right = text.slice(m.index + m[0].length).trim();
+    const a = lookupInText(left);
+    const b = lookupInText(right);
+    if (a && b && a.id !== b.id) {
+      if (left) parts.push(left);
+      start = m.index + m[0].length;
+    }
+  }
+  const tail = text.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts.length ? parts : [text];
+}
+
 /** Split a comma list of drugs without breaking 1,000 or 5,325. */
 function splitCommaDrugs(line) {
   const numbered = splitNumberedInline(line);
   if (numbered.length > 1) return numbered.flatMap((piece) => splitCommaDrugs(piece));
   const runOn = splitRunOnDrugs(line);
   if (runOn.length > 1) return runOn.flatMap((piece) => splitCommaDrugs(piece));
+  const sentences = splitDrugSentences(line);
+  if (sentences.length > 1) return sentences.flatMap((piece) => splitCommaDrugs(piece));
   const parts = [];
   let start = 0;
   const text = String(line || "");
@@ -10700,8 +10725,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "142";
-const APP_RELEASED = "2026-12-30T03:27:15Z";
+const APP_VERSION = "143";
+const APP_RELEASED = "2026-12-30T03:32:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);

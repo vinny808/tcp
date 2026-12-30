@@ -450,5 +450,17 @@
    10
   ],
   "stopped": 0
+ },
+ {
+  "name": "v143 paracetamol maps to acetaminophen; run-on nursing sentences split",
+  "text": "paracetamol 500 mg PO q6h PRN pain\nParacetamol 1 g PO QID\nalso uses OTC Prilosec occasionally. Last dose Coumadin 12/15 PM.\nlisinopril 10 mg daily. Do not crush.",
+  "active": [
+   "acetaminophen|q6h",
+   "acetaminophen|qid",
+   "omeprazole|",
+   "warfarin|",
+   "lisinopril|daily"
+  ],
+  "stopped": 0
  }
 ]
