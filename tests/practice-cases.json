@@ -3580,5 +3580,34 @@
    "dose-change",
    "dose-total-change"
   ]
+ },
+ {
+  "name": "N146 v138 equivalent mass units (digoxin 0.125 mg vs 125 mcg, acetaminophen 1000 mg vs 1 g) do not raise false dose-change flags",
+  "source": "v138 unit equivalence",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 65,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1
+  },
+  "pta": [
+   "digoxin 0.125 mg PO daily",
+   "acetaminophen 1000 mg PO q8h"
+  ],
+  "dc": [
+   "digoxin 125 mcg PO daily",
+   "acetaminophen 1 g PO q8h"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "freq-change|digoxin",
+   "freq-change|acetaminophen",
+   "dose-change|digoxin",
+   "dose-change|acetaminophen"
+  ]
  }
 ]
