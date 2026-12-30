@@ -510,5 +510,15 @@
    "lisinopril|daily"
   ],
   "stopped": 0
+ },
+ {
+  "name": "v147 CEASED section on a plain list is set aside; typed discontinued stays",
+  "text": "Perindopril 10 mg daily\nParacetamol 500 mg when needed\nWarfarin 5 mg daily (discontinued)\nThe following medicines were CEASED. Do not take these medicines without further advice.\nMeloxicam 15 mg tablet",
+  "active": [
+   "perindopril|daily",
+   "acetaminophen|",
+   "warfarin|daily"
+  ],
+  "stopped": 1
  }
 ]
