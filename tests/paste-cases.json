@@ -779,5 +779,15 @@
    true
   ],
   "stopped": 0
+ },
+ {
+  "name": "v162 scheduled hour ranges keep the shortest-interval ceiling",
+  "text": "gabapentin 300 mg q8-12h\ngabapentin 300 mg q8-12h PRN pain\noxycodone 5 mg q4-6h PRN severe pain",
+  "active": [
+   "gabapentin|range",
+   "gabapentin|range",
+   "oxycodone|range"
+  ],
+  "stopped": 0
  }
 ]

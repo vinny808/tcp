@@ -3750,5 +3750,30 @@
    "dc-changed-clarify|atorvastatin"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N153 v162 scheduled q8-12h does not flag a home BID or TID frequency change",
+  "source": "v162 scheduled range",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 60,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1
+  },
+  "pta": [
+   "gabapentin 300 mg BID",
+   "gabapentin 300 mg TID"
+  ],
+  "dc": [
+   "gabapentin 300 mg q8-12h"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "freq-change|gabapentin"
+  ]
  }
 ]
