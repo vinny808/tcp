@@ -537,5 +537,18 @@
    "omeprazole|ac"
   ],
   "stopped": 0
+ },
+ {
+  "name": "v149 PRN hour ranges keep the range code and PRN, with the shortest interval as doses per day",
+  "text": "oxycodone 5 mg q4-6h PRN pain\nAPAP 650 mg q4-6h when needed\nacetaminophen 650 mg every 4 to 6 hours as needed\nmorphine 2 mg q2-4h PRN\ngabapentin 300 mg q8-12h\noxycodone 5 mg q6h PRN",
+  "active": [
+   "oxycodone|range",
+   "acetaminophen|range",
+   "acetaminophen|range",
+   "morphine|range",
+   "gabapentin|range",
+   "oxycodone|q6h"
+  ],
+  "stopped": 0
  }
 ]

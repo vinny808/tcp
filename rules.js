@@ -1233,11 +1233,11 @@ const FREQ_RULES = [
   },
   {
     re: /\b(?:q\s*)?(\d+)\s*(?:-|–|—|to)\s*(\d+)\s*h(?:ou?rs?|rs?)?\b/i,
-    map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: null }),
+    map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: rangeCeiling(m[1], m[2]) }),
   },
   {
     re: /\bevery\s+(\d+)\s*(?:-|–|—|to)\s*(\d+)\s*hours?\b/i,
-    map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: null }),
+    map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: rangeCeiling(m[1], m[2]) }),
   },
   {
     // v105: "every morning AND every evening" / "in the morning and at bedtime" is twice a day.
@@ -1434,6 +1434,14 @@ function cleanQuotes(s) {
     .replace(/[“”]/g, '"')
     .replace(/×/g, "x")
     .replace(/[–—]/g, "-");
+}
+
+// v149: an hour-range interval ("q4-6h", "every 4 to 6 hours") uses its shortest interval as the daily ceiling
+// (q4-6h = up to 6 doses a day), so PRN max-dose, APAP and MME checks do not undercount. The code stays "range".
+function rangeCeiling(a, b) {
+  const shortest = Math.min(Number(a), Number(b));
+  if (!(shortest > 0)) return null;
+  return Math.round((24 / shortest) * 1000) / 1000;
 }
 
 function findFrequency(line) {
@@ -10761,7 +10769,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "148";
+const APP_VERSION = "149";
 const APP_RELEASED = "2026-12-30T03:42:00Z";
 
 function formatVersionDate(value) {
