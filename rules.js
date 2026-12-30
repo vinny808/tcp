@@ -10771,7 +10771,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "150";
+const APP_VERSION = "151";
 const APP_RELEASED = "2026-12-30T03:42:00Z";
 
 function formatVersionDate(value) {
@@ -13690,6 +13690,66 @@ function epicColumns(raw) {
 }
 
 /** @returns {{ epic: boolean, lines: string[], stopped: string[], notTaking: string[], check: string[], dropped: number }} */
+/** v151: Australian/Canadian patient medication tables pasted with tabs. Each row becomes one medicine line with its directions. */
+function flattenIntlMedTables(text) {
+  const src = String(text || "");
+  if (!/\t/.test(src)) return src;
+  const rows = src.replace(/\r\n?/g, "\n").split("\n");
+  const isNswHeader = (l) => /^name of medicine\t/i.test(l) && /\tdirections\t/i.test(l) && /\tmorning\t/i.test(l);
+  const isGridHeader = (l) => /^product description\t/i.test(l) && /\tbreakfast\t/i.test(l) && /\tlunch\t/i.test(l);
+  if (!rows.some((l) => isNswHeader(l) || isGridHeader(l))) return src;
+  const num = (c) => /^\d+(?:\.\d+)?$/.test(String(c || "").trim()) || /^(?:1\/2|½)$/.test(String(c || "").trim());
+  const val = (c) => (/^(?:1\/2|½)$/.test(String(c).trim()) ? 0.5 : Number(c));
+  const unitFor = (name) => (/\b(?:caps?|capsules?)\b/i.test(name) ? "capsule" : /\bpatch/i.test(name) ? "patch" : "tablet");
+  const plural = (n, u) => n + " " + u + (Number(n) === 1 ? "" : "s");
+  const times = ["in the morning", "at noon", "in the evening", "at bedtime"];
+  const words = { 2: "twice a day", 3: "three times a day", 4: "four times a day" };
+  const sched = (grid, unit) => {
+    const filled = grid.map((c, i) => (num(c) ? i : -1)).filter((i) => i >= 0);
+    if (!filled.length) return { filled, text: "" };
+    const counts = filled.map((i) => val(grid[i]));
+    if (filled.length === 1) {
+      const i = filled[0];
+      return { filled, text: "Take " + plural(counts[0], unit) + " " + (i === 0 ? "daily" : times[i]) };
+    }
+    if (counts.every((c) => c === counts[0])) return { filled, text: "Take " + plural(counts[0], unit) + " " + words[filled.length] };
+    return { filled, text: filled.map((i) => "Take " + plural(val(grid[i]), unit) + " " + times[i]).join(" and ") };
+  };
+  const out = [];
+  let mode = null;
+  for (const line of rows) {
+    if (isNswHeader(line)) { mode = "nsw"; continue; }
+    if (isGridHeader(line)) { mode = "grid"; continue; }
+    if (/^name of medicine\t/i.test(line) && /\tdate ceased\t/i.test(line)) { mode = "ceasedtable"; continue; }
+    const inline = line.match(/^(the following medicines? (?:was|were) ceased\b[^:\n]*:)\s*(.+)$/i);
+    if (inline) {
+      out.push(inline[1]);
+      out.push(inline[2].split("\t").map((c) => c.trim()).filter(Boolean).join(" "));
+      continue;
+    }
+    if (!mode || !/\t/.test(line)) { if (line.trim()) out.push(line); continue; }
+    const cells = line.split("\t").map((c) => c.trim());
+    const name = cells[0];
+    if (!name) continue;
+    if (mode === "ceasedtable") { out.push(name); continue; }
+    const unit = unitFor(name);
+    if (mode === "nsw") {
+      let dir = cells[3] || "";
+      const grid = cells.slice(4, 8);
+      const s = sched(grid, unit);
+      const prn = /\b(?:when needed|as needed|if needed|prn|when required)\b/i.test(dir);
+      if (!prn && s.filled.length >= 2) dir = s.text;
+      else if (!prn && s.filled.length === 1 && s.filled[0] === 0 && /\bin the morning\b/i.test(dir) && !/\b(?:noon|evening|night|bedtime)\b/i.test(dir)) dir = dir.replace(/\s*\bin the morning\b\.?/i, " daily");
+      else if (!dir && s.text) dir = s.text;
+      out.push((name + " " + dir).replace(/\s+/g, " ").trim());
+      continue;
+    }
+    const s = sched(cells.slice(1, 5), unit);
+    out.push((name + " " + s.text).replace(/\s+/g, " ").trim());
+  }
+  return out.join("\n");
+}
+
 function readEpicPaste(text) {
   // v114: non-breaking spaces (common in copied web text) are plain spaces everywhere, including the Epic check.
   // v123: "• Patient is not taking: gabapentin 300 mg ..." is a medicine marked not taking, not a header.
