@@ -2094,7 +2094,9 @@ function parseLine(rawLine) {
     startToday: /\bstart(?:ing)?\s+today\b/i.test(stripped),
     dailyCeiling,
     maxDosesPerDay: dailyCeiling && /^(?:doses|tablets|capsules)$/.test(dailyCeiling.unit) ? dailyCeiling.value : null,
-    dailyMaxMg: dailyCeiling && dailyCeiling.unit === "mg" ? dailyCeiling.value : dailyCeiling && dailyCeiling.unit === "g" ? dailyCeiling.value * 1000 : dailyCeiling && dailyCeiling.unit === "mcg" ? dailyCeiling.value / 1000 : null,
+    // v150: a tablet/capsule ceiling ("do not take more than 8 tablets in a day") is 8 x the strength of one tablet.
+    dailyMaxMg: dailyCeiling && dailyCeiling.unit === "mg" ? dailyCeiling.value : dailyCeiling && dailyCeiling.unit === "g" ? dailyCeiling.value * 1000 : dailyCeiling && dailyCeiling.unit === "mcg" ? dailyCeiling.value / 1000
+      : dailyCeiling && /^(?:tablets|capsules)$/.test(dailyCeiling.unit) && strength.unitStrength != null && strength.strengthUnit === "mg" ? Math.round(dailyCeiling.value * strength.unitStrength * 1000) / 1000 : null,
   };
 
   // v144: a ceiling that is the only amount on the line is not a scheduled dose, and it is not discarded.
@@ -10769,7 +10771,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "149";
+const APP_VERSION = "150";
 const APP_RELEASED = "2026-12-30T03:42:00Z";
 
 function formatVersionDate(value) {
