@@ -759,5 +759,25 @@
    10
   ],
   "stopped": 0
+ },
+ {
+  "name": "v161 sliding scale plus a standing dose keeps the standing units",
+  "text": "insulin lispro sliding scale 150-200 2 units, plus 10 units AC\ninsulin lispro 10 units AC plus sliding scale: 150-200: 2 units, 201-250: 4 units\ninsulin lispro sliding scale 150-200: 2 units, 201-250: 4 units",
+  "active": [
+   "insulin-lispro|ac",
+   "insulin-lispro|ac",
+   "insulin-lispro|"
+  ],
+  "strengths": [
+   10,
+   10,
+   null
+  ],
+  "slidingScales": [
+   true,
+   true,
+   true
+  ],
+  "stopped": 0
  }
 ]

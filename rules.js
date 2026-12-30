@@ -2135,13 +2135,17 @@ function parseLine(rawLine) {
     const glucose = /(?:\b(?:[7-9]\d|[1-6]\d\d)\s*(?:-|–|—|to)\s*(?:[7-9]\d|[1-6]\d\d)\b|(?:>|<|≥|≤|\bover\b|\babove\b|\bbelow\b|\bunder\b)\s*=?\s*(?:[7-9]\d|[1-6]\d\d)\b)/i;
     let scaleEntries = 0;
     let fixedEntries = 0;
+    const standing = [];
     unitHits.forEach((hit, k) => {
       const before = stripped.slice(k ? unitHits[k - 1].index + unitHits[k - 1][0].length : 0, hit.index);
       const after = stripped.slice(hit.index + hit[0].length, k + 1 < unitHits.length ? unitHits[k + 1].index : stripped.length);
       const clauseBefore = before.split(/[,;]|\bplus\b|\band\b(?=\s*(?:\d|$))/i).pop();
       const leads = /^\s*(?:(?:if|for|when|when bg)\b|\()/i.test(after) && glucose.test(after.split(/[,;]/)[0]);
       if (glucose.test(clauseBefore) || leads) scaleEntries += 1;
-      else fixedEntries += 1;
+      else {
+        fixedEntries += 1;
+        standing.push(Number(hit[1]));
+      }
     });
     if (scaleEntries >= 1 && fixedEntries === 0) {
       med.strengthValue = null;
@@ -2149,6 +2153,12 @@ function parseLine(rawLine) {
       med.strengthText = "";
       med.dayTotal = null;
       if ("unitStrength" in med) med.unitStrength = null;
+    } else if (scaleEntries >= 1 && standing.length) {
+      // v161: "sliding scale 150-200 2 units, plus 10 units AC" keeps the standing 10 units.
+      med.strengthValue = standing[0];
+      med.strengthUnit = "units";
+      med.strengthText = `${standing[0]} units`;
+      med.dayTotal = null;
     }
   }
 
@@ -10862,8 +10872,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "160";
-const APP_RELEASED = "2026-12-30T17:38:00Z";
+const APP_VERSION = "161";
+const APP_RELEASED = "2026-12-30T17:44:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
