@@ -421,5 +421,34 @@
    false
   ],
   "stopped": 0
+ },
+ {
+  "name": "v142 insulin correction formulas are scales and are not summed as a fixed daily dose",
+  "text": "insulin lispro 10 units AC plus 2 units per 50 over 150\ninsulin lispro 10 units with meals plus correction scale\ninsulin aspart 4 units AC and HS per scale\ninsulin lispro 1 unit per 50 mg/dL over 150\ninsulin aspart correction: 1 unit for every 50 mg/dL above 150\ninsulin lispro 10 units with meals plus sliding scale",
+  "active": [
+   "insulin-lispro|ac",
+   "insulin-lispro|meals",
+   "insulin-aspart|achs",
+   "insulin-lispro|",
+   "insulin-aspart|",
+   "insulin-lispro|meals"
+  ],
+  "slidingScales": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "strengths": [
+   10,
+   10,
+   4,
+   null,
+   null,
+   10
+  ],
+  "stopped": 0
  }
 ]

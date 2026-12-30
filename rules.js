@@ -2000,7 +2000,25 @@ function parseLine(rawLine) {
   const dosePack = /\b(?:medrol\s*)?dose\s*paks?\b|\bdose\s*packs?\b|\bmedrol\s*(?:pak|pack)\b|\bmedrol\s+dose\s+pack\b/i.test(stripped);
   const taper = /\b(taper|dose pack|medrol pack|burst)\b/i.test(stripped) || stepTaper || dosePack;
   const affectedArea = /affected area/i.test(stripped);
-  const slidingScale = /\b(sliding scale|ssi|correctional insulin|per scale)\b/i.test(stripped);
+  // v142: correction formulas without the words "sliding scale" are still scales, not a fixed daily dose.
+  const insulinDrug = !!(drug && (drug.classes || []).includes("insulin"));
+  const correctionFormula = insulinDrug && (
+    /\b(?:correction(?:al)?(?:\s+(?:scale|factor|insulin|dose))?|sliding scale|ssi|per scale)\b/i.test(stripped)
+    || /\b\d+(?:\.\d+)?\s*units?\s+(?:per|for every|for each)\s+\d+/i.test(stripped)
+    || /\b(?:per|for every|for each)\s+\d+(?:\.\d+)?\s*(?:mg\s*\/\s*dl)?\s*(?:over|above|>)\s*\d+/i.test(stripped)
+  );
+  const slidingScale = /\b(sliding scale|ssi|correctional insulin|per scale)\b/i.test(stripped) || !!correctionFormula;
+  if (correctionFormula) {
+    const standingUnits = [...stripped.matchAll(/(\d+(?:\.\d+)?)\s*units?\b(?!\s*(?:\/\s*ml|per\b|for every\b|for each\b))/gi)]
+      .map((m) => Number(m[1]))
+      .filter((n) => n > 0 && n < 300);
+    if (!standingUnits.length) {
+      strength.strengthValue = null;
+      strength.strengthHigh = null;
+      strength.strengthText = "";
+      strength.dayTotal = null;
+    }
+  }
   const topical = route === "topical" || /\b(cream|ointment|lotion|gel|topical)\b/i.test(stripped);
   const hasSite = /\b(arm|leg|face|foot|feet|back|abdomen|chest|wound|rash|scalp|hand|hands|neck|groin|buttock|sacrum|heel|ulcer|ear|eye|nares|nostril|skin|thigh|knee|hip|shoulder|axilla)\b/i.test(stripped);
   // v119: vancomycin by mouth (capsule, oral solution, Firvanq) is the C. difficile drug, not the IV drug.
@@ -10682,8 +10700,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "141";
-const APP_RELEASED = "2026-12-30T03:21:31Z";
+const APP_VERSION = "142";
+const APP_RELEASED = "2026-12-30T03:27:15Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
