@@ -604,5 +604,34 @@
    "omeprazole|bid"
   ],
   "stopped": 0
+ },
+ {
+  "name": "v153 a last-dose note for a medicine already listed is not a second medicine",
+  "text": "Home meds verified w/ pt & spouse: Coumadin 2.5mg M/W/F + 5mg other days; Lasix 40 qam; also uses OTC Prilosec occasionally. Last dose Coumadin 12/15 PM.",
+  "active": [
+   "warfarin|daily",
+   "furosemide|qam",
+   "omeprazole|"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "v153 a last-dose note is kept when it is the only mention of the medicine",
+  "text": "Last dose Coumadin 12/15 PM.\nlisinopril 10 mg daily",
+  "active": [
+   "warfarin|",
+   "lisinopril|daily"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "v153 a last-dose note with the generic and brand of the same drug is dropped",
+  "text": "warfarin 5 mg daily\nLast dose of Coumadin was yesterday\nlisinopril 10 mg daily\nLast dose of lisinopril 5 mg today",
+  "active": [
+   "warfarin|daily",
+   "lisinopril|daily",
+   "lisinopril|"
+  ],
+  "stopped": 0
  }
 ]

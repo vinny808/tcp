@@ -2287,7 +2287,19 @@ function tidyPasteParts(parts, leftOut) {
     }
     out.push(part);
   }
-  return out;
+  // v153: a "Last dose Coumadin 12/15 PM" note repeats a medicine already on the list; it is not a second medicine.
+  // It is dropped only when the same drug is named on another line, and only when it carries a date or time and no dose.
+  const lastDoseNote = /^last dose\b/i;
+  const kept = [];
+  out.forEach((part, i) => {
+    const drug = lastDoseNote.test(part) ? lookupInText(part) : null;
+    const dated = /\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b|\b(?:am|pm)\b|\byesterday\b|\btoday\b/i.test(part);
+    const dosed = /\d\s*(?:mg|mcg|g|units?|meq|ml)\b/i.test(part);
+    const repeated = drug && out.some((other, j) => j !== i && !lastDoseNote.test(other) && (lookupInText(other) || {}).id === drug.id);
+    if (drug && dated && !dosed && repeated) { drop(part, "context"); return; }
+    kept.push(part);
+  });
+  return kept;
 }
 
 /* v143: a nursing-note sentence that names a second drug ("... Prilosec occasionally. Last dose Coumadin ...")
@@ -10773,7 +10785,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "152";
+const APP_VERSION = "153";
 const APP_RELEASED = "2026-12-30T03:42:00Z";
 
 function formatVersionDate(value) {
