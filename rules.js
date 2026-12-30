@@ -1788,7 +1788,13 @@ function parseLine(rawLine) {
   const forFrequency = doseText.replace(/\b(?:labs?|check|monitor\w*|bmp|cmp|cbc|inr|pt\/inr|scr|creatinine|potassium|k\+?|weigh\w*|weights?|bp|blood pressure|levels?|troughs?|cpk|lfts?)\b(?:\s+(?:and|&|\/|,)\s*\w+){0,3}?\s+(?:once\s+|twice\s+)?weekly\b/gi, " ");
   const firstStep = /\bthen\b/i.test(forFrequency) ? forFrequency.split(/\bthen\b/i)[0] : "";
   const firstFrequency = firstStep ? findFrequency(firstStep) : null;
-  const frequency = firstFrequency && firstFrequency.code ? firstFrequency : findFrequency(forFrequency);
+  let frequency = firstFrequency && firstFrequency.code ? firstFrequency : findFrequency(forFrequency);
+  // v148: a bare "AC" on a PPI (or levothyroxine) means once daily before breakfast, not before every meal.
+  // "AC meals", "AC and HS" and a stated frequency (BID) keep their own meaning; insulin keeps AC = before meals.
+  if (frequency.code === "ac" && drug && ((drug.classes || []).includes("ppi") || drug.id === "levothyroxine")
+      && !/\bmeals?\b/i.test(forFrequency)) {
+    frequency = { code: "qam", range: false, text: "before breakfast", perDay: 1 };
+  }
   const route = findRoute(stripped);
   const formRange = findFormRange(stripped);
   // v107: levothyroxine is written in mcg. "0.05 mg" is shown and compared as 50 mcg.
@@ -10755,7 +10761,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "147";
+const APP_VERSION = "148";
 const APP_RELEASED = "2026-12-30T03:42:00Z";
 
 function formatVersionDate(value) {

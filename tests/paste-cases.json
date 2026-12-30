@@ -520,5 +520,22 @@
    "warfarin|daily"
   ],
   "stopped": 1
+ },
+ {
+  "name": "v148 bare AC on a PPI or levothyroxine is once daily before breakfast",
+  "text": "omeprazole 20 mg AC\npantoprazole 40 mg PO AC\nlevothyroxine 50 mcg AC\ninsulin lispro 10 units AC\nsucralfate 1 g AC\nmetoclopramide 10 mg AC\nomeprazole 20 mg AC BID\nomeprazole 20 mg AC and HS\nomeprazole 20 mg AC meals\nomeprazole 20 mg with meals AC",
+  "active": [
+   "omeprazole|qam",
+   "pantoprazole|qam",
+   "levothyroxine|qam",
+   "insulin-lispro|ac",
+   "sucralfate|ac",
+   "metoclopramide|ac",
+   "omeprazole|bid",
+   "omeprazole|achs",
+   "omeprazole|ac",
+   "omeprazole|ac"
+  ],
+  "stopped": 0
  }
 ]
