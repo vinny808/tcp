@@ -647,5 +647,31 @@
    "fentanyl|q72h"
   ],
   "stopped": 0
+ },
+ {
+  "name": "v155 written sliding-scale range doses are not a fixed insulin strength",
+  "text": "insulin lispro sliding scale 150-200: 2 units, 201-250: 4 units, 251-300: 6 units\ninsulin lispro sliding scale 2 units for 150-199, 4 units for 200-249 AC\ninsulin lispro 10 units AC plus sliding scale: 150-200 give 2 units, 201-250 give 4 units\ninsulin lispro 8 units AC and sliding scale 150-200 2 units\ninsulin glargine 20 units nightly",
+  "active": [
+   "insulin-lispro|",
+   "insulin-lispro|ac",
+   "insulin-lispro|ac",
+   "insulin-lispro|ac",
+   "insulin-glargine|nightly"
+  ],
+  "strengths": [
+   null,
+   null,
+   10,
+   8,
+   20
+  ],
+  "slidingScales": [
+   true,
+   true,
+   true,
+   true,
+   false
+  ],
+  "stopped": 0
  }
 ]
