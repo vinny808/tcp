@@ -559,7 +559,7 @@
    "pantoprazole|daily",
    "aspirin|daily",
    "metformin|tid",
-   "null|bid",
+   "null|qam",
    "acetaminophen|range"
   ],
   "strengths": [
@@ -631,6 +631,20 @@
    "warfarin|daily",
    "lisinopril|daily",
    "lisinopril|"
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "v154 patch removal time is not a second daily dose",
+  "text": "Glyceryl trinitrate 5mg/24 hours transdermal patch Apply 1 patch in the morning And remove at night.\nnitroglycerin 0.4 mg/hr patch apply 1 patch in the morning and remove at night\nrivastigmine 4.6 mg patch apply in the morning and remove the patch at bedtime\nnitroglycerin patch remove at night and apply new patch in the morning\nnitroglycerin 5 mg patch: apply 1 patch in the morning and 1 patch in the evening\nmetformin 500 mg in the morning and at night\nfentanyl 25 mcg patch remove old patch and apply new patch every 72 hours",
+  "active": [
+   "null|qam",
+   "nitroglycerin|qam",
+   "rivastigmine|qam",
+   "nitroglycerin|qam",
+   "nitroglycerin|bid",
+   "metformin|bid",
+   "fentanyl|q72h"
   ],
   "stopped": 0
  }
