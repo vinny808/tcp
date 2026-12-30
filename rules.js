@@ -2116,6 +2116,30 @@ function parseLine(rawLine) {
     }
   }
 
+  // v155: doses written for glucose ranges on an insulin sliding scale are not a fixed strength.
+  // A standing dose written separately ("10 units AC plus sliding scale: ...") is kept.
+  if (insulinDrug && med.slidingScale && med.strengthValue != null) {
+    const unitHits = [...stripped.matchAll(/(\d+(?:\.\d+)?)\s*units?\b(?!\s*\/\s*ml)/gi)];
+    const glucose = /(?:\b(?:[7-9]\d|[1-6]\d\d)\s*(?:-|–|—|to)\s*(?:[7-9]\d|[1-6]\d\d)\b|(?:>|<|≥|≤|\bover\b|\babove\b|\bbelow\b|\bunder\b)\s*=?\s*(?:[7-9]\d|[1-6]\d\d)\b)/i;
+    let scaleEntries = 0;
+    let fixedEntries = 0;
+    unitHits.forEach((hit, k) => {
+      const before = stripped.slice(k ? unitHits[k - 1].index + unitHits[k - 1][0].length : 0, hit.index);
+      const after = stripped.slice(hit.index + hit[0].length, k + 1 < unitHits.length ? unitHits[k + 1].index : stripped.length);
+      const clauseBefore = before.split(/[,;]|\bplus\b|\band\b(?=\s*(?:\d|$))/i).pop();
+      const leads = /^\s*(?:(?:if|for|when|when bg)\b|\()/i.test(after) && glucose.test(after.split(/[,;]/)[0]);
+      if (glucose.test(clauseBefore) || leads) scaleEntries += 1;
+      else fixedEntries += 1;
+    });
+    if (scaleEntries >= 1 && fixedEntries === 0) {
+      med.strengthValue = null;
+      med.strengthHigh = null;
+      med.strengthText = "";
+      med.dayTotal = null;
+      if ("unitStrength" in med) med.unitStrength = null;
+    }
+  }
+
   if (drug && drug.id === "aspirin") {
     const pain = med.prn && /pain/i.test(med.indication || med.raw);
     if ((med.strengthValue != null && med.strengthValue >= 325) || pain) med.classes = med.classes.concat(["nsaid"]);
@@ -10789,7 +10813,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "154";
+const APP_VERSION = "155";
 const APP_RELEASED = "2026-12-30T03:42:00Z";
 
 function formatVersionDate(value) {
