@@ -385,5 +385,22 @@
    640
   ],
   "stopped": 0
+ },
+ {
+  "name": "v140 warfarin weekly tablet patterns and plus-separated mg patterns total the week",
+  "text": "warfarin 2 mg tablet take 1.5 tablets Mon/Wed/Fri and 1 tablet all other days\nwarfarin 2.5 mg Mon/Wed/Fri and 5 mg all other days\nCoumadin 2.5mg M/W/F + 5mg other days\nwarfarin 2 mg tablet take 1.5 tablets daily",
+  "active": [
+   "warfarin|daily",
+   "warfarin|daily",
+   "warfarin|daily",
+   "warfarin|daily"
+  ],
+  "strengths": [
+   2.429,
+   3.929,
+   3.929,
+   3
+  ],
+  "stopped": 0
  }
 ]

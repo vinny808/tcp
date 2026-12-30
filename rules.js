@@ -1942,6 +1942,8 @@ function parseLine(rawLine) {
   }
   // v123: warfarin written as a weekly pattern ("5 mg daily except 2.5 mg Mon and Fri",
   // "2.5 mg Mon/Wed/Fri and 5 mg all other days"). Count the week, then show the daily average.
+  // v140: the same pattern written in tablet counts ("1.5 tablets Mon/Wed/Fri and 1 tablet all other days")
+  // uses the tablet strength. Weekly totals stay weekly; warfarin is not given a fake daily maximum.
   let weeklyTotal = null;
   if (drug && drug.id === "warfarin") {
     const dayCount = (text) => {
@@ -1951,9 +1953,14 @@ function parseLine(rawLine) {
       return names.length || (letters ? letters[0].split(/\s*[\/,-]\s*/).length : 0);
     };
     const num = "(\\d+(?:\\.\\d+)?)\\s*mg";
+    const tabs = "(\\d+(?:\\.\\d+)?)\\s*(?:tablets?|tabs?)";
+    const sep = "(?:and|,|;|\\+)";
     const except = new RegExp(`${num}[^.;]*?\\b(?:daily|every day|each day)\\b[^.;]*?\\bexcept\\b[^.;]*?${num}\\s*(?:on\\s+)?([^.;]+)`, "i").exec(stripped);
-    const others = new RegExp(`${num}\\s*(?:on\\s+)?([^.;]+?)\\s*(?:and|,|;)\\s*${num}\\s*(?:on\\s+)?(?:all\\s+)?(?:other|remaining|rest of the)\\s*(?:days|week)`, "i").exec(stripped);
+    const others = new RegExp(`${num}\\s*(?:on\\s+)?([^.;]+?)\\s*${sep}\\s*${num}\\s*(?:on\\s+)?(?:all\\s+)?(?:other|remaining|rest of the)\\s*(?:days|week)`, "i").exec(stripped);
     const alternating = new RegExp(`${num}[^.;]*?\\b(?:alternating|alternate|every other day)\\b[^.;]*?${num}`, "i").exec(stripped);
+    const othersTabs = new RegExp(`${tabs}\\s*(?:on\\s+)?([^.;]+?)\\s*${sep}\\s*${tabs}\\s*(?:on\\s+)?(?:all\\s+)?(?:other|remaining|rest of the)\\s*(?:days|week)`, "i").exec(stripped);
+    const exceptTabs = new RegExp(`${tabs}[^.;]*?\\b(?:daily|every day|each day)\\b[^.;]*?\\bexcept\\b[^.;]*?${tabs}\\s*(?:on\\s+)?([^.;]+)`, "i").exec(stripped);
+    const tabMg = strength.unitStrength != null ? strength.unitStrength : (!strength.unitsPerDose && strength.strengthUnit === "mg" ? strength.strengthValue : null);
     if (alternating && /altern|every other day/i.test(stripped)) {
       weeklyTotal = Math.round(((Number(alternating[1]) + Number(alternating[2])) / 2) * 7 * 1000) / 1000;
     } else if (except) {
@@ -1962,6 +1969,12 @@ function parseLine(rawLine) {
     } else if (others) {
       const n = dayCount(others[2]);
       if (n > 0 && n < 7) weeklyTotal = Number(others[1]) * n + Number(others[3]) * (7 - n);
+    } else if (tabMg != null && othersTabs) {
+      const n = dayCount(othersTabs[2]);
+      if (n > 0 && n < 7) weeklyTotal = Math.round((Number(othersTabs[1]) * tabMg * n + Number(othersTabs[3]) * tabMg * (7 - n)) * 1000) / 1000;
+    } else if (tabMg != null && exceptTabs) {
+      const n = dayCount(exceptTabs[3]);
+      if (n > 0 && n < 7) weeklyTotal = Math.round((Number(exceptTabs[1]) * tabMg * (7 - n) + Number(exceptTabs[2]) * tabMg * n) * 1000) / 1000;
     }
     if (weeklyTotal != null) {
       const avg = Math.round((weeklyTotal / 7) * 1000) / 1000;
@@ -10667,8 +10680,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "139";
-const APP_RELEASED = "2026-12-30T03:15:57Z";
+const APP_VERSION = "140";
+const APP_RELEASED = "2026-12-30T03:22:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
