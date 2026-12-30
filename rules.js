@@ -10646,8 +10646,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "136";
-const APP_RELEASED = "2026-12-30T02:56:04Z";
+const APP_VERSION = "137";
+const APP_RELEASED = "2026-12-30T02:58:46Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -13209,7 +13209,7 @@ function applyV85Rules({ add, patient, pta, dc, crcl, snf }) {
    - Uses the "(X mg total)" dose from the sig as the order dose.
    - Drops prescriber names, pharmacy blocks, headers, and last-dose timestamps. */
 const EPIC_NUMBER_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|twenty|twenty-four|thirty|forty-eight|seventy-two";
-const EPIC_SECTION_RE = /^(?:scheduled|prn|continuous|infusions?|as needed)\s*(?:medications?|infusions?)?$|^(start|change|continue|stop)\b.*\bmedications?\b|^(?:stop|start)\s+taking\b|^change how you take\b|^continue taking\b|^(?:your )?(?:current )?medications?(?: list| are)?:?$|^your medication list$|^your current medications are$|^prior to admission medications?$|^discharge medications?$|^home medications?$|^medications? (?:at|on) discharge$|^new medications?$|^changed medications?$|^stopped medications?$|^unchanged medications?$|^(?:discontinued|ceased) (?:medications?|medicines?):?$|^(?:medications?|medicines?) (?:to stop|discontinued|stopped):?$/i;
+const EPIC_SECTION_RE = /^(?:scheduled|prn|continuous|infusions?|as needed)\s*(?:medications?|meds?|infusions?)?:?$|^(start|change|continue|stop)\b.*\b(?:medications?|meds?)\b|^(?:stop|start)\s+taking\b|^change how you take\b|^continue taking\b|^(?:your )?(?:current )?(?:medications?|meds?)(?: list| are)?:?$|^your medication list:?$|^your current medications are:?$|^prior to admission (?:medications?|meds?):?$|^discharge (?:medications?|meds?):?$|^home (?:medications?|meds?):?$|^(?:medications?|meds?) (?:at|on) discharge:?$|^new (?:medications?|meds?):?$|^changed (?:medications?|meds?):?$|^stopped (?:medications?|meds?):?$|^unchanged (?:medications?|meds?):?$|^(?:discontinued|ceased|stopped) (?:medications?|medicines?|meds?):?$|^(?:medications?|medicines?|meds?) (?:to stop|discontinued|stopped):?$/i;
 const EPIC_DROP_RE = /^(?:commonly known as|started by|stopped by|changed by|prescribed by|ordered by|authorized by|what changed|last time this was given|last dose|next dose due|ask your doctor|where to get your medications|these medications were sent|hours:|phone:|fax:|address:|pharmacy:|refills?:|disp(?:ense)?:|quantity:|rfl:|qty:|end date:|patient (?:is )?not taking|taking\??|not taking|taking differently|medication\s*$|sig\s*$|instructions\s*$|details\s*$|reason for (?:change|stopping)|indications?:|notes? to patient|^\d{1,2}\/\d{1,2}\/\d{2,4}(?:\s+(?:at\s+)?\d{1,4}(?::\d{2})?\s*(?:am|pm)?)?$)/i;
 const EPIC_ORDER_LINE_RE = /^([\d.,]+(?:\s*-\s*[\d.,]+)?\s*(?:mg|mcg|g|units?|meq|ml(?:\/hr)?|puffs?|drops?|tablets?|capsules?|patch(?:es)?|sprays?|applications?))\s*,\s*([A-Za-z\- ]+?)\s*,\s*(.+)$/i;
 const EPIC_ROUTES = { oral: "PO", intravenous: "IV", subcutaneous: "subQ", intramuscular: "IM", inhalation: "inhaled", topical: "topical", rectal: "PR", sublingual: "SL", transdermal: "transdermal", "per g-tube": "per tube", "per ng tube": "per tube", "per tube": "per tube", "per j-tube": "per tube", ophthalmic: "ophthalmic", nasal: "nasal", "both eyes": "ophthalmic", "each nostril": "nasal" };
@@ -13229,7 +13229,7 @@ const EPIC_SIG_START_RE = /^(?:dosage:\s*)?(?:take|inject|inhale|apply|place|use
 
 // v104: directions on their own line without a leading verb ("1 tablet by mouth daily"), under a product line.
 const EPIC_BARE_SIG_RE = /^(?:\d+(?:\.\d+)?|½|¼|one|two|half(?: a)?)\s*(?:tablets?|tabs?|capsules?|caps?|puffs?|drops?|patch(?:es)?|units?|ml|sprays?)\b.*\b(?:by mouth|orally|daily|twice|times|every|at bedtime|nightly|as needed|weekly)\b/i;
-const EPIC_STOP_HEADING_RE = /^(?:discontinued|ceased|stopped) (?:medications?|medicines?):?$|^(?:medications?|medicines?) (?:to stop|discontinued|stopped):?$/i;
+const EPIC_STOP_HEADING_RE = /^(?:discontinued|ceased|stopped) (?:medications?|medicines?|meds?):?$|^(?:medications?|medicines?|meds?) (?:to stop|discontinued|stopped):?$/i;
 
 function epicLooksLike(text) {
   const t = String(text || "");
