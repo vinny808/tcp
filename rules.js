@@ -1795,7 +1795,11 @@ function parseLine(rawLine) {
   const doseText = stripped.replace(MAX_CLAUSE_RE, " ");
   // v123: in "QID x 10 days then BID x 7 days" the current schedule is the first one.
   // v124: a monitoring note ("labs weekly", "check BP weekly", "INR twice weekly") is not the dosing schedule.
-  const forFrequency = doseText.replace(/\b(?:labs?|check|monitor\w*|bmp|cmp|cbc|inr|pt\/inr|scr|creatinine|potassium|k\+?|weigh\w*|weights?|bp|blood pressure|levels?|troughs?|cpk|lfts?)\b(?:\s+(?:and|&|\/|,)\s*\w+){0,3}?\s+(?:once\s+|twice\s+)?weekly\b/gi, " ");
+  // v154: removing a patch at a time of day ("apply 1 patch in the morning and remove at night") is not a second dose.
+  const frequencyBase = /\bpatch(?:es)?\b/i.test(doseText)
+    ? doseText.replace(/\b(?:remove|take\s+off)\s+(?:(?:the|old|this)\s+)?(?:(?:old\s+)?patch\s+)?(?:(?:at|in|before|every|each)\s+)?(?:the\s+)?(?:morning|noon|afternoon|evening|night|bedtime|supper|dinner|am|pm|qhs|hs|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/gi, " ")
+    : doseText;
+  const forFrequency = frequencyBase.replace(/\b(?:labs?|check|monitor\w*|bmp|cmp|cbc|inr|pt\/inr|scr|creatinine|potassium|k\+?|weigh\w*|weights?|bp|blood pressure|levels?|troughs?|cpk|lfts?)\b(?:\s+(?:and|&|\/|,)\s*\w+){0,3}?\s+(?:once\s+|twice\s+)?weekly\b/gi, " ");
   const firstStep = /\bthen\b/i.test(forFrequency) ? forFrequency.split(/\bthen\b/i)[0] : "";
   const firstFrequency = firstStep ? findFrequency(firstStep) : null;
   let frequency = firstFrequency && firstFrequency.code ? firstFrequency : findFrequency(forFrequency);
@@ -10785,7 +10789,7 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "153";
+const APP_VERSION = "154";
 const APP_RELEASED = "2026-12-30T03:42:00Z";
 
 function formatVersionDate(value) {
