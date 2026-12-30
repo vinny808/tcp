@@ -2199,13 +2199,30 @@ function splitNumberedInline(line) {
   found.forEach((mark, i) => {
     const prev = marks.length ? marks[marks.length - 1].num : null;
     const runsOn = found[i + 1] && found[i + 1].num === mark.num + 1;
-    if (prev === null ? mark.num <= 2 || mark.at === 0 || runsOn : mark.num === prev + 1 || (mark.num === 1 && runsOn)) marks.push(mark);
+    const beforeDrug = lookupInText(text.slice(0, mark.at));
+    const afterPiece = text.slice(mark.end);
+    const afterDrug = lookupInText(afterPiece);
+    const afterPriorDrug = !!(beforeDrug && !/^(?:days?|steps?|weeks?)\b/i.test(afterPiece.trim()) && (afterDrug ? beforeDrug.id !== afterDrug.id : looksLikeNewDrug(afterPiece)));
+    if (prev === null ? mark.num <= 2 || mark.at === 0 || runsOn || afterPriorDrug : mark.num === prev + 1 || (mark.num === 1 && runsOn) || afterPriorDrug) marks.push(mark);
   });
   // Only numbers that start a medicine split the line, so a numbered taper or set of steps stays with its medicine.
-  const startsMed = (mark, i) => !!lookupInText(text.slice(mark.end, i + 1 < marks.length ? marks[i + 1].at : text.length));
+  const startsMed = (mark, i) => {
+    const piece = text.slice(mark.end, i + 1 < marks.length ? marks[i + 1].at : text.length);
+    if (/^(?:days?|steps?|weeks?)\b/i.test(piece.trim())) return false;
+    return !!lookupInText(piece) || looksLikeNewDrug(piece);
+  };
   const keep = marks.filter(startsMed);
   marks.length = 0;
   marks.push(...keep);
+  // v160: a later numbered item after a sentence ("... bedtime. 3. Nitro-Dur ...") still starts a new medicine
+  // even when the first number was already stripped from the line.
+  if (marks.length === 1) {
+    const before = text.slice(0, marks[0].at).trim();
+    const after = text.slice(marks[0].end).trim();
+    const a = lookupInText(before);
+    const b = lookupInText(after);
+    if (a && !/^(?:days?|steps?|weeks?)\b/i.test(after) && ((b && a.id !== b.id) || looksLikeNewDrug(after))) return [before.replace(/[.;]\s*$/, "").trim(), after].filter(Boolean);
+  }
   if (marks.length < 2) return [text];
   const header = /[.;,]?\s*(?:[A-Za-z][A-Za-z ,/&-]{0,40}\s)?(?:medications?|medicines?|meds)\b[A-Za-z ,/&-]{0,30}:\s*$/i;
   const pieces = [];
@@ -10845,8 +10862,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "159";
-const APP_RELEASED = "2026-12-30T17:32:00Z";
+const APP_VERSION = "160";
+const APP_RELEASED = "2026-12-30T17:38:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
