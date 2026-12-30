@@ -1929,19 +1929,22 @@ function parseLine(rawLine) {
   if (notFixed) {
     strength.strengthValue = null;
     strength.strengthText = "";
-  } else if (insulin && !conditional.test(doseText)) {
+  } else if (insulin) {
     const unitHits = /(?:^|[^\d/.-])(\d+(?:\.\d+)?)\s*units?\b(?!\s*\/\s*ml)/gi;
     const doses = [...doseText.matchAll(unitHits)].map((m) => Number(m[1]));
     // A pen or vial line gives the concentration ("100 unit/mL") before the dose ("Inject 16 units"): the dose is the strength.
+    // v157: the concentration is never the dose, even when a sliding scale makes the line conditional.
     const fromConcentration = strength.strengthValue != null && new RegExp(`\\b${strength.strengthValue}\\s*units?\\s*\\/\\s*ml`, "i").test(doseText);
     if (fromConcentration && !doses.length) { strength.strengthValue = null; strength.strengthText = ""; }
-    else if (doses.length === 1 && fromConcentration) {
+    else if (doses.length >= 1 && fromConcentration) {
       strength.strengthValue = doses[0];
       strength.strengthUnit = "units";
       strength.strengthText = `${doses[0]} units`;
     }
-    const split = doses.length >= 2 ? splitBy(unitHits, () => true) : null;
-    if (split) daySplit = { ...split, unit: "units", text: `${split.total} units/day (${split.amounts.map((a, k) => (split.weights[k] > 1 ? `${a}×${split.weights[k]}` : a)).join(" + ")})` };
+    if (!conditional.test(doseText)) {
+      const split = doses.length >= 2 ? splitBy(unitHits, () => true) : null;
+      if (split) daySplit = { ...split, unit: "units", text: `${split.total} units/day (${split.amounts.map((a, k) => (split.weights[k] > 1 ? `${a}×${split.weights[k]}` : a)).join(" + ")})` };
+    }
   } else if (!liquidSplit && !formRange && strength.strengthValue != null && !strength.strengthRange && !strength.unitsPerDose && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit)) {
     const counts = findSplitUnitCounts(doseText);
     if (counts) {
@@ -10819,8 +10822,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "156";
-const APP_RELEASED = "2026-12-30T17:18:16Z";
+const APP_VERSION = "157";
+const APP_RELEASED = "2026-12-30T17:22:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
