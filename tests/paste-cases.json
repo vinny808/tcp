@@ -289,5 +289,31 @@
    3
   ],
   "stopped": 0
+ },
+ {
+  "name": "v134 unrecognized product with strength and form starts a new med without START header",
+  "text": "lisinopril 10 mg tablet\nTake 1 tablet by mouth daily.\nCalcium 600 mg tablet\nTake 1 tablet by mouth daily.",
+  "active": [
+   "lisinopril|daily",
+   "null|daily"
+  ],
+  "strengths": [
+   10,
+   600
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "v134 PRN every morning and at bedtime stays PRN rather than scheduled BID",
+  "text": "acetaminophen 500 mg every morning and at bedtime as needed\nlisinopril 10 mg every morning and every evening",
+  "active": [
+   "acetaminophen|prn",
+   "lisinopril|bid"
+  ],
+  "strengths": [
+   500,
+   10
+  ],
+  "stopped": 0
  }
 ]
