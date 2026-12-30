@@ -5589,7 +5589,20 @@ function pasteParts(text) {
   // v104: a paste of only stopped medicines still goes through the Epic reader, so they are shown as stopped, not added.
   if (epic.epic && (epic.lines.length || epic.stopped.length)) return { parts: epic.lines, stopped: epic.stopped, epic: true, dropped: epic.dropped, check: epic.check || [], leftOut: epic.leftOut || [] };
   const leftOut = [];
-  return { parts: medEntryParts(text, leftOut), stopped: [], epic: false, dropped: 0, check: [], leftOut };
+  const parts = medEntryParts(text, leftOut);
+  // v147: a CEASED / discontinued-medications section on a plain list is set aside, not added as active.
+  // A typed "(discontinued)" on a medicine line is left alone.
+  const ceasedAt = String(text || "").search(/(?:^|\n)\s*(?:the following medicines? (?:were|was) ceased\b|ceased(?:\s+(?:medications?|medicines?|meds?))?\s*:|discontinued(?:\s+(?:medications?|medicines?|meds?))?\s*:)/i);
+  if (ceasedAt < 0) return { parts, stopped: [], epic: false, dropped: 0, check: [], leftOut };
+  const after = String(text || "").slice(ceasedAt).toLowerCase();
+  const stopped = [];
+  const kept = [];
+  for (const part of parts) {
+    if (/(?:the following medicines? (?:were|was) ceased\b|ceased(?:\s+(?:medications?|medicines?|meds?))?\s*:|discontinued(?:\s+(?:medications?|medicines?|meds?))?\s*:)/i.test(part) && !lookupInText(part)) continue;
+    if (after.includes(String(part).toLowerCase()) && lookupInText(part) && !/\(discontinued\)/i.test(part)) stopped.push(part);
+    else kept.push(part);
+  }
+  return { parts: kept, stopped, epic: false, dropped: 0, check: [], leftOut };
 }
 
 /** v104: lines moved back from "lines left out" for this paste box (reset when the pasted text changes). */
