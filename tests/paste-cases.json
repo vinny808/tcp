@@ -500,5 +500,15 @@
    20
   ],
   "stopped": 0
+ },
+ {
+  "name": "v146 when needed is PRN",
+  "text": "paracetamol 500 mg tablet take 2 tablets every 4 to 6 hours when needed\nacetaminophen 500 mg PO q6h if needed for pain\nlisinopril 10 mg daily",
+  "active": [
+   "acetaminophen|range",
+   "acetaminophen|q6h",
+   "lisinopril|daily"
+  ],
+  "stopped": 0
  }
 ]
