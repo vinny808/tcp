@@ -1239,6 +1239,13 @@ const FREQ_RULES = [
     re: /\bevery\s+(\d+)\s*(?:-|–|—|to)\s*(\d+)\s*hours?\b/i,
     map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: rangeCeiling(m[1], m[2]) }),
   },
+  // v158: morning, noon, and evening on one line is three times a day, not morning-and-evening BID.
+  {
+    re: /\b(?:in the |every |each )?morning\b.{0,60}?\b(?:at |in the )?noon\b.{0,60}?\b(?:in the |every |each )?(?:evening|night)\b/i,
+    map: (m) => (/\b(?:as\s+needed|p\.?r\.?n\.?|when\s+needed|if\s+needed)\b/i.test(m.input || "")
+      ? { code: "prn", range: false, text: "morning, noon & evening", perDay: null }
+      : { code: "tid", range: false, text: "TID", perDay: 3 }),
+  },
   {
     // v105: "every morning AND every evening" / "in the morning and at bedtime" is twice a day.
     // v134: when marked PRN / as needed, keep it as PRN rather than scheduled BID.
@@ -10822,8 +10829,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "157";
-const APP_RELEASED = "2026-12-30T17:22:00Z";
+const APP_VERSION = "158";
+const APP_RELEASED = "2026-12-30T17:26:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
