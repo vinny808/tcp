@@ -673,5 +673,25 @@
    false
   ],
   "stopped": 0
+ },
+ {
+  "name": "v156 insulin glucose ranges in mg/dL are a scale, not a 150 mg dose",
+  "text": "insulin lispro 150-200 mg/dL 2 units; 201-250 mg/dL 4 units\ninsulin lispro 150-200 mg/dL 2 units, 201-250 mg/dL 4 units\ninsulin glargine 20 units nightly",
+  "active": [
+   "insulin-lispro|",
+   "insulin-lispro|",
+   "insulin-glargine|nightly"
+  ],
+  "strengths": [
+   null,
+   null,
+   20
+  ],
+  "slidingScales": [
+   true,
+   true,
+   false
+  ],
+  "stopped": 0
  }
 ]
