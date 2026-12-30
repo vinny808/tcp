@@ -402,5 +402,24 @@
    3
   ],
   "stopped": 0
+ },
+ {
+  "name": "v141 comma-separated tapers without then are tapers",
+  "text": "prednisone 40 mg daily x3 days, 30 mg daily x3 days, 20 mg x3 days\nprednisone 10 mg tablet: 4 tabs daily x 3d, 3 tabs daily x 3d, 2 tabs daily x 3d, 1 tab daily x 3d\nprednisone 40 mg daily x 3 days, then 30 mg daily x 3 days, then 20 mg daily x 3 days\ngabapentin 300 mg every morning and 600 mg at bedtime\namoxicillin 500 mg PO BID for 7 days",
+  "active": [
+   "prednisone|daily",
+   "prednisone|daily",
+   "prednisone|daily",
+   "gabapentin|bid",
+   "amoxicillin|bid"
+  ],
+  "tapers": [
+   true,
+   true,
+   true,
+   false,
+   false
+  ],
+  "stopped": 0
  }
 ]

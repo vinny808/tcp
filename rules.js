@@ -1994,7 +1994,9 @@ function parseLine(rawLine) {
   const bareHold = /\bhold\b/i.test(stripped) && !holdParam.test(stripped);
   const held = heldWords.test(stripped.replace(holdParam, " ")) || bareHold;
   const stepTaper = (stripped.match(/\d+(?:\.\d+)?\s*mg\s*x\s*\d+\s*d\b/gi) || []).length >= 2
-    || (/\bthen\b/i.test(stripped) && (stripped.match(/\b(?:for|x)\s*\d+\s*(?:d\b|days?\b|wks?\b|weeks?\b)/gi) || []).length >= 2);
+    || (/\bthen\b/i.test(stripped) && (stripped.match(/\b(?:for|x)\s*\d+\s*(?:d\b|days?\b|wks?\b|weeks?\b)/gi) || []).length >= 2)
+    // v141: comma-separated steps with no "then" ("40 mg daily x3 days, 30 mg daily x3 days, 20 mg x3 days").
+    || ((stripped.match(/\b(?:for|x)\s*\d+\s*(?:d\b|days?\b)/gi) || []).length >= 2 && /,/.test(stripped) && (stripped.match(/\d+(?:\.\d+)?\s*(?:mg|mcg|g|tabs?|tablets?)\b/gi) || []).length >= 2);
   const dosePack = /\b(?:medrol\s*)?dose\s*paks?\b|\bdose\s*packs?\b|\bmedrol\s*(?:pak|pack)\b|\bmedrol\s+dose\s+pack\b/i.test(stripped);
   const taper = /\b(taper|dose pack|medrol pack|burst)\b/i.test(stripped) || stepTaper || dosePack;
   const affectedArea = /affected area/i.test(stripped);
@@ -10680,8 +10682,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "140";
-const APP_RELEASED = "2026-12-30T03:22:00Z";
+const APP_VERSION = "141";
+const APP_RELEASED = "2026-12-30T03:21:31Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
