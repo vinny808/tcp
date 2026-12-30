@@ -1517,7 +1517,7 @@ function findStrength(line, drug) {
     }
     return out;
   }
-  const range = line.match(/(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|meq|iu)\b/i);
+  const range = line.match(/(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|meq|iu)\b(?!\s*\/\s*dL)/i);
   if (range) {
     out.strengthRange = true;
     out.strengthValue = Number(range[1]);
@@ -1527,7 +1527,7 @@ function findStrength(line, drug) {
     return out;
   }
   // v103: "1%" and "1 %" are strengths too (a word boundary never follows "%", so it needs its own branch).
-  const simple = line.match(/(\d+(?:\.\d+)?)\s*(?:(mg|mcg|g|units?|unit|meq|iu)\b|(%))/i);
+  const simple = line.match(/(\d+(?:\.\d+)?)\s*(?:(mg|mcg|g|units?|unit|meq|iu)\b(?!\s*\/\s*dL)|(%))/i);
   if (simple) {
     out.strengthValue = Number(simple[1]);
     out.strengthUnit = (simple[2] || simple[3]).toLowerCase().replace(/^unit$/, "units").replace(/^units$/, "units");
@@ -2038,6 +2038,8 @@ function parseLine(rawLine) {
     /\b(?:correction(?:al)?(?:\s+(?:scale|factor|insulin|dose))?|sliding scale|ssi|per scale)\b/i.test(stripped)
     || /\b\d+(?:\.\d+)?\s*units?\s+(?:per|for every|for each)\s+\d+/i.test(stripped)
     || /\b(?:per|for every|for each)\s+\d+(?:\.\d+)?\s*(?:mg\s*\/\s*dl)?\s*(?:over|above|>)\s*\d+/i.test(stripped)
+    // v156: glucose ranges written as mg/dL with unit doses are a scale, not a 150 mg insulin dose.
+    || (/\d+\s*(?:-|–|—|to)\s*\d+\s*mg\s*\/\s*dL/i.test(stripped) && /\d+(?:\.\d+)?\s*units?\b/i.test(stripped))
   );
   const slidingScale = /\b(sliding scale|ssi|correctional insulin|per scale)\b/i.test(stripped) || !!correctionFormula;
   if (correctionFormula) {
@@ -2305,6 +2307,10 @@ function tidyPasteParts(parts, leftOut) {
     const named = !!lookupInText(part);
     if (!named && PASTE_DETAIL_RE.test(part)) { drop(raw, "detail"); continue; }
     const prev = out.length ? out[out.length - 1] : null;
+    if (!named && prev && /insulin/i.test(prev) && /^\d+\s*(?:-|to)\s*\d+\s*mg\s*\/\s*dL\b/i.test(part)) {
+      out[out.length - 1] = prev + "; " + part;
+      continue;
+    }
     if (!named && prev) {
       const open = !(parseLine(prev) || {}).frequencyCode;
       const lastWord = (prev.match(/(\S+)$/) || ["", ""])[1];
@@ -10813,8 +10819,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "155";
-const APP_RELEASED = "2026-12-30T03:42:00Z";
+const APP_VERSION = "156";
+const APP_RELEASED = "2026-12-30T17:18:16Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
