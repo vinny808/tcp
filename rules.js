@@ -8040,6 +8040,7 @@ function analyze(input = {}) {
   const hosp = parseMedList(input.hospText || "");
   // v123: a typed "STOP lisinopril" or "Discontinue: lisinopril" on the discharge list is a written stop, not an active order.
   const STOP_LINE_RE = /^\s*(?:[-•*]\s*)?(?:stop(?:\s+taking)?|discontinue(?:d)?|d\/c|dc'?d|do not (?:take|resume|restart))\b\s*[:\-–]?\s*/i;
+  const CHANGED_MARK_RE = /\[discontinued or changed\]/i;
   const dcAll = parseMedList(input.dcText || "");
   const dcStopped = dcAll.filter((m) => STOP_LINE_RE.test(m.raw || "") && m.drugId);
   const dc = dcAll.filter((m) => !dcStopped.includes(m));
@@ -10120,6 +10121,21 @@ function analyze(input = {}) {
     const f = flags[k];
     if (f.ruleId === "omission" && flags.some((g) => g.ruleId === "pta-not-taking" && g.key === f.key)) flags.splice(k, 1);
   }
+  // v159: a "discontinued or changed" section is never silently treated as stopped or continued.
+  for (const med of [...dc, ...dcStopped]) {
+    if (!CHANGED_MARK_RE.test(med.raw || "")) continue;
+    add({
+      ruleId: "dc-changed-clarify",
+      key: med.drugId || med.raw.slice(0, 32),
+      category: "Reconciliation",
+      severity: "moderate",
+      drug: med.label || med.raw,
+      title: `Confirm whether ${med.label || "this medicine"} was stopped or changed`,
+      why: `${med.raw} was listed under discontinued or changed medications. That heading can mean either a stop or a new dose or directions.`,
+      recommendation: "Confirm with the patient and the discharge list whether this medicine was stopped or changed, and write the current dose and directions.",
+      basis: "A discontinued-or-changed heading is not enough to drop an active medicine or to keep a stopped one.",
+    });
+  }
   // v123: an omission the discharge list itself marks as stopped is documented, not a gap.
   const writtenStops = new Set(dcStopped.map((m) => m.drugId));
   for (const f of flags) {
@@ -10829,8 +10845,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "158";
-const APP_RELEASED = "2026-12-30T17:26:00Z";
+const APP_VERSION = "159";
+const APP_RELEASED = "2026-12-30T17:32:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
