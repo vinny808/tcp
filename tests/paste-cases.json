@@ -716,5 +716,20 @@
    false
   ],
   "stopped": 0
+ },
+ {
+  "name": "v158 morning noon and evening is three times a day",
+  "text": "Metformin 500mg tablet Take 1 tablet in the morning 1 tablet at noon And 1 tablet in the evening.\nmetformin 500 mg PO with breakfast and dinner\nmetformin 500 mg every morning",
+  "active": [
+   "metformin|tid",
+   "metformin|bid",
+   "metformin|qam"
+  ],
+  "strengths": [
+   500,
+   500,
+   500
+  ],
+  "stopped": 0
  }
 ]
