@@ -3609,5 +3609,54 @@
    "dose-change|digoxin",
    "dose-change|acetaminophen"
   ]
+ },
+ {
+  "name": "N147 v149 PRN hour-range intervals use the shortest interval as the daily ceiling (oxycodone q4-6h PRN MME, APAP q4-6h when needed)",
+  "source": "v149 PRN range ceiling",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1
+  },
+  "pta": [],
+  "dc": [
+   "oxycodone 5 mg q4-6h PRN pain",
+   "acetaminophen 650 mg q4-6h when needed"
+  ],
+  "mustInclude": [
+   "opioid-naive-high|oxycodone",
+   "apap-max|acetaminophen"
+  ],
+  "mustExclude": []
+ },
+ {
+  "name": "N148 v149 a PRN range stays PRN and a range with a low ceiling stays quiet",
+  "source": "v149 PRN range ceiling",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 70,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1
+  },
+  "pta": [],
+  "dc": [
+   "oxycodone 5 mg every 4 to 6 hours as needed for pain",
+   "acetaminophen 325 mg q6-8h PRN pain"
+  ],
+  "mustInclude": [
+   "range-order|oxycodone"
+  ],
+  "mustExclude": [
+   "apap-max|acetaminophen"
+  ]
  }
 ]
