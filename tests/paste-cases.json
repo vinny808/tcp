@@ -693,5 +693,28 @@
    false
   ],
   "stopped": 0
+ },
+ {
+  "name": "v157 insulin concentration is never the dose when a scale is also written",
+  "text": "insulin lispro 100 units/mL, inject 10 units with meals, sliding scale 200-250: 2 units\ninsulin lispro 100 units/mL pen Inject 12 units before breakfast and 14 units before dinner\ninsulin glargine 100 units/mL inject 20 units nightly\ninsulin lispro 100 units/mL",
+  "active": [
+   "insulin-lispro|meals",
+   "insulin-lispro|bid",
+   "insulin-glargine|nightly",
+   "insulin-lispro|"
+  ],
+  "strengths": [
+   10,
+   26,
+   20,
+   null
+  ],
+  "slidingScales": [
+   true,
+   false,
+   false,
+   false
+  ],
+  "stopped": 0
  }
 ]
