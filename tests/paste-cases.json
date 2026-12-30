@@ -550,5 +550,45 @@
    "oxycodone|q6h"
   ],
   "stopped": 0
+ },
+ {
+  "name": "v151 NSW patient medication table keeps each medicine with its directions",
+  "text": "Name of medicine\tBrand names\tUsed for\tDirections\tMorning\tNoon\tEvening\tBedtime\tChange\tComments\nPerindopril arginine 10mg tablet\tCoversyl Prexum\tTreating high blood pressure\tTake 1 tablet in the morning.\t1\t\t\t\tunchanged\t\nPantoprazole 20mg tablet\tSomac Salpraz\tTreating heartburn\tTake 2 tablets in the morning.\t2\t\t\t\tincreased dose\tTo be reviewed by GP after 1 week.\nAspirin 100mg tablet\tAstrix Cardiprin Cartia\tPreventing stroke and heart attack\tTake 1 tablet in the morning.\t1\t\t\t\tunchanged\tTake with breakfast\nMetformin 500mg tablet\tDiabex Diaformin\tTo control amount of sugar in the blood\tTake 1 tablet in the morning 1 tablet at noon And 1 tablet in the evening.\t1\t1\t1\t\tunchanged\tTake during or immediately after food\nGlyceryl trinitrate 5mg/24 hours transdermal patch\tTransiderm Nitro 25 Nitro-Dur\tTreating chest pain\tApply 1 patch in the morning And remove at night.\tApply\t\tRemove\t\tunchanged\tApply to hair free area of chest or upper arm\nParacetamol 500mg tablet\tPanadol Panamax\tTo reduce pain\tTake 2 tablets every 4 to 6 hours when needed. Do NOT take more than 8 tablets in a day.\t\t\t\t\tunchanged\t\nThe following medicines were CEASED. Do not take these medicines without further advice.\nName of medicine\tBrand names\tDate ceased\tExplanation\nMeloxicam 15mg tablet\tMobic Movalis\t10/07/2021\tMaking heartburn worse",
+  "active": [
+   "perindopril|daily",
+   "pantoprazole|daily",
+   "aspirin|daily",
+   "metformin|tid",
+   "null|bid",
+   "acetaminophen|range"
+  ],
+  "strengths": [
+   10,
+   40,
+   100,
+   500,
+   5,
+   1000
+  ],
+  "stopped": 1
+ },
+ {
+  "name": "v151 pharmacy breakfast lunch tea bedtime grid keeps frequencies; inline CEASED medicine is set aside",
+  "text": "PRODUCT DESCRIPTION\tBREAKFAST\tLUNCH\tTEA\tBEDTIME\tCOMMENTS\nCYCLOSPORIN (NEORAL) 100MG CAPSULES\t1\t\t1\t\tUnchanged. To prevent graft or organ rejection.\nMYCOPHENALATE (CELLCEPT) 250MG CAPSULES\t3\t\t3\t\tUnchanged. To prevent graft or organ rejection.\nGLICLAZIDE MR (APO-GLICLAZIDE MR) 30MG TABLETS\t1\t\t1\t\tUnchanged. To control blood sugar.\nPARACETAMOL (PANADOL OSTEO) 665MG TABLETS\t2\t2\t2\t\tUnchanged. To reduce pain.\nSIMVASTATIN (LIPEX) 80MG TABLETS\t\t\t\t1\tUnchanged. To lower cholesterol\nThe following medicine was CEASED. Do not take this medicine without further notice: AMLODOPINE (NORVASC) 5mg\t\t\t\t\tCEASED as causing dizziness.",
+  "active": [
+   "cyclosporine|bid",
+   "mycophenolate|bid",
+   "null|bid",
+   "acetaminophen|tid",
+   "simvastatin|nightly"
+  ],
+  "strengths": [
+   100,
+   750,
+   30,
+   1330,
+   80
+  ],
+  "stopped": 1
  }
 ]

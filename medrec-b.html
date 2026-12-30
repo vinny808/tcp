@@ -5585,6 +5585,8 @@ function parsedChips(med) {
 
 /** v86: one entry per medicine from any paste; Epic copies are read by readEpicPaste. */
 function pasteParts(text) {
+  // v151: NSW / pharmacy grid tables pasted with tabs are rewritten to one line per medicine first.
+  text = typeof flattenIntlMedTables === "function" ? flattenIntlMedTables(text) : text;
   const epic = readEpicPaste(text);
   // v104: a paste of only stopped medicines still goes through the Epic reader, so they are shown as stopped, not added.
   if (epic.epic && (epic.lines.length || epic.stopped.length)) return { parts: epic.lines, stopped: epic.stopped, epic: true, dropped: epic.dropped, check: epic.check || [], leftOut: epic.leftOut || [] };
