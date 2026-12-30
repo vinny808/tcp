@@ -368,5 +368,22 @@
    40
   ],
   "stopped": 2
+ },
+ {
+  "name": "v139 split liquid volumes at two times of day add up",
+  "text": "acetaminophen 160 mg/5 mL oral suspension take 10 mL every morning and 15 mL at bedtime\namoxicillin 400 mg/5 mL take 5 mL every morning and 10 mL at bedtime\nlactulose 10 g/15 mL take 15 mL every morning and 30 mL at bedtime\nacetaminophen 160 mg/5 mL oral suspension take 20 mL by mouth every 6 hours PRN fever",
+  "active": [
+   "acetaminophen|bid",
+   "amoxicillin|bid",
+   "lactulose|bid",
+   "acetaminophen|q6h"
+  ],
+  "strengths": [
+   800,
+   1200,
+   30,
+   640
+  ],
+  "stopped": 0
  }
 ]

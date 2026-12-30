@@ -1831,17 +1831,32 @@ function parseLine(rawLine) {
     }
   }
   // v114: a liquid measured in mL ("160 mg/5 mL, take 30 mL") is dosed by volume: 30 mL is 960 mg.
-  const conc = stripped.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|g|meq)\s*\/\s*(\d+(?:\.\d+)?)?\s*ml\b/i);
+  // v139: two volumes at two times of day ("10 mL every morning and 15 mL at bedtime") add up; the first volume alone is not the day.
+  let liquidSplit = null;
+  const conc = doseText.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|g|meq)\s*\/\s*(\d+(?:\.\d+)?)?\s*ml\b/i);
   if (conc && !formRange && !strength.unitsPerDose && !(drug && (drug.classes || []).includes("insulin"))) {
-    const rest = stripped.slice(0, conc.index) + " ".repeat(conc[0].length) + stripped.slice(conc.index + conc[0].length);
-    const vol = rest.match(/(?:^|[^\d./-])(\d+(?:\.\d+)?)\s*ml\b(?!\s*\/)/i);
+    const rest = doseText.slice(0, conc.index) + " ".repeat(conc[0].length) + doseText.slice(conc.index + conc[0].length);
     const rangeVol = /\d\s*(?:-|to)\s*\d+(?:\.\d+)?\s*ml\b/i.test(rest);
-    if (vol && !rangeVol && Number(conc[1]) === strength.strengthValue) {
-      const per = Number(conc[3] || 1);
-      const dose = Math.round((Number(conc[1]) * Number(vol[1]) / per) * 1000) / 1000;
+    const per = Number(conc[3] || 1);
+    const unit = conc[2].toLowerCase();
+    const toAmount = (ml) => Math.round((Number(conc[1]) * Number(ml) / per) * 1000) / 1000;
+    const volHits = [...rest.matchAll(/(?:^|[^\d./-])(\d+(?:\.\d+)?)\s*ml\b(?!\s*\/)/gi)];
+    const TIME_VOL_RE = /\b(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er|meals?|morning|noon|afternoon|evening|bedtime|night|am|pm|q\.?am|q\.?pm|q\.?hs|hs)\b/i;
+    if (!rangeVol && Number(conc[1]) === strength.strengthValue && volHits.length >= 2 && /\band\b|\+|,/i.test(rest)) {
+      const parts = volHits.map((m, k) => ({ ml: Number(m[1]), amount: toAmount(m[1]), segment: rest.slice(m.index, k + 1 < volHits.length ? volHits[k + 1].index : rest.length) }));
+      if (parts.every((p) => TIME_VOL_RE.test(p.segment))) {
+        const total = Math.round(parts.reduce((sum, p) => sum + p.amount, 0) * 1000) / 1000;
+        liquidSplit = { amounts: parts.map((p) => p.amount), volumes: parts.map((p) => p.ml), weights: parts.map(() => 1), doses: parts.length, total, unit, text: `${total} ${unit}/day (${parts.map((p) => `${p.ml} mL`).join(" + ")} of ${conc[1]} ${unit}/${conc[3] || ""}${conc[3] ? " " : ""}mL)` };
+        strength.unitStrength = strength.strengthValue;
+        strength.volumeMl = parts[0].ml;
+      }
+    }
+    const vol = rest.match(/(?:^|[^\d./-])(\d+(?:\.\d+)?)\s*ml\b(?!\s*\/)/i);
+    if (!liquidSplit && vol && !rangeVol && Number(conc[1]) === strength.strengthValue) {
+      const dose = toAmount(vol[1]);
       strength.unitStrength = strength.strengthValue;
       strength.strengthValue = dose;
-      strength.strengthUnit = conc[2].toLowerCase();
+      strength.strengthUnit = unit;
       strength.strengthText = `${dose} ${strength.strengthUnit} (${vol[1]} mL of ${conc[1]} ${strength.strengthUnit}/${conc[3] || ""}${conc[3] ? " " : ""}mL)`;
       strength.volumeMl = Number(vol[1]);
     }
@@ -1850,7 +1865,7 @@ function parseLine(rawLine) {
   // and 3 caps every evening"), insulin units (v107), or milligrams (v114: "40 mg every morning and 20 mg every evening").
   // v114: the frequency is the number of doses (2 = BID, 3 = TID) and the per-dose value is the day's average,
   // so a switch from a split BID regimen to one daily dose still shows as a change.
-  let daySplit = null;
+  let daySplit = liquidSplit;
   const TIME_RE = /\b(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er|meals?|morning|noon|afternoon|evening|bedtime|night|am|pm|q\.?am|q\.?pm|q\.?hs|hs)\b/gi;
   const insulin = !!(drug && (drug.classes || []).includes("insulin"));
   const conditional = /sliding scale|\bssi\b|correction|per scale|\bif\b|\bextra\b|\bsugars?\b|\bglucose\b|\b(?:bg|bs|cbg|fsbs)\b|[<>≥≤]|\bover \d|\bincrease\b|\bdecrease\b|\bper \d|\btaper\b|\bthen\b|\bhold\b|\bweek|\balternat|\bevery other\b|\b(?:mon|tue|wed|thu|fri|sat|sun)\w*\b/i;
@@ -1895,7 +1910,7 @@ function parseLine(rawLine) {
     }
     const split = doses.length >= 2 ? splitBy(unitHits, () => true) : null;
     if (split) daySplit = { ...split, unit: "units", text: `${split.total} units/day (${split.amounts.map((a, k) => (split.weights[k] > 1 ? `${a}×${split.weights[k]}` : a)).join(" + ")})` };
-  } else if (!formRange && strength.strengthValue != null && !strength.strengthRange && !strength.unitsPerDose && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit)) {
+  } else if (!liquidSplit && !formRange && strength.strengthValue != null && !strength.strengthRange && !strength.unitsPerDose && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit)) {
     const counts = findSplitUnitCounts(doseText);
     if (counts) {
       const each = strength.strengthValue;
@@ -10652,8 +10667,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "138";
-const APP_RELEASED = "2026-12-30T03:01:34Z";
+const APP_VERSION = "139";
+const APP_RELEASED = "2026-12-30T03:15:57Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
