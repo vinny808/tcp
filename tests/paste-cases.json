@@ -334,5 +334,24 @@
    20
   ],
   "stopped": 0
+ },
+ {
+  "name": "v136 once a month, every other night, breakfast and dinner BID, before meals with NTE",
+  "text": "cyanocobalamin 1000 mcg IM once a month\ntrazodone 50 mg PO every other night\nmetformin 500 mg PO with breakfast and dinner\nglipizide 5 mg PO before breakfast and dinner\ninsulin aspart 100 unit/mL FlexPen inject 8 units before meals, not to exceed 24 units daily",
+  "active": [
+   "cyanocobalamin|monthly",
+   "trazodone|q48h",
+   "metformin|bid",
+   "glipizide|bid",
+   "insulin-aspart|meals"
+  ],
+  "strengths": [
+   1000,
+   50,
+   500,
+   5,
+   8
+  ],
+  "stopped": 0
  }
 ]
