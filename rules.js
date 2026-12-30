@@ -1233,11 +1233,11 @@ const FREQ_RULES = [
   },
   {
     re: /\b(?:q\s*)?(\d+)\s*(?:-|–|—|to)\s*(\d+)\s*h(?:ou?rs?|rs?)?\b/i,
-    map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: rangeCeiling(m[1], m[2]) }),
+    map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: rangeCeiling(m[1], m[2]), perDayLow: rangeFloor(m[1], m[2]) }),
   },
   {
     re: /\bevery\s+(\d+)\s*(?:-|–|—|to)\s*(\d+)\s*hours?\b/i,
-    map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: rangeCeiling(m[1], m[2]) }),
+    map: (m) => ({ code: "range", range: true, text: `every ${m[1]}–${m[2]} h`, perDay: rangeCeiling(m[1], m[2]), perDayLow: rangeFloor(m[1], m[2]) }),
   },
   // v158: morning, noon, and evening on one line is three times a day, not morning-and-evening BID.
   {
@@ -1449,6 +1449,13 @@ function rangeCeiling(a, b) {
   const shortest = Math.min(Number(a), Number(b));
   if (!(shortest > 0)) return null;
   return Math.round((24 / shortest) * 1000) / 1000;
+}
+
+// v162: a scheduled hour range such as q8-12h is 2–3 doses a day. The ceiling stays the shortest interval.
+function rangeFloor(a, b) {
+  const longest = Math.max(Number(a), Number(b));
+  if (!(longest > 0)) return null;
+  return Math.round((24 / longest) * 1000) / 1000;
 }
 
 function findFrequency(line) {
@@ -2093,6 +2100,7 @@ function parseLine(rawLine) {
     frequencyText: weeklyTotal != null ? "weekly pattern" : daySplit ? `${daySplit.doses} doses a day` : dosePack && !frequency.code ? "dose pack" : frequency.text,
     frequencyRange: !!frequency.range,
     dosesPerDay: weeklyTotal != null ? 1 : daySplit ? daySplit.doses : dosePack && !frequency.code ? null : frequency.perDay,
+    dosesPerDayLow: !prn.prn && frequency.range ? frequency.perDayLow : null,
     insulinDoses: daySplit && daySplit.unit === "units" ? daySplit.amounts : null,
     dayTotal: daySplit ? daySplit.total : weeklyTotal != null ? Math.round((weeklyTotal / 7) * 1000) / 1000 : null,
     weeklyTotal,
@@ -2482,6 +2490,8 @@ function listDailyTotal(meds, drugId) {
 
 function totalDailyAmount(med) {
   if (med.strengthValue == null || med.dosesPerDay == null) return null;
+  // v162: a scheduled hour range is not a single daily total. Max-dose and renal checks still use the ceiling.
+  if (!med.prn && med.frequencyRange && med.dosesPerDayLow != null) return null;
   // v114: grams are counted in mg, so "0.3 g daily" meets the same mg limits as "300 mg daily".
   return med.strengthValue * med.dosesPerDay * (med.strengthUnit === "g" ? 1000 : 1);
 }
@@ -2507,7 +2517,9 @@ function diffMeds(a, b) {
   if (sa && sb && sa !== sb) diffs.push("dose");
   else if ((sa && !sb) || (!sa && sb)) diffs.push("dose");
   if ((a.frequencyCode || "") !== (b.frequencyCode || "")) {
-    if (a.frequencyCode || b.frequencyCode) diffs.push("frequency");
+    const inRange = (rangeMed, other) => !rangeMed.prn && rangeMed.frequencyRange && rangeMed.dosesPerDayLow != null && other.dosesPerDay != null
+      && other.dosesPerDay + 1e-9 >= rangeMed.dosesPerDayLow && other.dosesPerDay - 1e-9 <= rangeMed.dosesPerDay;
+    if ((a.frequencyCode || b.frequencyCode) && !inRange(a, b) && !inRange(b, a)) diffs.push("frequency");
   }
   if (a.route && b.route && a.route !== b.route) diffs.push("route");
   if (!!a.prn !== !!b.prn) diffs.push("PRN");
@@ -10872,8 +10884,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "161";
-const APP_RELEASED = "2026-12-30T17:44:00Z";
+const APP_VERSION = "162";
+const APP_RELEASED = "2026-12-30T17:50:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
