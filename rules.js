@@ -1471,7 +1471,8 @@ function findStrength(line, drug) {
   const pair = (triple ? [triple[0], triple[1], triple[2], triple[3] || ""] : null)
     || line.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|meq)\b/i)
     || (combo ? line.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|meq)\b/i) : null)
-    || (combo ? line.match(/(?:^|[\s(,])(\d+(?:\.\d+)?)\s*[\/-]\s*(\d+(?:\.\d+)?)(?:\s*[\/-]\s*\d+(?:\.\d+)?)?(?=$|[\s,;)])(?!\s*(?:mg|mcg|g|units?|meq|ml)\b)()/i) : null);
+    // v135: "1/2 tablet" or "1-2 tabs" on hyphenated-id drugs (metoprolol-succinate) is a tablet count/range, never a combo strength.
+    || (combo ? line.match(/(?:^|[\s(,])(\d+(?:\.\d+)?)\s*[\/-]\s*(\d+(?:\.\d+)?)(?:\s*[\/-]\s*\d+(?:\.\d+)?)?(?=$|[\s,;)])(?!\s*(?:mg|mcg|g|units?|meq|ml|tabs?|tablets?|caps?|capsules?|puffs?|drops?|sprays?|patch(?:es)?|suppositor(?:y|ies)|of\s+(?:an?|the))\b)()/i) : null);
   if (pair) {
     let a = Number(pair[1]);
     let b = Number(pair[2]);
@@ -1749,9 +1750,12 @@ function parseLine(rawLine) {
   }
   if (looksLikeHeader(stripped, drug, strength.strengthText)) return null;
 
+  // v133/v135: maximum / not-to-exceed / "up to X per day" limits are ceilings, never doses, tablet counts, or frequencies.
+  const MAX_CLAUSE_RE = /\b(?:(?:max(?:imum)?(?:\s+daily)?(?:\s+(?:dose|amount))?|not\s+to\s+exceed|do\s+not\s+exceed|nte)\s*[:=]?\s*(?:of\s+)?\d+(?:\.\d+)?\s*(?:mg|mcg|g|meq|units?|ml|tabs?|tablets?|caps?|capsules?)(?:\s*(?:\/|per|in|a)\s*(?:24\s*h(?:ou?rs?|rs?)?|day|daily|d\b))?(?:\s*daily)?|up\s+to\s+\d+(?:\.\d+)?\s*(?:mg|mcg|g|meq|units?|ml|tabs?|tablets?|caps?|capsules?)\s*(?:(?:\/|per|in|a)\s*(?:24\s*h(?:ou?rs?|rs?)?|day|daily|d\b)|daily))\b/gi;
+  const doseText = stripped.replace(MAX_CLAUSE_RE, " ");
   // v123: in "QID x 10 days then BID x 7 days" the current schedule is the first one.
   // v124: a monitoring note ("labs weekly", "check BP weekly", "INR twice weekly") is not the dosing schedule.
-  const forFrequency = stripped.replace(/\b(?:labs?|check|monitor\w*|bmp|cmp|cbc|inr|pt\/inr|scr|creatinine|potassium|k\+?|weigh\w*|weights?|bp|blood pressure|levels?|troughs?|cpk|lfts?)\b(?:\s+(?:and|&|\/|,)?\s*\w+){0,3}?\s+(?:once\s+|twice\s+)?weekly\b/gi, " ");
+  const forFrequency = doseText.replace(/\b(?:labs?|check|monitor\w*|bmp|cmp|cbc|inr|pt\/inr|scr|creatinine|potassium|k\+?|weigh\w*|weights?|bp|blood pressure|levels?|troughs?|cpk|lfts?)\b(?:\s+(?:and|&|\/|,)\s*\w+){0,3}?\s+(?:once\s+|twice\s+)?weekly\b/gi, " ");
   const firstStep = /\bthen\b/i.test(forFrequency) ? forFrequency.split(/\bthen\b/i)[0] : "";
   const firstFrequency = firstStep ? findFrequency(firstStep) : null;
   const frequency = firstFrequency && firstFrequency.code ? firstFrequency : findFrequency(forFrequency);
@@ -1768,9 +1772,9 @@ function parseLine(rawLine) {
   }
   // v99: scale a per-tablet strength by the number taken per dose.
   if (!formRange && strength.strengthValue != null && !strength.strengthRange && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit)) {
-    const count = findUnitCount(stripped);
+    const count = findUnitCount(doseText);
     const unitRe = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${strength.strengthUnit === "units" ? "units?" : strength.strengthUnit}\\b`, "gi");
-    const amounts = new Set((stripped.match(unitRe) || []).map((t) => parseFloat(t)));
+    const amounts = new Set((doseText.match(unitRe) || []).map((t) => parseFloat(t)));
     const stated = /\btotal\b/i.test(stripped) || amounts.size > (strength.pairText ? 2 : 1);
     // When the line also states the dose ("take 10 mg (2 tabs)", "(10 mg total)"), use it only if it matches the count.
     const product = count ? Math.round(strength.strengthValue * count * 1000) / 1000 : null;
@@ -1790,18 +1794,18 @@ function parseLine(rawLine) {
     }
   }
   // v114: "Acetaminophen 500 mg tablet, take 1,000 mg": a single different amount after the verb is the dose.
-  if (!formRange && !strength.unitsPerDose && !strength.pairText && strength.strengthValue != null && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit) && !findUnitCount(stripped)) {
-    let verbAt = stripped.search(/\b(?:take|give|inject|administer)\b/i);
+  if (!formRange && !strength.unitsPerDose && !strength.pairText && strength.strengthValue != null && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit) && !findUnitCount(doseText)) {
+    let verbAt = doseText.search(/\b(?:take|give|inject|administer)\b/i);
     // v119: "50 mg/mL oral solution, 125 mg by mouth": with no verb, a dose followed by a route reads the same way.
-    if (verbAt <= 0 && /\d\s*(?:mg|mcg|g)\s*\/\s*\d*\s*ml\b/i.test(stripped)) {
-      const routed = /(?:^|[\s,;(])(\d+(?:\.\d+)?\s*(?:mg|mcg|g)\b(?!\s*\/)\s*,?\s*(?:by mouth|orally|po|per tube|via))/i.exec(stripped);
+    if (verbAt <= 0 && /\d\s*(?:mg|mcg|g)\s*\/\s*\d*\s*ml\b/i.test(doseText)) {
+      const routed = /(?:^|[\s,;(])(\d+(?:\.\d+)?\s*(?:mg|mcg|g)\b(?!\s*\/)\s*,?\s*(?:by mouth|orally|po|per tube|via))/i.exec(doseText);
       if (routed) verbAt = routed.index + routed[0].indexOf(routed[1]);
     }
     if (verbAt > 0) {
       const unitWord = strength.strengthUnit === "units" ? "units?" : strength.strengthUnit;
-      const after = [...stripped.slice(verbAt).matchAll(new RegExp(`(?:^|[^\\d/.-])(\\d+(?:\\.\\d+)?)\\s*${unitWord}\\b(?!\\s*\\/)`, "gi"))].map((m) => Number(m[1]));
+      const after = [...doseText.slice(verbAt).matchAll(new RegExp(`(?:^|[^\\d/.-])(\\d+(?:\\.\\d+)?)\\s*${unitWord}\\b(?!\\s*\\/)`, "gi"))].map((m) => Number(m[1]));
       const distinct = [...new Set(after)];
-      if (distinct.length === 1 && distinct[0] !== strength.strengthValue && !/\b(?:max|maximum|not to exceed|up to)\b/i.test(stripped.slice(verbAt))) {
+      if (distinct.length === 1 && distinct[0] !== strength.strengthValue && !/\b(?:max|maximum|not to exceed|up to)\b/i.test(doseText.slice(verbAt))) {
         strength.unitStrength = strength.strengthValue;
         strength.strengthValue = distinct[0];
         strength.strengthText = `${distinct[0]} ${strength.strengthUnit}`;
@@ -1834,9 +1838,6 @@ function parseLine(rawLine) {
   const conditional = /sliding scale|\bssi\b|correction|per scale|\bif\b|\bextra\b|\bsugars?\b|\bglucose\b|\b(?:bg|bs|cbg|fsbs)\b|[<>≥≤]|\bover \d|\bincrease\b|\bdecrease\b|\bper \d|\btaper\b|\bthen\b|\bhold\b|\bweek|\balternat|\bevery other\b|\b(?:mon|tue|wed|thu|fri|sat|sun)\w*\b/i;
   // v114: insulin dosed by weight, carbohydrate, or titration has no fixed dose to count.
   const notFixed = insulin && /units?\s*\/\s*kg|\/\s*kg\b|per\s+kg|per\s+\d+\s*(?:g|grams?)\b|\bcarbs?\b|carbohydrate|\bratio\b|titrat|increase by|decrease by/i.test(stripped);
-  // v133: maximum / not-to-exceed limits ("max 30 units per day", "not to exceed 3000 mg/day") are ceilings, never doses.
-  const MAX_CLAUSE_RE = /\b(?:max(?:imum)?(?:\s+daily)?(?:\s+(?:dose|amount))?|not\s+to\s+exceed|do\s+not\s+exceed|nte)\s*[:=]?\s*(?:of\s+)?\d+(?:\.\d+)?\s*(?:mg|mcg|g|meq|units?|ml|tabs?|tablets?|caps?|capsules?)(?:\s*(?:\/|per|in|a)\s*(?:24\s*h(?:ou?rs?|rs?)?|day|daily|d\b))?(?:\s*daily)?\b/gi;
-  const doseText = stripped.replace(MAX_CLAUSE_RE, " ");
   const FORM_AFTER_STRENGTH_RE = /^\s*(?:(?:er|xr|xl|sr|dr|cr|ir|ec|odt|hfa|oral|delayed[\s-]*release|extended[\s-]*release|immediate[\s-]*release|chewable|sublingual|dispersible)\s+)*(?:caps?(?:ules?)?|tabs?(?:lets?)?|pills?|lozenges?|soln|solutions?|susp(?:ensions?)?|syrups?|liquids?|elixirs?|powders?|packets?|wafers?|films?|patches?|pens?|vials?|syringes?|cartridges?)\b/i;
   const weightOf = (segment) => {
     // v133: "AC breakfast" / "AC lunch" / "AC dinner" is one meal, not all three.
@@ -10632,8 +10633,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "134";
-const APP_RELEASED = "2026-12-30T02:48:39Z";
+const APP_VERSION = "135";
+const APP_RELEASED = "2026-12-30T02:53:38Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
