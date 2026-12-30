@@ -481,5 +481,24 @@
    1000
   ],
   "stopped": 0
+ },
+ {
+  "name": "v145 before meals and at bedtime is four doses, not bedtime alone",
+  "text": "insulin lispro 6 units before meals and at bedtime\ninsulin lispro 6 units with meals and at bedtime\nmetformin 500 mg before meals and at bedtime\ninsulin lispro 6 units AC and HS\ninsulin glargine 20 units at bedtime",
+  "active": [
+   "insulin-lispro|achs",
+   "insulin-lispro|achs",
+   "metformin|achs",
+   "insulin-lispro|achs",
+   "insulin-glargine|nightly"
+  ],
+  "strengths": [
+   6,
+   6,
+   500,
+   6,
+   20
+  ],
+  "stopped": 0
  }
 ]
