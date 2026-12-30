@@ -5598,11 +5598,12 @@ function pasteParts(text) {
   const changedHead = /(?:^|\n)\s*discontinued or changed medications?:?/i;
   const changedAt = String(text || "").search(changedHead);
   if (changedAt >= 0) {
-    const after = String(text || "").slice(changedAt).toLowerCase();
+    const compact = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+    const after = compact(String(text || "").slice(changedAt));
     const stopped = [];
     const kept = [];
     for (const part of parts) {
-      if (!after.includes(String(part).toLowerCase()) || !lookupInText(part)) { kept.push(part); continue; }
+      if (!after.includes(compact(part)) || !lookupInText(part)) { kept.push(part); continue; }
       const parsed = parseLine(part) || {};
       const saysStop = /\b(?:stop(?:ped)?|discontinue[d]?|d\/c|do not take)\b/i.test(part);
       const hasDirections = !!(parsed.frequencyCode || parsed.strengthValue != null || /\b(?:take|inject|apply|inhale)\b/i.test(part));

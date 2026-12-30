@@ -10884,8 +10884,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "163";
-const APP_RELEASED = "2026-12-30T17:56:00Z";
+const APP_VERSION = "164";
+const APP_RELEASED = "2026-12-30T18:28:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);

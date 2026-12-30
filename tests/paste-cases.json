@@ -799,5 +799,14 @@
    "omeprazole|qam"
   ],
   "stopped": 0
+ },
+ {
+  "name": "v164 discontinued or changed column rows still match after spaces collapse",
+  "text": "CONTINUE FOLLOWING MEDICATIONS:\nDigoxin 0.25 Once a Day\nDISCONTINUED OR CHANGED MEDICATIONS:\nAtorvastatin          20 mg                                          Once a day             Take at supper",
+  "active": [
+   "digoxin|daily",
+   "atorvastatin|daily"
+  ],
+  "stopped": 0
  }
 ]
