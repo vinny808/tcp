@@ -1627,7 +1627,7 @@ function findDuration(line) {
 
 function findPrn(line) {
   // v123: a decimal ("T > 38.5") does not end the indication.
-  const m = line.match(/\b(?:prn|p\.r\.n\.?|as\s+needed)(?:\s+(?:for|to))?\s*((?:[^.;\n]|\.(?=\d)){0,60})/i);
+  const m = line.match(/\b(?:prn|p\.r\.n\.?|as\s+needed|when\s+needed|if\s+needed)(?:\s+(?:for|to))?\s*((?:[^.;\n]|\.(?=\d)){0,60})/i);
   if (!m) return { prn: false, indication: "" };
   let indication = (m[1] || "").trim();
   indication = indication.replace(/^(for|to)\s+/i, "");
@@ -10755,8 +10755,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "145";
-const APP_RELEASED = "2026-12-30T03:36:16Z";
+const APP_VERSION = "146";
+const APP_RELEASED = "2026-12-30T03:39:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
