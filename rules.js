@@ -1320,11 +1320,12 @@ const FREQ_RULES = [
     map: () => ({ code: "qpm", range: false, text: "every evening", perDay: 1 }),
   },
   {
-    re: /\bac\b/i,
+    // v133: "AC breakfast" / "PC dinner" is one meal, not all three meals.
+    re: /\bac\b(?!\s*(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er)\b)/i,
     map: () => ({ code: "ac", range: false, text: "AC", perDay: 3 }),
   },
   {
-    re: /\bpc\b/i,
+    re: /\bpc\b(?!\s*(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er)\b)/i,
     map: () => ({ code: "pc", range: false, text: "PC", perDay: 3 }),
   },
   {
@@ -1392,8 +1393,12 @@ const FREQ_RULES = [
     map: (m) => ({ code: "once", range: false, text: m[0].toLowerCase(), perDay: null }),
   },
   {
-    re: /\bbefore\s+breakfast\b/i,
+    re: /\b(?:before|with|after|ac|pc)\s+breakfast\b/i,
     map: () => ({ code: "qam", range: false, text: "before breakfast", perDay: 1 }),
+  },
+  {
+    re: /\b(?:before|with|after|ac|pc)\s+(?:lunch|dinn?er|supp?er)\b/i,
+    map: () => ({ code: "daily", range: false, text: "once daily with meal", perDay: 1 }),
   },
   {
     re: /\bwith\s+meals\b/i,
@@ -1826,30 +1831,40 @@ function parseLine(rawLine) {
   const conditional = /sliding scale|\bssi\b|correction|per scale|\bif\b|\bextra\b|\bsugars?\b|\bglucose\b|\b(?:bg|bs|cbg|fsbs)\b|[<>≥≤]|\bover \d|\bincrease\b|\bdecrease\b|\bper \d|\btaper\b|\bthen\b|\bhold\b|\bweek|\balternat|\bevery other\b|\b(?:mon|tue|wed|thu|fri|sat|sun)\w*\b/i;
   // v114: insulin dosed by weight, carbohydrate, or titration has no fixed dose to count.
   const notFixed = insulin && /units?\s*\/\s*kg|\/\s*kg\b|per\s+kg|per\s+\d+\s*(?:g|grams?)\b|\bcarbs?\b|carbohydrate|\bratio\b|titrat|increase by|decrease by/i.test(stripped);
+  // v133: maximum / not-to-exceed limits ("max 30 units per day", "not to exceed 3000 mg/day") are ceilings, never doses.
+  const MAX_CLAUSE_RE = /\b(?:max(?:imum)?(?:\s+daily)?(?:\s+(?:dose|amount))?|not\s+to\s+exceed|do\s+not\s+exceed|nte)\s*[:=]?\s*(?:of\s+)?\d+(?:\.\d+)?\s*(?:mg|mcg|g|meq|units?|ml|tabs?|tablets?|caps?|capsules?)(?:\s*(?:\/|per|in|a)\s*(?:24\s*h(?:ou?rs?|rs?)?|day|daily|d\b))?(?:\s*daily)?\b/gi;
+  const doseText = stripped.replace(MAX_CLAUSE_RE, " ");
+  const FORM_AFTER_STRENGTH_RE = /^\s*(?:(?:er|xr|xl|sr|dr|cr|ir|ec|odt|hfa|oral|delayed[\s-]*release|extended[\s-]*release|immediate[\s-]*release|chewable|sublingual|dispersible)\s+)*(?:caps?(?:ules?)?|tabs?(?:lets?)?|pills?|lozenges?|soln|solutions?|susp(?:ensions?)?|syrups?|liquids?|elixirs?|powders?|packets?|wafers?|films?|patches?|pens?|vials?|syringes?|cartridges?)\b/i;
   const weightOf = (segment) => {
-    if (/\b(?:with|before|after)\s+(?:each\s+)?meals\b|\bac\b|\bwith meals\b/i.test(segment)) return 3;
+    // v133: "AC breakfast" / "AC lunch" / "AC dinner" is one meal, not all three.
+    if (/\b(?:with|before|after)\s+(?:each\s+)?meals\b|\bac\b(?!\s*(?:breakfast|lunch|lun[a-z]{1,3}|dinn?er|supp?er)\b)|\bwith meals\b/i.test(segment)) return 3;
     const words = new Set((segment.match(TIME_RE) || []).map((w) => w.toLowerCase().replace(/^q\.?/, "")));
     return Math.max(1, words.size);
   };
-  const splitBy = (re, unitOk) => {
-    const hits = [...stripped.matchAll(re)].filter(unitOk);
+  const splitBy = (re, unitOk, dropLeadingProduct = false) => {
+    let hits = [...doseText.matchAll(re)].filter(unitOk);
+    // v133: "tacrolimus 1 mg capsule 1 mg every morning and 2 mg every evening" — skip the product strength before the dosage form.
+    if (dropLeadingProduct && hits.length >= 3) {
+      const after0 = doseText.slice(hits[0].index + hits[0][0].length, hits[1].index);
+      if (FORM_AFTER_STRENGTH_RE.test(after0) && !new RegExp(TIME_RE.source, "i").test(after0)) hits = hits.slice(1);
+    }
     if (hits.length < 2) return null;
-    const parts = hits.map((m, k) => ({ amount: Number(m[1]), segment: stripped.slice(m.index, k + 1 < hits.length ? hits[k + 1].index : stripped.length) }));
-    const times = (stripped.match(TIME_RE) || []).length;
+    const parts = hits.map((m, k) => ({ amount: Number(m[1]), segment: doseText.slice(m.index, k + 1 < hits.length ? hits[k + 1].index : doseText.length) }));
+    const times = (doseText.match(TIME_RE) || []).length;
     // v123: "20 mg qam 10 mg qpm" has no "and", but each amount has its own time.
-    const eachTimed = !/[()]/.test(stripped) && parts.every((p) => new RegExp(TIME_RE.source, "i").test(p.segment));
-    if ((!/\band\b|\+|,/i.test(stripped) && !eachTimed) || times < Math.max(1, parts.length - 1)) return null;
+    const eachTimed = !/[()]/.test(doseText) && parts.every((p) => new RegExp(TIME_RE.source, "i").test(p.segment));
+    if ((!/\band\b|\+|,/i.test(doseText) && !eachTimed) || times < Math.max(1, parts.length - 1)) return null;
     const weights = parts.map((p) => weightOf(p.segment));
     return { amounts: parts.map((p) => p.amount), weights, doses: weights.reduce((a, b) => a + b, 0), total: Math.round(parts.reduce((sum, p, k) => sum + p.amount * weights[k], 0) * 1000) / 1000 };
   };
   if (notFixed) {
     strength.strengthValue = null;
     strength.strengthText = "";
-  } else if (insulin && !conditional.test(stripped)) {
+  } else if (insulin && !conditional.test(doseText)) {
     const unitHits = /(?:^|[^\d/.-])(\d+(?:\.\d+)?)\s*units?\b(?!\s*\/\s*ml)/gi;
-    const doses = [...stripped.matchAll(unitHits)].map((m) => Number(m[1]));
+    const doses = [...doseText.matchAll(unitHits)].map((m) => Number(m[1]));
     // A pen or vial line gives the concentration ("100 unit/mL") before the dose ("Inject 16 units"): the dose is the strength.
-    const fromConcentration = strength.strengthValue != null && new RegExp(`\\b${strength.strengthValue}\\s*units?\\s*\\/\\s*ml`, "i").test(stripped);
+    const fromConcentration = strength.strengthValue != null && new RegExp(`\\b${strength.strengthValue}\\s*units?\\s*\\/\\s*ml`, "i").test(doseText);
     if (fromConcentration && !doses.length) { strength.strengthValue = null; strength.strengthText = ""; }
     else if (doses.length === 1 && fromConcentration) {
       strength.strengthValue = doses[0];
@@ -1859,20 +1874,20 @@ function parseLine(rawLine) {
     const split = doses.length >= 2 ? splitBy(unitHits, () => true) : null;
     if (split) daySplit = { ...split, unit: "units", text: `${split.total} units/day (${split.amounts.map((a, k) => (split.weights[k] > 1 ? `${a}×${split.weights[k]}` : a)).join(" + ")})` };
   } else if (!formRange && strength.strengthValue != null && !strength.strengthRange && !strength.unitsPerDose && /^(?:mg|mcg|g|meq|units)$/.test(strength.strengthUnit)) {
-    const counts = findSplitUnitCounts(stripped);
+    const counts = findSplitUnitCounts(doseText);
     if (counts) {
       const each = strength.strengthValue;
       const sum = counts.reduce((a, c) => a + c, 0);
       const total = Math.round(sum * each * 1000) / 1000;
       daySplit = { total, doses: counts.length, unit: strength.strengthUnit, text: `${total} ${strength.strengthUnit}/day ((${counts.map((c) => (c === 0.5 ? "½" : c)).join(" + ")}) × ${each} ${strength.strengthUnit})`, scale: sum };
       strength.unitStrength = each;
-    } else if (!conditional.test(stripped)) {
+    } else if (!conditional.test(doseText)) {
       // Milligram amounts given at named times, after the product's own strength.
-      const verb = stripped.search(/\b(?:take|give|inject|administer)\b/i);
+      const verb = doseText.search(/\b(?:take|give|inject|administer)\b/i);
       const unitWord = strength.strengthUnit === "units" ? "units?" : strength.strengthUnit;
       const re = new RegExp(`(?:^|[^\\d/.-])(\\d+(?:\\.\\d+)?)\\s*${unitWord}\\b(?!\\s*\\/)`, "gi");
-      const split = splitBy(re, (m) => verb < 0 || m.index >= verb);
-      if (split && new Set(split.amounts).size > 1) daySplit = { ...split, unit: strength.strengthUnit, text: `${split.total} ${strength.strengthUnit}/day (${split.amounts.join(" + ")} ${strength.strengthUnit})` };
+      const split = splitBy(re, (m) => verb < 0 || m.index >= verb, verb < 0);
+      if (split && (new Set(split.amounts).size > 1 || split.amounts[0] !== strength.strengthValue)) daySplit = { ...split, unit: strength.strengthUnit, text: `${split.total} ${strength.strengthUnit}/day (${split.amounts.join(" + ")} ${strength.strengthUnit})` };
     }
   }
   if (daySplit) {
@@ -10614,8 +10629,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "132";
-const APP_RELEASED = "2026-12-29T17:50:00Z";
+const APP_VERSION = "133";
+const APP_RELEASED = "2026-12-30T02:44:41Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);

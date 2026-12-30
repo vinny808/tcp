@@ -786,7 +786,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -808,7 +808,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -829,7 +829,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -850,7 +850,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -871,7 +871,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -893,7 +893,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -914,7 +914,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -937,7 +937,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -958,7 +958,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -981,7 +981,7 @@
    "disposition": "home",
    "age": 50,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1002,7 +1002,7 @@
    "disposition": "home",
    "age": 80,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1023,7 +1023,7 @@
    "disposition": "home",
    "age": 60,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1046,7 +1046,7 @@
    "disposition": "home",
    "age": 80,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "",
    "crclOverride": 40
   },
@@ -1075,7 +1075,7 @@
    "disposition": "home",
    "age": 50,
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "C. diff colitis"
   },
   "pta": [],
@@ -1097,7 +1097,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1119,7 +1119,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1142,7 +1142,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "",
    "inr": 5.4
   },
@@ -1164,7 +1164,7 @@
    "disposition": "home",
    "age": 78,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "",
    "a1c": 6.4
   },
@@ -1187,7 +1187,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "Type 2 diabetes",
    "a1c": 11.2
   },
@@ -1209,7 +1209,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "",
    "alt": 210,
    "ast": 150
@@ -1234,7 +1234,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "",
    "alt": 30,
    "ast": 28,
@@ -1263,7 +1263,7 @@
    "disposition": "snf",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1284,7 +1284,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1306,7 +1306,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1329,7 +1329,7 @@
    "disposition": "home",
    "age": 50,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "",
    "crclOverride": 40
   },
@@ -1351,7 +1351,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1370,7 +1370,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1393,7 +1393,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1416,7 +1416,7 @@
    "disposition": "snf",
    "age": 82,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": "",
    "a1c": 7.5
   },
@@ -1438,7 +1438,7 @@
    "disposition": "snf",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1459,7 +1459,7 @@
    "disposition": "home",
    "age": 70,
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "problems": ""
   },
   "pta": [],
@@ -1478,7 +1478,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 75,
-   "scr": 1.0,
+   "scr": 1,
    "allergiesText": "NKDA",
    "problems": "Hip fracture",
    "disposition": "home",
@@ -1561,7 +1561,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "allergiesText": "NKDA",
    "problems": "Kidney transplant",
    "disposition": "home",
@@ -1589,7 +1589,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "allergiesText": "NKDA",
    "problems": "Kidney transplant",
    "disposition": "home",
@@ -1616,7 +1616,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "allergiesText": "NKDA",
    "problems": "Kidney transplant",
    "disposition": "home",
@@ -1871,7 +1871,7 @@
    "age": 50,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -1895,7 +1895,7 @@
    "age": 50,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -1917,7 +1917,7 @@
    "age": 50,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "tacrolimus 1 mg 2 caps every morning and 3 caps every evening"
@@ -1941,7 +1941,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "warfarin 5 mg Mon Wed Fri",
@@ -1968,7 +1968,7 @@
    "age": 50,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -1990,7 +1990,7 @@
    "age": 80,
    "sex": "f",
    "weightKg": 50,
-   "scr": 2.0
+   "scr": 2
   },
   "pta": [],
   "dc": [
@@ -2018,7 +2018,7 @@
    "age": 80,
    "sex": "f",
    "weightKg": 50,
-   "scr": 2.0
+   "scr": 2
   },
   "pta": [],
   "dc": [
@@ -2046,7 +2046,7 @@
    "age": 80,
    "sex": "f",
    "weightKg": 50,
-   "scr": 2.0
+   "scr": 2
   },
   "pta": [],
   "dc": [
@@ -2080,7 +2080,7 @@
    "age": 80,
    "sex": "f",
    "weightKg": 50,
-   "scr": 2.0
+   "scr": 2
   },
   "pta": [],
   "dc": [
@@ -2310,7 +2310,7 @@
    "age": 80,
    "sex": "f",
    "weightKg": 50,
-   "scr": 2.0
+   "scr": 2
   },
   "pta": [],
   "dc": [
@@ -2336,7 +2336,7 @@
    "age": 80,
    "sex": "f",
    "weightKg": 50,
-   "scr": 2.0
+   "scr": 2
   },
   "pta": [],
   "dc": [
@@ -2363,7 +2363,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2390,7 +2390,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2438,7 +2438,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "hosp": [
@@ -2463,7 +2463,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "hosp": [
@@ -2488,7 +2488,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2513,7 +2513,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "lisinopril 10 mg daily"
@@ -2537,7 +2537,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2559,7 +2559,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2585,7 +2585,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "Novolog 70/30 20 units BID"
@@ -2611,7 +2611,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "OxyContin 20 mg q12h"
@@ -2679,7 +2679,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2773,7 +2773,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2795,7 +2795,7 @@
    "age": 70,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2817,7 +2817,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2839,7 +2839,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2883,7 +2883,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2905,7 +2905,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2927,7 +2927,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2950,7 +2950,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2973,7 +2973,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -2996,7 +2996,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "sumatriptan 50 mg prn migraine",
@@ -3023,7 +3023,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "methadone 120 mg daily"
@@ -3047,7 +3047,7 @@
    "age": 80,
    "sex": "m",
    "weightKg": 70,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3070,7 +3070,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "Toujeo 50 units nightly"
@@ -3116,7 +3116,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "lithium 300 mg BID"
@@ -3141,7 +3141,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 3.0
+   "scr": 3
   },
   "pta": [
    "lithium 300 mg BID"
@@ -3187,7 +3187,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "methotrexate 15 mg weekly"
@@ -3212,7 +3212,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 160,
-   "scr": 1.0,
+   "scr": 1,
    "heightCm": 175
   },
   "pta": [],
@@ -3235,7 +3235,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 140,
-   "scr": 1.0,
+   "scr": 1,
    "heightCm": 170
   },
   "pta": [],
@@ -3260,7 +3260,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3282,7 +3282,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3304,7 +3304,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3329,7 +3329,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3354,7 +3354,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3377,7 +3377,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3400,7 +3400,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "ef": 55
   },
   "pta": [],
@@ -3424,7 +3424,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3447,7 +3447,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "oxycodone 5 mg q6h"
@@ -3471,7 +3471,7 @@
    "age": 72,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [
    "insulin glargine 30 units nightly"
@@ -3495,7 +3495,7 @@
    "age": 75,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0,
+   "scr": 1,
    "qtc": 482
   },
   "pta": [],
@@ -3518,7 +3518,7 @@
    "age": 50,
    "sex": "m",
    "weightKg": 80,
-   "scr": 1.0
+   "scr": 1
   },
   "pta": [],
   "dc": [
@@ -3540,9 +3540,9 @@
    "age": 79,
    "sex": "f",
    "weightKg": 60,
-   "scr": 1.0,
+   "scr": 1,
    "k": 4.2,
-   "mg": 2.0,
+   "mg": 2,
    "qtc": 492
   },
   "pta": [],
@@ -3555,5 +3555,30 @@
    "ddi-qt-highrisk"
   ],
   "mustExclude": []
+ },
+ {
+  "name": "N145 v133 tacrolimus capsule repeated product strength matches split capsule count without false dose-change flag",
+  "source": "v133 dose math",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 55,
+   "sex": "m",
+   "weightKg": 75,
+   "scr": 1
+  },
+  "pta": [
+   "tacrolimus 1 mg capsule 1 capsule every morning and 2 capsules every evening"
+  ],
+  "dc": [
+   "tacrolimus 1 mg capsule 1 mg every morning and 2 mg every evening"
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "dose-change",
+   "dose-total-change"
+  ]
  }
 ]

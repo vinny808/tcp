@@ -270,5 +270,24 @@
    800
   ],
   "stopped": 0
+ },
+ {
+  "name": "v133 insulin max/NTE not added, AC breakfast is 1 meal, repeated product strength not double-counted",
+  "text": "insulin lispro 10 units with meals, max 30 units per day\ninsulin lispro 10 units with meals, not to exceed 30 units per day\ninsulin lispro 6 units AC breakfast and 8 units at bedtime\ninsulin lispro 6 units AC breakfast\ntacrolimus 1 mg capsule 1 mg every morning and 2 mg every evening",
+  "active": [
+   "insulin-lispro|meals",
+   "insulin-lispro|meals",
+   "insulin-lispro|bid",
+   "insulin-lispro|qam",
+   "tacrolimus|bid"
+  ],
+  "strengths": [
+   10,
+   10,
+   14,
+   6,
+   3
+  ],
+  "stopped": 0
  }
 ]
