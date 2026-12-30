@@ -1680,8 +1680,14 @@ function strengthKey(med) {
   if (med.strengthText === "DS" || med.strengthText === "SS") return med.strengthText;
   if (med.strengthValue == null && !med.formRange) return "";
   const range = med.formRange ? `${med.formRange.min}-${med.formRange.max}` : "";
-  const srange = med.strengthRange ? `${med.strengthValue}-${med.strengthHigh}` : String(med.strengthValue ?? "");
-  return `${srange}|${med.strengthUnit || ""}|${range}`;
+  // v138: normalize equivalent mass units (g -> mg, mcg -> mg) so "1 g" equals "1000 mg" and "0.125 mg" equals "125 mcg".
+  let v = med.strengthValue;
+  let hi = med.strengthHigh;
+  let u = med.strengthUnit || "";
+  if (v != null && u === "g") { v = Math.round(v * 1000 * 1000) / 1000; if (hi != null) hi = Math.round(hi * 1000 * 1000) / 1000; u = "mg"; }
+  else if (v != null && u === "mcg") { v = Math.round((v / 1000) * 1000000) / 1000000; if (hi != null) hi = Math.round((hi / 1000) * 1000000) / 1000000; u = "mg"; }
+  const srange = med.strengthRange ? `${v}-${hi}` : String(v ?? "");
+  return `${srange}|${u}|${range}`;
 }
 
 function parseLine(rawLine) {
@@ -10646,8 +10652,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "137";
-const APP_RELEASED = "2026-12-30T02:58:46Z";
+const APP_VERSION = "138";
+const APP_RELEASED = "2026-12-30T03:01:34Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -12120,7 +12126,7 @@ function applyV80Rules({ add, patient, pta, dc, rows, crcl, snf, flags }) {
     if (home && !has("dose-change", med.drugId) && !med.held && !home.held
       && !med.frequencyRange && !med.formRange && !med.strengthRange && !med.asDirected
       && ((home.frequencyCode && med.frequencyCode && home.frequencyCode !== med.frequencyCode)
-        || (home.strengthValue != null && med.strengthValue != null && home.strengthValue !== med.strengthValue))
+        || (home.strengthValue != null && med.strengthValue != null && strengthKey(home) !== strengthKey(med)))
       && !hasClass(med, "steroid")) {
       const course = med.durationDays && !home.durationDays && (hasClass(med, "antibiotic") || hasClass(med, "antiviral") || hasClass(med, "antifungal"));
       add({
