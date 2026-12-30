@@ -3658,5 +3658,73 @@
   "mustExclude": [
    "apap-max|acetaminophen"
   ]
+ },
+ {
+  "name": "N149 v150 a tablet-count daily limit caps the acetaminophen total at tablets x strength",
+  "source": "v150 APAP tablet limit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 50,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1
+  },
+  "pta": [],
+  "dc": [
+   "acetaminophen 500 mg tablet take 2 tablets every 4 to 6 hours when needed. Do NOT take more than 8 tablets in a day."
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "apap-max|acetaminophen",
+   "max-dose|acetaminophen"
+  ]
+ },
+ {
+  "name": "N150 v150 the same tablet limit on every 4 hours, and a limit that still allows too much",
+  "source": "v150 APAP tablet limit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 50,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1
+  },
+  "pta": [],
+  "dc": [
+   "acetaminophen 500 mg tablet take 2 tablets every 4 hours when needed. Do NOT take more than 8 tablets in a day."
+  ],
+  "mustInclude": [],
+  "mustExclude": [
+   "apap-max|acetaminophen",
+   "max-dose|acetaminophen"
+  ]
+ },
+ {
+  "name": "N151 v150 a tablet limit above the safe daily amount still flags",
+  "source": "v150 APAP tablet limit",
+  "patient": {
+   "allergiesText": "NKDA",
+   "problems": "",
+   "disposition": "home",
+   "dischargeDate": "2026-12-30",
+   "age": 50,
+   "sex": "m",
+   "weightKg": 80,
+   "scr": 1
+  },
+  "pta": [],
+  "dc": [
+   "acetaminophen 500 mg tablet take 2 tablets every 4 hours when needed. Do NOT take more than 12 tablets in a day."
+  ],
+  "mustInclude": [
+   "apap-max|acetaminophen"
+  ],
+  "mustExclude": []
  }
 ]
