@@ -1198,6 +1198,11 @@ const FREQ_RULES = [
     re: /\b(?:once|one\s+time|1\s*time)\s+(?:a|per|every|each)\s+week\b|\bonce\s+weekly\b|\bevery\s+(?:1\s+)?week\b|\bq\s*(?:1\s*)?(?:wk|week)\b|\bqweek\b/i,
     map: () => ({ code: "weekly", range: false, text: "weekly", perDay: 1 / 7 }),
   },
+  // v136: "once a month" / "once per month" is monthly, not a single one-time dose.
+  {
+    re: /\b(?:once|one\s+time|1\s*time)\s+(?:a|per|every|each)\s+month\b|\bonce\s+monthly\b|\bevery\s+(?:1\s+)?month\b/i,
+    map: () => ({ code: "monthly", range: false, text: "monthly", perDay: 1 / 30 }),
+  },
   {
     re: /\b(?:q\s*)?(?:(?:m|tu|th|w|f|sa|su)\s*\/\s*){1,6}(?:m|tu|th|w|f|sa|su)\b/i,
     map: (m) => {
@@ -1288,7 +1293,7 @@ const FREQ_RULES = [
     map: () => ({ code: "q72h", range: false, text: "q72h", perDay: 1 / 3 }),
   },
   {
-    re: /\b(?:q\s*48\s*h(?:ou?rs?)?|q48h|qod|every\s+other\s+day)\b/i,
+    re: /\b(?:q\s*48\s*h(?:ou?rs?)?|q48h|qod|every\s+other\s+(?:day|night|evening|morning))\b/i,
     map: () => ({ code: "q48h", range: false, text: "every other day", perDay: 0.5 }),
   },
   {
@@ -1395,6 +1400,13 @@ const FREQ_RULES = [
     re: /\b(?:stat|now)\b|\bonce\b(?!\s+daily)/i,
     map: (m) => ({ code: "once", range: false, text: m[0].toLowerCase(), perDay: null }),
   },
+  // v136: "with breakfast and dinner" / "before breakfast and supper" is twice daily.
+  {
+    re: /\b(?:before|with|after|ac|pc)\s+breakfast\b.{0,30}?\band\b.{0,20}?\b(?:dinn?er|supp?er|evening\s+meal)\b/i,
+    map: (m) => (/\b(?:as\s+needed|p\.?r\.?n\.?)\b/i.test(m.input || "")
+      ? { code: "prn", range: false, text: "breakfast & dinner", perDay: null }
+      : { code: "bid", range: false, text: "BID", perDay: 2 }),
+  },
   {
     re: /\b(?:before|with|after|ac|pc)\s+breakfast\b/i,
     map: () => ({ code: "qam", range: false, text: "before breakfast", perDay: 1 }),
@@ -1404,7 +1416,7 @@ const FREQ_RULES = [
     map: () => ({ code: "daily", range: false, text: "once daily with meal", perDay: 1 }),
   },
   {
-    re: /\bwith\s+meals\b/i,
+    re: /\b(?:with|before|after)\s+(?:each\s+)?meals\b/i,
     map: () => ({ code: "meals", range: false, text: "with meals", perDay: 3 }),
   },
 ];
@@ -1947,7 +1959,8 @@ function parseLine(rawLine) {
   const heldWords = /\(holding\)|\b(?:on hold|held|currently holding|hold(?:ing)?\s+(?:until|x\s*\d|for\s+\d+\s*(?:days?|doses?|hours?|hrs?|weeks?)|this|today|tonight|all|at discharge|on discharge)|do not (?:take|give|resume) until|resume (?:on|after|when))\b/i;
   const bareHold = /\bhold\b/i.test(stripped) && !holdParam.test(stripped);
   const held = heldWords.test(stripped.replace(holdParam, " ")) || bareHold;
-  const stepTaper = (stripped.match(/\d+(?:\.\d+)?\s*mg\s*x\s*\d+\s*d\b/gi) || []).length >= 2;
+  const stepTaper = (stripped.match(/\d+(?:\.\d+)?\s*mg\s*x\s*\d+\s*d\b/gi) || []).length >= 2
+    || (/\bthen\b/i.test(stripped) && (stripped.match(/\b(?:for|x)\s*\d+\s*(?:d\b|days?\b|wks?\b|weeks?\b)/gi) || []).length >= 2);
   const dosePack = /\b(?:medrol\s*)?dose\s*paks?\b|\bdose\s*packs?\b|\bmedrol\s*(?:pak|pack)\b|\bmedrol\s+dose\s+pack\b/i.test(stripped);
   const taper = /\b(taper|dose pack|medrol pack|burst)\b/i.test(stripped) || stepTaper || dosePack;
   const affectedArea = /affected area/i.test(stripped);
@@ -10633,8 +10646,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "135";
-const APP_RELEASED = "2026-12-30T02:53:38Z";
+const APP_VERSION = "136";
+const APP_RELEASED = "2026-12-30T02:56:04Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);
