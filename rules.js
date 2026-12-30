@@ -1733,7 +1733,7 @@ function parseLine(rawLine) {
   if (!drug && /\b(?:dose\s*packs?|dosepaks?)\b/i.test(stripped)) drug = lookupInText("methylprednisolone");
   if (!drug && /\b(?:iohexol|omnipaque|iodinated contrast|contrast dye|contrast)\b/i.test(stripped)) drug = lookupInText("iohexol");
   // v152: "a.c." is AC (the dots otherwise hide it from the frequency reader).
-  stripped = stripped.replace(/(^|\s)a\.c\.(?=\s|$|[,;)])/gi, "$1AC");
+  stripped = stripped.replace(/(^|\s)a\.c\.?(?=\s|$|[,;)])/gi, "$1AC");
   // v123: caplets and gelcaps are counted like tablets and capsules.
   stripped = stripped.replace(/\bcaplets?\b/gi, (w) => (/s$/i.test(w) ? "tablets" : "tablet")).replace(/\b(?:gel\s?caps?|soft\s?gels?|liqui-?gels?)\b/gi, "capsules");
   // v123: insulin and heparin "U", "u", "IU" mean units; a premix ratio (70/30, 75/25) is not a strength.
@@ -10884,8 +10884,8 @@ function applyV89Rules({ add, patient, dc, snf, flags }) {
 
 
 /* ----- v91: version shown on the site. Bump both with every release. ----- */
-const APP_VERSION = "162";
-const APP_RELEASED = "2026-12-30T17:50:00Z";
+const APP_VERSION = "163";
+const APP_RELEASED = "2026-12-30T17:56:00Z";
 
 function formatVersionDate(value) {
   const date = value instanceof Date ? value : new Date(value);

@@ -789,5 +789,15 @@
    "oxycodone|range"
   ],
   "stopped": 0
+ },
+ {
+  "name": "v163 a.c without a final period reads as AC",
+  "text": "pantoprazole 40 mg a.c\npantoprazole 40 mg a.c.\nomeprazole 20 mg AC",
+  "active": [
+   "pantoprazole|qam",
+   "pantoprazole|qam",
+   "omeprazole|qam"
+  ],
+  "stopped": 0
  }
 ]
