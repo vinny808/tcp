@@ -590,5 +590,19 @@
    80
   ],
   "stopped": 1
+ },
+ {
+  "name": "v152 dotted a.c. reads like AC",
+  "text": "pantoprazole 40 mg a.c.\nomeprazole 20 mg A.C.\nlevothyroxine 50 mcg a.c.\ninsulin lispro 10 units a.c.\nsucralfate 1 g a.c.\nomeprazole 20 mg a.c. meals\nomeprazole 20 mg a.c. bid",
+  "active": [
+   "pantoprazole|qam",
+   "omeprazole|qam",
+   "levothyroxine|qam",
+   "insulin-lispro|ac",
+   "sucralfate|ac",
+   "omeprazole|ac",
+   "omeprazole|bid"
+  ],
+  "stopped": 0
  }
 ]
