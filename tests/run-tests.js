@@ -90,6 +90,14 @@ for (const [file, want] of Object.entries(epicExpect)) {
       if (notTaking !== c.notTaking) fail(`paste ${c.name}: ${notTaking} marked not taking, expected ${c.notTaking}`);
     }
     if (got.stopped.length !== c.stopped) fail(`paste ${c.name}: ${got.stopped.length} set aside as stopped, expected ${c.stopped}`);
+    if (c.tapers) {
+      const tapers = got.parts.map((line) => !!(ctx.__paste.parseLine(line) || {}).taper);
+      if (JSON.stringify(tapers) !== JSON.stringify(c.tapers)) fail(`paste ${c.name}: tapers ${JSON.stringify(tapers)}, expected ${JSON.stringify(c.tapers)}`);
+    }
+    if (c.slidingScales) {
+      const scales = got.parts.map((line) => !!(ctx.__paste.parseLine(line) || {}).slidingScale);
+      if (JSON.stringify(scales) !== JSON.stringify(c.slidingScales)) fail(`paste ${c.name}: slidingScales ${JSON.stringify(scales)}, expected ${JSON.stringify(c.slidingScales)}`);
+    }
     console.log(`${failures === before ? "ok  " : "FAIL"} paste ${c.name} (${meds.length} added)`);
   }
 }
